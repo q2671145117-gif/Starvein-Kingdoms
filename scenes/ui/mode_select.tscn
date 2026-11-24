@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/mode_select.gd" id="Page"]
+[ext_resource type="Script" path="res://scripts/ui/star_chart.gd" id="Art"]
+
+[ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
+
+[node name="ModeSelect" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("Interface")
+script = ExtResource("Page")
+
+[node name="StarChart" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("Art")
+
+[node name="HeaderRule" type="ColorRect" parent="."]
+offset_left = 116.0
+offset_top = 100.0
+offset_right = 174.0
+offset_bottom = 103.0
+mouse_filter = 2
+color = Color(0.83529, 0.72549, 0.50588, 1.00000)
+
+[node name="Section" type="Label" parent="."]
+offset_left = 196.0
+offset_top = 71.0
+offset_right = 680.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme_type_variation = &"Section"
+text = "双王国：星脉之战"
+vertical_alignment = 1
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 112.0
+offset_top = 254.0
+offset_right = 835.0
+offset_bottom = 467.0
+mouse_filter = 2
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 96
+text = "模式选择"
+vertical_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="."]
+offset_left = 120.0
+offset_top = 518.0
+offset_right = 628.0
+offset_bottom = 519.0
+mouse_filter = 2
+color = Color(0.29804, 0.33725, 0.38039, 1.00000)
+
+[node name="BattlefieldButton" type="Button" parent="."]
+offset_left = 120.0
+offset_top = 578.0
+offset_right = 525.0
+offset_bottom = 663.0
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Primary"
+text = "进入测试战场"
+
+[node name="BackButton" type="Button" parent="."]
+offset_left = 120.0
+offset_top = 692.0
+offset_right = 525.0
+offset_bottom = 771.0
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "返回主菜单"
+
+[node name="FooterRule" type="ColorRect" parent="."]
+offset_left = 120.0
+offset_top = 949.0
+offset_right = 1800.0
+offset_bottom = 950.0
+mouse_filter = 2
+color = Color(0.21176, 0.25882, 0.30588, 1.00000)
+
+[node name="Controls" type="Label" parent="."]
+offset_left = 120.0
+offset_top = 963.0
+offset_right = 1100.0
+offset_bottom = 1038.0
+mouse_filter = 2
+theme_type_variation = &"Small"
+text = "Tab / 方向键  切换      Enter  确认      Esc  返回"
+vertical_alignment = 1
