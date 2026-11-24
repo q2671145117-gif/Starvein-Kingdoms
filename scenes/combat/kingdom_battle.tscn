@@ -1,0 +1,328 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/kingdom_battle.gd" id="Scene"]
+[ext_resource type="Script" path="res://scripts/combat/kingdom_landscape.gd" id="Valley"]
+[ext_resource type="Script" path="res://scripts/combat/battle_figures.gd" id="Figures"]
+[ext_resource type="Script" path="res://scripts/combat/summon_dock.gd" id="Dock"]
+[ext_resource type="Script" path="res://scripts/combat/battle_command.gd" id="Command"]
+[ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Theme"]
+
+[sub_resource type="StyleBoxFlat" id="Paper"]
+bg_color = Color(0.9725, 0.949, 0.8745, 1)
+border_color = Color(0.7333, 0.6745, 0.5647, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_left = 0
+corner_radius_bottom_right = 0
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_right = 34.0
+bg_color = Color(1.0, 0.9922, 0.9569, 1)
+border_color = Color(0.7961, 0.7412, 0.6314, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_right = 34.0
+bg_color = Color(1.0, 0.949, 0.7765, 1)
+border_color = Color(0.6627, 0.5529, 0.298, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+
+[sub_resource type="StyleBoxFlat" id="Down"]
+content_margin_right = 34.0
+bg_color = Color(0.9608, 0.8745, 0.6039, 1)
+border_color = Color(0.702, 0.5647, 0.2784, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+
+[sub_resource type="StyleBoxFlat" id="Dim"]
+content_margin_right = 34.0
+bg_color = Color(0.9059, 0.8941, 0.851, 1)
+border_color = Color(0.7843, 0.7686, 0.7294, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.8941, 0.8745, 0.8157, 1)
+border_color = Color(0.8941, 0.8745, 0.8157, 1)
+border_width_left = 0
+border_width_right = 0
+border_width_top = 0
+border_width_bottom = 0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="Blue"]
+bg_color = Color(0.2627, 0.6, 0.7451, 1)
+border_color = Color(0.2627, 0.6, 0.7451, 1)
+border_width_left = 0
+border_width_right = 0
+border_width_top = 0
+border_width_bottom = 0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="Red"]
+bg_color = Color(0.8275, 0.4235, 0.4235, 1)
+border_color = Color(0.8275, 0.4235, 0.4235, 1)
+border_width_left = 0
+border_width_right = 0
+border_width_top = 0
+border_width_bottom = 0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="Notice"]
+bg_color = Color(1.0, 0.9765, 0.8863, 1)
+border_color = Color(0.7333, 0.6471, 0.4745, 1)
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+
+[node name="KingdomBattle" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("Theme")
+script = ExtResource("Scene")
+
+[node name="Landscape" type="Node2D" parent="."]
+script = ExtResource("Valley")
+
+[node name="Figures" type="Node2D" parent="."]
+script = ExtResource("Figures")
+
+[node name="Toolbar" type="Panel" parent="."]
+offset_left = 0.0
+offset_top = -4.0
+offset_right = 1920.0
+offset_bottom = 121.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Paper")
+
+[node name="BlueShield" type="Polygon2D" parent="."]
+position = Vector2(77, 55)
+color = Color(0.1882, 0.4039, 0.5137, 1)
+polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
+
+[node name="BlueCastleMark" type="Polygon2D" parent="BlueShield"]
+color = Color(1.0, 0.9529, 0.8118, 1)
+polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
+
+[node name="BlueTitle" type="Label" parent="."]
+offset_left = 128.0
+offset_top = 13.0
+offset_right = 338.0
+offset_bottom = 63.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.1882, 0.4039, 0.5137, 1)
+theme_override_font_sizes/font_size = 32
+text = "蓝方城堡"
+vertical_alignment = 1
+
+[node name="BlueHP" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 322.0
+offset_top = 15.0
+offset_right = 469.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
+theme_override_font_sizes/font_size = 23
+text = "120 / 120"
+vertical_alignment = 1
+horizontal_alignment = 2
+
+[node name="BlueHealth" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+offset_left = 128.0
+offset_top = 73.0
+offset_right = 470.0
+offset_bottom = 89.0
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Blue")
+
+[node name="RedShield" type="Polygon2D" parent="."]
+position = Vector2(1463, 55)
+color = Color(0.6392, 0.2667, 0.2784, 1)
+polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
+
+[node name="RedCastleMark" type="Polygon2D" parent="RedShield"]
+color = Color(1.0, 0.9529, 0.8118, 1)
+polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
+
+[node name="RedTitle" type="Label" parent="."]
+offset_left = 1514.0
+offset_top = 13.0
+offset_right = 1724.0
+offset_bottom = 63.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6392, 0.2667, 0.2784, 1)
+theme_override_font_sizes/font_size = 32
+text = "红方城堡"
+vertical_alignment = 1
+
+[node name="RedHP" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 1708.0
+offset_top = 15.0
+offset_right = 1855.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
+theme_override_font_sizes/font_size = 23
+text = "120 / 120"
+vertical_alignment = 1
+horizontal_alignment = 2
+
+[node name="RedHealth" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+offset_left = 1514.0
+offset_top = 73.0
+offset_right = 1856.0
+offset_bottom = 89.0
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Red")
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 610.0
+offset_top = 24.0
+offset_right = 790.0
+offset_bottom = 94.0
+script = ExtResource("Command")
+command = 2
+mouse_default_cursor_shape = 2
+text = "返回"
+alignment = 2
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("Button")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Down")
+theme_override_styles/disabled = SubResource("Dim")
+theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+
+[node name="PauseButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 868.0
+offset_top = 24.0
+offset_right = 1048.0
+offset_bottom = 94.0
+script = ExtResource("Command")
+command = 0
+mouse_default_cursor_shape = 2
+text = "暂停"
+alignment = 2
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("Button")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Down")
+theme_override_styles/disabled = SubResource("Dim")
+theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+
+[node name="RestartButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 1126.0
+offset_top = 24.0
+offset_right = 1306.0
+offset_bottom = 94.0
+script = ExtResource("Command")
+command = 1
+mouse_default_cursor_shape = 2
+text = "重开"
+alignment = 2
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("Button")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Down")
+theme_override_styles/disabled = SubResource("Dim")
+theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+
+[node name="SummonDock" type="Control" parent="."]
+offset_left = 0.0
+offset_top = 790.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+script = ExtResource("Dock")
+
+[node name="StatusPanel" type="Panel" parent="."]
+unique_name_in_owner = true
+offset_left = 686.0
+offset_top = 173.0
+offset_right = 1234.0
+offset_bottom = 281.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Notice")
+visible = false
+
+[node name="MatchStatus" type="Label" parent="StatusPanel"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 548.0
+offset_bottom = 108.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.2078, 0.2902, 0.3294, 1)
+theme_override_font_sizes/font_size = 48
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1

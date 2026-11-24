@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/battle_rules.gd" id="Rules"]
+
+[resource]
+script = ExtResource("Rules")
+crystal_limit = 10
+initial_crystals = 10
+income_interval = 3.0
+castle_health = 120

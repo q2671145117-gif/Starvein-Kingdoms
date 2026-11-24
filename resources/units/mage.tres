@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"mage"
+display_name = "魔法师"
+max_hp = 48
+damage = 17
+defense = 1
+reach = 164.0
+speed = 103.0
+interval = 1.45
+cost = 5
+splash = 95.0

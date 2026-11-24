@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"knight"
+display_name = "骑士"
+max_hp = 80
+damage = 13
+defense = 3
+reach = 56.0
+speed = 127.0
+interval = 0.85
+cost = 2
+splash = 0.0
