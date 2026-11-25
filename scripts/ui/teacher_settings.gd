@@ -22,6 +22,7 @@ func _ready() -> void:
 	%Stock.select(GameSettings.starting_crystals)
 	%Hints.button_pressed = GameSettings.hints_enabled
 	%Voice.button_pressed = GameSettings.voice_enabled
+	%Starwell.button_pressed = GameSettings.spring_enabled
 	%Save.pressed.connect(_save)
 	%Cancel.pressed.connect(_back)
 	InputRouter.back_requested.connect(_back)
@@ -36,6 +37,7 @@ func _save() -> void:
 		"correct_answer_reward": %Income.get_selected_id(),
 		"hints_enabled": %Hints.button_pressed,
 		"voice_enabled": %Voice.button_pressed,
+		"spring_enabled": %Starwell.button_pressed,
 	}
 	if GameSettings.save_settings(changes) == OK:
 		_back()

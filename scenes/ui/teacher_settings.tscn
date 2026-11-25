@@ -48,78 +48,93 @@ accessibility_name = "数学难度"
 
 [node name="AILabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 332.0
+offset_top = 314.0
 offset_right = 345.0
-offset_bottom = 404.0
+offset_bottom = 386.0
 text = "电脑难度"
 
 [node name="AI" type="OptionButton" parent="."]
 offset_left = 370.0
-offset_top = 332.0
+offset_top = 314.0
 offset_right = 660.0
-offset_bottom = 404.0
+offset_bottom = 386.0
 unique_name_in_owner = true
 accessibility_name = "电脑难度"
 
 [node name="StockLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 439.0
+offset_top = 403.0
 offset_right = 345.0
-offset_bottom = 511.0
+offset_bottom = 475.0
 text = "开局星晶"
 
 [node name="Stock" type="OptionButton" parent="."]
 offset_left = 370.0
-offset_top = 439.0
+offset_top = 403.0
 offset_right = 660.0
-offset_bottom = 511.0
+offset_bottom = 475.0
 unique_name_in_owner = true
 accessibility_name = "开局星晶"
 
 [node name="HintsLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 546.0
+offset_top = 492.0
 offset_right = 345.0
-offset_bottom = 618.0
+offset_bottom = 564.0
 text = "显示数字提示"
 
 [node name="Hints" type="CheckButton" parent="."]
 offset_left = 370.0
-offset_top = 546.0
+offset_top = 492.0
 offset_right = 660.0
-offset_bottom = 618.0
+offset_bottom = 564.0
 unique_name_in_owner = true
 accessibility_name = "显示数字提示"
 
 [node name="VoiceLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 653.0
+offset_top = 581.0
 offset_right = 345.0
-offset_bottom = 725.0
+offset_bottom = 653.0
 text = "语音读题"
 
 [node name="Voice" type="CheckButton" parent="."]
 offset_left = 370.0
-offset_top = 653.0
+offset_top = 581.0
 offset_right = 660.0
-offset_bottom = 725.0
+offset_bottom = 653.0
 unique_name_in_owner = true
 accessibility_name = "语音读题"
 
 [node name="IncomeLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 760.0
+offset_top = 670.0
 offset_right = 345.0
-offset_bottom = 832.0
+offset_bottom = 742.0
 text = "星晶获取速度"
 
 [node name="Income" type="OptionButton" parent="."]
 offset_left = 370.0
-offset_top = 760.0
+offset_top = 670.0
 offset_right = 660.0
-offset_bottom = 832.0
+offset_bottom = 742.0
 unique_name_in_owner = true
 accessibility_name = "星晶获取速度"
+
+[node name="StarwellLabel" type="Label" parent="."]
+offset_left = 120.0
+offset_top = 759.0
+offset_right = 345.0
+offset_bottom = 831.0
+text = "中央星脉泉"
+
+[node name="Starwell" type="CheckButton" parent="."]
+offset_left = 370.0
+offset_top = 759.0
+offset_right = 660.0
+offset_bottom = 831.0
+unique_name_in_owner = true
+accessibility_name = "中央星脉泉"
 
 [node name="Save" type="Button" parent="."]
 offset_left = 120.0

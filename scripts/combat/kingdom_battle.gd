@@ -20,6 +20,7 @@ func _ready() -> void:
 		panel.visible = model.is_human(panel.side)
 		panel.read_requested.connect(_read_question)
 	$BattleView/Figures.bind(model)
+	$BattleView/Starwell.bind(model)
 	$SummonDock.bind(model)
 	$SummonDock.summon_requested.connect(_summon)
 	%PauseButton.pressed.connect(_toggle_pause)
@@ -149,6 +150,7 @@ func _refresh(delta: float) -> void:
 		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
 			_next_question(panel.side)
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
+	$BattleView/Starwell.refresh()
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:

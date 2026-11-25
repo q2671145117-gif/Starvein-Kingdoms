@@ -3,6 +3,7 @@ extends RefCounted
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
+signal spring_produced(side: int, amount: int)
 ## Optional Chinese narration can subscribe to this event.
 signal reminder_requested(side: int, text: String)
 
@@ -11,6 +12,7 @@ const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
 const Bank = preload("res://scripts/math/question_bank.gd")
 const Computer = preload("res://scripts/combat/computer_opponent.gd")
+const Starwell = preload("res://scripts/combat/starwell.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
@@ -33,6 +35,7 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/golem.tres"),
 ]
 var units: Array[Unit] = []
+var well: Starwell
 var crystals: Array[int] = []
 var castle_hp: Array[int] = []
 var paused := false
@@ -73,6 +76,7 @@ func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")
 
 func reset() -> void:
 	units.clear()
+	well = Starwell.new(rules) if rules.spring_enabled else null
 	var initial := mini(rules.initial_crystals, rules.crystal_limit)
 	crystals.assign([initial, initial])
 	castle_hp.assign([rules.castle_health, rules.castle_health])
@@ -245,8 +249,8 @@ func _tick(delta: float) -> void:
 	if preparation_left < 0.000001:
 		preparation_left = 0.0
 	if _computer:
-		if _computer.income_due(delta):
-			crystals[RED] = mini(crystals[RED] + 1, rules.crystal_limit)
+		if _computer.income_due(delta) and crystals[RED] < rules.crystal_limit:
+			crystals[RED] += 1
 		var kind := _computer.choose_recruit(delta, units)
 		if kind >= 0:
 			var choices := unit_types.size()
@@ -264,7 +268,10 @@ func _tick(delta: float) -> void:
 	if preparation_delta > 0.0:
 		_separate_bodies(true)
 		delta -= preparation_delta
-	if units.is_empty() or delta < 0.000001:
+	if delta < 0.000001:
+		return
+	if units.is_empty():
+		_advance_well(delta)
 		return
 
 	var teams: Array[Array] = [[], []]
@@ -333,6 +340,17 @@ func _tick(delta: float) -> void:
 			winner = DRAW
 		else:
 			winner = BLUE if castle_hp[RED] == 0 else RED
+	else:
+		_advance_well(delta)
+
+
+func _advance_well(delta: float) -> void:
+	if not well:
+		return
+	var amount := well.advance(delta, units)
+	if amount > 0:
+		crystals[well.owner] += amount
+		spring_produced.emit(well.owner, amount)
 
 
 func _castle_edge(side: int, y: float) -> Vector2:

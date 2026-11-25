@@ -30,6 +30,13 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 ## Reserve roster entries by resource id for later unlock mechanics.
 @export var locked_unit_ids: Array[StringName] = []
 
+@export_group("Starwell")
+@export var spring_enabled := true
+@export_range(24.0, 360.0, 1.0) var spring_radius := 190.0
+@export_range(0.1, 120.0, 0.1) var spring_capture_seconds := 3.0
+@export_range(0.1, 600.0, 0.1) var spring_income_seconds := 15.0
+@export_range(1, 100) var spring_income := 1
+
 
 func auto_default() -> bool:
 	match assist_preset:
