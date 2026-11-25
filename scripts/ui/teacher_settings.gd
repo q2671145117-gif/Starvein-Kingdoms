@@ -13,7 +13,6 @@ func _ready() -> void:
 	%Stock.select(GameSettings.starting_crystals)
 	%Hints.button_pressed = GameSettings.hints_enabled
 	%Voice.button_pressed = GameSettings.voice_enabled
-	%SoloPause.button_pressed = GameSettings.pause_on_solo_question
 	%Save.pressed.connect(_save)
 	%Cancel.pressed.connect(_back)
 	InputRouter.back_requested.connect(_back)
@@ -27,7 +26,6 @@ func _save() -> void:
 		"starting_crystals": %Stock.selected,
 		"hints_enabled": %Hints.button_pressed,
 		"voice_enabled": %Voice.button_pressed,
-		"pause_on_solo_question": %SoloPause.button_pressed,
 	}
 	if GameSettings.save_settings(changes) == OK:
 		_back()

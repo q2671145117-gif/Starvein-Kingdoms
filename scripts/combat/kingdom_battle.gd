@@ -12,27 +12,27 @@ func _ready() -> void:
 	var rules := preload("res://resources/combat/battle_rules.tres").duplicate() as Simulation.Rules
 	rules.initial_crystals = GameSettings.starting_crystals
 	model = Simulation.new(rules, GameSettings.solo, GameSettings.ai_level, GameSettings.math_level)
-	model.pause_on_solo_question = GameSettings.pause_on_solo_question
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
-		panel.closed.connect(_close_question)
+		panel.visible = model.is_human(panel.side)
+		panel.next_requested.connect(_next_question)
 		panel.read_requested.connect(_read_question)
-	$Figures.bind(model)
+	$BattleView/Figures.bind(model)
 	$SummonDock.bind(model)
 	$SummonDock.summon_requested.connect(_summon)
-	$SummonDock.harvest_requested.connect(_harvest)
 	%PauseButton.pressed.connect(_toggle_pause)
 	%RestartButton.pressed.connect(_restart)
 	%BackButton.pressed.connect(_back)
 	InputRouter.back_requested.connect(_back)
+	_start_questions()
 	_refresh(0.0)
 
 
 func _physics_process(delta: float) -> void:
 	model.step(delta)
-	var visual_delta := 0.0 if model.is_battle_paused() else delta
+	var visual_delta := 0.0 if model.paused else delta
 	if visual_delta > 0.0:
-		$Figures.advance_visuals(visual_delta)
+		$BattleView/Figures.advance_visuals(visual_delta)
 	_refresh(visual_delta)
 
 
@@ -40,26 +40,21 @@ func _summon(side: int, kind: int) -> void:
 	if model.summon(side, kind):
 		$SummonDock.clear_feedback(side)
 		_refresh(0.0)
-		$Figures.queue_redraw()
-	elif model.is_human(side) and model.winner == -1 and not model.is_battle_paused():
+		$BattleView/Figures.queue_redraw()
+	elif model.is_human(side) and model.winner == -1 and not model.paused:
 		$SummonDock.show_shortage(side)
 
 
-func _harvest(side: int) -> void:
-	if not model.is_human(side) or model.paused or model.winner != -1 or panels[side].visible:
-		return
+func _start_questions() -> void:
+	for panel in panels:
+		if model.is_human(panel.side):
+			_next_question(panel.side)
+
+
+func _next_question(side: int) -> void:
 	var question := model.begin_question(side)
-	if question.is_empty():
-		$SummonDock.show_full(side)
-		return
-	$SummonDock.clear_feedback(side)
-	panels[side].present(side, question.token, question, GameSettings.hints_enabled, GameSettings.voice_enabled)
-	$SummonDock.refresh()
-
-
-func _close_question(side: int) -> void:
-	model.cancel_question(side)
-	$SummonDock.refresh()
+	if not question.is_empty():
+		panels[side].present(question, GameSettings.hints_enabled, GameSettings.voice_enabled)
 
 
 func _answer(side: int, token: int, choice: int) -> void:
@@ -67,7 +62,7 @@ func _answer(side: int, token: int, choice: int) -> void:
 		&"wrong":
 			panels[side].wrong()
 		&"correct":
-			panels[side].reward($SummonDock.crystal_destination(side))
+			panels[side].reward()
 			$SummonDock.clear_feedback(side)
 			$SummonDock.refresh()
 
@@ -96,12 +91,11 @@ func _toggle_pause() -> void:
 
 func _restart() -> void:
 	model.reset()
-	for panel in panels:
-		panel.dismiss()
 	_stop_reading()
+	_start_questions()
 	_last_health.clear()
 	_flash.fill(0.0)
-	$Figures.reset_visuals()
+	$BattleView/Figures.reset_visuals()
 	$SummonDock.reset_feedback()
 	_refresh(0.0)
 
@@ -126,14 +120,12 @@ func _refresh(delta: float) -> void:
 			if hp < _last_health[side]:
 				_flash[side] = 1.0
 			_last_health[side] = hp
-		$Landscape.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
+		$BattleView/Landscape.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
-	$Questions.visible = not model.paused and model.winner == -1
-	if model.winner != -1:
-		for panel in panels:
-			if panel.visible:
-				panel.dismiss()
-				_stop_reading()
+	if model.winner != -1 and not %PauseButton.disabled:
+		_stop_reading()
+	for panel in panels:
+		panel.set_locked(model.paused or model.winner != -1)
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:

@@ -2,6 +2,7 @@ extends "res://tests/smoke.gd"
 
 const Sim = preload("res://scripts/combat/simulation.gd")
 const Bank = preload("res://scripts/math/question_bank.gd")
+const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 const Settings = preload("res://scripts/settings/game_settings.gd")
 const MATCH := "res://scenes/combat/kingdom_battle.tscn"
 const TEACHER := "res://scenes/ui/teacher_settings.tscn"
@@ -12,7 +13,7 @@ func _run() -> void:
 	_test_question_types()
 	_test_accounts()
 	_test_computer()
-	_test_solo_question_pause()
+	_test_continuous_solo()
 	_test_settings_file()
 	await _test_ui()
 	_finish()
@@ -24,10 +25,12 @@ func _test_question_types() -> void:
 	digits.compile("[0-9]+")
 	for level in 3:
 		var seen := {}
+		var correct_slots := {}
 		var valid := true
 		for sample in 120:
 			var q := bank.make_question(level)
 			seen[q.kind] = true
+			correct_slots[q.answers.find(q.correct)] = true
 			var numbers: Array[int] = []
 			for match_value in digits.search_all(q.visual):
 				numbers.append(int(match_value.get_string()))
@@ -47,6 +50,7 @@ func _test_question_types() -> void:
 			valid = valid and distinct.size() == 3 and q.answers.size() == 3
 			valid = valid and q.correct == expected and q.answers.has(expected) and not q.speech.is_empty()
 		_check(seen.size() == [3, 3, 4][level] and valid, "120 generated questions have unique valid choices at level %d" % level)
+		_check(correct_slots.size() == 3, "each answer slot is used at level %d" % level)
 
 
 func _test_accounts() -> void:
@@ -68,19 +72,18 @@ func _test_accounts() -> void:
 	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [3, 2], "reward cannot be replayed")
 	_check(m.summon(0, 2) and m.crystals == [0, 2], "mage spends three earned crystals")
 	_check(not m.summon(0, 0) and not m.summon(0, 1) and m.units.size() == 1, "unaffordable recruits refused atomically")
-	m.cancel_question(1)
-	_check(m.answer_question(1, red.token, red.correct) == &"invalid", "closed card cannot pay")
-	red = m.begin_question(1)
 	m.castle_hp[0] -= 25
 	m.paused = true
 	m.reset()
 	var next := m.begin_question(1)
 	_check(m.crystals == [2, 2] and m.castle_hp == [120, 120] and not m.paused and m.winner == -1 and m.units.is_empty(), "new match restores all gameplay values")
 	_check(next.token != red.token and m.answer_question(1, red.token, red.correct) == &"invalid", "stale reward after restart rejected")
-	for n in 8:
+	for n in 11:
 		var q := m.begin_question(0)
-		m.answer_question(0, q.token, q.correct)
-	_check(m.crystals[0] == 10 and m.begin_question(0).is_empty(), "full stock never offers an unpaid question")
+		if not _check(not q.is_empty() and m.answer_question(0, q.token, q.correct) == &"correct"
+			and m.crystals[0] == 3 + n, "every correct answer pays past ten crystals"):
+			return
+	_check(m.crystals == [13, 2] and not m.begin_question(0).is_empty(), "human reward continues beyond ten")
 	m.winner = 0
 	_check(m.answer_question(1, next.token, next.correct) == &"invalid" and m.begin_question(1).is_empty(), "game over locks questions")
 
@@ -108,29 +111,21 @@ func _test_computer() -> void:
 	_check(income[0] < income[1] and income[1] < income[2], "income speeds are ordered by difficulty")
 
 
-func _test_solo_question_pause() -> void:
+func _test_continuous_solo() -> void:
 	var sim := Sim.new(Sim.Rules.new(), true)
 	sim.summon(0, 0)
 	var knight := sim.units[0]
 	var start := knight.position
-	sim.begin_question(0)
+	var q := sim.begin_question(0)
 	sim.step(0.5)
-	_check(not sim.is_battle_paused() and knight.position != start, "solo quiz keeps battle moving by default")
-	sim.cancel_question(0)
-	sim.pause_on_solo_question = true
-	var question := sim.begin_question(0)
+	_check(not sim.paused and knight.position != start, "opening a solo question keeps combat running")
+	var wrong: int = q.answers[(q.answers.find(q.correct) + 1) % 3]
+	_check(sim.answer_question(0, q.token, wrong) == &"wrong" and sim.crystals[0] == 0,
+		"wrong solo answer can be retried without penalty")
 	start = knight.position
-	sim.step(30.0)
-	_check(sim.is_battle_paused() and knight.position == start and sim.units.size() == 1 and sim.crystals == [0, 2], "teacher pause freezes soldiers and computer spending and income")
-	var wrong: int = question.answers[(question.answers.find(question.correct) + 1) % 3]
-	_check(sim.answer_question(0, question.token, wrong) == &"wrong" and sim.is_battle_paused() and sim.crystals[0] == 0, "wrong solo answer keeps the freeze and balance")
-	_check(sim.answer_question(0, question.token, question.correct) == &"correct" and sim.crystals[0] == 1, "paused solo quiz accepts a retry and pays once")
-	sim.step(0.5)
-	_check(not sim.is_battle_paused() and knight.position != start, "correct answer resumes battle immediately")
-	sim.begin_question(0)
-	sim.paused = true
-	sim.cancel_question(0)
-	_check(sim.is_battle_paused(), "cancelling a quiz preserves an explicit pause")
+	sim.step(1.0)
+	_check(knight.position != start and sim.answer_question(0, q.token, q.correct) == &"correct"
+		and sim.crystals[0] == 1, "combat advances while the player considers a retry")
 
 
 func _test_settings_file() -> void:
@@ -139,15 +134,18 @@ func _test_settings_file() -> void:
 	var original := Settings.new()
 	var old_config := ConfigFile.new()
 	old_config.set_value("teacher", "math_level", 0)
+	old_config.set_value("teacher", "pause_on_solo_question", true)
 	old_config.save(path)
 	original.load_settings(path)
-	_check(original.math_level == 0 and not original.pause_on_solo_question, "existing settings default to uninterrupted solo play")
-	var changes := {"math_level": 2, "ai_level": 0, "starting_crystals": 6, "voice_enabled": true, "hints_enabled": false, "pause_on_solo_question": true}
-	_check(original.save_settings(changes, path) == OK and original.starting_crystals == 6, "teacher settings save and apply")
+	_check(original.math_level == 0 and not ("pause_on_solo_question" in original),
+		"legacy quiz-pause setting is ignored while other preferences load")
+	var changes := {"math_level": 2, "ai_level": 0, "starting_crystals": 6,
+		"voice_enabled": true, "hints_enabled": false}
+	_check(original.save_settings(changes, path) == OK, "teacher preferences save")
 	var loaded := Settings.new()
 	loaded.load_settings(path)
-	_check(loaded.math_level == 2 and loaded.ai_level == 0 and loaded.starting_crystals == 6 and loaded.voice_enabled and not loaded.hints_enabled, "five settings survive reload")
-	_check(loaded.pause_on_solo_question, "solo question pause survives reload")
+	_check(loaded.math_level == 2 and loaded.ai_level == 0 and loaded.starting_crystals == 6
+		and loaded.voice_enabled and not loaded.hints_enabled, "five preferences survive reload")
 	original.free()
 	loaded.free()
 
@@ -157,84 +155,236 @@ func _click_named(name_of_button: String) -> bool:
 	return _check(control != null, "found " + name_of_button) and _click_button(current_scene.get_path_to(control))
 
 
+func _click_choice(panel: Control, question: Dictionary, correct: bool = true) -> bool:
+	var index: int = question.answers.find(question.correct)
+	if not correct:
+		index = (index + 1) % 3
+	return _click_button(current_scene.get_path_to(panel.get_node("Choice%d" % index)))
+
+
+func _check_layout(blue: Control, red: Control, solo: bool) -> void:
+	var battle: Control = current_scene.get_node("BattleView")
+	var dock: Control = current_scene.get_node("SummonDock")
+	var combat_bounds := battle.get_global_rect()
+	var bench_bounds := dock.get_global_rect()
+	var available: Rect2 = current_scene.get_global_rect()
+	var left := blue.get_global_rect()
+	_check(blue.is_visible_in_tree() and available.encloses(left) and not combat_bounds.intersects(left),
+		"question row fits the game canvas below the battlefield")
+	_check(left.position.y >= available.position.y + available.size.y * 0.70
+		and left.end.y <= bench_bounds.position.y + 1 and bench_bounds.end.y <= available.end.y + 1,
+		"the question row stays above recruitment controls")
+	if solo:
+		_check(not red.is_visible_in_tree() and left.size.x >= available.size.x * 0.92,
+			"solo blue quiz uses the full row")
+	else:
+		var right := red.get_global_rect()
+		_check(red.is_visible_in_tree() and available.encloses(right) and not left.intersects(right)
+			and is_equal_approx(left.size.x, right.size.x) and left.end.y == right.end.y
+			and left.size.x >= available.size.x * 0.44,
+			"duel has two adjacent, equal-width question areas")
+	for panel: Control in [blue, red]:
+		if not panel.is_visible_in_tree():
+			continue
+		var previous := Rect2()
+		var valid := true
+		for i in 3:
+			var option: Button = panel.get_node("Choice%d" % i)
+			var bounds := option.get_global_rect()
+			valid = valid and option.is_visible_in_tree() and not option.disabled and option.text.is_valid_int()
+			valid = valid and panel.get_global_rect().encloses(bounds) and not previous.intersects(bounds)
+			valid = valid and bounds.size.x >= 128 and bounds.size.y >= 100 and option.get_theme_font_size("font_size") == 64
+			previous = bounds
+		_check(valid, "three separate, tappable numeric choices fit the player's row")
+		var visual: Label = panel.get_node("Visual")
+		var prompt: Label = panel.get_node("Prompt")
+		_check(not prompt.text.is_empty() and not visual.text.is_empty()
+			and visual.get_theme_font_size("font_size") == 64
+			and panel.get_global_rect().encloses(prompt.get_global_rect())
+			and panel.get_global_rect().encloses(visual.get_global_rect()), "prompt and visual stay inside the question area")
+
+
 func _test_ui() -> void:
-	root.size = Vector2i(1920, 1080)
 	var settings := root.get_node("GameSettings")
 	settings.starting_crystals = 2
 	settings.math_level = 1
 	settings.voice_enabled = false
 	settings.hints_enabled = true
-	settings.pause_on_solo_question = true
+	root.size = Vector2i(1920, 1080)
 	change_scene_to_file(MODE_SELECT)
 	if not await _expect_scene(MODE_SELECT) or not _click_named("TeacherButton") or not await _expect_scene(TEACHER):
 		return
-	_check(current_scene.get_node("%Math").selected == 1 and current_scene.get_node("%Stock").selected == 2, "teacher controls reflect active defaults")
-	_check(current_scene.get_node("%SoloPause").button_pressed, "teacher form shows current solo pause preference")
+	_check(current_scene.get_node("%Math").selected == 1 and current_scene.get_node("%Stock").selected == 2,
+		"teacher form reflects active defaults")
+	_check(current_scene.get_node_or_null("%SoloPause") == null, "retired solo pause control is absent")
 	if not _click_named("Cancel") or not await _expect_scene(MODE_SELECT) or not _click_named("DuelButton") or not await _expect_scene(MATCH):
 		return
+	await _test_duel_ui()
+	if not _click_named("BackButton") or not await _expect_scene(MODE_SELECT):
+		return
+	settings.starting_crystals = 10
+	settings.math_level = 2
+	settings.hints_enabled = false
+	settings.voice_enabled = true
+	if not _click_named("PlayButton") or not await _expect_scene(MATCH):
+		return
+	await _test_solo_ui()
+
+
+func _test_duel_ui() -> void:
 	var model: Sim = current_scene.model
-	var blue := current_scene.get_node("Questions/BlueQuestion")
-	var red := current_scene.get_node("Questions/RedQuestion")
+	var blue: Control = current_scene.get_node("Questions/BlueQuestion")
+	var red: Control = current_scene.get_node("Questions/RedQuestion")
+	var q := model.active_questions[0]
+	var rq := model.active_questions[1]
+	if not _check(not q.is_empty() and not rq.is_empty() and q.token != rq.token, "both questions start automatically"):
+		return
+	_check(current_scene.find_child("BlueHarvest", true, false) == null and blue.get_node_or_null("CloseButton") == null,
+		"persistent question row needs no opening or closing action")
+	_check_layout(blue, red, false)
 	var mage := current_scene.find_child("BlueMage", true, false) as Button
 	var knight := current_scene.find_child("BlueKnight", true, false) as Button
-	_check(mage.modulate != knight.modulate, "unaffordable mage is visibly dimmer")
+	_check(mage.modulate != knight.modulate, "currently unaffordable mage is visibly dimmed")
 	_click_named("BlueMage")
-	_check(not blue.visible and model.units.is_empty() and "采集" in current_scene.find_child("BlueFeedback", true, false).text, "shortage invites harvest without opening a question")
-	_click_named("BlueHarvest")
-	_click_named("RedHarvest")
-	_check(blue.is_visible_in_tree() and red.is_visible_in_tree() and not model.is_battle_paused(), "two local question panels stay playable with the solo pause preference on")
-	var left: Rect2 = blue.get_global_rect()
-	var right: Rect2 = red.get_global_rect()
-	var dock: Rect2 = current_scene.get_node("SummonDock").get_global_rect()
-	var scale_factor := left.size / Vector2(860, 455)
-	_check(left.size.is_equal_approx(right.size) and absf(scale_factor.x - 0.6) < 0.02 and absf(scale_factor.y - 0.6) < 0.02, "both cards are about sixty percent of the original width and height")
-	_check(left.position.x <= 32 and right.end.x >= dock.end.x - 32 and right.position.x - left.end.x >= 800, "cards leave the central combat area clear")
-	_check(is_equal_approx(left.end.y, right.end.y) and dock.position.y - left.end.y > 0 and dock.position.y - left.end.y <= 24, "cards sit immediately above the summon benches")
-	_click_named("RedArcher")
+	var shortage := current_scene.find_child("BlueFeedback", true, false) as Label
+	_check(model.units.is_empty() and model.active_questions[0].token == q.token and model.crystals == [2, 2]
+		and shortage != null and shortage.is_visible_in_tree() and "答题" in shortage.text,
+		"unaffordable purchase directs the player to the existing question and preserves funds")
+	if not _click_named("RedArcher") or not _check(model.units.size() == 1, "red archer recruited with both quizzes open"):
+		return
 	var start: Vector2 = model.units[0].position
 	model.step(0.75)
-	_check(model.crystals == [2, 0] and model.units[0].position != start, "other bench and soldiers keep working while questions are open")
-	var q := model.active_questions[0]
-	var answer_index: int = q.answers.find(q.correct)
-	for i in 3:
-		var option: Button = blue.get_node("Choice%d" % i)
-		_check(option.is_visible_in_tree() and left.encloses(option.get_global_rect()) and option.size.y >= 90 and option.size.x >= 150 and option.text.is_valid_int(), "large numeric option fits inside compact card")
-	var wrong_path: NodePath = current_scene.get_path_to(blue.get_node("Choice%d" % ((answer_index + 1) % 3)))
-	_click_button(wrong_path)
-	_check("再试" in blue.get_node("Feedback").text and model.crystals[0] == 2 and blue.visible, "gentle retry stays on the same card")
-	var correct_path: NodePath = current_scene.get_path_to(blue.get_node("Choice%d" % answer_index))
-	_click_button(correct_path)
-	_click_button(correct_path)
-	_check(model.crystals == [3, 0] and blue.get_node("RewardCrystal").visible and blue.get_node("Feedback").get_theme_color("font_color").g > blue.get_node("Feedback").get_theme_color("font_color").r, "double click gives one crystal and green feedback")
-	_check(mage.modulate == knight.modulate and red.is_visible_in_tree(), "mage lights up and opposite card stays open")
-	var red_question := model.active_questions[1]
-	var red_choice: NodePath = current_scene.get_path_to(red.get_node("Choice%d" % red_question.answers.find(red_question.correct)))
-	_click_button(red_choice)
-	_check(model.crystals == [3, 1], "red earns into its own wallet")
-	await create_timer(1.15).timeout
-	_check(not blue.visible and not red.visible, "completed cards close after the reward animation")
-	_click_named("RedHarvest")
-	_click_named("PauseButton")
-	_check(not red.is_visible_in_tree() and model.paused, "explicit pause hides question controls")
-	_click_named("RestartButton")
-	_check(not blue.visible and not red.visible and model.active_questions == [{}, {}] and model.units.is_empty() and model.crystals == [2, 2], "restart clears both panels and wallets")
-	if not _click_named("BackButton") or not await _expect_scene(MODE_SELECT) or not _click_named("PlayButton") or not await _expect_scene(MATCH):
+	_check(model.crystals == [2, 0] and model.units[0].position != start, "opposing bench and combat operate during questions")
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_check_layout(blue, red, false)
+	_click_choice(blue, q, false)
+	_check("再试" in blue.get_node("Feedback").text and model.active_questions[0].token == q.token
+		and model.crystals == [2, 0], "wrong choice gives a gentle retry on the same question")
+	_click_choice(blue, q)
+	_click_choice(blue, q)
+	var color: Color = blue.get_node("Feedback").get_theme_color("font_color")
+	_check(model.crystals == [3, 0] and color.g > color.r and not blue.get_node("Feedback").text.is_empty(),
+		"double click pays once and the reward displays in green")
+	_check(mage.modulate == knight.modulate and model.active_questions[1].token == rq.token,
+		"new balance enables mage and leaves the other player's question intact")
+	_click_named("BlueMage")
+	_check(model.units.size() == 2 and model.crystals == [0, 0], "recruitment is available during reward feedback")
+	await create_timer(0.9).timeout
+	if not _check(not model.active_questions[0].is_empty() and model.active_questions[0].token != q.token
+		and blue.is_visible_in_tree() and not blue.get_node("Choice0").disabled,
+		"the next question is playable within 0.9 seconds"):
 		return
-	_check(current_scene.model.solo and not current_scene.find_child("RedHarvest", true, false).visible and current_scene.find_child("RedKnight", true, false).disabled, "solo assigns red controls to the computer")
-	settings.voice_enabled = true
-	settings.hints_enabled = false
-	var solo_card := current_scene.get_node("Questions/BlueQuestion")
-	var spoken: Array[String] = []
-	solo_card.read_requested.connect(func(_side, words): spoken.append(words))
-	_click_named("BlueHarvest")
-	_check(spoken.size() == 1 and spoken[0] == current_scene.model.active_questions[0].speech, "voice setting emits spoken question")
-	_check(solo_card.get_node("Feedback").text != current_scene.model.active_questions[0].hint, "hint switch hides numeric scaffolding")
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		_check(solo_card.get_node("ReadButton").disabled and "语音" in solo_card.get_node("Feedback").text, "voice fallback preserves the three playable choices")
-	_check(current_scene.model.is_battle_paused() and not current_scene.get_node("%StatusPanel").visible, "solo quiz pauses without covering the battlefield with a pause notice")
-	_click_button(current_scene.get_path_to(solo_card.get_node("CloseButton")))
-	_check(not solo_card.visible and not current_scene.model.is_battle_paused() and current_scene.model.crystals[0] == 2, "closing solo quiz resumes battle without a reward")
-	_click_named("BlueHarvest")
-	_check(solo_card.is_visible_in_tree() and current_scene.model.is_battle_paused(), "harvest can reopen a closed solo quiz")
+	q = model.active_questions[0]
+	_click_choice(red, rq)
+	_check(model.crystals == [0, 1] and model.active_questions[0].token == q.token, "red earns independently")
+	_click_named("PauseButton")
+	_click_choice(blue, q)
+	await create_timer(0.9).timeout
+	_check(model.paused and blue.is_visible_in_tree() and red.is_visible_in_tree()
+		and blue.get_node("Choice0").disabled and red.get_node("Choice0").disabled and model.crystals == [0, 1],
+		"explicit pause leaves both rows visible and locks rewards")
+	_click_named("PauseButton")
+	await create_timer(0.9).timeout
+	_check(not model.paused and not blue.get_node("Choice0").disabled and not red.get_node("Choice0").disabled,
+		"resume unlocks both players after a reward overlapped pause")
+	q = model.active_questions[0]
+	_click_choice(blue, q)
 	_click_named("RestartButton")
-	_check(not solo_card.visible and current_scene.model.active_questions == [{}, {}] and not current_scene.model.is_battle_paused() and current_scene.model.crystals == [2, 2], "restarting during solo quiz clears the question, pause and balances")
+	var fresh := model.active_questions[0]
+	if not _check(not fresh.is_empty() and fresh.token != q.token and not model.active_questions[1].is_empty()
+		and model.units.is_empty() and model.crystals == [2, 2], "restart during reward immediately deals fresh questions"):
+		return
+	await create_timer(0.9).timeout
+	_check(model.active_questions[0].token == fresh.token and model.crystals == [2, 2],
+		"stale reward animation cannot replace the restarted question or pay again")
+	_click_named("RedKnight")
+	model.step(60.0)
+	await physics_frame
+	await process_frame
+	_click_choice(blue, fresh)
+	_check(model.winner == 1 and blue.is_visible_in_tree() and red.is_visible_in_tree()
+		and blue.get_node("Choice0").disabled and red.get_node("Choice0").disabled and model.crystals == [2, 0],
+		"finished match leaves the question area visible and rejects answers")
+	_click_named("RestartButton")
+	await _test_two_touches()
+
+
+func _test_two_touches() -> void:
+	# Native touches include the emulated primary mouse press on desktop.
+	root.size = Vector2i(1920, 1080)
+	await process_frame
+	var points: Array[Vector2] = []
+	for side in 2:
+		var question: Dictionary = current_scene.model.active_questions[side]
+		var slot: int = question.answers.find(question.correct)
+		var button: Button = current_scene.panels[side].get_node("Choice%d" % slot)
+		points.append(button.get_global_transform_with_canvas() * (button.size * 0.5))
+	for down: bool in [true, false]:
+		for i in 2:
+			var touch := InputEventScreenTouch.new()
+			touch.index = i
+			touch.position = points[i]
+			touch.pressed = down
+			Input.parse_input_event(touch)
+		await process_frame
+	await process_frame
+	_check(current_scene.model.crystals == [3, 3], "simultaneous screen touches pay both players exactly once")
+
+
+func _test_solo_ui() -> void:
+	var model: Sim = current_scene.model
+	var panel: Control = current_scene.get_node("Questions/BlueQuestion")
+	var red: Control = current_scene.get_node("Questions/RedQuestion")
+	var q := model.active_questions[0]
+	if not _check(model.solo and model.math_level == 2 and not q.is_empty() and model.active_questions[1].is_empty()
+		and current_scene.find_child("RedKnight", true, false).disabled, "solo deals the configured level only to the human"):
+		return
+	root.size = Vector2i(1024, 768)
+	await process_frame
+	_check_layout(panel, red, true)
+	var spoken: Array[String] = []
+	panel.read_requested.connect(func(_side, words): spoken.append(words))
+	var read_button: Button = panel.get_node("ReadButton")
+	_check(read_button.is_visible_in_tree() and panel.get_node("Feedback").text != q.hint,
+		"teacher voice and hint settings apply to the automatic question")
+	if not read_button.disabled:
+		_click_button(current_scene.get_path_to(read_button))
+		_check(spoken == [q.speech], "read button requests the active question text")
+	spoken.clear()
+	_click_choice(panel, q)
+	var balance := current_scene.find_child("BlueStock", true, false) as Label
+	_check(model.crystals[0] == 11 and balance != null and balance.is_visible_in_tree() and balance.text == "11",
+		"answer above ten updates the visible wallet to eleven")
+	await create_timer(0.9).timeout
+	var next := model.active_questions[0]
+	if not _check(not next.is_empty() and next.token != q.token and not panel.get_node("Choice0").disabled,
+		"quiz continues automatically beyond ten crystals"):
+		return
+	_check(spoken == [next.speech], "next automatic question respects voice preference")
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		_check(read_button.disabled and "语音" in read_button.tooltip_text and not "语音" in panel.get_node("Feedback").text,
+			"unavailable voice is explained on the Listen button without replacing answer feedback")
+	if not _click_named("BlueKnight") or not _check(not model.units.is_empty(), "solo recruits blue knight"):
+		return
+	var knight := model.units[0]
+	var start := knight.position
+	model.step(0.5)
+	_check(model.crystals[0] == 9 and knight.position != start and not model.paused,
+		"solo can recruit and march while its automatic question stays open")
+	if read_button.disabled:
+		_test_read_request(next)
+
+
+func _test_read_request(question: Dictionary) -> void:
+	# Exercise the native Listen button independently of installed system voices.
+	var panel := QuestionPanel.new()
+	current_scene.add_child(panel)
+	panel.size = Vector2(936, 155)
+	var requests: Array[String] = []
+	panel.read_requested.connect(func(_side, words): requests.append(words))
+	panel.present(question, false, true)
+	requests.clear()
+	_click_button(current_scene.get_path_to(panel.get_node("ReadButton")))
+	_check(requests == [question.speech], "native Listen button emits exactly the displayed question")
+	panel.queue_free()

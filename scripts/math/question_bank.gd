@@ -103,7 +103,7 @@ func _combine() -> Dictionary:
 	var each := randi_range(2, 8)
 	var extra := randi_range(1, mini(4, 20 - 2 * each))
 	return _question("combine", 2 * each + extra, "两篮苹果，再加散放的，共几个？",
-			"每篮 %d 个   散放 %d 个" % [each, extra],
+			"每篮%d个  散放%d个" % [each, extra],
 			"两篮苹果，每篮 %d 个，旁边还有 %d 个，一共有几个？" % [each, extra],
 			"先数两篮，再把旁边的加上。")
 
