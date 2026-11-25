@@ -2,6 +2,7 @@ extends Control
 ## Each bench belongs to one kingdom. Unaffordable cards can explain how to collect.
 signal summon_requested(side: int, kind: int)
 
+const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
 const INK := Color("#28364a")
 const MUTED := Color("#526079")
@@ -9,9 +10,9 @@ const PURPLE := Color("#694eb4")
 const TEAM_INK := [Color("#235f91"), Color("#a8433c")]
 const TEAM_PALE := [Color("#edf7fc"), Color("#fff1e9")]
 const TEAM_EDGE := [Color("#aacada"), Color("#e9b8a2")]
-const KINDS_PER_BENCH := 3
+const CARD_ORDER := [Stats.Kind.SWORDSMAN, Stats.Kind.KNIGHT, Stats.Kind.ARCHER,
+	Stats.Kind.MAGE, Stats.Kind.PRIEST, Stats.Kind.GOLEM]
 const SIDE_NAMES := ["蓝方", "红方"]
-const BUTTON_NAMES := ["BlueKnight", "BlueArcher", "BlueMage", "RedKnight", "RedArcher", "RedMage"]
 
 class CrystalIcon extends Control:
 	func _draw() -> void:
@@ -34,13 +35,20 @@ var _cost_labels: Array[Label] = []
 var _feedback: Array[Label] = []
 var _count_labels: Array[Label] = []
 var _last_stock := [-1, -1]
-var _counts := PackedInt32Array([0, 0, 0, 0, 0, 0])
-var _last_counts := PackedInt32Array([-1, -1, -1, -1, -1, -1])
+var _counts := PackedInt32Array()
+var _last_counts := PackedInt32Array()
 
 
 func bind(model) -> void:
 	_model = model
 	if _cards.is_empty():
+		var slots := 2 * CARD_ORDER.size()
+		_cards.resize(slots)
+		_cost_labels.resize(slots)
+		_count_labels.resize(slots)
+		_counts.resize(slots)
+		_last_counts.resize(slots)
+		_last_counts.fill(-1)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_build_bench(0, 16)
 		_build_bench(1, 968)
@@ -51,42 +59,43 @@ func bind(model) -> void:
 func _build_bench(side: int, x: int) -> void:
 	var bench := _panel(self, Rect2(x, 5, 936, 117), TEAM_PALE[side], TEAM_EDGE[side], 14)
 	var title: String = SIDE_NAMES[side] + ("星晶" if _model.is_human(side) else "电脑")
-	_label(bench, Rect2(15, 1, 168, 36), title, 24, TEAM_INK[side])
-	_place(bench, CrystalIcon.new(), Rect2(14, 33, 44, 51))
-	var balance := _label(bench, Rect2(65, 30, 132, 59), "", 42, PURPLE)
+	_label(bench, Rect2(12, 2, 140, 32), title, 24, TEAM_INK[side])
+	_place(bench, CrystalIcon.new(), Rect2(11, 36, 34, 39))
+	var balance := _label(bench, Rect2(48, 24, 98, 56), "", 42, PURPLE)
 	balance.name = "BlueStock" if side == 0 else "RedStock"
 	_stock_labels.append(balance)
-	var feedback := _label(bench, Rect2(12, 84, 186, 30), "", 20, MUTED)
+	var feedback := _label(bench, Rect2(10, 78, 145, 34), "", 17, MUTED)
 	feedback.name = "BlueFeedback" if side == 0 else "RedFeedback"
 	_feedback.append(feedback)
-	for kind in KINDS_PER_BENCH:
-		_build_card(bench, side, kind)
+	for column in CARD_ORDER.size():
+		_build_card(bench, side, CARD_ORDER[column], column)
 
 
-func _build_card(bench: Panel, side: int, kind: int) -> void:
-	var slot := side * KINDS_PER_BENCH + kind
+func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
+	var slot := side * CARD_ORDER.size() + kind
 	var card := Button.new()
-	card.name = BUTTON_NAMES[slot]
+	card.name = ("Blue" if side == 0 else "Red") + String(_model.unit_types[kind].id).to_pascal_case()
 	card.accessibility_name = "%s召唤%s，%d星晶" % [SIDE_NAMES[side], _model.unit_types[kind].display_name, _model.unit_types[kind].cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, card, Rect2(200 + kind * 243, 7, 232, 103))
+	_place(bench, card, Rect2(154 + column * 130, 6, 124, 105))
 	_style_card(card, side)
 	card.pressed.connect(func(): summon_requested.emit(side, kind))
-	_cards.append(card)
+	_cards[slot] = card
 
 	var portrait := Portrait.new()
 	portrait.side = side
 	portrait.kind = kind
-	_place(card, portrait, Rect2(10, 3, 70, 67))
-	_label(card, Rect2(84, 0, 141, 43), _model.unit_types[kind].display_name, 28, INK)
-	_place(card, CrystalIcon.new(), Rect2(82, 39, 30, 30))
-	var price := _label(card, Rect2(121, 32, 94, 42), str(_model.unit_types[kind].cost), 30, Color.WHITE)
-	_cost_labels.append(price)
-	var band := _panel(card, Rect2(8, 72, 216, 26), TEAM_PALE[side], TEAM_PALE[side], 9)
-	_label(band, Rect2(12, -2, 66, 29), "在场", 18, TEAM_INK[side])
-	var count := _label(band, Rect2(82, -2, 121, 29), "", 19, TEAM_INK[side])
+	_place(card, portrait, Rect2(4, 28, 62, 54))
+	var title := _label(card, Rect2(1, 0, 122, 32), _model.unit_types[kind].display_name, 23, INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(card, CrystalIcon.new(), Rect2(66, 39, 21, 27))
+	var price := _label(card, Rect2(89, 32, 34, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
+	_cost_labels[slot] = price
+	var band := _panel(card, Rect2(5, 78, 114, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
+	_label(band, Rect2(6, -3, 43, 28), "在场", 17, TEAM_INK[side])
+	var count := _label(band, Rect2(48, -3, 59, 28), "", 18, TEAM_INK[side])
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_count_labels.append(count)
+	_count_labels[slot] = count
 
 
 func _style_card(card: Button, side: int) -> void:
@@ -104,16 +113,16 @@ func _style_card(card: Button, side: int) -> void:
 func refresh() -> void:
 	_counts.fill(0)
 	for unit in _model.units:
-		if unit.kind < KINDS_PER_BENCH:
-			_counts[unit.side * KINDS_PER_BENCH + unit.kind] += 1
+		if unit.kind < CARD_ORDER.size():
+			_counts[unit.side * CARD_ORDER.size() + unit.kind] += 1
 	for side in 2:
 		var balance: int = _model.crystals[side]
 		if balance != _last_stock[side]:
 			_stock_labels[side].text = str(balance)
 			_last_stock[side] = balance
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
-		for kind in KINDS_PER_BENCH:
-			var slot := side * KINDS_PER_BENCH + kind
+		for kind in CARD_ORDER.size():
+			var slot := side * CARD_ORDER.size() + kind
 			var affordable: bool = balance >= _model.unit_types[kind].cost
 			_cards[slot].disabled = locked
 			_cards[slot].modulate = Color.WHITE if affordable else Color("#b7b8be")

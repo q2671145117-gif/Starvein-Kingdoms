@@ -9,7 +9,7 @@ const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { SLASH, ARROW, SPELL, DEPARTURE }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE }
 
 class VisualEffect:
 	var type: int
@@ -17,6 +17,7 @@ class VisualEffect:
 	var start: Vector2
 	var end: Vector2
 	var duration: float
+	var radius := 0.0
 	var age := 0.0
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
@@ -63,12 +64,26 @@ func advance_visuals(delta: float) -> void:
 
 
 func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> void:
+	var type: Effect
 	var seconds := 0.24
-	if kind == Effect.ARROW:
-		seconds = 0.31
-	elif kind == Effect.SPELL:
-		seconds = 0.48
-	_effects.append(VisualEffect.new(kind, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, seconds))
+	match _model.unit_types[kind].id:
+		&"knight": type = Effect.BASH
+		&"archer":
+			type = Effect.ARROW
+			seconds = 0.31
+		&"mage":
+			type = Effect.SPELL
+			seconds = 0.48
+		&"priest":
+			type = Effect.HEAL
+			seconds = 0.55
+		&"golem":
+			type = Effect.SLAM
+			seconds = 0.38
+		_: type = Effect.SLASH
+	var effect := VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, seconds)
+	effect.radius = _model.unit_types[kind].splash
+	_effects.append(effect)
 	queue_redraw()
 
 
@@ -103,7 +118,7 @@ func _draw_unit(unit: Unit) -> void:
 		swing = sin(_clock * 12.0 + float(unit.serial) * 2.4)
 	var bob := absf(swing) * 2.6
 	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
-	draw_circle(Vector2.ZERO, 17, SHADOW, true, -1, true)
+	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	draw_set_transform(foot - Vector2(0, bob), 0, Vector2(unit.facing, 1))
 	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5)
 	draw_set_transform(foot)
@@ -130,6 +145,9 @@ func _draw_effect(effect: VisualEffect) -> void:
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	var tint := Figure.team_color(effect.side).lightened(0.4)
 	match effect.type:
+		Effect.BASH:
+			var center := effect.start.lerp(effect.end, 0.8)
+			_draw_spark(center, 3.0 + sin(t * PI) * 10.0, Color(SPARK, 1.0 - t))
 		Effect.SLASH:
 			var center := effect.start.lerp(effect.end, 0.72)
 			var angle := (effect.end - effect.start).angle()
@@ -153,10 +171,30 @@ func _draw_effect(effect: VisualEffect) -> void:
 				var spread := (t - 0.48) / 0.52
 				var ground := effect.end + IMPACT_HEIGHT
 				draw_set_transform(ground)
-				var radius := lerpf(4.0, _model.unit_types[Effect.SPELL].splash, spread)
+				var radius := lerpf(4.0, effect.radius, spread)
 				draw_circle(Vector2.ZERO, radius, Color(tint, 0.17 * (1.0 - spread)))
 				draw_arc(Vector2.ZERO, radius, 0, TAU, 45, Color(SPARK, 1.0 - spread), 2, true)
 				draw_set_transform(Vector2.ZERO)
+		Effect.HEAL:
+			var mint := Color("#91efac")
+			var point := effect.start.lerp(effect.end, minf(1.0, t * 2.0))
+			draw_circle(point, 5, Color(mint, 1.0 - t))
+			if t > 0.35:
+				var lift := (t - 0.35) / 0.65
+				var center := effect.end - Vector2(0, 13.0 * lift)
+				var ink := Color(mint, 1.0 - lift)
+				draw_line(center - Vector2(7, 0), center + Vector2(7, 0), ink, 4, true)
+				draw_line(center - Vector2(0, 7), center + Vector2(0, 7), ink, 4, true)
+				draw_arc(effect.end, 8.0 + 12.0 * lift, 0, TAU, 24, ink, 2, true)
+		Effect.SLAM:
+			var radius := lerpf(6.0, maxf(25.0, effect.radius), t)
+			draw_set_transform(effect.end + IMPACT_HEIGHT, 0, Vector2(1, 0.46))
+			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(Color("#f8d78f"), 1.0 - t), 4, true)
+			draw_set_transform(Vector2.ZERO)
+			for i in 3:
+				var dir := Vector2.from_angle(-PI * (i + 1) / 4.0)
+				var point := effect.end + dir * 17.0 * t
+				draw_circle(point, 3.0 * (1.0 - t), Color("#a1aba1"))
 		Effect.DEPARTURE:
 			for i in 7:
 				var ray := Vector2.from_angle(i * TAU / 7.0 + 0.3)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"swordsman"
+display_name = "剑士"
+role = 0
+max_hp = 30
+damage = 8
+reach = 49.0
+speed = 148.0
+interval = 0.8
+cost = 1

@@ -2,6 +2,7 @@ extends Control
 ## Shared picture-book silhouettes. The same painter illustrates cards and troops.
 ## draw_figure expects the caller's canvas origin at the feet, facing right.
 
+const Stats := preload("res://scripts/combat/unit_stats.gd")
 const BLUE := Color("#2478b2")
 const BLUE_LIGHT := Color("#81d5eb")
 const RED := Color("#b7494c")
@@ -18,7 +19,7 @@ const MAGIC := Color("#f5e6a7")
 		side = value
 		queue_redraw()
 
-@export_enum("骑士", "弓箭手", "法师") var kind: int = 0:
+@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪") var kind: int = 0:
 	set(value):
 		kind = value
 		queue_redraw()
@@ -64,13 +65,18 @@ static func _face(canvas: CanvasItem) -> void:
 static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: float = 0.0) -> void:
 	var cloth := team_color(team)
 	var trim := BLUE_LIGHT if team == 0 else RED_LIGHT
+	if unit_kind == Stats.Kind.GOLEM:
+		_golem(canvas, cloth, trim, stride)
+		return
 	_line(canvas, Vector2(-5, -14), Vector2(-7 + stride, -1), BOOT, 5.0)
 	_line(canvas, Vector2(4, -14), Vector2(7 - stride, -2), BOOT, 5.0)
 	_shape(canvas, [Vector2(-7,-33), Vector2(6,-31), Vector2(10,-12), Vector2(6,-9), Vector2(-12,-10)], cloth)
 	match unit_kind:
-		0: _knight(canvas, cloth, trim)
-		1: _archer(canvas, cloth, trim)
-		2: _mage(canvas, cloth, trim)
+		Stats.Kind.KNIGHT: _knight(canvas, cloth, trim)
+		Stats.Kind.ARCHER: _archer(canvas, cloth, trim)
+		Stats.Kind.MAGE: _mage(canvas, cloth, trim)
+		Stats.Kind.SWORDSMAN: _swordsman(canvas, cloth, trim)
+		Stats.Kind.PRIEST: _priest(canvas, cloth, trim)
 
 
 static func _knight(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
@@ -116,3 +122,53 @@ static func _mage(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
 	canvas.draw_circle(Vector2(21,-46), 2, MAGIC)
 	_line(canvas, Vector2(2,-26), Vector2(18,-23), trim, 4)
 	canvas.draw_circle(Vector2(18,-23), 2.6, SKIN)
+
+
+static func _swordsman(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
+	# A flowing scarf and one broad, raised blade read differently from the shield.
+	_shape(canvas, [Vector2(-6,-35), Vector2(-15,-35), Vector2(-24,-30), Vector2(-17,-28), Vector2(-21,-23), Vector2(-10,-26)], trim)
+	_face(canvas)
+	_shape(canvas, [Vector2(-11,-34), Vector2(-13,-43), Vector2(-5,-51), Vector2(1,-48), Vector2(5,-52), Vector2(12,-44), Vector2(9,-40), Vector2(1,-42), Vector2(-3,-36)], BOOT)
+	_line(canvas, Vector2(-9,-42), Vector2(10,-42), trim, 2.4)
+	_line(canvas, Vector2(-6,-30), Vector2(5,-14), GOLD, 2.5)
+	_line(canvas, Vector2(3,-26), Vector2(14,-21), cloth, 6)
+	_shape(canvas, [Vector2(12,-25), Vector2(15,-32), Vector2(30,-50), Vector2(29,-40), Vector2(18,-23)], STEEL)
+	canvas.draw_line(Vector2(16,-28), Vector2(27,-43), Color.WHITE_SMOKE, 1.8, true)
+	_line(canvas, Vector2(10,-28), Vector2(20,-22), GOLD, 3)
+	canvas.draw_circle(Vector2(13,-22), 3.1, SKIN)
+
+
+static func _priest(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
+	const LEAF := Color("#83c997")
+	const ROBE := Color("#d8ebc2")
+	_shape(canvas, [Vector2(-8,-31), Vector2(6,-31), Vector2(15,-5), Vector2(5,-9), Vector2(-1,-4), Vector2(-14,-6)], ROBE)
+	_shape(canvas, [Vector2(-7,-29), Vector2(4,-27), Vector2(-1,-8), Vector2(-7,-10)], cloth)
+	_face(canvas)
+	_shape(canvas, [Vector2(-4,-33), Vector2(-18,-42), Vector2(-13,-32), Vector2(-6,-30)], SKIN)
+	_shape(canvas, [Vector2(-11,-36), Vector2(-10,-45), Vector2(-4,-49), Vector2(5,-49), Vector2(11,-43), Vector2(3,-44), Vector2(-5,-39)], GOLD)
+	_shape(canvas, [Vector2(-7,-46), Vector2(-15,-47), Vector2(-18,-55), Vector2(-10,-54), Vector2(-4,-49)], LEAF)
+	_shape(canvas, [Vector2(-4,-48), Vector2(-1,-57), Vector2(6,-58), Vector2(5,-52)], LEAF)
+	_line(canvas, Vector2(14,-3), Vector2(19,-39), BOOT, 2.8)
+	_shape(canvas, [Vector2(18,-37), Vector2(11,-43), Vector2(11,-49), Vector2(17,-46), Vector2(20,-41)], LEAF)
+	_shape(canvas, [Vector2(19,-38), Vector2(20,-49), Vector2(27,-54), Vector2(27,-47), Vector2(23,-42)], LEAF)
+	canvas.draw_circle(Vector2(19,-45), 3.1, MAGIC)
+	_line(canvas, Vector2(2,-26), Vector2(17,-25), trim, 4)
+	canvas.draw_circle(Vector2(17,-25), 2.7, SKIN)
+
+
+static func _golem(canvas: CanvasItem, cloth: Color, trim: Color, stride: float) -> void:
+	const STONE := Color("#8d9d9e")
+	const FACE := Color("#b4c2b5")
+	const MOSS := Color("#a5c585")
+	_line(canvas, Vector2(-10,-17), Vector2(-12 + stride * 0.6,-5), STONE, 12)
+	_line(canvas, Vector2(10,-17), Vector2(11 - stride * 0.6,-5), STONE, 12)
+	_shape(canvas, [Vector2(-21,-36), Vector2(-10,-45), Vector2(12,-44), Vector2(22,-33), Vector2(15,-14), Vector2(1,-10), Vector2(-15,-14)], STONE)
+	_shape(canvas, [Vector2(-23,-38), Vector2(-15,-38), Vector2(-13,-28), Vector2(-20,-17), Vector2(-29,-18), Vector2(-30,-27)], FACE)
+	_shape(canvas, [Vector2(18,-37), Vector2(25,-36), Vector2(30,-28), Vector2(28,-19), Vector2(20,-16), Vector2(16,-22)], STONE)
+	_shape(canvas, [Vector2(-14,-44), Vector2(-13,-54), Vector2(-5,-61), Vector2(9,-60), Vector2(16,-53), Vector2(15,-45), Vector2(7,-40), Vector2(-4,-40)], FACE)
+	_shape(canvas, [Vector2(-12,-54), Vector2(-7,-62), Vector2(2,-63), Vector2(3,-59), Vector2(8,-62), Vector2(13,-58), Vector2(3,-55)], MOSS)
+	canvas.draw_circle(Vector2(-2,-49), 2.2, INK)
+	canvas.draw_circle(Vector2(10,-49), 2.2, INK)
+	canvas.draw_arc(Vector2(5,-47), 3, 0.15, PI - 0.15, 8, INK, 1.6, true)
+	_shape(canvas, [Vector2(-17,-38), Vector2(-5,-36), Vector2(14,-41), Vector2(16,-35), Vector2(0,-27), Vector2(-9,-29)], cloth)
+	_shape(canvas, [Vector2(2,-33), Vector2(7,-28), Vector2(2,-20), Vector2(-3,-27)], trim)

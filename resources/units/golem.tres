@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"golem"
+display_name = "岩石巨怪"
+role = 4
+max_hp = 160
+damage = 18
+reach = 58.0
+speed = 75.0
+interval = 2.0
+cost = 4
+castle_multiplier = 1.5

@@ -61,7 +61,7 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_prompt.text = question.prompt
 	_visual.text = question.visual
 	_fit_line(_visual, 64, 40)
-	_set_feedback(question.hint if hints else "", MUTED)
+	_set_feedback("", MUTED)
 	_feedback.modulate.a = 1.0
 	for i in _choices.size():
 		var choice := _choices[i]

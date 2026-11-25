@@ -74,9 +74,9 @@ func _test_reach_and_defense() -> void:
 			break
 	_check(knight.hp < knight_hp and archer.hp == archer_hp, "ranged attack lands before melee")
 	var impact: float = knight_hp - knight.hp
-	var expected := maxi(1, model.unit_types[ARCHER].damage - model.unit_types[KNIGHT].defense)
+	var expected := model.unit_types[ARCHER].damage * 0.75
 	_check(impact == expected, "knight defense reduces each incoming archer hit")
-	var after_hit: int = knight.hp
+	var after_hit: float = knight.hp
 	_advance(model, floori(model.unit_types[ARCHER].interval / TICK) - 1)
 	_check(knight.hp == after_hit, "attack cooldown prevents an early second hit")
 
@@ -169,12 +169,15 @@ func _test_match_controls() -> void:
 	if not await _expect_scene(ARENA):
 		return
 	var model = current_scene.model
-	for side in ["Blue", "Red"]:
-		for kind in ["Knight", "Archer", "Mage"]:
-			var previous_count: int = model.units.size()
-			if not _click_named(side + kind):
-				return
-			_check(model.units.size() == previous_count + 1, side + kind + " recruits one unit")
+	for wave in [["Swordsman", "Knight", "Archer"], ["Mage", "Priest", "Golem"]]:
+		if not _click_named("RestartButton"):
+			return
+		for side in ["Blue", "Red"]:
+			for kind: String in wave:
+				var previous_count: int = model.units.size()
+				if not _click_named(side + kind):
+					return
+				_check(model.units.size() == previous_count + 1, side + kind + " recruits one unit")
 	if not _click_named("PauseButton"):
 		return
 	_check(model.paused, "pause button suspends the running match")

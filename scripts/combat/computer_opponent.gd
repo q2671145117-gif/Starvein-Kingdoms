@@ -1,6 +1,13 @@
 extends RefCounted
 ## All clocks run on battle time. The simulation pays for each chosen recruit.
 
+const Stats := preload("res://scripts/combat/unit_stats.gd")
+const Kind := Stats.Kind
+const LINEUPS := [
+	[Kind.SWORDSMAN, Kind.ARCHER, Kind.KNIGHT, Kind.MAGE, Kind.GOLEM, Kind.PRIEST],
+	[Kind.KNIGHT, Kind.ARCHER, Kind.SWORDSMAN, Kind.PRIEST, Kind.MAGE, Kind.GOLEM],
+	[Kind.KNIGHT, Kind.MAGE, Kind.ARCHER, Kind.PRIEST, Kind.GOLEM, Kind.SWORDSMAN],
+]
 const INCOME_SECONDS := [12.0, 8.0, 5.0]
 const DECISION_SECONDS := [11.0, 8.0, 5.5]
 const FIELD_LIMIT := [3, 5, 7]
@@ -29,25 +36,37 @@ func choose_recruit(delta: float, units: Array) -> int:
 		return -1
 	_decision_clock -= DECISION_SECONDS[level]
 	var allies := 0
-	var front := 0
+	var frontline := 0
+	var healers := 0
+	var mages := 0
+	var wounded := 0
 	var enemies := 0
 	for unit in units:
-		if unit.side == 1:
-			allies += 1
-			if unit.kind == 0:
-				front += 1
-		else:
+		if unit.side != 1:
 			enemies += 1
+			continue
+		allies += 1
+		if unit.stats.role in [Stats.Role.GUARD, Stats.Role.MELEE, Stats.Role.SIEGE]:
+			frontline += 1
+		if unit.stats.heal_amount > 0:
+			healers += 1
+		if unit.stats.splash > 0:
+			mages += 1
+		if unit.hp < unit.stats.max_hp:
+			wounded += 1
 	if allies >= FIELD_LIMIT[level]:
 		return -1
-	if level == 0:
-		return [0, 0, 1][_purchases % 3]
-	if level == 2:
-		if front == 0:
-			return 0
-		if enemies >= 2:
-			return 2
-	return _purchases % 3
+	var next: int = LINEUPS[level][_purchases % LINEUPS[level].size()]
+	if frontline == 0 and (allies > 0 or next == Kind.PRIEST):
+		return Kind.KNIGHT
+	if level == 2 and frontline > 0:
+		if enemies >= 3 and mages == 0:
+			return Kind.MAGE
+		if wounded >= 2 and healers == 0:
+			return Kind.PRIEST
+	if next == Kind.PRIEST and healers > 0:
+		return Kind.ARCHER
+	return next
 
 
 func recruited() -> void:

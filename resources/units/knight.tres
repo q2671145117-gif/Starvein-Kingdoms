@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("Stats")
 id = &"knight"
-display_name = "骑士"
-max_hp = 80
-damage = 13
-defense = 3
-reach = 56.0
-speed = 127.0
-interval = 0.85
+display_name = "盾骑士"
+role = 1
+max_hp = 100
+damage = 5
+reach = 54.0
+speed = 92.0
+interval = 1.2
 cost = 2
-splash = 0.0
+physical_reduction = 0.25

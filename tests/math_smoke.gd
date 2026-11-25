@@ -242,6 +242,7 @@ func _test_duel_ui() -> void:
 	_check(current_scene.find_child("BlueHarvest", true, false) == null and blue.get_node_or_null("CloseButton") == null,
 		"persistent question row needs no opening or closing action")
 	_check_layout(blue, red, false)
+	_check(blue.get_node("Feedback").text.is_empty(), "teacher hint waits for a wrong answer")
 	var mage := current_scene.find_child("BlueMage", true, false) as Button
 	var knight := current_scene.find_child("BlueKnight", true, false) as Button
 	_check(mage.modulate != knight.modulate, "currently unaffordable mage is visibly dimmed")
@@ -260,7 +261,7 @@ func _test_duel_ui() -> void:
 	_check_layout(blue, red, false)
 	_click_choice(blue, q, false)
 	_check("再试" in blue.get_node("Feedback").text and model.active_questions[0].token == q.token
-		and model.crystals == [2, 0], "wrong choice gives a gentle retry on the same question")
+		and q.hint in blue.get_node("Feedback").text and model.crystals == [2, 0], "wrong choice gives a gentle retry on the same question")
 	_click_choice(blue, q)
 	_click_choice(blue, q)
 	var color: Color = blue.get_node("Feedback").get_theme_color("font_color")
@@ -277,6 +278,7 @@ func _test_duel_ui() -> void:
 		return
 	q = model.active_questions[0]
 	_click_choice(red, rq)
+	_check(blue.get_node("Feedback").text.is_empty(), "each new question clears the previous hint")
 	_check(model.crystals == [0, 1] and model.active_questions[0].token == q.token, "red earns independently")
 	_click_named("PauseButton")
 	_click_choice(blue, q)
@@ -348,6 +350,9 @@ func _test_solo_ui() -> void:
 	var read_button: Button = panel.get_node("ReadButton")
 	_check(read_button.is_visible_in_tree() and panel.get_node("Feedback").text != q.hint,
 		"teacher voice and hint settings apply to the automatic question")
+	_click_choice(panel, q, false)
+	_check("再试" in panel.get_node("Feedback").text and not q.hint in panel.get_node("Feedback").text,
+		"disabled numeric hints give only retry encouragement")
 	if not read_button.disabled:
 		_click_button(current_scene.get_path_to(read_button))
 		_check(spoken == [q.speech], "read button requests the active question text")

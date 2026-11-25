@@ -17,6 +17,9 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/knight.tres"),
 	preload("res://resources/units/archer.tres"),
 	preload("res://resources/units/mage.tres"),
+	preload("res://resources/units/swordsman.tres"),
+	preload("res://resources/units/priest.tres"),
+	preload("res://resources/units/golem.tres"),
 ]
 var units: Array[Unit] = []
 var crystals: Array[int] = []
@@ -145,41 +148,64 @@ func _tick(delta: float) -> void:
 	if units.is_empty():
 		return
 
+	var teams: Array[Array] = [[], []]
+	for unit in units:
+		teams[unit.side].append(unit)
 	var targets: Array[Unit] = []
 	var next_positions := PackedVector2Array()
 	for unit in units:
-		var target := _nearest_opponent(unit)
-		targets.append(target)
-		var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
-		next_positions.append(unit.intended_step(goal, target != null, delta))
+		var allies := teams[unit.side]
+		if unit.stats.role == Stats.Role.HEALER:
+			var patient := _find_patient(unit, allies)
+			targets.append(patient)
+			next_positions.append(_support_step(unit, patient, allies, delta))
+		else:
+			var target := _nearest_enemy(unit, teams[1 - unit.side])
+			targets.append(target)
+			next_positions.append(_combat_step(unit, target, allies, delta))
 	for i in units.size():
+		units[i].moving = units[i].position.distance_squared_to(next_positions[i]) > 0.002
 		units[i].position = next_positions[i]
 	_separate_bodies()
 
-	# Collect attacks before applying damage so equally timed blows are simultaneous.
-	var hits: Dictionary[Unit, int] = {}
+	# All actions in this tick use the same living roster and post-movement positions.
+	var hits: Dictionary[Unit, float] = {}
+	var heals: Dictionary[Unit, float] = {}
 	for i in units.size():
 		var unit := units[i]
+		if unit.cooldown > 0.00001:
+			continue
 		var target := targets[i]
 		var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
-		if unit.cooldown > 0.00001 or unit.position.distance_to(goal) > unit.stats.reach + 0.5:
+		if unit.position.distance_to(goal) > unit.stats.reach + 0.5:
 			continue
+		if unit.stats.role == Stats.Role.HEALER:
+			if not target:
+				continue
+			heals[target] = heals.get(target, 0.0) + unit.stats.heal_amount
+		elif not target:
+			if not unit.stats.can_target(Stats.GROUND):
+				continue
+			var enemy_side := 1 - unit.side
+			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier)
+			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
+		elif unit.stats.splash <= 0.0:
+			_record_hit(hits, target, unit.stats)
+		else:
+			for other: Unit in teams[1 - unit.side]:
+				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
+					_record_hit(hits, other, unit.stats)
 		unit.cooldown = unit.stats.interval
 		attacked.emit(unit.side, unit.kind, unit.position, goal)
-		if not target:
-			var enemy_side := 1 - unit.side
-			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - unit.stats.damage)
-		elif unit.stats.splash <= 0:
-			_record_hit(hits, target, unit.stats.damage)
-		else:
-			for other in units:
-				if other.side != unit.side and other.position.distance_to(goal) <= unit.stats.splash:
-					_record_hit(hits, other, unit.stats.damage)
+
 	for victim: Unit in hits:
 		victim.receive_hit(hits[victim])
-		if victim.hp == 0:
+		if victim.hp <= 0.0:
 			defeated.emit(victim.side, victim.position)
 			units.erase(victim)
+	for patient: Unit in heals:
+		if patient.hp > 0.0:
+			patient.hp = minf(patient.stats.max_hp, patient.hp + heals[patient])
 	if castle_hp[BLUE] == 0 or castle_hp[RED] == 0:
 		active_questions.assign([{}, {}])
 		if castle_hp[BLUE] == castle_hp[RED]:
@@ -192,11 +218,11 @@ func _castle_edge(side: int, y: float) -> Vector2:
 	return Vector2(230 if side == BLUE else 1690, clampf(y, 545, 650))
 
 
-func _nearest_opponent(unit: Unit) -> Unit:
+func _nearest_enemy(unit: Unit, enemies: Array) -> Unit:
 	var best: Unit = null
 	var shortest := INF
-	for other in units:
-		if other.side == unit.side:
+	for other: Unit in enemies:
+		if not unit.stats.can_target(other.stats.layer):
 			continue
 		var distance := unit.position.distance_squared_to(other.position)
 		if distance < shortest:
@@ -205,22 +231,84 @@ func _nearest_opponent(unit: Unit) -> Unit:
 	return best
 
 
-func _record_hit(hits: Dictionary[Unit, int], victim: Unit, damage: int) -> void:
-	hits[victim] = hits.get(victim, 0) + maxi(1, damage - victim.stats.defense)
+func _find_patient(healer: Unit, allies: Array) -> Unit:
+	var best: Unit = null
+	var lowest_ratio := INF
+	var closest := INF
+	var casting_range := healer.stats.reach * healer.stats.reach
+	for ally: Unit in allies:
+		if ally == healer or ally.hp >= ally.stats.max_hp or not healer.stats.can_target(ally.stats.layer):
+			continue
+		var distance := healer.position.distance_squared_to(ally.position)
+		var ratio := ally.hp / ally.stats.max_hp
+		# Treat a patient already in reach before walking towards a distant casualty.
+		if distance <= casting_range:
+			if closest > casting_range or ratio < lowest_ratio or (ratio == lowest_ratio and distance < closest):
+				best = ally
+				lowest_ratio = ratio
+				closest = distance
+		elif distance < closest:
+			best = ally
+			closest = distance
+	return best
+
+
+func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Vector2:
+	if patient:
+		return unit.intended_step(patient.position, unit.stats.reach * 0.74, 0.0, delta)
+	var forward := 1 if unit.side == BLUE else -1
+	var front: Unit = null
+	for ally: Unit in allies:
+		if ally.stats.role != Stats.Role.HEALER and (not front or forward * (ally.position.x - front.position.x) > 0):
+			front = ally
+	var goal := unit.position
+	if front:
+		goal = front.position - Vector2(forward * unit.stats.escort_gap, 0)
+	return unit.intended_step(goal, Unit.BODY_DIAMETER * 0.6, 0.0, delta)
+
+
+func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vector2:
+	var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
+	var next := unit.intended_step(goal, unit.stats.reach - 2.0, unit.stats.retreat_range if target else 0.0, delta)
+	if unit.stats.role != Stats.Role.RANGED:
+		return next
+	# March behind a nearby shield. Stop holding formation if the escort is across the field.
+	var guard: Unit = null
+	var shortest := pow(unit.stats.reach * 1.6, 2.0)
+	for ally: Unit in allies:
+		if ally.stats.role == Stats.Role.GUARD:
+			var distance := unit.position.distance_squared_to(ally.position)
+			if distance < shortest:
+				guard = ally
+				shortest = distance
+	if guard:
+		var forward := 1 if unit.side == BLUE else -1
+		var cover_x := guard.position.x - forward * unit.stats.escort_gap
+		if forward * (next.x - cover_x) > 0:
+			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * delta)
+	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+
+
+func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats) -> void:
+	hits[victim] = hits.get(victim, 0.0) + attack.damage_against(victim.stats.physical_reduction)
 
 
 func _separate_bodies() -> void:
+	var ordered: Array[Unit] = units.duplicate()
 	for pass_index in 3:
+		ordered.sort_custom(func(a: Unit, b: Unit): return a.position.x < b.position.x)
 		var separated := false
 		var corrections := PackedVector2Array()
-		corrections.resize(units.size())
-		for i in units.size():
-			var a := units[i]
-			for j in range(i + 1, units.size()):
-				var b := units[j]
+		corrections.resize(ordered.size())
+		for i in ordered.size():
+			var a := ordered[i]
+			for j in range(i + 1, ordered.size()):
+				var b := ordered[j]
 				var offset := b.position - a.position
+				if offset.x >= Unit.BODY_DIAMETER:
+					break
 				var squared := offset.length_squared()
-				if squared >= Unit.BODY_DIAMETER * Unit.BODY_DIAMETER:
+				if squared >= Unit.BODY_DIAMETER * Unit.BODY_DIAMETER or (a.stats.layer & b.stats.layer) == 0:
 					continue
 				var distance := sqrt(squared)
 				var normal := offset / distance if distance > 0.001 else Vector2.from_angle((a.serial + b.serial) * 2.4)
@@ -230,5 +318,5 @@ func _separate_bodies() -> void:
 				separated = true
 		if not separated:
 			break
-		for i in units.size():
-			units[i].position = (units[i].position + corrections[i]).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+		for i in ordered.size():
+			ordered[i].position = (ordered[i].position + corrections[i]).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
