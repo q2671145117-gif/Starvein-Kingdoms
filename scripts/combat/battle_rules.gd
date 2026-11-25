@@ -8,9 +8,9 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 
 @export_range(0, 10) var initial_crystals: int = 4
 @export_range(1, 100) var correct_answer_reward: int = 3
+@export_range(0, 100) var retry_correct_reward: int = 1
 @export_range(0, 100) var auto_crystal_reserve: int = 2
 @export_range(0.0, 60.0, 0.5) var first_error_lock_seconds: float = 5.0
-@export_range(0.0, 60.0, 0.5) var repeated_error_lock_seconds: float = 8.0
 @export_range(1, 10000) var castle_health: int = 300
 @export_range(0.1, 3.0, 0.05) var movement_scale: float = 0.8
 @export_range(0.1, 5.0, 0.05) var attack_interval_scale: float = 1.25

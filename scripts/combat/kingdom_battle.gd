@@ -73,9 +73,11 @@ func _answer(side: int, token: int, choice: int) -> void:
 	match result:
 		&"wrong":
 			panels[side].wrong(model.question_lock_left(side))
+		&"missed":
+			panels[side].reveal_answer()
 		&"correct", &"corrected":
 			_next_question(side)
-			var amount := model.rules.correct_answer_reward if result == &"correct" else 0
+			var amount := model.rules.correct_answer_reward if result == &"correct" else model.rules.retry_correct_reward
 			panels[side].reward(amount)
 			if amount > 0:
 				$SummonDock.clear_feedback(side)
@@ -142,8 +144,11 @@ func _refresh(delta: float) -> void:
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
 	if model.winner != -1 and not %PauseButton.disabled:
 		_stop_reading()
+	var input_blocked := model.paused or model.winner != -1
 	for panel in panels:
-		panel.set_locked(model.paused or model.winner != -1, model.question_lock_left(panel.side))
+		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
+			_next_question(panel.side)
+		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:

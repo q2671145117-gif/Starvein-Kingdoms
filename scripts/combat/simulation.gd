@@ -14,6 +14,7 @@ const Computer = preload("res://scripts/combat/computer_opponent.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
+const ANSWER_REVEAL_SECONDS := 1.2
 const PREPARATION_EDGE := 405.0
 const DANGER_DISTANCE := 330.0
 const RECRUIT_IDLE_SECONDS := 12.0
@@ -45,6 +46,7 @@ var reminder_left: Array[float] = []
 var danger_left: Array[float] = []
 var active_questions: Array[Dictionary] = [{}, {}]
 var _banks: Array[Bank] = []
+var _answer_reveal_until: Array[float] = []
 var _next_token := 0 # Never reused, including after a restart.
 var _computer: Computer
 var _next_serial := 0
@@ -77,6 +79,7 @@ func reset() -> void:
 	_spawn_count.assign([0, 0])
 	active_questions.assign([{}, {}])
 	_banks.assign([Bank.new(), Bank.new()])
+	_answer_reveal_until.assign([0.0, 0.0])
 	_computer = Computer.new(rules.ai_level, rules.ai_income_seconds, rules.correct_answer_reward,
 		rules.ai_easy_recruit_delay) if solo else null
 	match_time = 0.0
@@ -107,6 +110,8 @@ func is_human(side: int) -> bool:
 func begin_question(side: int) -> Dictionary:
 	if not is_human(side) or paused or winner != -1:
 		return {}
+	if _answer_reveal_until[side] - match_time > 0.000001:
+		return {}
 	if active_questions[side].is_empty():
 		_next_token += 1
 		var question := _banks[side].make_question(rules.math_level, rules.question_forms)
@@ -130,14 +135,17 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 		return &"invalid"
 	if question_lock_left(side) > 0.0:
 		return &"locked"
-	if answer != question.correct:
-		question.errors += 1
-		var delay := rules.first_error_lock_seconds if question.errors == 1 else rules.repeated_error_lock_seconds
-		question.retry_at = match_time + maxf(delay, 0.0)
+	if answer != question.correct and question.errors == 0:
+		question.errors = 1
+		question.retry_at = match_time + maxf(rules.first_error_lock_seconds, 0.0)
 		return &"wrong"
 	# Retire this token before issuing the reward. Refresh requests cannot replace a pending question.
 	active_questions[side] = {}
+	if answer != question.correct:
+		_answer_reveal_until[side] = match_time + ANSWER_REVEAL_SECONDS
+		return &"missed"
 	if question.errors > 0:
+		crystals[side] += rules.retry_correct_reward
 		return &"corrected"
 	crystals[side] += rules.correct_answer_reward
 	return &"correct"

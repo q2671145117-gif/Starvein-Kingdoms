@@ -26,6 +26,7 @@ class HintDots extends Control:
 var _question: Dictionary
 var _blocked := false
 var _retrying := false
+var _revealing := false
 var _lock_seconds := 0
 var _show_hints := true
 var _voice_available := true
@@ -67,6 +68,7 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_question = question
 	_blocked = false
 	_retrying = false
+	_revealing = false
 	_lock_seconds = 0
 	_show_hints = hints
 	_voice_available = voice
@@ -104,6 +106,20 @@ func wrong(remaining: float) -> void:
 	_update_lock(_blocked, remaining)
 
 
+func reveal_answer() -> void:
+	_cancel_touch_answers()
+	_retrying = false
+	_revealing = true
+	_hint_dots.hide()
+	_feedback.anchor_right = 480.0 / DESIGN_SIZE.x
+	_feedback.accessibility_description = ""
+	_update_lock(_blocked, 0.0)
+	var correct := _choices[_question.answers.find(_question.correct)]
+	correct.add_theme_color_override("font_disabled_color", SUCCESS)
+	correct.add_theme_stylebox_override("disabled", _box(Color("#d9efdf"), SUCCESS, 14))
+	_set_feedback("答案是 %d，下题再试！" % _question.correct, MUTED)
+
+
 ## Feedback belongs to the completed question. The new question is already playable.
 func reward(amount: int) -> void:
 	_set_feedback("答对啦！星晶 +%d" % amount if amount > 0 else "完成啦！", SUCCESS)
@@ -138,8 +154,8 @@ func _update_lock(blocked: bool, remaining: float) -> void:
 	_blocked = blocked
 	_lock_seconds = _shown_seconds(remaining)
 	for choice in _choices:
-		choice.disabled = blocked or _lock_seconds > 0
-	_reader.disabled = blocked or not _voice_available
+		choice.disabled = blocked or _revealing or _lock_seconds > 0
+	_reader.disabled = blocked or _revealing or not _voice_available
 	if _retrying:
 		var message := "稍等 %d 秒" % _lock_seconds if _lock_seconds > 0 else "再试一次吧！"
 		_set_feedback(message, TEAM_INK[side])
@@ -190,12 +206,12 @@ func _choice_at(point: Vector2) -> int:
 
 
 func _choose(index: int) -> void:
-	if not _blocked and _lock_seconds == 0 and not _question.is_empty():
+	if not _blocked and not _revealing and _lock_seconds == 0 and not _question.is_empty():
 		answer_chosen.emit(side, _question.token, int(_question.answers[index]))
 
 
 func _read() -> void:
-	if not _blocked and _voice_available:
+	if not _blocked and not _revealing and _voice_available:
 		read_requested.emit(side, str(_question.speech))
 
 

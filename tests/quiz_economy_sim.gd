@@ -42,7 +42,8 @@ func _trial(behavior: int) -> Array[int]:
 	rules.reminders_enabled = false
 	var model := Sim.new(rules)
 	var question := model.begin_question(0)
-	var solved := 0
+	var completed := 0
+	var correct := 0
 	var attempts := 0
 	var earned := 0
 	var recruits := 0
@@ -52,7 +53,10 @@ func _trial(behavior: int) -> Array[int]:
 	for tick in range(1, roundi(SAMPLE_SECONDS / SAMPLE_STEP) + 1):
 		model.step(SAMPLE_STEP)
 		var elapsed := tick * SAMPLE_STEP
-		if elapsed >= answer_at and model.question_lock_left(0) == 0:
+		if question.is_empty():
+			question = model.begin_question(0)
+			answer_at = elapsed + solve_seconds
+		if not question.is_empty() and elapsed >= answer_at and model.question_lock_left(0) == 0:
 			var choice: int = question.correct
 			match behavior:
 				Behavior.RANDOM_GUESS:
@@ -61,21 +65,27 @@ func _trial(behavior: int) -> Array[int]:
 					var remaining: Array = question.answers.filter(func(value: int): return value not in eliminated)
 					choice = remaining.pick_random()
 				Behavior.OCCASIONAL_ERROR:
-					if solved % 5 == 4 and eliminated.is_empty():
+					if completed % 5 == 4 and eliminated.is_empty():
 						choice = question.answers[(question.answers.find(choice) + 1) % 3]
 			attempts += 1
+			var stock := model.crystals[0]
 			var result := model.answer_question(0, question.token, choice)
-			if result == &"correct" or result == &"corrected":
-				solved += 1
-				if result == &"correct":
-					earned += rules.correct_answer_reward
-				eliminated.clear()
-				question = model.begin_question(0)
-				answer_at = elapsed + solve_seconds
-			elif result == &"wrong":
-				eliminated.append(choice)
-				var retry_seconds := 2.0 if behavior == Behavior.OCCASIONAL_ERROR else SAMPLE_STEP
-				answer_at = elapsed + model.question_lock_left(0) + retry_seconds
+			earned += model.crystals[0] - stock
+			match result:
+				&"correct", &"corrected":
+					completed += 1
+					correct += 1
+					eliminated.clear()
+					question = model.begin_question(0)
+					answer_at = elapsed + solve_seconds
+				&"wrong":
+					eliminated.append(choice)
+					var retry_seconds := 2.0 if behavior == Behavior.OCCASIONAL_ERROR else SAMPLE_STEP
+					answer_at = elapsed + model.question_lock_left(0) + retry_seconds
+				&"missed":
+					completed += 1
+					eliminated.clear()
+					question = {}
 		if model.summon(0, PLAN[recruits % PLAN.size()]):
 			recruits += 1
-	return [earned, solved, attempts, recruits]
+	return [earned, correct, attempts, recruits]

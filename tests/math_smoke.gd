@@ -116,25 +116,36 @@ func _test_accounts() -> void:
 	m.step(4.99)
 	_check(m.answer_question(0, blue.token, blue.correct) == &"locked", "first retry has a full five-second boundary")
 	m.step(0.01)
-	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and is_equal_approx(m.question_lock_left(0), 8.0),
-		"second wrong attempt starts an eight-second lock")
-	m.step(7.99)
-	_check(m.answer_question(0, blue.token, wrong) == &"locked", "repeated lock has a full eight-second boundary")
+	_check(m.answer_question(0, blue.token, blue.correct) == &"corrected" and m.crystals == [5, 7],
+		"correcting the first wrong answer pays exactly one")
+	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [5, 7], "retired answers cannot be replayed")
+
+	var missed := m.begin_question(0)
+	wrong = missed.answers[(missed.answers.find(missed.correct) + 1) % 3]
+	m.answer_question(0, missed.token, wrong)
+	m.step(5.0)
+	_check(m.answer_question(0, missed.token, wrong) == &"missed" and m.crystals == [5, 7]
+		and m.question_lock_left(0) == 0, "second mistake closes the question without a reward or a new retry lock")
+	_check(m.answer_question(0, missed.token, missed.correct) == &"invalid" and m.begin_question(0).is_empty(),
+		"there is no third attempt or premature replacement while the answer is shown")
+	red = m.begin_question(1)
+	_check(m.answer_question(1, red.token, red.correct) == &"correct" and m.crystals == [5, 10],
+		"the other side remains playable during the reveal")
+	m.step(Sim.ANSWER_REVEAL_SECONDS - 0.01)
+	m.paused = true
+	m.step(10.0)
+	m.paused = false
+	_check(m.begin_question(0).is_empty(), "pausing freezes the short reveal")
 	m.step(0.01)
-	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and is_equal_approx(m.question_lock_left(0), 8.0),
-		"third wrong attempt uses the same duration")
-	m.step(8.0)
-	_check(m.answer_question(0, blue.token, blue.correct) == &"corrected" and m.crystals == [4, 7],
-		"correcting a wrong answer completes it with no reward")
-	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [4, 7], "retired answers cannot be replayed")
+	_check(m.begin_question(0).token != missed.token, "a fresh question is available when the answer reveal ends")
 	var instant := m.match_time
 	for n in 11:
 		var q := m.begin_question(0)
 		if not _check(not q.is_empty() and m.answer_question(0, q.token, q.correct) == &"correct"
-			and m.crystals[0] == 7 + 3 * n and m.match_time == instant, "first try pays three without any time gate"):
+			and m.crystals[0] == 8 + 3 * n and m.match_time == instant, "first try pays three without any time gate"):
 			return
-	_check(m.crystals == [37, 7], "human wallet accumulates past the computer stock cap")
-	_check(m.summon(0, 2) and m.crystals == [34, 7], "mage still spends three earned crystals")
+	_check(m.crystals == [38, 10], "human wallet accumulates past the computer stock cap")
+	_check(m.summon(0, 2) and m.crystals == [35, 10], "mage still spends three earned crystals")
 	var before_reset := m.begin_question(0)
 	m.answer_question(0, before_reset.token, before_reset.answers[(before_reset.answers.find(before_reset.correct) + 1) % 3])
 	m.castle_hp[0] -= 25
@@ -158,15 +169,16 @@ func _test_accounts() -> void:
 		_check(configured.crystals == [4 + reward, 4 + reward], "teacher income option applies equally to both sides")
 	var rules := Sim.Rules.new()
 	rules.first_error_lock_seconds = 0.5
-	rules.repeated_error_lock_seconds = 1.5
+	rules.correct_answer_reward = 5
+	rules.retry_correct_reward = 2
 	var configured := Sim.new(rules)
 	var q := configured.begin_question(0)
 	wrong = q.answers[(q.answers.find(q.correct) + 1) % 3]
 	configured.answer_question(0, q.token, wrong)
 	_check(is_equal_approx(configured.question_lock_left(0), 0.5), "teacher can configure the first error duration")
 	configured.step(0.5)
-	configured.answer_question(0, q.token, wrong)
-	_check(is_equal_approx(configured.question_lock_left(0), 1.5), "teacher can configure the repeated error duration")
+	_check(configured.answer_question(0, q.token, q.correct) == &"corrected" and configured.crystals[0] == 6,
+		"the resource can configure correction income independently from the teacher first-answer reward")
 
 
 func _test_computer() -> void:
@@ -227,7 +239,7 @@ func _test_continuous_solo() -> void:
 	start = knight.position
 	sim.step(5.0)
 	_check(knight.position != start and sim.answer_question(0, q.token, q.correct) == &"corrected"
-		and sim.crystals[0] == 2, "combat advances while the player considers a retry")
+		and sim.crystals[0] == 3, "combat advances while the player considers a retry")
 
 
 func _test_settings_file() -> void:
@@ -389,22 +401,48 @@ func _test_duel_ui() -> void:
 		"answer buttons re-enable when recovery expires")
 	_click_choice(blue, q)
 	var next := model.active_questions[0]
-	_check(model.crystals == [2, 3] and next.token != q.token and not blue.get_node("HintDots").visible
-		and "完成" in blue.get_node("Feedback").text and not blue.get_node("Choice0").disabled,
-		"correction immediately shows a fresh playable question without crystals")
+	_check(model.crystals == [3, 3] and next.token != q.token and not blue.get_node("HintDots").visible
+		and "+1" in blue.get_node("Feedback").text and not blue.get_node("Choice0").disabled,
+		"correction immediately shows a fresh playable question and pays one crystal")
 	_click_choice(blue, next)
 	var color: Color = blue.get_node("Feedback").get_theme_color("font_color")
-	_check(model.crystals == [5, 3] and color.g > color.r and "+3" in blue.get_node("Feedback").text
+	_check(model.crystals == [6, 3] and color.g > color.r and "+3" in blue.get_node("Feedback").text
 		and model.active_questions[0].token != next.token and not blue.get_node("Choice0").disabled,
 		"first attempt immediately deals a new question alongside the green reward")
 	_click_named("BlueMage")
-	_check(model.units.size() == 2 and model.crystals == [2, 3], "recruitment is available during reward feedback")
-	_click_choice(blue, model.active_questions[0], false)
+	_check(model.units.size() == 2 and model.crystals == [3, 3], "recruitment is available during reward feedback")
+	var missed := model.active_questions[0]
+	_click_choice(blue, missed, false)
+	model.step(5.0)
+	await physics_frame
+	await process_frame
+	_click_choice(blue, missed, false)
+	var highlighted: Button = blue.get_node("Choice%d" % missed.answers.find(missed.correct))
+	_check(model.active_questions[0].is_empty() and model.crystals == [3, 3] and highlighted.disabled
+		and highlighted.get_theme_color("font_disabled_color") == QuestionPanel.SUCCESS
+		and ("答案是 %d" % missed.correct) in blue.get_node("Feedback").text
+		and not blue.get_node("HintDots").visible, "second error briefly reveals the correct answer without a reward")
+	_click_choice(blue, missed)
+	_click_choice(red, model.active_questions[1])
+	_check(model.crystals == [3, 6] and model.active_questions[0].is_empty(),
+		"repeated clicks cannot claim a reward during the reveal and red can still answer")
+	model.step(Sim.ANSWER_REVEAL_SECONDS)
+	await physics_frame
+	await process_frame
+	var after_reveal := model.active_questions[0]
+	_check(not after_reveal.is_empty() and not blue.get_node("Choice0").disabled
+		and blue.get_node("Feedback").text.is_empty(), "the reveal advances automatically and clears its feedback")
+	_click_choice(blue, after_reveal, false)
+	model.step(5.0)
+	await physics_frame
+	await process_frame
+	_click_choice(blue, after_reveal, false)
+	_check(model.active_questions[0].is_empty(), "second reveal is active before testing restart")
 	_click_named("RestartButton")
 	var fresh := model.active_questions[0]
 	if not _check(not fresh.is_empty() and fresh.token != next.token and not model.active_questions[1].is_empty()
 		and model.units.is_empty() and model.crystals == [2, 2] and not blue.get_node("Choice0").disabled
-		and not blue.get_node("HintDots").visible, "restart clears recovery and immediately deals fresh questions"):
+		and not blue.get_node("HintDots").visible, "restart clears the answer reveal and immediately deals fresh questions"):
 		return
 	_click_named("RedKnight")
 	model.step(240.0)
