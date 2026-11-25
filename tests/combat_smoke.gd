@@ -25,6 +25,7 @@ func _run() -> void:
 
 func _funded_match(preparation := 0.0) -> Simulation:
 	var rules := Simulation.Rules.new()
+	rules.evolution_enabled = false
 	rules.initial_crystals = 10
 	rules.preparation_seconds = preparation
 	return Simulation.new(rules)
@@ -161,6 +162,7 @@ func _test_siege(side: int) -> void:
 
 func _test_match_controls() -> void:
 	root.get_node("GameSettings").starting_crystals = 10
+	root.get_node("GameSettings").evolution_enabled = false
 	root.size = Vector2i(1920, 1080)
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not _check(change_scene_to_file(entry) == OK, "configured entry loads"):

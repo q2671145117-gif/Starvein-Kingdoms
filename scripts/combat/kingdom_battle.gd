@@ -1,12 +1,17 @@
 extends Control
 
 const Simulation = preload("res://scripts/combat/simulation.gd")
+const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 signal reminder_voice_requested(side: int, text: String)
 
 var model: Simulation
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
+var _last_experience := [-1, -1]
+@onready var _age_labels: Array[Label] = [%BlueAge, %RedAge]
+@onready var _experience_labels: Array[Label] = [%BlueExperience, %RedExperience]
+@onready var _xp_bars: Array[ProgressBar] = [%BlueXPBar, %RedXPBar]
 var _flash := PackedFloat32Array([0.0, 0.0])
 @onready var _notices: Array[Label] = [%BlueNotice, %RedNotice]
 
@@ -14,6 +19,7 @@ var _flash := PackedFloat32Array([0.0, 0.0])
 func _ready() -> void:
 	model = Simulation.new(GameSettings.make_match_rules(), GameSettings.solo)
 	model.recruited.connect(_on_recruited)
+	model.age_advanced.connect(_on_age_advanced)
 	model.reminder_requested.connect(_on_reminder)
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
@@ -50,6 +56,11 @@ func _summon(side: int, kind: int) -> void:
 func _on_recruited(side: int) -> void:
 	$SummonDock.clear_feedback(side)
 	$BattleView/Figures.queue_redraw()
+
+
+func _on_age_advanced(side: int, from_age: int, to_age: int) -> void:
+	$BattleView/CastleEras.advance(side, model.match_time)
+	$SummonDock.show_unlocks(side, from_age, to_age)
 
 
 func _on_reminder(side: int, text: String) -> void:
@@ -112,6 +123,9 @@ func _restart() -> void:
 	_stop_reading()
 	_start_questions()
 	_last_health.clear()
+	_last_experience.fill(-1)
+	$BattleView/CastleEras.reset_effects()
+	$BattleView/Starwell.reset_feedback()
 	_flash.fill(0.0)
 	$BattleView/Figures.reset_visuals()
 	$SummonDock.reset_feedback()
@@ -128,6 +142,7 @@ func _refresh(delta: float) -> void:
 	if fresh:
 		_last_health.assign(model.castle_hp)
 	for side in 2:
+		_refresh_experience(side)
 		var hp := model.castle_hp[side]
 		var bar: ProgressBar = %BlueHealth if side == Simulation.BLUE else %RedHealth
 		var danger := model.danger_left[side] > 0.0 and model.winner == -1
@@ -150,6 +165,7 @@ func _refresh(delta: float) -> void:
 		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
 			_next_question(panel.side)
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
+	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled)
 	$BattleView/Starwell.refresh()
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
@@ -164,3 +180,31 @@ func _refresh(delta: float) -> void:
 			Simulation.RED: %MatchStatus.text = "红方获胜！"
 			Simulation.DRAW: %MatchStatus.text = "平局"
 			_: %MatchStatus.text = "已暂停" if model.paused else "备战  %d" % ceili(model.preparation_left)
+
+
+func _refresh_experience(side: int) -> void:
+	var experience := model.experience[side]
+	if _last_experience[side] == experience:
+		return
+	_last_experience[side] = experience
+	var enabled := model.rules.evolution_enabled
+	_age_labels[side].visible = enabled
+	_experience_labels[side].visible = enabled
+	var bar := _xp_bars[side]
+	bar.visible = enabled
+	if not enabled:
+		return
+	var age := model.ages[side]
+	var legendary := age == Simulation.Rules.Age.LEGENDARY
+	_age_labels[side].text = "%s  %s" % [EraArt.NUMERALS[age], EraArt.NAMES[age]]
+	if legendary:
+		_experience_labels[side].text = "经验 %d · 最高" % experience
+		bar.min_value = 0
+		bar.max_value = 1
+		bar.value = 1
+	else:
+		var next_threshold := model.rules.experience_for_age(age + 1)
+		_experience_labels[side].text = "经验 %d / %d" % [experience, next_threshold]
+		bar.max_value = next_threshold
+		bar.min_value = model.rules.experience_for_age(age)
+		bar.value = experience

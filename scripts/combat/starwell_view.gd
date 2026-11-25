@@ -8,19 +8,20 @@ const RED := Color("#d97377")
 const GOLD := Color("#f0bd5e")
 const INK := Color("#455161")
 const PAPER := Color("#fff4d8")
-const REWARD_LIFETIME := 1.25
+const REWARD_LIFETIME := 2.0
 
 var _model: Simulation
 var _reward_time := -INF
 var _reward_side := -1
 var _reward_amount := 0
+var _reward_experience := 0
 
 
 func bind(model: Simulation) -> void:
 	if _model != null and _model.spring_produced.is_connected(_on_produced):
 		_model.spring_produced.disconnect(_on_produced)
 	_model = model
-	_reward_time = -INF
+	reset_feedback()
 	if _model != null:
 		_model.spring_produced.connect(_on_produced)
 	refresh()
@@ -38,10 +39,19 @@ func refresh() -> void:
 	queue_redraw()
 
 
-func _on_produced(side: int, amount: int) -> void:
-	if amount > 0 and _model.well != null:
+func reset_feedback() -> void:
+	_reward_time = -INF
+	_reward_side = -1
+	_reward_amount = 0
+	_reward_experience = 0
+	queue_redraw()
+
+
+func _on_produced(side: int, amount: int, experience: int) -> void:
+	if (amount > 0 or experience > 0) and _model.well != null:
 		_reward_side = side
 		_reward_amount = amount
+		_reward_experience = experience
 		_reward_time = _model.match_time
 		queue_redraw()
 
@@ -69,23 +79,47 @@ func _draw() -> void:
 		draw_circle(edge, 3.0, ink, true, -1, true)
 
 	_draw_basin(ink, seconds)
-	var plaque := Rect2(-48, -97, 96, 28)
-	draw_rect(plaque, Color("#41475b"))
-	draw_rect(Rect2(plaque.position, Vector2(4, plaque.size.y)), ink)
-	draw_string(FACE, Vector2(-44, -76), "星脉泉", HORIZONTAL_ALIGNMENT_CENTER, 89, 21, PAPER)
-	if well.challenger >= 0 and well.capture_seconds > 0.0:
-		var progress := clampf(float(well.capture_elapsed) / float(well.capture_seconds), 0.0, 1.0)
-		var track := Rect2(-45, -67, 90, 6)
-		draw_rect(track, INK)
-		draw_rect(Rect2(track.position, Vector2(track.size.x * progress, track.size.y)),
-			_side_color(well.challenger))
-	if well.contested:
-		# The crossed flashes also distinguish a contest without relying on its colour.
-		draw_line(Vector2(52, -90), Vector2(63, -77), GOLD, 3, true)
-		draw_line(Vector2(63, -90), Vector2(52, -77), GOLD, 3, true)
+	_draw_progress(well)
 	var age := seconds - _reward_time
 	if age >= 0.0 and age < REWARD_LIFETIME:
 		_draw_reward(age / REWARD_LIFETIME)
+
+
+func _draw_progress(well: Simulation.Starwell) -> void:
+	var owner_ink := _side_color(well.owner)
+	var plaque := Rect2(-109, -163, 218, 79)
+	draw_rect(plaque, Color("#354657ee"))
+	draw_rect(Rect2(plaque.position, Vector2(5, plaque.size.y)), owner_ink)
+	var state := "中立"
+	if well.owner >= 0:
+		state = "蓝方" if well.owner == 0 else "红方"
+	draw_string(FACE, Vector2(-88, -136), "星脉泉", HORIZONTAL_ALIGNMENT_LEFT, 99, 24, PAPER)
+	draw_string(FACE, Vector2(4, -136), state, HORIZONTAL_ALIGNMENT_RIGHT, 85, 22, owner_ink.lightened(0.55))
+	var progress := 0.0
+	var status := "等待占领"
+	var bar_color := GOLD
+	if well.owner >= 0:
+		progress = clampf(well.income_elapsed / well.income_seconds, 0.0, 1.0)
+		if not well.producing() or _model.paused:
+			status = "产出暂停"
+			bar_color = Color("#aab7bd")
+		else:
+			status = "产出  %d / %d 秒" % [floori(well.income_elapsed), ceili(well.income_seconds)]
+	elif well.contested:
+		status = "争夺中"
+	elif well.challenger >= 0:
+		status = "正在占领"
+		bar_color = _side_color(well.challenger)
+		progress = clampf(well.capture_elapsed / well.capture_seconds, 0.0, 1.0)
+	draw_string(FACE, Vector2(-96, -108), status, HORIZONTAL_ALIGNMENT_CENTER, 192, 21, PAPER)
+	var track := Rect2(-92, -101, 184, 10)
+	draw_rect(track, Color("#576b7c"))
+	if progress > 0.0:
+		draw_rect(Rect2(track.position, Vector2(track.size.x * progress, track.size.y)), bar_color)
+	# When a challenger pauses existing income, its separate ring shows the takeover.
+	if well.owner >= 0 and well.challenger >= 0 and well.capture_elapsed > 0.0:
+		var angle := TAU * clampf(well.capture_elapsed / well.capture_seconds, 0.0, 1.0)
+		draw_arc(Vector2(0, -40), 26, -PI / 2, -PI / 2 + angle, 36, _side_color(well.challenger), 4, true)
 
 
 func _draw_basin(ink: Color, seconds: float) -> void:
@@ -118,10 +152,15 @@ func _draw_basin(ink: Color, seconds: float) -> void:
 
 
 func _draw_reward(fraction: float) -> void:
-	var alpha := 1.0 - smoothstep(0.35, 1.0, fraction)
-	var baseline := Vector2(-52, -104 - 26 * fraction)
-	var reward := "+%d" % _reward_amount
-	draw_string_outline(FACE, baseline, reward, HORIZONTAL_ALIGNMENT_CENTER, 104, 27, 6,
+	var alpha := 1.0 - smoothstep(0.55, 1.0, fraction)
+	var baseline := Vector2(-165, -176 - 18 * fraction)
+	var rewards := PackedStringArray()
+	if _reward_amount > 0:
+		rewards.append("星晶 +%d" % _reward_amount)
+	if _reward_experience > 0:
+		rewards.append("王国经验 +%d" % _reward_experience)
+	var reward := "   ".join(rewards)
+	draw_string_outline(FACE, baseline, reward, HORIZONTAL_ALIGNMENT_CENTER, 330, 28, 6,
 		Color(INK, alpha))
-	draw_string(FACE, baseline, reward, HORIZONTAL_ALIGNMENT_CENTER, 104, 27,
-		Color(_side_color(_reward_side).lightened(0.45), alpha))
+	draw_string(FACE, baseline, reward, HORIZONTAL_ALIGNMENT_CENTER, 330, 28,
+		Color(_side_color(_reward_side).lightened(0.6), alpha))

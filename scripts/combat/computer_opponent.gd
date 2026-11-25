@@ -15,6 +15,7 @@ var level: int
 var income_interval: float
 var _recruit_delay: float
 var _income_clock := 0.0
+var _study_clock := 0.0
 var _decision_clock := 0.0
 var _purchases := 0
 
@@ -34,6 +35,14 @@ func income_due(delta: float) -> bool:
 	if _income_clock < income_interval:
 		return false
 	_income_clock -= income_interval
+	return true
+
+
+func study_due(delta: float, interval: float) -> bool:
+	_study_clock += delta
+	if _study_clock + 0.000001 < interval:
+		return false
+	_study_clock = maxf(0.0, _study_clock - interval)
 	return true
 
 

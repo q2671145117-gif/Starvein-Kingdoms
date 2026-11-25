@@ -39,6 +39,7 @@ func _run() -> void:
 func _trial(behavior: int) -> Array[int]:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = SAMPLE_SECONDS
+	rules.evolution_enabled = false # Keep the roster identical to the baseline comparison.
 	rules.reminders_enabled = false
 	var model := Sim.new(rules)
 	var question := model.begin_question(0)

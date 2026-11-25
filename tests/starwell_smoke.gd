@@ -41,7 +41,7 @@ func _test_first_capture() -> void:
 	for side in [Sim.BLUE, Sim.RED]:
 		var model := Sim.new(_rules())
 		var awards: Array[Array] = []
-		model.spring_produced.connect(func(team, amount): awards.append([team, amount]))
+		model.spring_produced.connect(func(team, amount, xp): awards.append([team, amount, xp]))
 		_check(model.well.owner == NEUTRAL and model.well.challenger == NEUTRAL and not model.well.contested,
 			"starwell starts neutral")
 		model.step(25.0)
@@ -52,20 +52,20 @@ func _test_first_capture() -> void:
 		_check(model.well.owner == NEUTRAL and model.well.challenger == side and model.well.capture_elapsed > 2.9,
 			"only one team advances capture up to the three-second boundary")
 		model.step(0.01)
-		_check(model.well.owner == side and model.well.challenger == NEUTRAL and awards.is_empty(),
-			"either team can occupy the spring with no capture bonus")
-		model.step(14.99)
+		_check(model.well.owner == side and model.well.challenger == NEUTRAL and awards.is_empty() and model.experience[side] == 5,
+			"either team earns five opening XP without a crystal bonus")
+		model.step(9.99)
 		_check(model.crystals == [4, 4], "there is no partial payout")
 		model.step(0.01)
-		_check(model.crystals[side] == 5 and model.crystals[1 - side] == 4 and awards == [[side, 1]],
-			"a full fifteen-second cycle pays one crystal even with two friendly soldiers")
-		model.step(30.0)
+		_check(model.crystals[side] == 5 and model.crystals[1 - side] == 4 and awards == [[side, 1, 3]] and model.experience[side] == 8,
+			"a full ten-second cycle pays one crystal even with two friendly soldiers")
+		model.step(20.0)
 		_check(model.crystals[side] == 7 and awards.size() == 3, "continuous service pays once per completed cycle")
 		model.step(9.0)
 		model.units.clear()
-		model.step(10.0)
-		_check(model.well.owner == side and model.well.income_elapsed == 0 and awards.size() == 3,
-			"removing the last unit discards a partial cycle")
+		model.step(1.0)
+		_check(model.well.owner == side and awards.size() == 4 and model.experience[side] == 17,
+			"the owner still receives actual crystals and XP after the last soldier leaves")
 
 
 func _test_contest_and_takeover() -> void:
@@ -82,36 +82,40 @@ func _test_contest_and_takeover() -> void:
 	model.step(0.01)
 	_check(model.well.owner == Sim.BLUE, "the original challenger can finish capture")
 
-	model.step(14.0)
+	model.step(9.0)
 	red.position = RED_POINT
 	model.step(21.0)
-	_check(model.well.contested and model.crystals == [4, 4] and model.well.income_elapsed == 0.0,
-		"contesting the owner discards the interrupted earning cycle")
+	_check(model.well.contested and model.crystals == [4, 4] and is_equal_approx(model.well.income_elapsed, 9.0),
+		"contesting the owner freezes the cycle without discarding progress")
 	red.position = OUTSIDE
-	model.step(14.99)
-	_check(model.crystals == [4, 4], "leaving a contest starts a fresh income cycle")
+	model.step(0.99)
+	_check(model.crystals == [4, 4], "a contest cannot yield a partial payout")
 	model.step(0.01)
-	_check(model.crystals == [5, 4], "full uninterrupted income cycle pays the owner after a contest")
+	_check(model.crystals == [5, 4], "the owner resumes its remaining income cycle after the contest")
 
 	model.step(9.0)
 	blue.position = OUTSIDE
-	model.step(20.0)
-	_check(model.well.owner == Sim.BLUE and model.well.income_elapsed == 0.0 and model.crystals == [5, 4],
-		"an empty spring keeps its flag and discards income progress")
+	model.step(1.0)
+	_check(model.well.owner == Sim.BLUE and model.crystals == [6, 4], "an empty spring keeps its flag and finishes the cycle")
 	red.position = RED_POINT
 	model.step(2.5)
 	red.position = OUTSIDE
 	model.step(1.0)
-	_check(model.well.challenger == NEUTRAL and model.well.capture_elapsed == 0.0, "empty area clears an incomplete takeover")
+	_check(model.well.challenger == NEUTRAL and model.well.capture_elapsed == 0.0 and is_equal_approx(model.well.income_elapsed, 1.0),
+		"an aborted takeover clears capture and resumes the original owner's timer")
 	for attempt in 4:
 		red.position = RED_POINT
 		model.step(0.75)
 		red.position = OUTSIDE
 		model.step(0.25)
-	_check(model.crystals == [5, 4] and model.well.owner == Sim.BLUE, "repeated entry cannot accumulate capture or earn a bonus")
+	_check(model.crystals == [6, 4] and model.experience == [11, 0] and model.well.owner == Sim.BLUE
+		and is_equal_approx(model.well.income_elapsed, 2.0), "repeated entry cannot accumulate capture or earn a bonus")
 	red.position = RED_POINT
-	model.step(18.0)
-	_check(model.well.owner == Sim.RED and model.crystals == [5, 5], "opponent takes the spring and earns its own full cycle")
+	model.step(3.0)
+	_check(model.well.owner == Sim.RED and model.well.income_elapsed < 0.001 and model.experience == [11, 5],
+		"opponent takes the spring, earns its first capture XP and restarts production")
+	model.step(10.0)
+	_check(model.crystals == [6, 5] and model.experience == [11, 8], "the new owner earns the next full payout")
 
 	red.position = OUTSIDE
 	blue.position = BLUE_POINT
@@ -122,6 +126,15 @@ func _test_contest_and_takeover() -> void:
 	model.step(1.0)
 	_check(model.well.owner == Sim.RED and model.well.challenger == NEUTRAL and model.well.capture_elapsed == 0.0,
 		"when the owner clears the contest, the previous attacker's progress is discarded")
+
+	red.position = OUTSIDE
+	blue.position = BLUE_POINT
+	model.step(3.0)
+	_check(model.well.owner == Sim.BLUE and model.experience == [11, 8], "recapturing never pays the first capture XP twice")
+	blue.position = OUTSIDE
+	red.position = RED_POINT
+	model.step(3.0)
+	_check(model.well.owner == Sim.RED and model.experience == [11, 8], "red also cannot repeat its first capture XP")
 
 
 func _test_death_and_match_state() -> void:
@@ -143,7 +156,7 @@ func _test_death_and_match_state() -> void:
 	model.step(20.0)
 	_check(is_equal_approx(model.well.income_elapsed, 5.0) and model.crystals == [4, 4], "pause freezes the owner's income cycle")
 	model.paused = false
-	model.step(10.0)
+	model.step(5.0)
 	_check(model.crystals == [5, 4], "continuing resumes the frozen cycle")
 
 	var red := _stationary_unit(model, Sim.RED, BLUE_POINT + Vector2(45, 0))
@@ -158,23 +171,28 @@ func _test_death_and_match_state() -> void:
 	model.step(3.0)
 	_check(model.well.owner == Sim.RED, "only the surviving side takes control")
 
-	model.well.income_elapsed = 14.99
+	model.well.income_elapsed = 9.99
 	model.castle_hp[Sim.BLUE] = 1
 	var raider := _stationary_unit(model, Sim.RED, Vector2(250, 590))
 	raider.stats.damage = 10
+	var xp := model.experience.duplicate()
 	model.step(1.0 / 60.0)
-	_check(model.winner == Sim.RED and model.crystals == [5, 4], "a victory tick cannot award a pending payout")
+	_check(model.winner == Sim.RED and model.crystals == [5, 4] and model.experience == xp, "a victory tick cannot award a pending payout")
 	model.step(100.0)
-	_check(model.crystals == [5, 4], "a finished match awards no further production")
+	_check(model.crystals == [5, 4] and model.experience == xp, "a finished match awards no further production")
 	model.reset()
 	_check(model.well.owner == NEUTRAL and model.well.capture_elapsed == 0.0 and model.well.income_elapsed == 0.0
-		and model.crystals == [4, 4] and model.preparation_left == 15.0, "restart restores neutral ownership and both clocks")
+		and model.crystals == [4, 4] and model.experience == [0, 0] and model.preparation_left == 15.0, "restart restores neutral ownership and both clocks")
+	model.step(model.preparation_left)
+	_stationary_unit(model, Sim.BLUE, BLUE_POINT)
+	model.step(3.0)
+	_check(model.well.owner == Sim.BLUE and model.experience == [5, 0], "a new match can award the same side's first capture again")
 
 	rules.spring_enabled = false
 	model.reset()
 	_stationary_unit(model, Sim.BLUE, CENTER)
 	model.step(45.0)
-	_check(model.well == null and model.crystals == [4, 4], "switching off the objective restores the original economy")
+	_check(model.well == null and model.crystals == [4, 4] and model.experience == [0, 0], "switching off the objective restores the original economy")
 
 
 func _test_computer() -> void:
@@ -191,11 +209,11 @@ func _test_computer() -> void:
 	for profile in solo.unit_types:
 		rules.locked_unit_ids.append(profile.id)
 	solo.crystals[Sim.RED] = rules.crystal_limit
-	solo.step(17.99)
+	solo.step(12.99)
 	_check(solo.well.owner == Sim.RED and solo.crystals == [4, 10], "computer uses the same capture and first payout timing")
 	solo.step(0.01)
 	_check(solo.crystals == [4, 11], "the computer collects the same one crystal from the objective")
-	solo.step(12.0)
+	solo.step(4.0)
 	_check(solo.crystals == [4, 11], "regular capped CPU income preserves already earned strategic crystals")
 
 
@@ -235,8 +253,8 @@ func _test_motion_and_balance() -> void:
 		for side in 2:
 			var question := held.begin_question(side)
 			held.answer_question(side, question.token, question.correct)
-	_check(held.crystals == [56, 49], "two-minute continuous occupancy adds seven versus 45 math crystals per side")
-	print("Starwell economy, 120 seconds: math 45 each, continuous control +7 (15.6% of math income)")
+	_check(held.crystals == [60, 49] and held.experience == [83, 45], "full control adds eleven crystals and 38 XP to the two-minute math totals")
+	print("Starwell economy, 120 seconds: math 45 crystals and 45 XP each, continuous control +11 crystals and +38 XP")
 	for enabled_flag in [false, true]:
 		_test_staggered_duel(enabled_flag)
 
@@ -244,11 +262,12 @@ func _test_motion_and_balance() -> void:
 func _test_staggered_duel(enabled_flag: bool) -> void:
 	var rules := Sim.Rules.new()
 	rules.spring_enabled = enabled_flag
+	rules.evolution_enabled = false
 	var model := Sim.new(rules)
 	var earned := [0, 0]
 	var paid := [0, 0]
 	var roster := [KIND.KNIGHT, KIND.ARCHER, KIND.SWORDSMAN, KIND.MAGE]
-	model.spring_produced.connect(func(side, amount): earned[side] += amount)
+	model.spring_produced.connect(func(side, amount, _xp): earned[side] += amount)
 	for second in range(120):
 		for side in 2:
 			if second % 8 == 0:
@@ -260,7 +279,7 @@ func _test_staggered_duel(enabled_flag: bool) -> void:
 		model.step(1.0)
 		if model.winner != -1:
 			break
-	_check(earned[0] + earned[1] <= (6 if enabled_flag else 0), "a staggered two-minute real battle stays within the production limit")
+	_check(earned[0] + earned[1] <= (10 if enabled_flag else 0), "a staggered two-minute real battle stays within the production limit")
 	print("Starwell duel enabled=%s time=%.1f winner=%d crystals=%s troops purchased=%s castle HP=%s" %
 		[enabled_flag, model.match_time, model.winner, earned, paid, model.castle_hp])
 

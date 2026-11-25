@@ -4,6 +4,8 @@ extends Resource
 enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM }
 enum Role { MELEE, GUARD, RANGED, HEALER, SIEGE }
 enum Damage { PHYSICAL, MAGIC }
+enum ExperienceClass { ORDINARY, HEAVY }
+const Rules := preload("res://scripts/combat/battle_rules.gd")
 const GROUND := 1
 const AIR := 2
 
@@ -21,6 +23,10 @@ const AIR := 2
 @export_range(0.1, 10.0) var interval: float = 1.0
 @export_range(1, 10) var cost: int = 2
 @export_range(0.1, 120.0, 0.1) var summon_cooldown: float = 5.0
+@export var minimum_age: Rules.Age = Rules.Age.KNIGHT
+@export var experience_class: ExperienceClass = ExperienceClass.ORDINARY
+## -1 uses the class value in the battle rules.
+@export_range(-1, 100) var defeat_experience := -1
 @export_range(0, 200) var splash: float = 0.0
 @export_range(0, 100) var heal_amount: int = 0
 @export_range(0, 5) var castle_multiplier: float = 1.0

@@ -13,5 +13,7 @@ reach = 58.0
 speed = 75.0
 interval = 2.0
 summon_cooldown = 15.0
+minimum_age = 1
+experience_class = 1
 cost = 4
 castle_multiplier = 1.5

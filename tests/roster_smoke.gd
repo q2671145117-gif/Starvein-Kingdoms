@@ -19,6 +19,7 @@ func _run() -> void:
 
 func _match(blue: Array, red: Array, budget: int) -> Sim:
 	var rules := Sim.Rules.new()
+	rules.evolution_enabled = false
 	rules.preparation_seconds = 90
 	var model := Sim.new(rules)
 	model.crystals.assign([budget, budget])
@@ -156,6 +157,7 @@ func _test_equal_budgets() -> void:
 
 func _test_crowd() -> void:
 	var rules := Sim.Rules.new()
+	rules.evolution_enabled = false
 	rules.preparation_seconds = 30
 	for profile in Sim.new().unit_types:
 		rules.summon_cooldown_overrides[profile.id] = 0.5
@@ -188,6 +190,8 @@ func _test_computer_lineups() -> void:
 	var roster := {}
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
+		rules.spring_enabled = false
+		rules.evolution_enabled = false
 		rules.castle_health = 3000
 		rules.ai_level = difficulty
 		var model := Sim.new(rules, true)

@@ -2,6 +2,7 @@ extends Control
 ## Each bench belongs to one kingdom. Unaffordable cards can explain how to collect.
 signal summon_requested(side: int, kind: int)
 
+const EraArt := preload("res://scripts/combat/kingdom_eras.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
 const INK := Color("#28364a")
@@ -49,6 +50,7 @@ class SwitchMark extends Control:
 ## Painted above the illustration and labels; the entire underlying card is the hit target.
 class CardState extends Control:
 	var locked := false
+	var requirement := ""
 	var seconds := 0
 	var fill := 0.0
 	var looping := false
@@ -60,12 +62,13 @@ class CardState extends Control:
 		rim.set_corner_radius_all(12)
 		rim.set_border_width_all(4)
 
-	func update_state(padlock: bool, time_left: float, duration: float, auto: bool, pulse: float) -> void:
+	func update_state(padlock: bool, required_era: String, time_left: float, duration: float, auto: bool, pulse: float) -> void:
 		var countdown := maxi(0, ceili(time_left - 0.000001))
 		var remaining := clampf(time_left / maxf(duration, 0.01), 0.0, 1.0)
-		if locked == padlock and seconds == countdown and is_equal_approx(fill, remaining) and looping == auto and is_equal_approx(glow, pulse):
+		if locked == padlock and requirement == required_era and seconds == countdown and is_equal_approx(fill, remaining) and looping == auto and is_equal_approx(glow, pulse):
 			return
 		locked = padlock
+		requirement = required_era
 		seconds = countdown
 		fill = remaining
 		looping = auto
@@ -80,6 +83,10 @@ class CardState extends Control:
 			draw_circle(center, 20, Color("#414a5e"))
 			draw_arc(center - Vector2(0, 3), 6, PI, TAU, 18, Color.WHITE, 3, true)
 			draw_rect(Rect2(center - Vector2(9, 2), Vector2(18, 13)), Color("#f7df9d"))
+			if not requirement.is_empty():
+				draw_rect(Rect2(4, size.y - 30, size.x - 8, 26), Color("#414a5e"))
+				draw_string(get_theme_default_font(), Vector2(4, size.y - 10), requirement,
+					HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 18, Color("#ffedb7"))
 		elif seconds > 0:
 			var height := area.size.y * fill
 			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color("#28364c8a"))
@@ -119,6 +126,7 @@ var _count_labels: Array[Label] = []
 var _last_stock := [-1, -1]
 var _counts := PackedInt32Array()
 var _last_counts := PackedInt32Array()
+var _unlock_until := PackedFloat64Array()
 
 
 func bind(model) -> void:
@@ -131,6 +139,7 @@ func bind(model) -> void:
 		_count_labels.resize(slots)
 		_counts.resize(slots)
 		_last_counts.resize(slots)
+		_unlock_until.resize(slots)
 		_last_counts.fill(-1)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_build_bench(0, 16)
@@ -305,7 +314,13 @@ func refresh() -> void:
 			_cards[slot].disabled = locked or not unlocked or blocked
 			_cards[slot].modulate = Color.WHITE if affordable else Color("#b9c2cb")
 			_cost_labels[slot].modulate = PURPLE if affordable else MUTED
-			_states[slot].update_state(not unlocked, left, _model.cooldown_duration(kind), enabled and target == kind, reminder)
+			var minimum_age: int = _model.unit_types[kind].minimum_age
+			var required_era := ""
+			if not unlocked and _model.rules.evolution_enabled and _model.ages[side] < minimum_age:
+				required_era = EraArt.NAMES[minimum_age]
+			var reveal := clampf((_unlock_until[slot] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
+			_states[slot].update_state(not unlocked, required_era, left, _model.cooldown_duration(kind),
+				enabled and target == kind, maxf(reminder, reveal))
 			if _counts[slot] != _last_counts[slot]:
 				_count_labels[slot].text = "× %d" % _counts[slot]
 				_last_counts[slot] = _counts[slot]
@@ -321,7 +336,15 @@ func clear_feedback(side: int) -> void:
 	_feedback[side].text = ""
 
 
+func show_unlocks(side: int, from_age: int, to_age: int) -> void:
+	for kind in CARD_ORDER:
+		var required: int = _model.unit_types[kind].minimum_age
+		if required > from_age and required <= to_age and _model.is_unlocked(side, kind):
+			_unlock_until[side * CARD_ORDER.size() + kind] = _model.match_time + EraArt.CELEBRATION_SECONDS
+
+
 func reset_feedback() -> void:
+	_unlock_until.fill(0.0)
 	_last_stock.fill(-1)
 	for side in 2:
 		_picking[side] = false

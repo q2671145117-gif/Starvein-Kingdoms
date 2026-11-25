@@ -130,7 +130,9 @@ func _test_recruitment() -> void:
 
 
 func _test_saving_for_auto() -> void:
-	var model := Sim.new(Sim.Rules.new())
+	var rules := Sim.Rules.new()
+	rules.evolution_enabled = false
+	var model := Sim.new(rules)
 	model.set_auto_kind(0, Kind.MAGE)
 	model.set_auto_enabled(0, true)
 	model.step(0.5)

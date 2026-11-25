@@ -26,8 +26,12 @@ func _init(rules: Rules) -> void:
 	income = maxi(0, rules.spring_income)
 
 
-## Called with one battle tick. Returns the award, if earned, for the current owner.
-func advance(delta: float, units: Array[Unit]) -> int:
+func producing() -> bool:
+	return owner != NEUTRAL and not contested and challenger == NEUTRAL
+
+
+## Called with one battle tick. Returns whether the current owner's cycle has paid out.
+func advance(delta: float, units: Array[Unit]) -> bool:
 	var presence := 0
 	var radius_squared := radius * radius
 	for unit in units:
@@ -38,31 +42,27 @@ func advance(delta: float, units: Array[Unit]) -> int:
 
 	contested = presence == BOTH_SIDES
 	if contested:
-		income_elapsed = 0.0
-		return 0
-	if presence == 0:
-		challenger = NEUTRAL
-		capture_elapsed = 0.0
-		income_elapsed = 0.0
-		return 0
+		return false
 
-	var side := 0 if presence == 1 else 1
-	if side != owner:
-		income_elapsed = 0.0
+	var side := NEUTRAL if presence == 0 else (0 if presence == 1 else 1)
+	if side != NEUTRAL and side != owner:
 		if challenger != side:
 			challenger = side
 			capture_elapsed = 0.0
 		var remaining := capture_seconds - capture_elapsed
 		if delta + EPSILON < remaining:
 			capture_elapsed += delta
-			return 0
+			return false
 		delta = maxf(0.0, delta - remaining)
 		owner = side
+		income_elapsed = 0.0
 
 	challenger = NEUTRAL
 	capture_elapsed = 0.0
+	if owner == NEUTRAL:
+		return false
 	income_elapsed += delta
 	if income_elapsed + EPSILON < income_seconds:
-		return 0
+		return false
 	income_elapsed = maxf(0.0, income_elapsed - income_seconds)
-	return income
+	return true

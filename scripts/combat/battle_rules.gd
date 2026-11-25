@@ -2,6 +2,7 @@ extends Resource
 ## Per-match teacher settings. Unit resources supply the baseline cooldowns.
 
 enum AssistPreset { BEGINNER, STANDARD, CHALLENGE }
+enum Age { KNIGHT, MAGIC, LEGENDARY }
 
 @export_range(1, 10) var crystal_limit: int = 10
 const INCOME_OPTIONS := [1, 2, 3, 5]
@@ -30,12 +31,33 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 ## Reserve roster entries by resource id for later unlock mechanics.
 @export var locked_unit_ids: Array[StringName] = []
 
+@export_group("Kingdom progression")
+@export var evolution_enabled := true
+@export_range(0, 100) var correct_answer_experience := 3
+@export_range(0, 100) var retry_correct_experience := 1
+@export_range(0, 100) var ordinary_defeat_experience := 1
+@export_range(0, 100) var heavy_defeat_experience := 2
+@export_range(1, 10000) var magic_experience := 50
+@export_range(2, 10000) var legendary_experience := 150
+## Components are easy, normal and hard, respectively.
+@export var ai_study_seconds := Vector3(14.0, 10.0, 7.0)
+@export var ai_study_experience := Vector3i(1, 2, 2)
+
 @export_group("Starwell")
 @export var spring_enabled := true
 @export_range(24.0, 360.0, 1.0) var spring_radius := 190.0
 @export_range(0.1, 120.0, 0.1) var spring_capture_seconds := 3.0
-@export_range(0.1, 600.0, 0.1) var spring_income_seconds := 15.0
-@export_range(1, 100) var spring_income := 1
+@export_range(0.1, 600.0, 0.1) var spring_income_seconds := 10.0
+@export_range(0, 100) var spring_income := 1
+@export_range(0, 100) var spring_income_experience := 3
+@export_range(0, 100) var spring_first_capture_experience := 5
+
+
+func experience_for_age(age: Age) -> int:
+	match age:
+		Age.MAGIC: return maxi(1, magic_experience)
+		Age.LEGENDARY: return maxi(experience_for_age(Age.MAGIC) + 1, legendary_experience)
+		_: return 0
 
 
 func auto_default() -> bool:

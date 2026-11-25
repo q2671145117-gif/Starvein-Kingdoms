@@ -88,7 +88,9 @@ func _test_question_types() -> void:
 
 
 func _test_accounts() -> void:
-	var m := Sim.new()
+	var match_rules := Sim.Rules.new()
+	match_rules.evolution_enabled = false
+	var m := Sim.new(match_rules)
 	_check(m.crystals == [4, 4], "default starting balance")
 	var blue := m.begin_question(0)
 	var red := m.begin_question(1)
@@ -186,6 +188,7 @@ func _test_computer() -> void:
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
 		rules.castle_health = 1000
+		rules.spring_enabled = false
 		rules.ai_level = difficulty
 		var m := Sim.new(rules, true)
 		_check(not m.is_human(1) and m.begin_question(1).is_empty() and not m.summon(1, 0), "computer side cannot be driven by human input")
@@ -320,6 +323,8 @@ func _check_layout(blue: Control, red: Control, solo: bool) -> void:
 
 func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
+	settings.evolution_enabled = false
+	settings.spring_enabled = false
 	settings.starting_crystals = 2 # Force a shortage at the unchanged mage price.
 	settings.correct_answer_reward = 3
 	settings.math_level = 1

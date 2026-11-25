@@ -3,7 +3,9 @@ extends RefCounted
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
-signal spring_produced(side: int, amount: int)
+signal spring_produced(side: int, amount: int, experience: int)
+signal experience_gained(side: int, amount: int, source: StringName)
+signal age_advanced(side: int, from_age: int, to_age: int)
 ## Optional Chinese narration can subscribe to this event.
 signal reminder_requested(side: int, text: String)
 
@@ -37,6 +39,8 @@ var unit_types: Array[Stats] = [
 var units: Array[Unit] = []
 var well: Starwell
 var crystals: Array[int] = []
+var experience: Array[int] = []
+var ages: Array[int] = []
 var castle_hp: Array[int] = []
 var paused := false
 var winner := -1
@@ -52,6 +56,7 @@ var _banks: Array[Bank] = []
 var _answer_reveal_until: Array[float] = []
 var _next_token := 0 # Never reused, including after a restart.
 var _computer: Computer
+var _spring_first_claimed: Array[bool] = []
 var _next_serial := 0
 var _spawn_count: Array[int] = []
 var _summon_ready_at: Array[PackedFloat64Array] = []
@@ -77,8 +82,11 @@ func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")
 func reset() -> void:
 	units.clear()
 	well = Starwell.new(rules) if rules.spring_enabled else null
+	_spring_first_claimed.assign([false, false])
 	var initial := mini(rules.initial_crystals, rules.crystal_limit)
 	crystals.assign([initial, initial])
+	experience.assign([0, 0])
+	ages.assign([Rules.Age.KNIGHT, Rules.Age.KNIGHT])
 	castle_hp.assign([rules.castle_health, rules.castle_health])
 	_spawn_count.assign([0, 0])
 	active_questions.assign([{}, {}])
@@ -150,13 +158,33 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 		return &"missed"
 	if question.errors > 0:
 		crystals[side] += rules.retry_correct_reward
+		_gain_experience(side, rules.retry_correct_experience, &"math")
 		return &"corrected"
 	crystals[side] += rules.correct_answer_reward
+	_gain_experience(side, rules.correct_answer_experience, &"math")
 	return &"correct"
 
 
+func _gain_experience(side: int, amount: int, source: StringName) -> void:
+	if amount <= 0 or paused or winner != -1:
+		return
+	experience[side] += amount
+	var before := ages[side]
+	if rules.evolution_enabled:
+		if experience[side] >= rules.experience_for_age(Rules.Age.LEGENDARY):
+			ages[side] = Rules.Age.LEGENDARY
+		elif experience[side] >= rules.experience_for_age(Rules.Age.MAGIC):
+			ages[side] = Rules.Age.MAGIC
+	experience_gained.emit(side, amount, source)
+	if ages[side] != before:
+		age_advanced.emit(side, before, ages[side])
+
+
 func is_unlocked(side: int, kind: int) -> bool:
-	return side in [BLUE, RED] and kind >= 0 and kind < unit_types.size() and unit_types[kind].id not in rules.locked_unit_ids
+	if side not in [BLUE, RED] or kind < 0 or kind >= unit_types.size():
+		return false
+	var profile := unit_types[kind]
+	return profile.id not in rules.locked_unit_ids and (not rules.evolution_enabled or ages[side] >= profile.minimum_age)
 
 
 func set_auto_enabled(side: int, enabled: bool) -> void:
@@ -249,6 +277,9 @@ func _tick(delta: float) -> void:
 	if preparation_left < 0.000001:
 		preparation_left = 0.0
 	if _computer:
+		var study_interval := maxf(0.1, rules.ai_study_seconds[_computer.level])
+		if _computer.study_due(delta, study_interval):
+			_gain_experience(RED, rules.ai_study_experience[_computer.level], &"study")
 		if _computer.income_due(delta) and crystals[RED] < rules.crystal_limit:
 			crystals[RED] += 1
 		var kind := _computer.choose_recruit(delta, units)
@@ -327,10 +358,16 @@ func _tick(delta: float) -> void:
 		attacked.emit(unit.side, unit.kind, unit.position, goal)
 
 	for victim: Unit in hits:
+		var was_alive := victim.hp > 0.0
 		victim.receive_hit(hits[victim])
 		if victim.hp <= 0.0:
-			defeated.emit(victim.side, victim.position)
 			units.erase(victim)
+			if was_alive:
+				var amount := victim.stats.defeat_experience
+				if amount < 0:
+					amount = rules.heavy_defeat_experience if victim.stats.experience_class == Stats.ExperienceClass.HEAVY else rules.ordinary_defeat_experience
+				_gain_experience(1 - victim.side, amount, &"combat")
+			defeated.emit(victim.side, victim.position)
 	for patient: Unit in heals:
 		if patient.hp > 0.0:
 			patient.hp = minf(patient.stats.max_hp, patient.hp + heals[patient])
@@ -347,10 +384,17 @@ func _tick(delta: float) -> void:
 func _advance_well(delta: float) -> void:
 	if not well:
 		return
-	var amount := well.advance(delta, units)
-	if amount > 0:
-		crystals[well.owner] += amount
-		spring_produced.emit(well.owner, amount)
+	var previous_owner := well.owner
+	var payout := well.advance(delta, units)
+	var side := well.owner
+	if side != Starwell.NEUTRAL and side != previous_owner and not _spring_first_claimed[side]:
+		_spring_first_claimed[side] = true
+		_gain_experience(side, rules.spring_first_capture_experience, &"spring")
+	if payout:
+		crystals[side] += well.income
+		var award := maxi(0, rules.spring_income_experience)
+		_gain_experience(side, award, &"spring")
+		spring_produced.emit(side, well.income, award)
 
 
 func _castle_edge(side: int, y: float) -> Vector2:

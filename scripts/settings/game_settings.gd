@@ -21,6 +21,9 @@ var correct_answer_reward: int:
 var spring_enabled: bool:
 	get: return battle_rules.spring_enabled
 	set(value): battle_rules.spring_enabled = value
+var evolution_enabled: bool:
+	get: return battle_rules.evolution_enabled
+	set(value): battle_rules.evolution_enabled = value
 var hints_enabled := true
 var voice_enabled := false
 
@@ -39,6 +42,8 @@ func load_settings(path: String = FILE) -> void:
 		correct_answer_reward = reward if reward is int and reward >= 1 and reward <= 100 else DEFAULT_RULES.correct_answer_reward
 		var spring = config.get_value("teacher", "spring_enabled", DEFAULT_RULES.spring_enabled)
 		spring_enabled = spring if spring is bool else DEFAULT_RULES.spring_enabled
+		var evolution = config.get_value("teacher", "evolution_enabled", DEFAULT_RULES.evolution_enabled)
+		evolution_enabled = evolution if evolution is bool else DEFAULT_RULES.evolution_enabled
 		var hints = config.get_value("teacher", "hints_enabled", true)
 		var voice = config.get_value("teacher", "voice_enabled", false)
 		hints_enabled = hints if hints is bool else true
@@ -56,7 +61,8 @@ func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> i
 
 func save_settings(changes: Dictionary, path: String = FILE) -> Error:
 	var config := ConfigFile.new()
-	for key in ["math_level", "ai_level", "starting_crystals", "correct_answer_reward", "hints_enabled", "voice_enabled", "spring_enabled"]:
+	for key in ["math_level", "ai_level", "starting_crystals", "correct_answer_reward", "hints_enabled",
+			"voice_enabled", "spring_enabled", "evolution_enabled"]:
 		config.set_value("teacher", key, changes.get(key, get(key)))
 	var error := config.save(path)
 	if error == OK:

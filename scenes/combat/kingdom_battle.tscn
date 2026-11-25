@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/kingdom_battle.gd" id="Scene"]
 [ext_resource type="Script" path="res://scripts/combat/kingdom_landscape.gd" id="Valley"]
+[ext_resource type="Script" path="res://scripts/combat/kingdom_eras.gd" id="Eras"]
 [ext_resource type="Script" path="res://scripts/combat/starwell_view.gd" id="Starwell"]
 [ext_resource type="Script" path="res://scripts/combat/battle_figures.gd" id="Figures"]
 [ext_resource type="Script" path="res://scripts/combat/summon_dock.gd" id="Dock"]
@@ -122,6 +123,13 @@ corner_radius_top_right = 24
 corner_radius_bottom_left = 24
 corner_radius_bottom_right = 24
 
+[sub_resource type="StyleBoxFlat" id="Gold"]
+bg_color = Color(0.8235, 0.583, 0.129, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
 [node name="KingdomBattle" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -137,6 +145,9 @@ mouse_filter = 2
 
 [node name="Landscape" type="Node2D" parent="BattleView"]
 script = ExtResource("Valley")
+
+[node name="CastleEras" type="Node2D" parent="BattleView"]
+script = ExtResource("Eras")
 
 [node name="Starwell" type="Node2D" parent="BattleView"]
 visible = false
@@ -164,41 +175,41 @@ polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-
 
 [node name="BlueTitle" type="Label" parent="."]
 offset_left = 128.0
-offset_top = 13.0
+offset_top = 1.0
 offset_right = 338.0
-offset_bottom = 63.0
+offset_bottom = 42.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.1882, 0.4039, 0.5137, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 28
 text = "蓝方城堡"
 vertical_alignment = 1
 
 [node name="BlueHP" type="Label" parent="."]
 unique_name_in_owner = true
 offset_left = 322.0
-offset_top = 15.0
-offset_right = 469.0
-offset_bottom = 60.0
+offset_top = 2.0
+offset_right = 552.0
+offset_bottom = 42.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
 theme_override_font_sizes/font_size = 23
-text = "500 / 500"
+text = ""
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="BlueHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 offset_left = 128.0
-offset_top = 73.0
-offset_right = 470.0
-offset_bottom = 89.0
+offset_top = 42.0
+offset_right = 552.0
+offset_bottom = 54.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
 theme_override_styles/fill = SubResource("Blue")
 
 [node name="RedShield" type="Polygon2D" parent="."]
-position = Vector2(1463, 55)
+position = Vector2(1418, 55)
 color = Color(0.6392, 0.2667, 0.2784, 1)
 polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
 
@@ -207,39 +218,107 @@ color = Color(1.0, 0.9529, 0.8118, 1)
 polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
 
 [node name="RedTitle" type="Label" parent="."]
-offset_left = 1514.0
-offset_top = 13.0
+offset_left = 1470.0
+offset_top = 1.0
 offset_right = 1724.0
-offset_bottom = 63.0
+offset_bottom = 42.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.6392, 0.2667, 0.2784, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 28
 text = "红方城堡"
 vertical_alignment = 1
 
 [node name="RedHP" type="Label" parent="."]
 unique_name_in_owner = true
 offset_left = 1708.0
-offset_top = 15.0
-offset_right = 1855.0
-offset_bottom = 60.0
+offset_top = 2.0
+offset_right = 1894.0
+offset_bottom = 42.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
 theme_override_font_sizes/font_size = 23
-text = "500 / 500"
+text = ""
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="RedHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
-offset_left = 1514.0
-offset_top = 73.0
-offset_right = 1856.0
-offset_bottom = 89.0
+offset_left = 1470.0
+offset_top = 42.0
+offset_right = 1894.0
+offset_bottom = 54.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
 theme_override_styles/fill = SubResource("Red")
+
+[node name="BlueAge" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 128.0
+offset_top = 58.0
+offset_right = 308.0
+offset_bottom = 101.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.357, 0.247, 0.115, 1)
+theme_override_font_sizes/font_size = 25
+vertical_alignment = 1
+
+[node name="BlueExperience" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 303.0
+offset_top = 56.0
+offset_right = 552.0
+offset_bottom = 101.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.381, 0.269, 0.116, 1)
+theme_override_font_sizes/font_size = 27
+vertical_alignment = 1
+horizontal_alignment = 2
+
+[node name="BlueXPBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+offset_left = 128.0
+offset_top = 102.0
+offset_right = 552.0
+offset_bottom = 112.0
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Gold")
+
+[node name="RedAge" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 1470.0
+offset_top = 58.0
+offset_right = 1650.0
+offset_bottom = 101.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.357, 0.247, 0.115, 1)
+theme_override_font_sizes/font_size = 25
+vertical_alignment = 1
+
+[node name="RedExperience" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 1645.0
+offset_top = 56.0
+offset_right = 1894.0
+offset_bottom = 101.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.381, 0.269, 0.116, 1)
+theme_override_font_sizes/font_size = 27
+vertical_alignment = 1
+horizontal_alignment = 2
+
+[node name="RedXPBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+offset_left = 1470.0
+offset_top = 102.0
+offset_right = 1894.0
+offset_bottom = 112.0
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Gold")
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
