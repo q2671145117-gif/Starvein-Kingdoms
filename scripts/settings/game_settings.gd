@@ -7,6 +7,7 @@ var ai_level := 1
 var starting_crystals := 2
 var hints_enabled := true
 var voice_enabled := false
+var pause_on_solo_question := false
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func load_settings(path: String = FILE) -> void:
 		var voice = config.get_value("teacher", "voice_enabled", false)
 		hints_enabled = hints if hints is bool else true
 		voice_enabled = voice if voice is bool else false
+		var quiz_pause = config.get_value("teacher", "pause_on_solo_question", false)
+		pause_on_solo_question = quiz_pause if quiz_pause is bool else false
 
 
 func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> int:
@@ -32,7 +35,7 @@ func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> i
 
 func save_settings(changes: Dictionary, path: String = FILE) -> Error:
 	var config := ConfigFile.new()
-	for key in ["math_level", "ai_level", "starting_crystals", "hints_enabled", "voice_enabled"]:
+	for key in ["math_level", "ai_level", "starting_crystals", "hints_enabled", "voice_enabled", "pause_on_solo_question"]:
 		config.set_value("teacher", key, changes.get(key, get(key)))
 	var error := config.save(path)
 	if error == OK:

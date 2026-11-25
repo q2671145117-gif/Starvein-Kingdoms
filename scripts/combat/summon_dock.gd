@@ -152,7 +152,7 @@ func refresh() -> void:
 			_tracks[side].filled = balance
 			_tracks[side].queue_redraw()
 			_last_stock[side] = balance
-		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
+		var locked: bool = _model.is_battle_paused() or _model.winner != -1 or not _model.is_human(side)
 		_harvest[side].disabled = locked
 		for kind in KINDS_PER_BENCH:
 			var slot := side * KINDS_PER_BENCH + kind
@@ -163,6 +163,10 @@ func refresh() -> void:
 			if _counts[slot] != _last_counts[slot]:
 				_count_labels[slot].text = "× %d" % _counts[slot]
 				_last_counts[slot] = _counts[slot]
+
+
+func crystal_destination(side: int) -> Vector2:
+	return _tracks[side].get_global_rect().get_center()
 
 
 func show_shortage(side: int) -> void:

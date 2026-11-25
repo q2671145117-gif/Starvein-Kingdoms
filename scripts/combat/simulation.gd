@@ -22,6 +22,7 @@ var units: Array[Unit] = []
 var crystals: Array[int] = []
 var castle_hp: Array[int] = []
 var paused := false
+var pause_on_solo_question := false
 var winner := -1
 var solo: bool
 var ai_level: int
@@ -61,6 +62,11 @@ func is_human(side: int) -> bool:
 	return side == BLUE or (side == RED and not solo)
 
 
+## Answer input stays available during a teacher-requested pause.
+func is_battle_paused() -> bool:
+	return paused or (solo and pause_on_solo_question and not active_questions[BLUE].is_empty())
+
+
 func begin_question(side: int) -> Dictionary:
 	if not is_human(side) or paused or winner != -1 or crystals[side] >= rules.crystal_limit:
 		return {}
@@ -91,7 +97,7 @@ func cancel_question(side: int) -> void:
 
 
 func summon(side: int, kind: int) -> bool:
-	if not is_human(side) or paused or winner != -1:
+	if not is_human(side) or is_battle_paused() or winner != -1:
 		return false
 	return _pay_and_spawn(side, kind)
 
@@ -130,7 +136,7 @@ func _spawn_position(side: int) -> Vector2:
 
 
 func step(delta: float) -> void:
-	if paused or winner != -1 or delta <= 0.0:
+	if is_battle_paused() or winner != -1 or delta <= 0.0:
 		return
 	# Bound displacement even when a simulation caller advances a long interval.
 	var ticks := maxi(1, ceili(delta * 60.0 - 0.00001))

@@ -106,26 +106,41 @@ offset_bottom = 725.0
 unique_name_in_owner = true
 accessibility_name = "语音读题"
 
+[node name="SoloPauseLabel" type="Label" parent="."]
+offset_left = 120.0
+offset_top = 760.0
+offset_right = 365.0
+offset_bottom = 832.0
+text = "单人答题时暂停"
+
+[node name="SoloPause" type="CheckButton" parent="."]
+offset_left = 370.0
+offset_top = 760.0
+offset_right = 660.0
+offset_bottom = 832.0
+unique_name_in_owner = true
+accessibility_name = "单人答题时暂停"
+
 [node name="Save" type="Button" parent="."]
 offset_left = 120.0
-offset_top = 785.0
+offset_top = 868.0
 offset_right = 420.0
-offset_bottom = 865.0
+offset_bottom = 948.0
 unique_name_in_owner = true
 text = "保存并返回"
 theme_type_variation = &"Primary"
 
 [node name="Cancel" type="Button" parent="."]
 offset_left = 443.0
-offset_top = 785.0
+offset_top = 868.0
 offset_right = 661.0
-offset_bottom = 865.0
+offset_bottom = 948.0
 unique_name_in_owner = true
 text = "取消"
 
 [node name="Error" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 884.0
+offset_top = 959.0
 offset_right = 770.0
-offset_bottom = 944.0
+offset_bottom = 1019.0
 unique_name_in_owner = true

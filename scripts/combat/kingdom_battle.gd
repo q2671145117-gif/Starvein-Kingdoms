@@ -12,9 +12,10 @@ func _ready() -> void:
 	var rules := preload("res://resources/combat/battle_rules.tres").duplicate() as Simulation.Rules
 	rules.initial_crystals = GameSettings.starting_crystals
 	model = Simulation.new(rules, GameSettings.solo, GameSettings.ai_level, GameSettings.math_level)
+	model.pause_on_solo_question = GameSettings.pause_on_solo_question
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
-		panel.closed.connect(model.cancel_question)
+		panel.closed.connect(_close_question)
 		panel.read_requested.connect(_read_question)
 	$Figures.bind(model)
 	$SummonDock.bind(model)
@@ -29,9 +30,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	model.step(delta)
-	if not model.paused:
-		$Figures.advance_visuals(delta)
-	_refresh(delta if not model.paused else 0.0)
+	var visual_delta := 0.0 if model.is_battle_paused() else delta
+	if visual_delta > 0.0:
+		$Figures.advance_visuals(visual_delta)
+	_refresh(visual_delta)
 
 
 func _summon(side: int, kind: int) -> void:
@@ -39,7 +41,7 @@ func _summon(side: int, kind: int) -> void:
 		$SummonDock.clear_feedback(side)
 		_refresh(0.0)
 		$Figures.queue_redraw()
-	elif model.is_human(side) and model.winner == -1 and not model.paused:
+	elif model.is_human(side) and model.winner == -1 and not model.is_battle_paused():
 		$SummonDock.show_shortage(side)
 
 
@@ -52,6 +54,12 @@ func _harvest(side: int) -> void:
 		return
 	$SummonDock.clear_feedback(side)
 	panels[side].present(side, question.token, question, GameSettings.hints_enabled, GameSettings.voice_enabled)
+	$SummonDock.refresh()
+
+
+func _close_question(side: int) -> void:
+	model.cancel_question(side)
+	$SummonDock.refresh()
 
 
 func _answer(side: int, token: int, choice: int) -> void:
@@ -59,7 +67,7 @@ func _answer(side: int, token: int, choice: int) -> void:
 		&"wrong":
 			panels[side].wrong()
 		&"correct":
-			panels[side].reward()
+			panels[side].reward($SummonDock.crystal_destination(side))
 			$SummonDock.clear_feedback(side)
 			$SummonDock.refresh()
 
