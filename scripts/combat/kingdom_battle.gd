@@ -18,7 +18,6 @@ func _ready() -> void:
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
-		panel.next_requested.connect(_next_question)
 		panel.read_requested.connect(_read_question)
 	$BattleView/Figures.bind(model)
 	$SummonDock.bind(model)
@@ -70,13 +69,17 @@ func _next_question(side: int) -> void:
 
 
 func _answer(side: int, token: int, choice: int) -> void:
-	match model.answer_question(side, token, choice):
+	var result := model.answer_question(side, token, choice)
+	match result:
 		&"wrong":
-			panels[side].wrong()
-		&"correct":
-			panels[side].reward()
-			$SummonDock.clear_feedback(side)
-			$SummonDock.refresh()
+			panels[side].wrong(model.question_lock_left(side))
+		&"correct", &"corrected":
+			_next_question(side)
+			var amount := model.rules.correct_answer_reward if result == &"correct" else 0
+			panels[side].reward(amount)
+			if amount > 0:
+				$SummonDock.clear_feedback(side)
+				$SummonDock.refresh()
 
 
 func _read_question(side: int, text: String) -> void:
@@ -140,7 +143,7 @@ func _refresh(delta: float) -> void:
 	if model.winner != -1 and not %PauseButton.disabled:
 		_stop_reading()
 	for panel in panels:
-		panel.set_locked(model.paused or model.winner != -1)
+		panel.set_locked(model.paused or model.winner != -1, model.question_lock_left(panel.side))
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:

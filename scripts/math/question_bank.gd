@@ -97,9 +97,13 @@ func _arithmetic(form: int, minimum: int, maximum: int) -> Dictionary:
 		Form.SUB_SECOND: hint = "从 %d 数到 %d，还差几步？" % [numbers[2], total]
 		Form.SUB_FIRST: hint = "把 %d 和 %d 加起来。" % [numbers[1], numbers[2]]
 	var operation := "+" if addition else "−"
+	var groups: Array[int] = []
+	for i in numbers.size():
+		if i != missing:
+			groups.append(numbers[i])
 	return _question("add" if addition else "subtract", numbers[missing], "问号里填几？",
 		"%s %s %s = %s" % [terms[0], operation, terms[1], terms[2]],
-		"%s %s %s 等于 %s？" % [spoken[0], "加" if addition else "减", spoken[1], spoken[2]], hint)
+		"%s %s %s 等于 %s？" % [spoken[0], "加" if addition else "减", spoken[1], spoken[2]], hint, groups)
 
 
 func _count_dots() -> Dictionary:
@@ -108,13 +112,13 @@ func _count_dots() -> Dictionary:
 	for i in n:
 		dots.append("●")
 	return _question("count", n, "有几个圆点？", "  ".join(dots),
-			"数一数，画面中有几个圆点？", "从左往右，每个圆点只数一次。")
+			"数一数，画面中有几个圆点？", "从左往右，每个圆点只数一次。", [n])
 
 
 func _match_digit() -> Dictionary:
 	var n := randi_range(1, 5)
 	return _question("match", n, "找出和题目相同的数字。", str(n),
-			"看看题目里的数字，找出和它相同的数字。", "看看数字的形状，再看看选项。")
+			"看看题目里的数字，找出和它相同的数字。", "看看数字的形状，再看看选项。", [n])
 
 
 func _compare() -> Dictionary:
@@ -126,7 +130,7 @@ func _compare() -> Dictionary:
 	var word := "大" if larger else "小"
 	return _question("compare", maxi(a, b) if larger else mini(a, b),
 			"这两个数，哪个更%s？" % word, "%d    %d" % [a, b],
-			"%d 和 %d，哪个数更%s？" % [a, b, word], "从一数到五，先数到的比较小。")
+			"%d 和 %d，哪个数更%s？" % [a, b, word], "从一数到五，先数到的比较小。", [a, b])
 
 
 func _sequence() -> Dictionary:
@@ -137,7 +141,7 @@ func _sequence() -> Dictionary:
 	return _question("sequence", b + stride, "每次加 %d，下一个数是几？" % stride,
 			"%d    %d    %d    ?" % [start, a, b],
 			"%d，%d，%d。每次加 %d，下一个数是几？" % [start, a, b, stride],
-			"从最后一个数开始，照同样的步子往前数。")
+			"从最后一个数开始，照同样的步子往前数。", [b, stride])
 
 
 func _combine() -> Dictionary:
@@ -146,13 +150,13 @@ func _combine() -> Dictionary:
 	return _question("combine", 2 * each + extra, "两篮苹果，再加散放的，共几个？",
 			"每篮%d个  散放%d个" % [each, extra],
 			"两篮苹果，每篮 %d 个，旁边还有 %d 个，一共有几个？" % [each, extra],
-			"先数两篮，再把旁边的加上。")
+			"先数两篮，再把旁边的加上。", [each, each, extra])
 
 
 func _question(kind: String, correct: int, prompt: String, visual: String,
-		speech: String, hint: String) -> Dictionary:
+		speech: String, hint: String, groups: Array[int]) -> Dictionary:
 	return {"kind": kind, "correct": correct, "prompt": prompt,
-			"visual": visual, "speech": speech, "hint": hint}
+			"visual": visual, "speech": speech, "hint": hint, "hint_groups": groups}
 
 
 func _choices(correct: int, minimum: int, maximum: int) -> Array[int]:

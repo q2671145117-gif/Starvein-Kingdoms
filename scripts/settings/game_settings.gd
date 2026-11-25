@@ -15,6 +15,9 @@ var ai_level: int:
 var starting_crystals: int:
 	get: return battle_rules.initial_crystals
 	set(value): battle_rules.initial_crystals = value
+var correct_answer_reward: int:
+	get: return battle_rules.correct_answer_reward
+	set(value): battle_rules.correct_answer_reward = value
 var hints_enabled := true
 var voice_enabled := false
 
@@ -29,6 +32,8 @@ func load_settings(path: String = FILE) -> void:
 		math_level = _integer(config, "math_level", DEFAULT_RULES.math_level, 2)
 		ai_level = _integer(config, "ai_level", DEFAULT_RULES.ai_level, 2)
 		starting_crystals = _integer(config, "starting_crystals", DEFAULT_RULES.initial_crystals, 10)
+		var reward = config.get_value("teacher", "correct_answer_reward", DEFAULT_RULES.correct_answer_reward)
+		correct_answer_reward = reward if reward is int and reward >= 1 and reward <= 100 else DEFAULT_RULES.correct_answer_reward
 		var hints = config.get_value("teacher", "hints_enabled", true)
 		var voice = config.get_value("teacher", "voice_enabled", false)
 		hints_enabled = hints if hints is bool else true
@@ -46,7 +51,7 @@ func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> i
 
 func save_settings(changes: Dictionary, path: String = FILE) -> Error:
 	var config := ConfigFile.new()
-	for key in ["math_level", "ai_level", "starting_crystals", "hints_enabled", "voice_enabled"]:
+	for key in ["math_level", "ai_level", "starting_crystals", "correct_answer_reward", "hints_enabled", "voice_enabled"]:
 		config.set_value("teacher", key, changes.get(key, get(key)))
 	var error := config.save(path)
 	if error == OK:

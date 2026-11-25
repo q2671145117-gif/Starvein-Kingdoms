@@ -89,37 +89,84 @@ func _test_question_types() -> void:
 
 func _test_accounts() -> void:
 	var m := Sim.new()
-	_check(m.crystals == [2, 2], "default starting balance")
+	_check(m.crystals == [4, 4], "default starting balance")
 	var blue := m.begin_question(0)
 	var red := m.begin_question(1)
 	_check(blue.token != red.token and m.begin_question(0).token == blue.token, "one pending question per side")
 	m.step(90.0)
-	_check(m.crystals == [2, 2] and m.begin_question(0).token == blue.token, "no automatic income or question timeout")
+	_check(m.crystals == [4, 4] and m.begin_question(0).token == blue.token, "no automatic income or question timeout")
 	_check(m.answer_question(1, blue.token, blue.correct) == &"invalid", "other player cannot claim this reward")
-	_check(m.answer_question(0, blue.token, -100) == &"invalid", "unknown option rejected")
+	_check(m.answer_question(0, blue.token, -100) == &"invalid", "unknown option creates no failed attempt")
 	var wrong: int = blue.answers[(blue.answers.find(blue.correct) + 1) % 3]
-	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and m.crystals == [2, 2], "retry has no penalty")
+	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and m.crystals == [4, 4]
+		and m.question_lock_left(0) == 5.0, "first wrong attempt locks five seconds without deducting stock")
+	_check(m.answer_question(0, blue.token, wrong) == &"locked"
+		and m.answer_question(0, blue.token, blue.correct) == &"locked", "rapid attempts cannot bypass or extend the lock")
+	m.set_auto_enabled(0, true)
+	m.set_auto_enabled(0, false)
+	_check(m.begin_question(0).token == blue.token and m.begin_question(0).errors == 1
+		and m.question_lock_left(0) == 5.0, "refresh and auto switches cannot reset recovery")
+	_check(m.question_lock_left(1) == 0 and m.answer_question(1, red.token, red.correct) == &"correct"
+		and m.crystals == [4, 7], "red answers normally while blue waits")
 	m.paused = true
-	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid", "global pause locks both wallets")
+	m.step(20)
+	_check(m.question_lock_left(0) == 5.0 and m.answer_question(0, blue.token, blue.correct) == &"invalid",
+		"global pause freezes recovery and rejects answers")
 	m.paused = false
-	_check(m.answer_question(0, blue.token, blue.correct) == &"correct" and m.crystals == [3, 2], "correct answer gives exactly one")
-	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [3, 2], "reward cannot be replayed")
-	_check(m.summon(0, 2) and m.crystals == [0, 2], "mage spends three earned crystals")
-	_check(not m.summon(0, 0) and not m.summon(0, 1) and m.units.size() == 1, "unaffordable recruits refused atomically")
-	m.castle_hp[0] -= 25
-	m.paused = true
-	m.reset()
-	var next := m.begin_question(1)
-	_check(m.crystals == [2, 2] and m.castle_hp == [500, 500] and not m.paused and m.winner == -1 and m.units.is_empty(), "new match restores all gameplay values")
-	_check(next.token != red.token and m.answer_question(1, red.token, red.correct) == &"invalid", "stale reward after restart rejected")
+	m.step(4.99)
+	_check(m.answer_question(0, blue.token, blue.correct) == &"locked", "first retry has a full five-second boundary")
+	m.step(0.01)
+	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and is_equal_approx(m.question_lock_left(0), 8.0),
+		"second wrong attempt starts an eight-second lock")
+	m.step(7.99)
+	_check(m.answer_question(0, blue.token, wrong) == &"locked", "repeated lock has a full eight-second boundary")
+	m.step(0.01)
+	_check(m.answer_question(0, blue.token, wrong) == &"wrong" and is_equal_approx(m.question_lock_left(0), 8.0),
+		"third wrong attempt uses the same duration")
+	m.step(8.0)
+	_check(m.answer_question(0, blue.token, blue.correct) == &"corrected" and m.crystals == [4, 7],
+		"correcting a wrong answer completes it with no reward")
+	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [4, 7], "retired answers cannot be replayed")
+	var instant := m.match_time
 	for n in 11:
 		var q := m.begin_question(0)
 		if not _check(not q.is_empty() and m.answer_question(0, q.token, q.correct) == &"correct"
-			and m.crystals[0] == 3 + n, "every correct answer pays past ten crystals"):
+			and m.crystals[0] == 7 + 3 * n and m.match_time == instant, "first try pays three without any time gate"):
 			return
-	_check(m.crystals == [13, 2] and not m.begin_question(0).is_empty(), "human reward continues beyond ten")
+	_check(m.crystals == [37, 7], "human wallet accumulates past the computer stock cap")
+	_check(m.summon(0, 2) and m.crystals == [34, 7], "mage still spends three earned crystals")
+	var before_reset := m.begin_question(0)
+	m.answer_question(0, before_reset.token, before_reset.answers[(before_reset.answers.find(before_reset.correct) + 1) % 3])
+	m.castle_hp[0] -= 25
+	m.paused = true
+	m.reset()
+	var next := m.begin_question(0)
+	_check(m.crystals == [4, 4] and m.castle_hp == [300, 300] and not m.paused and m.winner == -1
+		and m.units.is_empty() and next.errors == 0 and m.question_lock_left(0) == 0, "restart clears all quiz and match state")
+	_check(next.token != before_reset.token and m.answer_question(0, before_reset.token, before_reset.correct) == &"invalid",
+		"stale reward after restart rejected")
 	m.winner = 0
-	_check(m.answer_question(1, next.token, next.correct) == &"invalid" and m.begin_question(1).is_empty(), "game over locks questions")
+	_check(m.answer_question(0, next.token, next.correct) == &"invalid" and m.begin_question(0).is_empty(), "game over locks questions")
+
+	for reward in Sim.Rules.INCOME_OPTIONS:
+		var rules := Sim.Rules.new()
+		rules.correct_answer_reward = reward
+		var configured := Sim.new(rules)
+		for side in 2:
+			var q := configured.begin_question(side)
+			configured.answer_question(side, q.token, q.correct)
+		_check(configured.crystals == [4 + reward, 4 + reward], "teacher income option applies equally to both sides")
+	var rules := Sim.Rules.new()
+	rules.first_error_lock_seconds = 0.5
+	rules.repeated_error_lock_seconds = 1.5
+	var configured := Sim.new(rules)
+	var q := configured.begin_question(0)
+	wrong = q.answers[(q.answers.find(q.correct) + 1) % 3]
+	configured.answer_question(0, q.token, wrong)
+	_check(is_equal_approx(configured.question_lock_left(0), 0.5), "teacher can configure the first error duration")
+	configured.step(0.5)
+	configured.answer_question(0, q.token, wrong)
+	_check(is_equal_approx(configured.question_lock_left(0), 1.5), "teacher can configure the repeated error duration")
 
 
 func _test_computer() -> void:
@@ -132,18 +179,36 @@ func _test_computer() -> void:
 		_check(not m.is_human(1) and m.begin_question(1).is_empty() and not m.summon(1, 0), "computer side cannot be driven by human input")
 		m.paused = true
 		m.step(30.0)
-		_check(m.crystals == [2, 2] and m.units.is_empty(), "paused computer waits")
+		_check(m.crystals == [4, 4] and m.units.is_empty(), "paused computer waits")
 		m.paused = false
-		m.step(60.0)
+		if difficulty == 0:
+			m.step(19.9)
+			_check(m.units.is_empty(), "easy AI gives beginners twenty seconds before recruiting")
+		m.step(60.0 - m.match_time)
 		var spent := 0
 		for unit in m.units:
 			spent += unit.stats.cost
-		income.append(spent + m.crystals[1] - 2)
-		_check(not m.units.is_empty() and m.units.size() <= [3, 5, 7][difficulty] and m.crystals[0] == 2 and m.crystals[1] >= 0, "AI pays for a bounded army without generating human income")
+		income.append(spent + m.crystals[1] - 4)
+		_check(not m.units.is_empty() and m.units.size() <= [3, 5, 7][difficulty] and m.crystals[0] == 4 and m.crystals[1] >= 0, "AI pays for a bounded army without generating human income")
 		m.reset()
 		m.step(1.0)
-		_check(m.crystals == [2, 2] and m.units.is_empty(), "AI clocks restart")
+		_check(m.crystals == [4, 4] and m.units.is_empty(), "AI clocks restart")
 	_check(income[0] < income[1] and income[1] < income[2], "income speeds are ordered by difficulty")
+
+	var rules := Sim.Rules.new()
+	rules.ai_level = 1
+	rules.ai_income_seconds = Vector3(12, 6, 4)
+	rules.initial_crystals = 0
+	rules.correct_answer_reward = 5
+	var lively := Sim.new(rules, true)
+	lively.step(4.6)
+	_check(lively.crystals == [0, 1], "higher reward setting increases normal AI income, while human income stays question-only")
+	rules.correct_answer_reward = 1
+	var gentle := Sim.new(rules, true)
+	gentle.step(4.6)
+	_check(gentle.crystals == [0, 0], "lower reward setting slows normal AI income")
+	gentle.step(4.5)
+	_check(gentle.crystals == [0, 1], "configured AI income interval produces a bounded deposit")
 
 
 func _test_continuous_solo() -> void:
@@ -157,12 +222,12 @@ func _test_continuous_solo() -> void:
 	sim.step(0.5)
 	_check(not sim.paused and knight.position != start, "opening a solo question keeps combat running")
 	var wrong: int = q.answers[(q.answers.find(q.correct) + 1) % 3]
-	_check(sim.answer_question(0, q.token, wrong) == &"wrong" and sim.crystals[0] == 0,
+	_check(sim.answer_question(0, q.token, wrong) == &"wrong" and sim.crystals[0] == 2,
 		"wrong solo answer can be retried without penalty")
 	start = knight.position
-	sim.step(1.0)
-	_check(knight.position != start and sim.answer_question(0, q.token, q.correct) == &"correct"
-		and sim.crystals[0] == 1, "combat advances while the player considers a retry")
+	sim.step(5.0)
+	_check(knight.position != start and sim.answer_question(0, q.token, q.correct) == &"corrected"
+		and sim.crystals[0] == 2, "combat advances while the player considers a retry")
 
 
 func _test_settings_file() -> void:
@@ -174,15 +239,15 @@ func _test_settings_file() -> void:
 	old_config.set_value("teacher", "pause_on_solo_question", true)
 	old_config.save(path)
 	original.load_settings(path)
-	_check(original.math_level == 0 and not ("pause_on_solo_question" in original),
+	_check(original.math_level == 0 and original.correct_answer_reward == 3 and original.starting_crystals == 4 and not ("pause_on_solo_question" in original),
 		"legacy quiz-pause setting is ignored while other preferences load")
 	var changes := {"math_level": 2, "ai_level": 0, "starting_crystals": 6,
-		"voice_enabled": true, "hints_enabled": false}
+		"voice_enabled": true, "hints_enabled": false, "correct_answer_reward": 5}
 	_check(original.save_settings(changes, path) == OK, "teacher preferences save")
 	var loaded := Settings.new()
 	loaded.load_settings(path)
 	_check(loaded.math_level == 2 and loaded.ai_level == 0 and loaded.starting_crystals == 6
-		and loaded.voice_enabled and not loaded.hints_enabled, "five preferences survive reload")
+		and loaded.voice_enabled and not loaded.hints_enabled and loaded.correct_answer_reward == 5, "teacher preferences survive reload")
 	original.free()
 	loaded.free()
 
@@ -243,7 +308,8 @@ func _check_layout(blue: Control, red: Control, solo: bool) -> void:
 
 func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
-	settings.starting_crystals = 2
+	settings.starting_crystals = 2 # Force a shortage at the unchanged mage price.
+	settings.correct_answer_reward = 3
 	settings.math_level = 1
 	settings.voice_enabled = false
 	settings.hints_enabled = true
@@ -253,6 +319,11 @@ func _test_ui() -> void:
 		return
 	_check(current_scene.get_node("%Math").selected == 1 and current_scene.get_node("%Stock").selected == 2,
 		"teacher form reflects active defaults")
+	var income_picker: OptionButton = current_scene.get_node("%Income")
+	var values := []
+	for i in income_picker.item_count:
+		values.append(income_picker.get_item_id(i))
+	_check(values == [1, 2, 3, 5] and income_picker.get_selected_id() == 3, "teacher picker presents the four income speeds")
 	_check(current_scene.get_node_or_null("%SoloPause") == null, "retired solo pause control is absent")
 	if not _click_named("Cancel") or not await _expect_scene(MODE_SELECT) or not _click_named("DuelButton") or not await _expect_scene(MATCH):
 		return
@@ -297,46 +368,44 @@ func _test_duel_ui() -> void:
 	await process_frame
 	_check_layout(blue, red, false)
 	_click_choice(blue, q, false)
-	_check("再试" in blue.get_node("Feedback").text and model.active_questions[0].token == q.token
-		and q.hint in blue.get_node("Feedback").text and model.crystals == [2, 0], "wrong choice gives a gentle retry on the same question")
+	_check("5" in blue.get_node("Feedback").text and model.active_questions[0].token == q.token
+		and blue.get_node("HintDots").visible and blue.get_node("Choice0").disabled
+		and model.crystals == [2, 0], "wrong answer shows countdown and visual hint beside the same question")
 	_click_choice(blue, q)
-	_click_choice(blue, q)
-	var color: Color = blue.get_node("Feedback").get_theme_color("font_color")
-	_check(model.crystals == [3, 0] and color.g > color.r and not blue.get_node("Feedback").text.is_empty(),
-		"double click pays once and the reward displays in green")
-	_check(mage.modulate == knight.modulate and model.active_questions[1].token == rq.token,
-		"new balance enables mage and leaves the other player's question intact")
-	_click_named("BlueMage")
-	_check(model.units.size() == 2 and model.crystals == [0, 0], "recruitment is available during reward feedback")
-	await create_timer(0.9).timeout
-	if not _check(not model.active_questions[0].is_empty() and model.active_questions[0].token != q.token
-		and blue.is_visible_in_tree() and not blue.get_node("Choice0").disabled,
-		"the next question is playable within 0.9 seconds"):
-		return
-	q = model.active_questions[0]
 	_click_choice(red, rq)
-	_check(blue.get_node("Feedback").text.is_empty(), "each new question clears the previous hint")
-	_check(model.crystals == [0, 1] and model.active_questions[0].token == q.token, "red earns independently")
+	_check(model.crystals == [2, 3] and model.active_questions[1].token != rq.token
+		and not red.get_node("Choice0").disabled, "red gets three and can continue while blue waits")
 	_click_named("PauseButton")
-	_click_choice(blue, q)
-	await create_timer(0.9).timeout
-	_check(model.paused and blue.is_visible_in_tree() and red.is_visible_in_tree()
-		and blue.get_node("Choice0").disabled and red.get_node("Choice0").disabled and model.crystals == [0, 1],
-		"explicit pause leaves both rows visible and locks rewards")
+	var remaining := model.question_lock_left(0)
+	model.step(10)
+	_check(model.paused and is_equal_approx(model.question_lock_left(0), remaining)
+		and blue.get_node("Choice0").disabled and red.get_node("Choice0").disabled,
+		"pause freezes recovery and blocks even the unlocked side")
 	_click_named("PauseButton")
-	await create_timer(0.9).timeout
-	_check(not model.paused and not blue.get_node("Choice0").disabled and not red.get_node("Choice0").disabled,
-		"resume unlocks both players after a reward overlapped pause")
-	q = model.active_questions[0]
+	model.step(5.0)
+	await physics_frame
+	await process_frame
+	_check(not blue.get_node("Choice0").disabled and "再试" in blue.get_node("Feedback").text,
+		"answer buttons re-enable when recovery expires")
 	_click_choice(blue, q)
+	var next := model.active_questions[0]
+	_check(model.crystals == [2, 3] and next.token != q.token and not blue.get_node("HintDots").visible
+		and "完成" in blue.get_node("Feedback").text and not blue.get_node("Choice0").disabled,
+		"correction immediately shows a fresh playable question without crystals")
+	_click_choice(blue, next)
+	var color: Color = blue.get_node("Feedback").get_theme_color("font_color")
+	_check(model.crystals == [5, 3] and color.g > color.r and "+3" in blue.get_node("Feedback").text
+		and model.active_questions[0].token != next.token and not blue.get_node("Choice0").disabled,
+		"first attempt immediately deals a new question alongside the green reward")
+	_click_named("BlueMage")
+	_check(model.units.size() == 2 and model.crystals == [2, 3], "recruitment is available during reward feedback")
+	_click_choice(blue, model.active_questions[0], false)
 	_click_named("RestartButton")
 	var fresh := model.active_questions[0]
-	if not _check(not fresh.is_empty() and fresh.token != q.token and not model.active_questions[1].is_empty()
-		and model.units.is_empty() and model.crystals == [2, 2], "restart during reward immediately deals fresh questions"):
+	if not _check(not fresh.is_empty() and fresh.token != next.token and not model.active_questions[1].is_empty()
+		and model.units.is_empty() and model.crystals == [2, 2] and not blue.get_node("Choice0").disabled
+		and not blue.get_node("HintDots").visible, "restart clears recovery and immediately deals fresh questions"):
 		return
-	await create_timer(0.9).timeout
-	_check(model.active_questions[0].token == fresh.token and model.crystals == [2, 2],
-		"stale reward animation cannot replace the restarted question or pay again")
 	_click_named("RedKnight")
 	model.step(240.0)
 	await physics_frame
@@ -368,7 +437,16 @@ func _test_two_touches() -> void:
 			Input.parse_input_event(touch)
 		await process_frame
 	await process_frame
-	_check(current_scene.model.crystals == [3, 3], "simultaneous screen touches pay both players exactly once")
+	_check(current_scene.model.crystals == [5, 5], "simultaneous screen touches pay both players exactly once")
+	var q: Dictionary = current_scene.model.active_questions[0]
+	var slot: int = q.answers.find(q.correct)
+	var btn: Button = current_scene.panels[0].get_node("Choice%d" % slot)
+	var point: Vector2 = btn.get_global_transform_with_canvas() * (btn.size * 0.5)
+	for down: bool in [true, false]:
+		for finger in 2:
+			_touch(finger, point, down)
+	_check(current_scene.model.crystals == [8, 5] and current_scene.model.active_questions[0].errors == 0,
+		"two held fingers on one correct answer cannot also answer the newly generated question")
 
 
 func _test_solo_ui() -> void:
@@ -387,23 +465,20 @@ func _test_solo_ui() -> void:
 	var read_button: Button = panel.get_node("ReadButton")
 	_check(read_button.is_visible_in_tree() and panel.get_node("Feedback").text != q.hint,
 		"teacher voice and hint settings apply to the automatic question")
-	_click_choice(panel, q, false)
-	_check("再试" in panel.get_node("Feedback").text and not q.hint in panel.get_node("Feedback").text,
-		"disabled numeric hints give only retry encouragement")
 	if not read_button.disabled:
 		_click_button(current_scene.get_path_to(read_button))
 		_check(spoken == [q.speech], "read button requests the active question text")
 	spoken.clear()
 	_click_choice(panel, q)
-	var balance := current_scene.find_child("BlueStock", true, false) as Label
-	_check(model.crystals[0] == 11 and balance != null and balance.is_visible_in_tree() and balance.text == "11",
-		"answer above ten updates the visible wallet to eleven")
-	await create_timer(0.9).timeout
 	var next := model.active_questions[0]
-	if not _check(not next.is_empty() and next.token != q.token and not panel.get_node("Choice0").disabled,
-		"quiz continues automatically beyond ten crystals"):
-		return
-	_check(spoken == [next.speech], "next automatic question respects voice preference")
+	var balance := current_scene.find_child("BlueStock", true, false) as Label
+	_check(model.crystals[0] == 13 and balance != null and balance.is_visible_in_tree() and balance.text == "13",
+		"answer above ten updates the visible wallet to thirteen")
+	_check(next.token != q.token and not panel.get_node("Choice0").disabled and spoken == [next.speech],
+		"next question and voice request arrive without waiting for feedback")
+	_click_choice(panel, next, false)
+	_check("5" in panel.get_node("Feedback").text and not panel.get_node("HintDots").visible,
+		"disabling hints hides graphics while keeping recovery countdown")
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		_check(read_button.disabled and "语音" in read_button.tooltip_text and not "语音" in panel.get_node("Feedback").text,
 			"unavailable voice is explained on the Listen button without replacing answer feedback")
@@ -412,7 +487,7 @@ func _test_solo_ui() -> void:
 	var knight := model.units[0]
 	var start := knight.position
 	model.step(model.preparation_left + 0.5)
-	_check(model.crystals[0] == 9 and knight.position != start and not model.paused,
+	_check(model.crystals[0] == 11 and knight.position != start and not model.paused,
 		"solo can recruit and march while its automatic question stays open")
 	if read_button.disabled:
 		_test_read_request(next)

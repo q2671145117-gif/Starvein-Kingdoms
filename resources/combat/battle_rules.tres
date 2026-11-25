@@ -5,11 +5,15 @@
 [resource]
 script = ExtResource("Rules")
 crystal_limit = 10
-initial_crystals = 2
-castle_health = 500
+initial_crystals = 4
+correct_answer_reward = 3
+auto_crystal_reserve = 2
+first_error_lock_seconds = 5.0
+repeated_error_lock_seconds = 8.0
+castle_health = 300
 movement_scale = 0.8
 attack_interval_scale = 1.25
-preparation_seconds = 10.0
+preparation_seconds = 15.0
 army_limit = 60
 assist_preset = 1
 standard_auto_default = false
@@ -17,5 +21,7 @@ challenge_auto_default = false
 reminders_enabled = true
 math_level = 1
 ai_level = 1
+ai_income_seconds = Vector3(12, 6, 4)
+ai_easy_recruit_delay = 20.0
 question_forms = 0
 summon_cooldown_overrides = {}

@@ -77,7 +77,8 @@ func reset() -> void:
 	_spawn_count.assign([0, 0])
 	active_questions.assign([{}, {}])
 	_banks.assign([Bank.new(), Bank.new()])
-	_computer = Computer.new(rules.ai_level) if solo else null
+	_computer = Computer.new(rules.ai_level, rules.ai_income_seconds, rules.correct_answer_reward,
+		rules.ai_easy_recruit_delay) if solo else null
 	match_time = 0.0
 	preparation_left = rules.preparation_seconds
 	auto_kind.assign([Stats.Kind.KNIGHT, Stats.Kind.KNIGHT])
@@ -110,8 +111,15 @@ func begin_question(side: int) -> Dictionary:
 		_next_token += 1
 		var question := _banks[side].make_question(rules.math_level, rules.question_forms)
 		question.token = _next_token
+		question.errors = 0
+		question.retry_at = 0.0
 		active_questions[side] = question
 	return active_questions[side].duplicate(true)
+
+
+func question_lock_left(side: int) -> float:
+	var remaining: float = active_questions[side].get("retry_at", 0.0) - match_time
+	return remaining if remaining > 0.000001 else 0.0
 
 
 func answer_question(side: int, token: int, answer: int) -> StringName:
@@ -120,10 +128,18 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 	var question := active_questions[side]
 	if question.is_empty() or question.token != token or not question.answers.has(answer):
 		return &"invalid"
+	if question_lock_left(side) > 0.0:
+		return &"locked"
 	if answer != question.correct:
+		question.errors += 1
+		var delay := rules.first_error_lock_seconds if question.errors == 1 else rules.repeated_error_lock_seconds
+		question.retry_at = match_time + maxf(delay, 0.0)
 		return &"wrong"
+	# Retire this token before issuing the reward. Refresh requests cannot replace a pending question.
 	active_questions[side] = {}
-	crystals[side] += 1
+	if question.errors > 0:
+		return &"corrected"
+	crystals[side] += rules.correct_answer_reward
 	return &"correct"
 
 
@@ -151,10 +167,10 @@ func cooldown_left(side: int, kind: int) -> float:
 	return remaining if remaining > 0.000001 else 0.0
 
 
-func can_summon(side: int, kind: int) -> bool:
+func can_summon(side: int, kind: int, reserve: int = 0) -> bool:
 	if paused or winner != -1 or not is_unlocked(side, kind):
 		return false
-	if cooldown_left(side, kind) > 0 or crystals[side] < unit_types[kind].cost:
+	if cooldown_left(side, kind) > 0 or crystals[side] - unit_types[kind].cost < maxi(0, reserve):
 		return false
 	var army_size := 0
 	for unit in units:
@@ -167,8 +183,8 @@ func summon(side: int, kind: int) -> bool:
 	return is_human(side) and _pay_and_spawn(side, kind)
 
 
-func _pay_and_spawn(side: int, kind: int) -> bool:
-	if not can_summon(side, kind):
+func _pay_and_spawn(side: int, kind: int, reserve: int = 0) -> bool:
+	if not can_summon(side, kind, reserve):
 		return false
 	var profile := unit_types[kind]
 	crystals[side] -= profile.cost
@@ -235,7 +251,7 @@ func _tick(delta: float) -> void:
 					break
 	for side in 2:
 		if auto_enabled[side]:
-			_pay_and_spawn(side, auto_kind[side])
+			_pay_and_spawn(side, auto_kind[side], rules.auto_crystal_reserve)
 	_update_reminders(delta)
 	if preparation_delta > 0.0:
 		_separate_bodies(true)

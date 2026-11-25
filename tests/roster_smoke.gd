@@ -123,7 +123,7 @@ func _test_healing() -> void:
 	model.units[0].position = Vector2(1680, 600)
 	model.units[0].hp = 30
 	model.step(5)
-	_check(model.units[0].hp == 30 and model.castle_hp == [500, 500], "a lone priest never heals itself or attacks a castle")
+	_check(model.units[0].hp == 30 and model.castle_hp == [300, 300], "a lone priest never heals itself or attacks a castle")
 
 
 func _test_siege() -> void:
@@ -133,11 +133,11 @@ func _test_siege() -> void:
 	giant.position = Vector2(1630, 600)
 	foe.position = Vector2(1674, 600)
 	model.step(TICK)
-	_check(foe.hp == 12 and model.castle_hp[1] == 500, "golem hits the defending soldier for normal damage")
+	_check(foe.hp == 12 and model.castle_hp[1] == 300, "golem hits the defending soldier for normal damage")
 	model.step(2.5)
 	_check(not model.units.has(foe), "defeated defender leaves the target list")
 	model.step(3.0)
-	_check(model.castle_hp[1] == 473, "golem deals 27 siege damage after clearing the defender")
+	_check(model.castle_hp[1] == 273, "golem deals 27 siege damage after clearing the defender")
 
 
 func _test_equal_budgets() -> void:
@@ -188,7 +188,7 @@ func _test_computer_lineups() -> void:
 	var roster := {}
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
-		rules.castle_health = 1000
+		rules.castle_health = 3000
 		rules.ai_level = difficulty
 		var model := Sim.new(rules, true)
 		var purchases := {}
@@ -215,7 +215,7 @@ func _test_computer_lineups() -> void:
 			within_limit = within_limit and red_count <= Sim.Computer.FIELD_LIMIT[difficulty]
 			if model.winner != -1:
 				break
-		var available := rules.initial_crystals + floori(seconds / Sim.Computer.INCOME_SECONDS[difficulty])
-		_check(purchases.size() >= 6 and within_limit and model.crystals[Sim.RED] >= 0
+		var available := rules.initial_crystals + floori(seconds / rules.ai_income_seconds[difficulty])
+		_check(purchases.size() >= Sim.Computer.FIELD_LIMIT[difficulty] and within_limit and model.crystals[Sim.RED] >= 0
 			and paid + model.crystals[Sim.RED] <= available, "computer fields a paid and bounded army at level %d" % difficulty)
 	_check(roster.size() == 6, "solo matches produced all six kinds of computer-controlled troops")

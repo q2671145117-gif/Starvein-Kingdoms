@@ -40,7 +40,7 @@ func _test_preset() -> void:
 
 func _test_tempo() -> void:
 	var model := Sim.new()
-	_check(model.castle_hp == [500, 500] and is_equal_approx(model.preparation_left, 10), "both castles start at 500 with ten seconds of preparation")
+	_check(model.castle_hp == [300, 300] and is_equal_approx(model.preparation_left, 15), "both castles start at 300 with fifteen seconds of preparation")
 	for side in 2:
 		_check(model.summon(side, Kind.SWORDSMAN), "both sides can recruit during preparation")
 	var positions := [model.units[0].position, model.units[1].position]
@@ -50,7 +50,7 @@ func _test_tempo() -> void:
 	_check(model.preparation_left > 0 and model.cooldown_left(0, Kind.SWORDSMAN) > 0
 		and model.units[0].position == positions[0] and model.units[1].position == positions[1] and attacks[0] == 0,
 		"preparation prevents marching and enemy attacks while summon cooldown advances")
-	model.step(8.01)
+	model.step(13.01)
 	_check(model.preparation_left == 0 and model.units[0].position == positions[0] and attacks[0] == 0, "the exact preparation boundary produces no premature action")
 	model.step(1.0)
 	var effective_speed := model.unit_types[Kind.SWORDSMAN].speed * 0.8
@@ -68,7 +68,7 @@ func _test_tempo() -> void:
 	model.step(0.06)
 	_check(blue.hp == 14 and red.hp == 14, "scaled interval permits second strike")
 	model.reset()
-	_check(model.unit_types[Kind.SWORDSMAN].speed == 148 and model.preparation_left == 10 and model.castle_hp == [500, 500],
+	_check(model.unit_types[Kind.SWORDSMAN].speed == 148 and model.preparation_left == 15 and model.castle_hp == [300, 300],
 		"restart preserves baseline unit data and active rules")
 
 
@@ -112,9 +112,9 @@ func _test_recruitment() -> void:
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(1)
-	_check(model.crystals[0] == 4 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
+	_check(model.crystals[0] == 6 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
 	model.reset()
-	_check(model.match_time == 0.0 and model.preparation_left == 10 and model.auto_enabled == [false, false]
+	_check(model.match_time == 0.0 and model.preparation_left == 15 and model.auto_enabled == [false, false]
 		and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT] and model.units.is_empty()
 		and model.cooldown_left(0, Kind.KNIGHT) == 0 and model.crystals == [10, 10],
 		"restart restores authored defaults, clears runtime settings and timers")
@@ -130,18 +130,30 @@ func _test_recruitment() -> void:
 
 
 func _test_saving_for_auto() -> void:
-	var model := Sim.new()
+	var model := Sim.new(Sim.Rules.new())
 	model.set_auto_kind(0, Kind.MAGE)
 	model.set_auto_enabled(0, true)
 	model.step(0.5)
-	_check(model.units.is_empty() and model.crystals == [2, 2] and model.cooldown_left(0, Kind.MAGE) == 0,
+	_check(model.units.is_empty() and model.crystals == [4, 4] and model.cooldown_left(0, Kind.MAGE) == 0,
 		"waiting for crystals leaves both the wallet and cooldown untouched")
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == Kind.MAGE and model.crystals == [0, 2],
-		"math reward funds the chosen auto troop during preparation")
-	_check(not model.summon(0, Kind.MAGE) and model.units.size() == 1 and is_equal_approx(model.cooldown_left(0, Kind.MAGE), 8.0),
+	_check(model.units.size() == 1 and model.units[0].kind == Kind.MAGE and model.crystals == [4, 4],
+		"math reward funds the chosen auto troop while leaving the reserve")
+	model.step(8.0)
+	_check(model.units.size() == 1 and model.crystals[0] == 4, "auto cannot spend below two, even after cooldown")
+	model.crystals[0] = 5
+	model.step(TICK)
+	_check(model.units.size() == 2 and model.crystals[0] == 2, "automatic spawn can leave exactly two")
+	_check(model.summon(0, Kind.ARCHER) and model.crystals[0] == 0, "manual spawn can spend the full reserve")
+	model.rules.auto_crystal_reserve = 0
+	model.reset()
+	model.set_auto_enabled(0, true)
+	model.set_auto_kind(0, Kind.GOLEM)
+	model.step(TICK)
+	_check(model.units.size() == 1 and model.crystals[0] == 0, "zero reserve lets automatic recruits use the entire wallet")
+	_check(not model.summon(0, Kind.GOLEM) and model.units.size() == 1 and is_equal_approx(model.cooldown_left(0, Kind.GOLEM), 15.0),
 		"manual repeat after an automatic purchase cannot double-spend")
 
 
@@ -159,7 +171,7 @@ func _test_computer_and_end() -> void:
 	for unit in model.units:
 		_check(unit.position.x < 405.1 if unit.side == 0 else unit.position.x > 1514.9, "preparation holds each army in its own open gate area")
 	model.step(9.4)
-	_check(model.preparation_left == 0 and model.castle_hp == [500, 500], "fifteen-second preset cannot damage either castle before release")
+	_check(model.preparation_left == 0 and model.castle_hp == [300, 300], "fifteen-second preset cannot damage either castle before release")
 	var question := model.begin_question(0)
 	model.castle_hp[1] = 1
 	var ally := model.units[0]
@@ -190,24 +202,24 @@ func _test_reminders() -> void:
 		if side == Sim.BLUE:
 			messages.append(words))
 	model.step(12.1)
-	_check(messages == [Sim.RECRUIT_REMINDER] and model.reminder_left[0] > 0 and model.crystals[0] == 2, "idle player gets a brief reminder without purchase")
+	_check(messages == [Sim.RECRUIT_REMINDER] and model.reminder_left[0] > 0 and model.crystals[0] == 4, "idle player gets a brief reminder without purchase")
 	model.step(5.0)
 	_check(messages.size() == 1 and model.reminder_left[0] == 0, "notice throttles during sustained inactivity")
 	model.summon(1, Kind.ARCHER)
 	model.units[0].position = Vector2(435, 600)
 	model.step(TICK * 2)
-	_check(messages.back() == Sim.DANGER_REMINDER and model.danger_left[0] > 0 and model.castle_hp[0] < 500, "nearby enemy and castle hit trigger a danger notice")
+	_check(messages.back() == Sim.DANGER_REMINDER and model.danger_left[0] > 0 and model.castle_hp[0] < 300, "nearby enemy and castle hit trigger a danger notice")
 	var danger := model.danger_left.duplicate()
 	model.paused = true
 	model.step(3)
 	_check(model.danger_left == danger, "danger notice clock pauses")
 	model.reset()
-	model.castle_hp[0] = 149
+	model.castle_hp[0] = 89
 	model.step(TICK)
-	_check(model.danger_left[0] > 0 and model.castle_hp[0] == 149, "low castle health triggers without an attacker")
+	_check(model.danger_left[0] > 0 and model.castle_hp[0] == 89, "low castle health triggers without an attacker")
 	model.reset()
 	rules.reminders_enabled = false
-	model.castle_hp[0] = 149
+	model.castle_hp[0] = 89
 	model.step(15)
 	_check(model.danger_left[0] == 0 and model.reminder_left[0] == 0, "teacher can turn reminders off")
 

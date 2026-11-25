@@ -8,6 +8,15 @@ func _ready() -> void:
 		%AI.add_item(label)
 	for n in 11:
 		%Stock.add_item(str(n))
+	var speed_names := ["慢速", "标准", "活跃", "激战"]
+	for index in GameSettings.Rules.INCOME_OPTIONS.size():
+		var reward: int = GameSettings.Rules.INCOME_OPTIONS[index]
+		%Income.add_item("%s · %d 点" % [speed_names[index], reward], reward)
+	var reward_index: int = %Income.get_item_index(GameSettings.correct_answer_reward)
+	if reward_index == -1:
+		%Income.add_item("自定 · %d 点" % GameSettings.correct_answer_reward, GameSettings.correct_answer_reward)
+		reward_index = %Income.item_count - 1
+	%Income.select(reward_index)
 	%Math.select(GameSettings.math_level)
 	%AI.select(GameSettings.ai_level)
 	%Stock.select(GameSettings.starting_crystals)
@@ -24,6 +33,7 @@ func _save() -> void:
 		"math_level": %Math.selected,
 		"ai_level": %AI.selected,
 		"starting_crystals": %Stock.selected,
+		"correct_answer_reward": %Income.get_selected_id(),
 		"hints_enabled": %Hints.button_pressed,
 		"voice_enabled": %Voice.button_pressed,
 	}

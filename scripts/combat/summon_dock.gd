@@ -114,6 +114,7 @@ var _target_names: Array[Label] = []
 var _picking := [false, false]
 var _cost_labels: Array[Label] = []
 var _feedback: Array[Label] = []
+var _shortage := [false, false]
 var _count_labels: Array[Label] = []
 var _last_stock := [-1, -1]
 var _counts := PackedInt32Array()
@@ -145,6 +146,7 @@ func _build_bench(side: int, x: int) -> void:
 	_place(bench, CrystalIcon.new(), Rect2(8, 33, 25, 35))
 	var balance := _label(bench, Rect2(37, 23, 63, 50), "", 34, PURPLE)
 	balance.name = "BlueStock" if side == 0 else "RedStock"
+	balance.clip_text = true
 	_stock_labels.append(balance)
 	var feedback := _label(bench, Rect2(7, 69, 92, 45), "", 16, MUTED)
 	feedback.name = "BlueFeedback" if side == 0 else "RedFeedback"
@@ -176,8 +178,11 @@ func _build_auto_controls(bench: Panel, side: int) -> void:
 	target.accessibility_name = SIDE_NAMES[side] + "选择自动召唤的兵种"
 	_place(bench, target, Rect2(99, 60, 135, 54))
 	_style_card(target, side)
-	var caption := _label(target, Rect2(2, 0, 131, 24), "选兵", 15, MUTED)
+	var reserve: int = _model.rules.auto_crystal_reserve
+	var caption := _label(target, Rect2(2, 0, 131, 24), "选兵 · 留%d星晶" % reserve, 15, MUTED)
+	caption.name = prefix + "AutoReserve"
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target.accessibility_description = "自动召唤保留 %d 星晶" % reserve
 	var selected := _label(target, Rect2(2, 18, 131, 34), "", 22, TEAM_INK[side])
 	selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	target.pressed.connect(_toggle_picker.bind(side))
@@ -261,7 +266,10 @@ func refresh() -> void:
 	for side in 2:
 		var balance: int = _model.crystals[side]
 		if balance != _last_stock[side]:
-			_stock_labels[side].text = str(balance)
+			var stock := _stock_labels[side]
+			stock.text = str(balance)
+			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+			stock.add_theme_font_size_override("font_size", floori(34.0 * minf(1.0, stock.size.x / maxf(text_width, 1.0))))
 			_last_stock[side] = balance
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
 		if locked:
@@ -277,6 +285,13 @@ func refresh() -> void:
 		picker.disabled = locked
 		picker.set_pressed_no_signal(_picking[side])
 		_target_names[side].text = "点兵牌" if _picking[side] else _model.unit_types[target].display_name
+		var auto_needed: int = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
+		if enabled and auto_needed > 0 and not locked:
+			_feedback[side].text = "再攒 %d\n自动出兵" % auto_needed
+		elif _shortage[side]:
+			_feedback[side].text = "星晶不够\n答题攒星晶"
+		else:
+			_feedback[side].text = ""
 		for kind in CARD_ORDER.size():
 			var slot := side * CARD_ORDER.size() + kind
 			var unlocked: bool = _model.is_unlocked(side, kind)
@@ -297,10 +312,12 @@ func refresh() -> void:
 
 
 func show_shortage(side: int) -> void:
-	_feedback[side].text = "星晶不够\n答题 +1"
+	_shortage[side] = true
+	refresh()
 
 
 func clear_feedback(side: int) -> void:
+	_shortage[side] = false
 	_feedback[side].text = ""
 
 

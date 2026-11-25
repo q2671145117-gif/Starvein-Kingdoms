@@ -2,7 +2,6 @@ extends Panel
 ## A permanent row in the command bar. The simulation owns the question and its reward.
 
 signal answer_chosen(side: int, token: int, answer: int)
-signal next_requested(side: int)
 signal read_requested(side: int, text: String)
 
 @export_enum("Blue", "Red") var side := 0
@@ -15,17 +14,29 @@ const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const SUCCESS := Color("#286b49")
 
+class HintDots extends Control:
+	var groups: Array[int] = []
+
+	func _draw() -> void:
+		var colors := [Color("#42768b"), Color("#a16642"), Color("#697345")]
+		for row in groups.size():
+			for column in groups[row]:
+				draw_circle(Vector2(6 + column * 8.5, 6 + row * 10), 3.2, colors[row], true, -1.0, true)
+
 var _question: Dictionary
-var _locked := false
-var _rewarded := false
+var _blocked := false
+var _retrying := false
+var _lock_seconds := 0
 var _show_hints := true
 var _voice_available := true
 var _prompt: Label
 var _visual: Label
 var _feedback: Label
+var _hint_dots: HintDots
 var _reader: Button
 var _choices: Array[Button] = []
 var _confirmation: Tween
+var _touch_attempts: Dictionary[int, Array] = {}
 
 
 func _ready() -> void:
@@ -34,10 +45,15 @@ func _ready() -> void:
 	var title := _label("TeamLabel", Rect2(16, 1, 155, 39), 24, TEAM_INK[side])
 	title.text = "蓝方星晶问答" if side == 0 else "红方星晶问答"
 	_prompt = _label("Prompt", Rect2(180, 1, 607, 39), 26, INK)
-	_visual = _label("Visual", Rect2(16, 32, 460, 90), 64, INK)
+	_visual = _label("Visual", Rect2(16, 32, 460, 84), 64, INK)
 	_visual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback = _label("Feedback", Rect2(12, 116, 468, 36), 22, MUTED)
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_dots = HintDots.new()
+	_hint_dots.name = "HintDots"
+	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
+	_hint_dots.hide()
+	_place(_hint_dots, Rect2(254, 118, 212, 32))
 	_reader = _button("ReadButton", "听题", Rect2(826, 3, 94, 38), 22)
 	_reader.pressed.connect(_read)
 	for i in 3:
@@ -47,12 +63,11 @@ func _ready() -> void:
 
 
 func present(question: Dictionary, hints: bool, voice: bool) -> void:
-	if _confirmation:
-		_confirmation.kill()
-		_confirmation = null
+	_clear_confirmation()
 	_question = question
-	_locked = false
-	_rewarded = false
+	_blocked = false
+	_retrying = false
+	_lock_seconds = 0
 	_show_hints = hints
 	_voice_available = voice
 	_reader.visible = voice
@@ -61,8 +76,10 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_prompt.text = question.prompt
 	_visual.text = question.visual
 	_fit_line(_visual, 64, 40)
+	_hint_dots.hide()
+	_feedback.anchor_right = 480.0 / DESIGN_SIZE.x
+	_feedback.accessibility_description = ""
 	_set_feedback("", MUTED)
-	_feedback.modulate.a = 1.0
 	for i in _choices.size():
 		var choice := _choices[i]
 		choice.text = str(question.answers[i])
@@ -74,51 +91,111 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 		_read()
 
 
-func wrong() -> void:
-	var hint := "再试一次吧！"
+func wrong(remaining: float) -> void:
+	_clear_confirmation()
+	_cancel_touch_answers()
+	_retrying = true
 	if _show_hints:
-		hint += " " + str(_question.hint)
-	_set_feedback(hint, TEAM_INK[side])
+		_hint_dots.groups.assign(_question.hint_groups)
+		_hint_dots.show()
+		_hint_dots.queue_redraw()
+		_feedback.anchor_right = 244.0 / DESIGN_SIZE.x
+		_feedback.accessibility_description = _question.hint
+	_update_lock(_blocked, remaining)
 
 
-func reward() -> void:
-	if _rewarded:
-		return
-	_rewarded = true
-	for choice in _choices:
-		choice.disabled = true
-	var correct := _choices[_question.answers.find(_question.correct)]
-	correct.add_theme_stylebox_override("disabled", _box(Color("#d5eedc"), SUCCESS, 14))
-	correct.add_theme_color_override("font_disabled_color", SUCCESS)
-	_reader.disabled = true
-	_set_feedback("答对啦！星晶 +1", SUCCESS)
+## Feedback belongs to the completed question. The new question is already playable.
+func reward(amount: int) -> void:
+	_set_feedback("答对啦！星晶 +%d" % amount if amount > 0 else "完成啦！", SUCCESS)
 	_confirmation = create_tween()
-	_confirmation.tween_property(_feedback, "modulate:a", 1.0, 0.15).from(0.55)
-	_confirmation.tween_interval(0.5)
-	_confirmation.tween_callback(func(): next_requested.emit(side))
+	_confirmation.tween_interval(0.6)
+	_confirmation.tween_property(_feedback, "modulate:a", 0.0, 0.25)
+	_confirmation.tween_callback(func(): _set_feedback("", MUTED))
 
 
-func set_locked(locked: bool) -> void:
-	if _locked == locked:
-		return
-	_locked = locked
-	for choice in _choices:
-		choice.disabled = locked or _rewarded
-	_reader.disabled = locked or _rewarded or not _voice_available
+func _clear_confirmation() -> void:
 	if _confirmation:
-		if locked:
-			_confirmation.pause()
-		else:
-			_confirmation.play()
+		_confirmation.kill()
+		_confirmation = null
+	_feedback.modulate.a = 1.0
+
+
+func set_locked(blocked: bool, remaining: float) -> void:
+	if _blocked != blocked:
+		if blocked:
+			_cancel_touch_answers()
+		if _confirmation and _confirmation.is_valid():
+			if blocked:
+				_confirmation.pause()
+			else:
+				_confirmation.play()
+		_update_lock(blocked, remaining)
+	elif _lock_seconds != _shown_seconds(remaining):
+		_update_lock(blocked, remaining)
+
+
+func _update_lock(blocked: bool, remaining: float) -> void:
+	_blocked = blocked
+	_lock_seconds = _shown_seconds(remaining)
+	for choice in _choices:
+		choice.disabled = blocked or _lock_seconds > 0
+	_reader.disabled = blocked or not _voice_available
+	if _retrying:
+		var message := "稍等 %d 秒" % _lock_seconds if _lock_seconds > 0 else "再试一次吧！"
+		_set_feedback(message, TEAM_INK[side])
+
+
+func _shown_seconds(remaining: float) -> int:
+	return ceili(remaining - 0.000001)
+
+
+func _cancel_touch_answers() -> void:
+	for finger in _touch_attempts:
+		_touch_attempts[finger] = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_touch_attempts.clear()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		if _choice_at(event.position) != -1:
+			get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventScreenTouch:
+		return
+	var slot := _choice_at(event.position)
+	if event.pressed and slot != -1 and not event.is_canceled():
+		_touch_attempts[event.index] = [] if _choices[slot].disabled else [_question.token, slot]
+		get_viewport().set_input_as_handled()
+	elif _touch_attempts.has(event.index):
+		var attempt := _touch_attempts[event.index]
+		_touch_attempts.erase(event.index)
+		get_viewport().set_input_as_handled()
+		if not event.is_canceled() and attempt == [_question.token, slot]:
+			_choose(slot)
+
+
+func _choice_at(point: Vector2) -> int:
+	for i in _choices.size():
+		var choice := _choices[i]
+		var local := choice.get_global_transform_with_canvas().affine_inverse() * point
+		if Rect2(Vector2.ZERO, choice.size).has_point(local):
+			return i
+	return -1
 
 
 func _choose(index: int) -> void:
-	if not _locked and not _rewarded and not _question.is_empty():
+	if not _blocked and _lock_seconds == 0 and not _question.is_empty():
 		answer_chosen.emit(side, _question.token, int(_question.answers[index]))
 
 
 func _read() -> void:
-	if not _locked and not _rewarded and _voice_available:
+	if not _blocked and _voice_available:
 		read_requested.emit(side, str(_question.speech))
 
 
