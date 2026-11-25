@@ -2,6 +2,9 @@ extends RefCounted
 
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal defeated(side: int, at: Vector2)
+signal recruited(side: int)
+## Optional Chinese narration can subscribe to this event.
+signal reminder_requested(side: int, text: String)
 
 const Unit = preload("res://scripts/combat/unit.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
@@ -11,6 +14,13 @@ const Computer = preload("res://scripts/combat/computer_opponent.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
+const PREPARATION_EDGE := 405.0
+const DANGER_DISTANCE := 330.0
+const RECRUIT_IDLE_SECONDS := 12.0
+const REMINDER_GAP := 14.0
+const REMINDER_SECONDS := 4.0
+const RECRUIT_REMINDER := "可以召唤伙伴啦"
+const DANGER_REMINDER := "快召唤伙伴保护城堡吧"
 
 var rules: Rules
 var unit_types: Array[Stats] = [
@@ -27,22 +37,35 @@ var castle_hp: Array[int] = []
 var paused := false
 var winner := -1
 var solo: bool
-var ai_level: int
-var math_level: int
+var match_time := 0.0
+var preparation_left := 0.0
+var auto_enabled: Array[bool] = []
+var auto_kind: Array[int] = []
+var reminder_left: Array[float] = []
+var danger_left: Array[float] = []
 var active_questions: Array[Dictionary] = [{}, {}]
 var _banks: Array[Bank] = []
 var _next_token := 0 # Never reused, including after a restart.
 var _computer: Computer
 var _next_serial := 0
 var _spawn_count: Array[int] = []
+var _summon_ready_at: Array[PackedFloat64Array] = []
+var _last_recruit: Array[float] = []
+var _next_idle_notice: Array[float] = []
+var _next_danger_notice: Array[float] = []
+var _last_castle_hit: Array[float] = []
 
 
 func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres"),
-		single_player := false, computer_level := 1, difficulty := 1) -> void:
+		single_player := false, computer_level := -1, difficulty := -1) -> void:
 	rules = settings
+	if computer_level >= 0 or difficulty >= 0:
+		rules = settings.duplicate(true) as Rules
+		if computer_level >= 0:
+			rules.ai_level = computer_level
+		if difficulty >= 0:
+			rules.math_level = difficulty
 	solo = single_player
-	ai_level = computer_level
-	math_level = difficulty
 	reset()
 
 
@@ -54,7 +77,23 @@ func reset() -> void:
 	_spawn_count.assign([0, 0])
 	active_questions.assign([{}, {}])
 	_banks.assign([Bank.new(), Bank.new()])
-	_computer = Computer.new(ai_level) if solo else null
+	_computer = Computer.new(rules.ai_level) if solo else null
+	match_time = 0.0
+	preparation_left = rules.preparation_seconds
+	auto_kind.assign([Stats.Kind.KNIGHT, Stats.Kind.KNIGHT])
+	auto_enabled.assign([rules.auto_default() and is_unlocked(BLUE, auto_kind[BLUE]),
+		not solo and rules.auto_default() and is_unlocked(RED, auto_kind[RED])])
+	_summon_ready_at.clear()
+	for side in 2:
+		var ready_times := PackedFloat64Array()
+		ready_times.resize(unit_types.size())
+		_summon_ready_at.append(ready_times)
+	reminder_left.assign([0.0, 0.0])
+	danger_left.assign([0.0, 0.0])
+	_last_recruit.assign([0.0, 0.0])
+	_last_castle_hit.assign([-INF, -INF])
+	_next_idle_notice.assign([0.0, 0.0])
+	_next_danger_notice.assign([0.0, 0.0])
 	_next_serial = 0
 	winner = -1
 	paused = false
@@ -69,7 +108,7 @@ func begin_question(side: int) -> Dictionary:
 		return {}
 	if active_questions[side].is_empty():
 		_next_token += 1
-		var question := _banks[side].make_question(math_level)
+		var question := _banks[side].make_question(rules.math_level, rules.question_forms)
 		question.token = _next_token
 		active_questions[side] = question
 	return active_questions[side].duplicate(true)
@@ -88,22 +127,59 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 	return &"correct"
 
 
-func summon(side: int, kind: int) -> bool:
-	if not is_human(side) or paused or winner != -1:
+func is_unlocked(side: int, kind: int) -> bool:
+	return side in [BLUE, RED] and kind >= 0 and kind < unit_types.size() and unit_types[kind].id not in rules.locked_unit_ids
+
+
+func set_auto_enabled(side: int, enabled: bool) -> void:
+	if is_human(side) and not paused and winner == -1 and (not enabled or is_unlocked(side, auto_kind[side])):
+		auto_enabled[side] = enabled
+
+
+func set_auto_kind(side: int, kind: int) -> void:
+	if is_human(side) and not paused and winner == -1 and is_unlocked(side, kind):
+		auto_kind[side] = kind
+
+
+func cooldown_duration(kind: int) -> float:
+	var profile := unit_types[kind]
+	return maxf(0.1, float(rules.summon_cooldown_overrides.get(profile.id, profile.summon_cooldown)))
+
+
+func cooldown_left(side: int, kind: int) -> float:
+	var remaining: float = _summon_ready_at[side][kind] - match_time
+	return remaining if remaining > 0.000001 else 0.0
+
+
+func can_summon(side: int, kind: int) -> bool:
+	if paused or winner != -1 or not is_unlocked(side, kind):
 		return false
-	return _pay_and_spawn(side, kind)
+	if cooldown_left(side, kind) > 0 or crystals[side] < unit_types[kind].cost:
+		return false
+	var army_size := 0
+	for unit in units:
+		if unit.side == side:
+			army_size += 1
+	return army_size < rules.army_limit
+
+
+func summon(side: int, kind: int) -> bool:
+	return is_human(side) and _pay_and_spawn(side, kind)
 
 
 func _pay_and_spawn(side: int, kind: int) -> bool:
-	if kind < 0 or kind >= unit_types.size():
+	if not can_summon(side, kind):
 		return false
 	var profile := unit_types[kind]
-	if crystals[side] < profile.cost:
-		return false
 	crystals[side] -= profile.cost
+	_summon_ready_at[side][kind] = match_time + cooldown_duration(kind)
 	units.append(Unit.new(_next_serial, side, kind, profile, _spawn_position(side)))
 	_next_serial += 1
 	_spawn_count[side] += 1
+	_last_recruit[side] = match_time
+	if danger_left[side] == 0.0:
+		reminder_left[side] = 0.0
+	recruited.emit(side)
 	return true
 
 
@@ -139,13 +215,32 @@ func step(delta: float) -> void:
 
 
 func _tick(delta: float) -> void:
+	match_time += delta
+	var preparation_delta := minf(preparation_left, delta)
+	preparation_left = maxf(0.0, preparation_left - delta)
+	if preparation_left < 0.000001:
+		preparation_left = 0.0
 	if _computer:
 		if _computer.income_due(delta):
 			crystals[RED] = mini(crystals[RED] + 1, rules.crystal_limit)
 		var kind := _computer.choose_recruit(delta, units)
-		if kind >= 0 and _pay_and_spawn(RED, kind):
-			_computer.recruited()
-	if units.is_empty():
+		if kind >= 0:
+			var choices := unit_types.size()
+			# Keep saving for the chosen recruit, unless its roster entry is locked.
+			for offset in choices:
+				var candidate := (kind + offset) % choices
+				if is_unlocked(RED, candidate):
+					if _pay_and_spawn(RED, candidate):
+						_computer.recruited()
+					break
+	for side in 2:
+		if auto_enabled[side]:
+			_pay_and_spawn(side, auto_kind[side])
+	_update_reminders(delta)
+	if preparation_delta > 0.0:
+		_separate_bodies(true)
+		delta -= preparation_delta
+	if units.is_empty() or delta < 0.000001:
 		return
 
 	var teams: Array[Array] = [[], []]
@@ -189,13 +284,15 @@ func _tick(delta: float) -> void:
 			var enemy_side := 1 - unit.side
 			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier)
 			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
+			if damage > 0:
+				_last_castle_hit[enemy_side] = match_time
 		elif unit.stats.splash <= 0.0:
 			_record_hit(hits, target, unit.stats)
 		else:
 			for other: Unit in teams[1 - unit.side]:
 				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 					_record_hit(hits, other, unit.stats)
-		unit.cooldown = unit.stats.interval
+		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
 		attacked.emit(unit.side, unit.kind, unit.position, goal)
 
 	for victim: Unit in hits:
@@ -255,7 +352,7 @@ func _find_patient(healer: Unit, allies: Array) -> Unit:
 
 func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Vector2:
 	if patient:
-		return unit.intended_step(patient.position, unit.stats.reach * 0.74, 0.0, delta)
+		return unit.intended_step(patient.position, unit.stats.reach * 0.74, 0.0, delta, rules.movement_scale)
 	var forward := 1 if unit.side == BLUE else -1
 	var front: Unit = null
 	for ally: Unit in allies:
@@ -264,12 +361,12 @@ func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Ve
 	var goal := unit.position
 	if front:
 		goal = front.position - Vector2(forward * unit.stats.escort_gap, 0)
-	return unit.intended_step(goal, Unit.BODY_DIAMETER * 0.6, 0.0, delta)
+	return unit.intended_step(goal, Unit.BODY_DIAMETER * 0.6, 0.0, delta, rules.movement_scale)
 
 
 func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vector2:
 	var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
-	var next := unit.intended_step(goal, unit.stats.reach - 2.0, unit.stats.retreat_range if target else 0.0, delta)
+	var next := unit.intended_step(goal, unit.stats.reach - 2.0, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
 	if unit.stats.role != Stats.Role.RANGED:
 		return next
 	# March behind a nearby shield. Stop holding formation if the escort is across the field.
@@ -285,7 +382,7 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 		var forward := 1 if unit.side == BLUE else -1
 		var cover_x := guard.position.x - forward * unit.stats.escort_gap
 		if forward * (next.x - cover_x) > 0:
-			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * delta)
+			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * rules.movement_scale * delta)
 	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
 
 
@@ -293,7 +390,7 @@ func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats) -> 
 	hits[victim] = hits.get(victim, 0.0) + attack.damage_against(victim.stats.physical_reduction)
 
 
-func _separate_bodies() -> void:
+func _separate_bodies(staging := false) -> void:
 	var ordered: Array[Unit] = units.duplicate()
 	for pass_index in 3:
 		ordered.sort_custom(func(a: Unit, b: Unit): return a.position.x < b.position.x)
@@ -319,4 +416,42 @@ func _separate_bodies() -> void:
 		if not separated:
 			break
 		for i in ordered.size():
-			ordered[i].position = (ordered[i].position + corrections[i]).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+			var unit := ordered[i]
+			unit.position = (unit.position + corrections[i]).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+			if staging:
+				if unit.side == BLUE:
+					unit.position.x = minf(unit.position.x, PREPARATION_EDGE)
+				else:
+					unit.position.x = maxf(unit.position.x, 1920.0 - PREPARATION_EDGE)
+
+
+func _update_reminders(delta: float) -> void:
+	if not rules.reminders_enabled:
+		return
+	for side in 2:
+		if not is_human(side):
+			continue
+		reminder_left[side] = maxf(0.0, reminder_left[side] - delta)
+		danger_left[side] = maxf(0.0, danger_left[side] - delta)
+		if preparation_left <= 0.0 and match_time >= _next_danger_notice[side] and _castle_in_danger(side):
+			_next_danger_notice[side] = match_time + REMINDER_GAP
+			danger_left[side] = REMINDER_SECONDS
+			reminder_left[side] = REMINDER_SECONDS
+			reminder_requested.emit(side, DANGER_REMINDER)
+		elif reminder_left[side] == 0.0 and match_time >= _next_idle_notice[side] and match_time - _last_recruit[side] >= RECRUIT_IDLE_SECONDS:
+			for kind in unit_types.size():
+				if can_summon(side, kind):
+					_next_idle_notice[side] = match_time + REMINDER_GAP
+					reminder_left[side] = REMINDER_SECONDS
+					reminder_requested.emit(side, RECRUIT_REMINDER)
+					break
+
+
+func _castle_in_danger(side: int) -> bool:
+	if castle_hp[side] < rules.castle_health * 0.3 or match_time - _last_castle_hit[side] < 1.0:
+		return true
+	var edge := _castle_edge(side, 600).x
+	for unit in units:
+		if unit.side != side and unit.stats.damage > 0 and absf(unit.position.x - edge) <= DANGER_DISTANCE:
+			return true
+	return false

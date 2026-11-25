@@ -12,4 +12,5 @@ damage = 8
 reach = 49.0
 speed = 148.0
 interval = 0.8
+summon_cooldown = 2.0
 cost = 1

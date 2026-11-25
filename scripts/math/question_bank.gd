@@ -3,39 +3,103 @@ extends RefCounted
 ## Each difficulty keeps its own rotation, even when players switch levels mid-round.
 enum Difficulty { BEGINNER, INTERMEDIATE, ADVANCED }
 
-const KIND_COUNTS := [3, 3, 4]
+enum Form {
+	ADD_RESULT = 1, SUB_RESULT = 2, ADD_FIRST = 4, ADD_SECOND = 8, SUB_SECOND = 16, SUB_FIRST = 32,
+	COUNT = 64, MATCH = 128, COMPARE = 256, SEQUENCE = 512, COMBINE = 1024,
+}
+const EQUATIONS := [Form.ADD_RESULT, Form.SUB_RESULT, Form.ADD_FIRST, Form.ADD_SECOND, Form.SUB_SECOND, Form.SUB_FIRST]
+const FORMS := EQUATIONS + [Form.COUNT, Form.MATCH, Form.COMPARE, Form.SEQUENCE, Form.COMBINE]
 const MAX_VALUES := [5, 10, 20]
+const RECENT_LIMIT := 8
 
 var _next_kind: Array[int] = [0, 0, 0]
+var _recent: Array[String] = []
 
 
-## correct is the answer value, not its index. visual is a single display line.
-func make_question(difficulty: int) -> Dictionary:
+## A zero mask uses the default rotation for the selected difficulty.
+func make_question(difficulty: int, form_mask: int = 0) -> Dictionary:
 	var level := clampi(difficulty, Difficulty.BEGINNER, Difficulty.ADVANCED)
-	var kind := _next_kind[level]
-	_next_kind[level] = (kind + 1) % KIND_COUNTS[level]
-
-	var question: Dictionary
+	var forms: Array = EQUATIONS.duplicate()
 	match level:
 		Difficulty.BEGINNER:
-			match kind:
-				0: question = _count_dots()
-				1: question = _match_digit()
-				2: question = _compare()
-		Difficulty.INTERMEDIATE:
-			match kind:
-				0: question = _addition(2, 10)
-				1: question = _subtraction(2, 10)
-				2: question = _split()
+			forms.assign([Form.COUNT, Form.MATCH, Form.COMPARE] + EQUATIONS)
 		Difficulty.ADVANCED:
-			match kind:
-				0: question = _addition(11, 20)
-				1: question = _subtraction(11, 20)
-				2: question = _sequence()
-				3: question = _combine()
+			forms.append_array([Form.SEQUENCE, Form.COMBINE])
+	if form_mask != 0:
+		var configured := FORMS.filter(func(form: int): return (form_mask & form) != 0)
+		if level != Difficulty.ADVANCED:
+			configured = configured.filter(func(form: int): return form != Form.SEQUENCE and form != Form.COMBINE)
+		if not configured.is_empty():
+			forms = configured
+	var question: Dictionary
+	var signature := ""
 	var minimum := 1 if level == Difficulty.BEGINNER else 0
-	question.answers = _choices(question.correct, minimum, MAX_VALUES[level])
+	var maximum: int = MAX_VALUES[level]
+	# Try the next allowed form if a small question pool is temporarily exhausted.
+	# Retain the oldest candidate as a fallback when a teacher selects a very small pool.
+	var oldest := _recent.size()
+	for offset in forms.size():
+		var index := (_next_kind[level] + offset) % forms.size()
+		for attempt in 24:
+			var candidate := _generate(forms[index], minimum, maximum)
+			var key: String = candidate.prompt + "|" + candidate.visual
+			var seen := _recent.find(key)
+			if seen < oldest:
+				oldest = seen
+				question = candidate
+				signature = key
+			if seen == -1:
+				_next_kind[level] = (index + 1) % forms.size()
+				break
+		if oldest == -1:
+			break
+	_recent.erase(signature)
+	_recent.append(signature)
+	if _recent.size() > RECENT_LIMIT:
+		_recent.pop_front()
+	question.answers = _choices(question.correct, minimum, maximum)
 	return question
+
+
+func _generate(form: int, minimum: int, maximum: int) -> Dictionary:
+	match form:
+		Form.COUNT: return _count_dots()
+		Form.MATCH: return _match_digit()
+		Form.COMPARE: return _compare()
+		Form.SEQUENCE: return _sequence()
+		Form.COMBINE: return _combine()
+	return _arithmetic(form, minimum, maximum)
+
+
+func _arithmetic(form: int, minimum: int, maximum: int) -> Dictionary:
+	var total := randi_range(11 if maximum == 20 else 2, maximum)
+	var part := randi_range(1, total - minimum)
+	var addition := form in [Form.ADD_RESULT, Form.ADD_FIRST, Form.ADD_SECOND]
+	var numbers := [total, part, total - part]
+	if addition:
+		part = mini(part, total - 1)
+		numbers = [total - part, part, total]
+	var missing := 2
+	if form in [Form.ADD_FIRST, Form.SUB_FIRST]:
+		missing = 0
+	elif form in [Form.ADD_SECOND, Form.SUB_SECOND]:
+		missing = 1
+	var terms := PackedStringArray()
+	var spoken := PackedStringArray()
+	for i in numbers.size():
+		terms.append("?" if i == missing else str(numbers[i]))
+		spoken.append("几" if i == missing else str(numbers[i]))
+	var hint := ""
+	match form:
+		Form.ADD_RESULT: hint = "从 %d 开始，再往后数 %d 下。" % [numbers[0], numbers[1]]
+		Form.SUB_RESULT: hint = "从 %d 开始，往回数 %d 下。" % [numbers[0], numbers[1]]
+		Form.ADD_FIRST, Form.ADD_SECOND: hint = "从 %d 数到 %d，还差几步？" % [numbers[1 - missing], total]
+		Form.SUB_SECOND: hint = "从 %d 数到 %d，还差几步？" % [numbers[2], total]
+		Form.SUB_FIRST: hint = "把 %d 和 %d 加起来。" % [numbers[1], numbers[2]]
+	var operation := "+" if addition else "−"
+	return _question("add" if addition else "subtract", numbers[missing], "问号里填几？",
+		"%s %s %s = %s" % [terms[0], operation, terms[1], terms[2]],
+		"%s %s %s 等于 %s？" % [spoken[0], "加" if addition else "减", spoken[1], spoken[2]], hint)
 
 
 func _count_dots() -> Dictionary:
@@ -63,29 +127,6 @@ func _compare() -> Dictionary:
 	return _question("compare", maxi(a, b) if larger else mini(a, b),
 			"这两个数，哪个更%s？" % word, "%d    %d" % [a, b],
 			"%d 和 %d，哪个数更%s？" % [a, b, word], "从一数到五，先数到的比较小。")
-
-
-func _addition(minimum_sum: int, maximum_sum: int) -> Dictionary:
-	var total := randi_range(minimum_sum, maximum_sum)
-	var a := randi_range(1, total - 1)
-	var b := total - a
-	return _question("add", total, "加起来是多少？", "%d + %d = ?" % [a, b],
-			"%d 加 %d 等于几？" % [a, b], "从 %d 开始，再往后数 %d 下。" % [maxi(a, b), mini(a, b)])
-
-
-func _subtraction(minimum_total: int, maximum_total: int) -> Dictionary:
-	var total := randi_range(minimum_total, maximum_total)
-	var removed := randi_range(1, total)
-	return _question("subtract", total - removed, "还剩多少？", "%d − %d = ?" % [total, removed],
-			"%d 减 %d 还剩多少？" % [total, removed], "从 %d 开始，往回数 %d 下。" % [total, removed])
-
-
-func _split() -> Dictionary:
-	var total := randi_range(2, 10)
-	var part := randi_range(1, total - 1)
-	return _question("split", total - part, "问号里填几？", "%d = %d + ?" % [total, part],
-			"%d 分成两份，一份是 %d，另一份是几？" % [total, part],
-			"从 %d 接着数到 %d，还差几步？" % [part, total])
 
 
 func _sequence() -> Dictionary:

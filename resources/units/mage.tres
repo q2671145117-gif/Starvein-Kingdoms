@@ -12,6 +12,7 @@ damage = 14
 reach = 177.0
 speed = 103.0
 interval = 2.0
+summon_cooldown = 8.0
 cost = 3
 damage_type = 1
 splash = 94.0

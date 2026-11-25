@@ -23,11 +23,15 @@ func _test_question_types() -> void:
 	var bank := Bank.new()
 	var digits := RegEx.new()
 	digits.compile("[0-9]+")
+	var equation := RegEx.new()
+	equation.compile("^([0-9]+|[?]) ([+−]) ([0-9]+|[?]) = ([0-9]+|[?])$")
 	for level in 3:
 		var seen := {}
 		var correct_slots := {}
 		var valid := true
-		for sample in 120:
+		var forms := {}
+		var recent: Array[String] = []
+		for sample in 240:
 			var q := bank.make_question(level)
 			seen[q.kind] = true
 			correct_slots[q.answers.find(q.correct)] = true
@@ -39,18 +43,48 @@ func _test_question_types() -> void:
 				"count": expected = q.visual.count("●")
 				"match": expected = numbers[0]
 				"compare": expected = maxi(numbers[0], numbers[1]) if "大" in q.prompt else mini(numbers[0], numbers[1])
-				"add": expected = numbers[0] + numbers[1]
-				"subtract", "split": expected = numbers[0] - numbers[1]
+				"add", "subtract":
+					var parsed := equation.search(q.visual)
+					if parsed == null or q.visual.count("?") != 1:
+						valid = false
+						continue
+					var operation := parsed.get_string(2)
+					var unknown := -1
+					var values := [parsed.get_string(1), parsed.get_string(3), parsed.get_string(4)]
+					for i in values.size():
+						if values[i] == "?":
+							unknown = i
+							values[i] = q.correct
+						else:
+							values[i] = int(values[i])
+						valid = valid and values[i] >= (1 if level == 0 else 0) and values[i] <= Bank.MAX_VALUES[level]
+					forms[[operation, unknown]] = true
+					for option: int in q.answers:
+						var trial := values.duplicate()
+						trial[unknown] = option
+						if (trial[0] + trial[1] if operation == "+" else trial[0] - trial[1]) == trial[2]:
+							valid = valid and expected == -1
+							expected = option
 				"sequence": expected = numbers[2] + numbers[2] - numbers[1]
 				"combine": expected = 2 * numbers[0] + numbers[1]
+			var signature: String = q.prompt + "|" + q.visual
+			valid = valid and not recent.has(signature)
+			recent.append(signature)
+			if recent.size() > Bank.RECENT_LIMIT:
+				recent.pop_front()
 			var distinct := {}
 			for option: int in q.answers:
 				distinct[option] = true
 				valid = valid and option >= (1 if level == 0 else 0) and option <= [5, 10, 20][level]
 			valid = valid and distinct.size() == 3 and q.answers.size() == 3
 			valid = valid and q.correct == expected and q.answers.has(expected) and not q.speech.is_empty()
-		_check(seen.size() == [3, 3, 4][level] and valid, "120 generated questions have unique valid choices at level %d" % level)
+		_check(seen.size() == [5, 2, 4][level] and forms.size() == 6 and valid, "240 questions cover six legal forms without recent duplicates at level %d" % level)
 		_check(correct_slots.size() == 3, "each answer slot is used at level %d" % level)
+
+	var configured := Bank.new()
+	for _sample in 10:
+		var q := configured.make_question(1, Bank.Form.SUB_FIRST)
+		_check(q.visual.begins_with("? − ") and not q.visual.ends_with("?"), "teacher selects a single equation form")
 
 
 func _test_accounts() -> void:
@@ -76,7 +110,7 @@ func _test_accounts() -> void:
 	m.paused = true
 	m.reset()
 	var next := m.begin_question(1)
-	_check(m.crystals == [2, 2] and m.castle_hp == [120, 120] and not m.paused and m.winner == -1 and m.units.is_empty(), "new match restores all gameplay values")
+	_check(m.crystals == [2, 2] and m.castle_hp == [500, 500] and not m.paused and m.winner == -1 and m.units.is_empty(), "new match restores all gameplay values")
 	_check(next.token != red.token and m.answer_question(1, red.token, red.correct) == &"invalid", "stale reward after restart rejected")
 	for n in 11:
 		var q := m.begin_question(0)
@@ -93,7 +127,8 @@ func _test_computer() -> void:
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
 		rules.castle_health = 1000
-		var m := Sim.new(rules, true, difficulty)
+		rules.ai_level = difficulty
+		var m := Sim.new(rules, true)
 		_check(not m.is_human(1) and m.begin_question(1).is_empty() and not m.summon(1, 0), "computer side cannot be driven by human input")
 		m.paused = true
 		m.step(30.0)
@@ -112,7 +147,9 @@ func _test_computer() -> void:
 
 
 func _test_continuous_solo() -> void:
-	var sim := Sim.new(Sim.Rules.new(), true)
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 0
+	var sim := Sim.new(rules, true)
 	sim.summon(0, 0)
 	var knight := sim.units[0]
 	var start := knight.position
@@ -254,7 +291,7 @@ func _test_duel_ui() -> void:
 	if not _click_named("RedArcher") or not _check(model.units.size() == 1, "red archer recruited with both quizzes open"):
 		return
 	var start: Vector2 = model.units[0].position
-	model.step(0.75)
+	model.step(model.preparation_left + 0.75)
 	_check(model.crystals == [2, 0] and model.units[0].position != start, "opposing bench and combat operate during questions")
 	root.size = Vector2i(1280, 720)
 	await process_frame
@@ -301,7 +338,7 @@ func _test_duel_ui() -> void:
 	_check(model.active_questions[0].token == fresh.token and model.crystals == [2, 2],
 		"stale reward animation cannot replace the restarted question or pay again")
 	_click_named("RedKnight")
-	model.step(60.0)
+	model.step(240.0)
 	await physics_frame
 	await process_frame
 	_click_choice(blue, fresh)
@@ -339,7 +376,7 @@ func _test_solo_ui() -> void:
 	var panel: Control = current_scene.get_node("Questions/BlueQuestion")
 	var red: Control = current_scene.get_node("Questions/RedQuestion")
 	var q := model.active_questions[0]
-	if not _check(model.solo and model.math_level == 2 and not q.is_empty() and model.active_questions[1].is_empty()
+	if not _check(model.solo and model.rules.math_level == 2 and not q.is_empty() and model.active_questions[1].is_empty()
 		and current_scene.find_child("RedKnight", true, false).disabled, "solo deals the configured level only to the human"):
 		return
 	root.size = Vector2i(1024, 768)
@@ -374,7 +411,7 @@ func _test_solo_ui() -> void:
 		return
 	var knight := model.units[0]
 	var start := knight.position
-	model.step(0.5)
+	model.step(model.preparation_left + 0.5)
 	_check(model.crystals[0] == 9 and knight.position != start and not model.paused,
 		"solo can recruit and march while its automatic question stays open")
 	if read_button.disabled:

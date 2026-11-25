@@ -29,16 +29,17 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 		cooldown = stats.interval
 
 
-func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float) -> Vector2:
+func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float, speed_scale := 1.0) -> Vector2:
 	cooldown = maxf(0.0, cooldown - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta * 3.5)
 	var distance := position.distance_to(goal)
 	var direction := position.direction_to(goal)
 	if absf(direction.x) > 0.1:
 		facing = 1 if direction.x > 0.0 else -1
-	var travel := minf(stats.speed * delta, maxf(0.0, distance - stop_distance))
+	var velocity := stats.speed * speed_scale
+	var travel := minf(velocity * delta, maxf(0.0, distance - stop_distance))
 	if distance < retreat:
-		travel = -minf(stats.speed * delta * 0.4, retreat - distance)
+		travel = -minf(velocity * delta * 0.4, retreat - distance)
 	return (position + direction * travel).clamp(FIELD_MIN, FIELD_MAX)
 
 

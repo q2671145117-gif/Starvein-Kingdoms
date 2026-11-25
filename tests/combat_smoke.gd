@@ -23,9 +23,10 @@ func _run() -> void:
 	_finish()
 
 
-func _funded_match() -> Simulation:
+func _funded_match(preparation := 0.0) -> Simulation:
 	var rules := Simulation.Rules.new()
 	rules.initial_crystals = 10
+	rules.preparation_seconds = preparation
 	return Simulation.new(rules)
 
 
@@ -77,16 +78,18 @@ func _test_reach_and_defense() -> void:
 	var expected := model.unit_types[ARCHER].damage * 0.75
 	_check(impact == expected, "knight defense reduces each incoming archer hit")
 	var after_hit: float = knight.hp
-	_advance(model, floori(model.unit_types[ARCHER].interval / TICK) - 1)
+	_advance(model, floori(model.unit_types[ARCHER].interval * model.rules.attack_interval_scale / TICK) - 1)
 	_check(knight.hp == after_hit, "attack cooldown prevents an early second hit")
 
 
 func _test_targeting() -> void:
 	for attacker_kind in [ARCHER, MAGE]:
-		var model := _funded_match()
+		var model := _funded_match(20.0)
 		model.summon(BLUE, attacker_kind)
 		for count in 3:
+			model.step(model.cooldown_left(RED, KNIGHT))
 			model.summon(RED, KNIGHT)
+		model.step(model.preparation_left)
 		var attacker = model.units[0]
 		var near = model.units[1]
 		var neighbor = model.units[2]
@@ -194,7 +197,7 @@ func _test_match_controls() -> void:
 	var red_eliminated := false
 	var initial_health: int = model.castle_hp[RED]
 	var damage_before_clear := false
-	for tick in 7200:
+	for tick in 14400:
 		model.step(TICK)
 		if not red_eliminated:
 			red_eliminated = not model.units.any(func(unit): return unit.side == RED)

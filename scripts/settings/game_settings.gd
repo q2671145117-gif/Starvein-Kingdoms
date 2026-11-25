@@ -1,10 +1,20 @@
 extends Node
 
+const Rules := preload("res://scripts/combat/battle_rules.gd")
+const DEFAULT_RULES := preload("res://resources/combat/battle_rules.tres")
 const FILE := "user://teacher_settings.cfg"
 var solo := true
-var math_level := 1
-var ai_level := 1
-var starting_crystals := 2
+var battle_rules: Rules = DEFAULT_RULES.duplicate(true)
+# Keep the existing teacher form and the editable match preset on the same values.
+var math_level: int:
+	get: return battle_rules.math_level
+	set(value): battle_rules.math_level = value
+var ai_level: int:
+	get: return battle_rules.ai_level
+	set(value): battle_rules.ai_level = value
+var starting_crystals: int:
+	get: return battle_rules.initial_crystals
+	set(value): battle_rules.initial_crystals = value
 var hints_enabled := true
 var voice_enabled := false
 
@@ -16,13 +26,17 @@ func _ready() -> void:
 func load_settings(path: String = FILE) -> void:
 	var config := ConfigFile.new()
 	if config.load(path) == OK:
-		math_level = _integer(config, "math_level", 1, 2)
-		ai_level = _integer(config, "ai_level", 1, 2)
-		starting_crystals = _integer(config, "starting_crystals", 2, 10)
+		math_level = _integer(config, "math_level", DEFAULT_RULES.math_level, 2)
+		ai_level = _integer(config, "ai_level", DEFAULT_RULES.ai_level, 2)
+		starting_crystals = _integer(config, "starting_crystals", DEFAULT_RULES.initial_crystals, 10)
 		var hints = config.get_value("teacher", "hints_enabled", true)
 		var voice = config.get_value("teacher", "voice_enabled", false)
 		hints_enabled = hints if hints is bool else true
 		voice_enabled = voice if voice is bool else false
+
+
+func make_match_rules() -> Rules:
+	return battle_rules.duplicate(true) as Rules
 
 
 func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> int:

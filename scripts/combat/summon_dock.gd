@@ -28,9 +28,90 @@ class CrystalIcon extends Control:
 		draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#726390"), 2, true)
 
 
+class SwitchMark extends Control:
+	var on := false:
+		set(value):
+			if on != value:
+				on = value
+				queue_redraw()
+
+	func _draw() -> void:
+		var radius := size.y * 0.5
+		var left := Vector2(radius, radius)
+		var right := Vector2(size.x - radius, radius)
+		var shade := Color("#277e5a") if on else Color("#7a827f")
+		draw_line(left, right, shade, size.y)
+		draw_circle(left, radius, shade, true, -1, true)
+		draw_circle(right, radius, shade, true, -1, true)
+		draw_circle(right if on else left, radius - 3.0, Color.WHITE, true, -1, true)
+
+
+## Painted above the illustration and labels; the entire underlying card is the hit target.
+class CardState extends Control:
+	var locked := false
+	var seconds := 0
+	var fill := 0.0
+	var looping := false
+	var glow := 0.0
+	var rim := StyleBoxFlat.new()
+
+	func _init() -> void:
+		rim.draw_center = false
+		rim.set_corner_radius_all(12)
+		rim.set_border_width_all(4)
+
+	func update_state(padlock: bool, time_left: float, duration: float, auto: bool, pulse: float) -> void:
+		var countdown := maxi(0, ceili(time_left - 0.000001))
+		var remaining := clampf(time_left / maxf(duration, 0.01), 0.0, 1.0)
+		if locked == padlock and seconds == countdown and is_equal_approx(fill, remaining) and looping == auto and is_equal_approx(glow, pulse):
+			return
+		locked = padlock
+		seconds = countdown
+		fill = remaining
+		looping = auto
+		glow = pulse
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var area := Rect2(Vector2(3, 3), size - Vector2(6, 6))
+		if locked:
+			draw_rect(area, Color("#47516070"))
+			draw_circle(center, 20, Color("#414a5e"))
+			draw_arc(center - Vector2(0, 3), 6, PI, TAU, 18, Color.WHITE, 3, true)
+			draw_rect(Rect2(center - Vector2(9, 2), Vector2(18, 13)), Color("#f7df9d"))
+		elif seconds > 0:
+			var height := area.size.y * fill
+			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color("#28364c8a"))
+			draw_circle(center, 23, Color("#34405be6"), true, -1, true)
+			var font := get_theme_default_font()
+			var baseline := center.y + (font.get_ascent(35) - font.get_descent(35)) * 0.5
+			draw_string(font, Vector2(0, baseline), str(seconds), HORIZONTAL_ALIGNMENT_CENTER, size.x, 35, Color.WHITE)
+		if glow > 0.0 or looping:
+			if glow > 0.0:
+				rim.border_color = Color("#edb934").lerp(Color("#ffdf77"), glow)
+				rim.shadow_size = 3
+				rim.shadow_color = Color(1.0, 0.83, 0.34, glow * 0.55)
+			else:
+				rim.border_color = Color("#25835e")
+				rim.shadow_size = 0
+			draw_style_box(rim, Rect2(Vector2.ZERO, size))
+		if looping:
+			var badge := Vector2(14, 39)
+			draw_circle(badge, 12, Color("#197554"), true, -1, true)
+			draw_arc(badge, 6.5, -PI * 0.42, PI * 1.20, 22, Color.WHITE, 2, true)
+			draw_colored_polygon(PackedVector2Array([badge + Vector2(-8,-7), badge + Vector2(-8,0), badge + Vector2(-2,-4)]), Color.WHITE)
+
+
 var _model
 var _stock_labels: Array[Label] = []
 var _cards: Array[Button] = []
+var _states: Array[CardState] = []
+var _auto_toggles: Array[Button] = []
+var _switch_marks: Array[SwitchMark] = []
+var _target_buttons: Array[Button] = []
+var _target_names: Array[Label] = []
+var _picking := [false, false]
 var _cost_labels: Array[Label] = []
 var _feedback: Array[Label] = []
 var _count_labels: Array[Label] = []
@@ -44,6 +125,7 @@ func bind(model) -> void:
 	if _cards.is_empty():
 		var slots := 2 * CARD_ORDER.size()
 		_cards.resize(slots)
+		_states.resize(slots)
 		_cost_labels.resize(slots)
 		_count_labels.resize(slots)
 		_counts.resize(slots)
@@ -58,17 +140,71 @@ func bind(model) -> void:
 
 func _build_bench(side: int, x: int) -> void:
 	var bench := _panel(self, Rect2(x, 5, 936, 117), TEAM_PALE[side], TEAM_EDGE[side], 14)
-	var title: String = SIDE_NAMES[side] + ("星晶" if _model.is_human(side) else "电脑")
-	_label(bench, Rect2(12, 2, 140, 32), title, 24, TEAM_INK[side])
-	_place(bench, CrystalIcon.new(), Rect2(11, 36, 34, 39))
-	var balance := _label(bench, Rect2(48, 24, 98, 56), "", 42, PURPLE)
+	var title: String = SIDE_NAMES[side] if _model.is_human(side) else "电脑"
+	_label(bench, Rect2(9, 0, 76, 33), title, 22, TEAM_INK[side])
+	_place(bench, CrystalIcon.new(), Rect2(8, 33, 25, 35))
+	var balance := _label(bench, Rect2(37, 23, 63, 50), "", 34, PURPLE)
 	balance.name = "BlueStock" if side == 0 else "RedStock"
 	_stock_labels.append(balance)
-	var feedback := _label(bench, Rect2(10, 78, 145, 34), "", 17, MUTED)
+	var feedback := _label(bench, Rect2(7, 69, 92, 45), "", 16, MUTED)
 	feedback.name = "BlueFeedback" if side == 0 else "RedFeedback"
 	_feedback.append(feedback)
+	_build_auto_controls(bench, side)
 	for column in CARD_ORDER.size():
 		_build_card(bench, side, CARD_ORDER[column], column)
+
+
+func _build_auto_controls(bench: Panel, side: int) -> void:
+	var prefix := "Blue" if side == 0 else "Red"
+	var toggle := Button.new()
+	toggle.name = prefix + "AutoToggle"
+	toggle.toggle_mode = true
+	toggle.accessibility_name = SIDE_NAMES[side] + "自动召唤开关"
+	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toggle.add_theme_font_size_override("font_size", 21)
+	_place(bench, toggle, Rect2(99, 3, 135, 54))
+	_style_card(toggle, side)
+	toggle.pressed.connect(_toggle_auto.bind(side))
+	_auto_toggles.append(toggle)
+	var mark := SwitchMark.new()
+	_place(toggle, mark, Rect2(87, 15, 40, 24))
+	_switch_marks.append(mark)
+
+	var target := Button.new()
+	target.name = prefix + "AutoTarget"
+	target.toggle_mode = true
+	target.accessibility_name = SIDE_NAMES[side] + "选择自动召唤的兵种"
+	_place(bench, target, Rect2(99, 60, 135, 54))
+	_style_card(target, side)
+	var caption := _label(target, Rect2(2, 0, 131, 24), "选兵", 15, MUTED)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var selected := _label(target, Rect2(2, 18, 131, 34), "", 22, TEAM_INK[side])
+	selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target.pressed.connect(_toggle_picker.bind(side))
+	_target_buttons.append(target)
+	_target_names.append(selected)
+
+
+func _toggle_auto(side: int) -> void:
+	_model.set_auto_enabled(side, not _model.auto_enabled[side])
+	_picking[side] = false
+	refresh()
+
+
+func _toggle_picker(side: int) -> void:
+	_picking[side] = not _picking[side]
+	clear_feedback(side)
+	refresh()
+
+
+func _card_pressed(side: int, kind: int) -> void:
+	if _picking[side]:
+		_model.set_auto_kind(side, kind)
+		_picking[side] = false
+		clear_feedback(side)
+		refresh()
+	else:
+		summon_requested.emit(side, kind)
 
 
 func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
@@ -77,29 +213,36 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	card.name = ("Blue" if side == 0 else "Red") + String(_model.unit_types[kind].id).to_pascal_case()
 	card.accessibility_name = "%s召唤%s，%d星晶" % [SIDE_NAMES[side], _model.unit_types[kind].display_name, _model.unit_types[kind].cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, card, Rect2(154 + column * 130, 6, 124, 105))
+	_place(bench, card, Rect2(240 + column * 115, 6, 111, 105))
 	_style_card(card, side)
-	card.pressed.connect(func(): summon_requested.emit(side, kind))
+	card.pressed.connect(_card_pressed.bind(side, kind))
 	_cards[slot] = card
 
 	var portrait := Portrait.new()
 	portrait.side = side
 	portrait.kind = kind
-	_place(card, portrait, Rect2(4, 28, 62, 54))
-	var title := _label(card, Rect2(1, 0, 122, 32), _model.unit_types[kind].display_name, 23, INK)
+	_place(card, portrait, Rect2(2, 28, 56, 54))
+	var title := _label(card, Rect2(1, 0, 109, 32), _model.unit_types[kind].display_name, 23, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(card, CrystalIcon.new(), Rect2(66, 39, 21, 27))
-	var price := _label(card, Rect2(89, 32, 34, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
+	_place(card, CrystalIcon.new(), Rect2(56, 39, 20, 27))
+	var price := _label(card, Rect2(79, 32, 31, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
 	_cost_labels[slot] = price
-	var band := _panel(card, Rect2(5, 78, 114, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
+	var band := _panel(card, Rect2(5, 78, 101, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
 	_label(band, Rect2(6, -3, 43, 28), "在场", 17, TEAM_INK[side])
-	var count := _label(band, Rect2(48, -3, 59, 28), "", 18, TEAM_INK[side])
+	var count := _label(band, Rect2(45, -3, 51, 28), "", 18, TEAM_INK[side])
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_labels[slot] = count
+	var state := CardState.new()
+	state.name = "Status"
+	_place(card, state, Rect2(Vector2.ZERO, card.size))
+	_states[slot] = state
 
 
 func _style_card(card: Button, side: int) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+		card.add_theme_color_override(state, TEAM_INK[side])
 	card.add_theme_stylebox_override("normal", _style(Color("#fffdf7"), TEAM_EDGE[side], 13))
 	card.add_theme_stylebox_override("hover", _style(Color("#fff7ce"), Color("#b68a3e"), 13))
 	card.add_theme_stylebox_override("pressed", _style(Color("#f2e4ba"), Color("#8e702f"), 13))
@@ -121,19 +264,40 @@ func refresh() -> void:
 			_stock_labels[side].text = str(balance)
 			_last_stock[side] = balance
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
+		if locked:
+			_picking[side] = false
+		var enabled: bool = _model.auto_enabled[side]
+		var target: int = _model.auto_kind[side]
+		var toggle := _auto_toggles[side]
+		toggle.disabled = locked or (not enabled and not _model.is_unlocked(side, target))
+		toggle.set_pressed_no_signal(enabled)
+		toggle.text = " 自动 开" if enabled else " 自动 关"
+		_switch_marks[side].on = enabled
+		var picker := _target_buttons[side]
+		picker.disabled = locked
+		picker.set_pressed_no_signal(_picking[side])
+		_target_names[side].text = "点兵牌" if _picking[side] else _model.unit_types[target].display_name
 		for kind in CARD_ORDER.size():
 			var slot := side * CARD_ORDER.size() + kind
+			var unlocked: bool = _model.is_unlocked(side, kind)
+			var left: float = _model.cooldown_left(side, kind)
 			var affordable: bool = balance >= _model.unit_types[kind].cost
-			_cards[slot].disabled = locked
-			_cards[slot].modulate = Color.WHITE if affordable else Color("#b7b8be")
+			var ready: bool = _model.can_summon(side, kind)
+			var reminder := 0.0
+			if not locked and _model.reminder_left[side] > 0.0 and ready:
+				reminder = 0.55 + 0.4 * sin(float(_model.match_time) * 4.0)
+			var blocked: bool = not _picking[side] and (left > 0.0 or (affordable and not ready))
+			_cards[slot].disabled = locked or not unlocked or blocked
+			_cards[slot].modulate = Color.WHITE if affordable else Color("#b9c2cb")
 			_cost_labels[slot].modulate = PURPLE if affordable else MUTED
+			_states[slot].update_state(not unlocked, left, _model.cooldown_duration(kind), enabled and target == kind, reminder)
 			if _counts[slot] != _last_counts[slot]:
 				_count_labels[slot].text = "× %d" % _counts[slot]
 				_last_counts[slot] = _counts[slot]
 
 
 func show_shortage(side: int) -> void:
-	_feedback[side].text = "星晶不够，答题 +1"
+	_feedback[side].text = "星晶不够\n答题 +1"
 
 
 func clear_feedback(side: int) -> void:
@@ -143,6 +307,7 @@ func clear_feedback(side: int) -> void:
 func reset_feedback() -> void:
 	_last_stock.fill(-1)
 	for side in 2:
+		_picking[side] = false
 		clear_feedback(side)
 
 

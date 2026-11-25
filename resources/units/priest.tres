@@ -12,6 +12,7 @@ damage = 0
 reach = 154.0
 speed = 109.0
 interval = 1.5
+summon_cooldown = 10.0
 cost = 3
 heal_amount = 8
 escort_gap = 96.0

@@ -12,6 +12,7 @@ damage = 10
 reach = 224.0
 speed = 118.0
 interval = 1.2
+summon_cooldown = 4.0
 cost = 2
 target_mask = 3
 retreat_range = 142.0

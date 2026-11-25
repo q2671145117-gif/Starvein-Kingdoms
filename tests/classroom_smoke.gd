@@ -1,0 +1,249 @@
+extends "res://tests/smoke.gd"
+
+const Sim = preload("res://scripts/combat/simulation.gd")
+const Kind = Sim.Stats.Kind
+const ARENA := "res://scenes/combat/kingdom_battle.tscn"
+const TICK := 1.0 / 60.0
+
+
+func _run() -> void:
+	_test_preset()
+	_test_tempo()
+	_test_recruitment()
+	_test_saving_for_auto()
+	_test_computer_and_end()
+	_test_reminders()
+	await _test_controls()
+	_finish()
+
+
+func _test_preset() -> void:
+	var settings := root.get_node("GameSettings")
+	var original: Sim.Rules = settings.battle_rules
+	var preset := Sim.Rules.new()
+	preset.math_level = 0
+	preset.ai_level = 2
+	preset.preparation_seconds = 15
+	preset.question_forms = Sim.Bank.Form.ADD_SECOND
+	preset.summon_cooldown_overrides[&"priest"] = 9.0
+	settings.battle_rules = preset
+	var match_rules: Sim.Rules = settings.make_match_rules()
+	var match_model := Sim.new(match_rules, true)
+	var question := match_model.begin_question(0)
+	_check(" + ? = " in question.visual and question.correct <= 5 and match_model.rules.ai_level == 2
+		and match_model.preparation_left == 15 and match_model.cooldown_duration(Kind.PRIEST) == 9,
+		"one teacher preset reaches the bank, AI, preparation and unit cooldowns")
+	match_rules.summon_cooldown_overrides[&"priest"] = 2.0
+	_check(preset.summon_cooldown_overrides[&"priest"] == 9.0, "per-match overrides do not mutate the teacher resource")
+	settings.battle_rules = original
+
+
+func _test_tempo() -> void:
+	var model := Sim.new()
+	_check(model.castle_hp == [500, 500] and is_equal_approx(model.preparation_left, 10), "both castles start at 500 with ten seconds of preparation")
+	for side in 2:
+		_check(model.summon(side, Kind.SWORDSMAN), "both sides can recruit during preparation")
+	var positions := [model.units[0].position, model.units[1].position]
+	var attacks := [0]
+	model.attacked.connect(func(_side, _kind, _from, _to): attacks[0] += 1)
+	model.step(1.99)
+	_check(model.preparation_left > 0 and model.cooldown_left(0, Kind.SWORDSMAN) > 0
+		and model.units[0].position == positions[0] and model.units[1].position == positions[1] and attacks[0] == 0,
+		"preparation prevents marching and enemy attacks while summon cooldown advances")
+	model.step(8.01)
+	_check(model.preparation_left == 0 and model.units[0].position == positions[0] and attacks[0] == 0, "the exact preparation boundary produces no premature action")
+	model.step(1.0)
+	var effective_speed := model.unit_types[Kind.SWORDSMAN].speed * 0.8
+	var blue := model.units[0]
+	var red := model.units[1]
+	_check(absf(blue.position.x - positions[0].x - effective_speed) < 0.02
+		and absf(positions[1].x - red.position.x - effective_speed) < 0.02, "movement scale is applied once and equally")
+	blue.position = Vector2(900, 600)
+	red.position = Vector2(939, 600)
+	model.step(TICK)
+	_check(blue.hp == 22 and red.hp == 22 and is_equal_approx(blue.cooldown, 1.0)
+		and is_equal_approx(red.cooldown, 1.0) and model.unit_types[Kind.SWORDSMAN].interval == 0.8, "damage is unchanged and the interval is scaled exactly once")
+	model.step(0.95)
+	_check(blue.hp == 22 and red.hp == 22, "second strike waits for scaled interval")
+	model.step(0.06)
+	_check(blue.hp == 14 and red.hp == 14, "scaled interval permits second strike")
+	model.reset()
+	_check(model.unit_types[Kind.SWORDSMAN].speed == 148 and model.preparation_left == 10 and model.castle_hp == [500, 500],
+		"restart preserves baseline unit data and active rules")
+
+
+func _test_recruitment() -> void:
+	var rules := Sim.Rules.new()
+	rules.initial_crystals = 10
+	rules.army_limit = 4
+	rules.locked_unit_ids.assign([&"golem"])
+	rules.summon_cooldown_overrides[&"priest"] = 12.0
+	var model := Sim.new(rules)
+	var expected := [5.0, 4.0, 8.0, 2.0, 12.0, 15.0]
+	for kind in expected.size():
+		_check(model.cooldown_duration(kind) == expected[kind], "cooldown comes from profile or teacher override")
+	model.set_auto_enabled(0, true)
+	_check(model.summon(0, Kind.KNIGHT), "manual purchase can win before the auto tick")
+	model.step(TICK)
+	_check(model.crystals == [8, 10] and model.units.size() == 1 and model.cooldown_left(1, Kind.KNIGHT) == 0,
+		"same-kind auto purchase cannot duplicate payment or cool the other side")
+	_check(not model.summon(0, Kind.KNIGHT) and model.summon(0, Kind.SWORDSMAN) and model.summon(1, Kind.KNIGHT),
+		"another kind and the other side can recruit in the same frame")
+	model.set_auto_kind(0, Kind.GOLEM)
+	_check(model.auto_kind[0] == Kind.KNIGHT and not model.summon(0, Kind.GOLEM)
+		and model.cooldown_left(0, Kind.GOLEM) == 0, "locked roster entry rejects manual purchase and auto selection")
+	model.set_auto_kind(0, Kind.ARCHER)
+	model.step(TICK)
+	_check(model.crystals == [5, 8] and model.cooldown_left(0, Kind.ARCHER) > 0,
+		"new auto selection pays for exactly one soldier during preparation")
+	var time := model.match_time
+	var warmup := model.preparation_left
+	var left := model.cooldown_left(0, Kind.ARCHER)
+	model.paused = true
+	model.step(20)
+	_check(model.match_time == time and model.preparation_left == warmup and model.cooldown_left(0, Kind.ARCHER) == left
+		and model.crystals == [5, 8] and not model.summon(0, Kind.MAGE), "pause freezes warmup, cooldown and paid auto spawning")
+	model.paused = false
+	model.step(4.0)
+	_check(model.crystals[0] == 3 and model.units.size() == 5, "auto recruits again after its own cooldown")
+	model.step(5.0)
+	_check(model.crystals[0] == 3 and model.units.size() == 5, "army limit blocks auto without consuming stock")
+	model.set_auto_enabled(0, false)
+	var question := model.begin_question(0)
+	model.answer_question(0, question.token, question.correct)
+	model.step(1)
+	_check(model.crystals[0] == 4 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
+	model.reset()
+	_check(model.match_time == 0.0 and model.preparation_left == 10 and model.auto_enabled == [false, false]
+		and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT] and model.units.is_empty()
+		and model.cooldown_left(0, Kind.KNIGHT) == 0 and model.crystals == [10, 10],
+		"restart restores authored defaults, clears runtime settings and timers")
+	rules.assist_preset = Sim.Rules.AssistPreset.BEGINNER
+	model.reset()
+	model.step(TICK)
+	_check(model.auto_enabled == [true, true] and model.crystals == [8, 8] and model.units.size() == 2,
+		"beginner preset independently buys both default shields")
+	rules.assist_preset = Sim.Rules.AssistPreset.CHALLENGE
+	rules.challenge_auto_default = true
+	model = Sim.new(rules, true)
+	_check(model.auto_enabled == [true, false], "teacher challenge default applies only to human side")
+
+
+func _test_saving_for_auto() -> void:
+	var model := Sim.new()
+	model.set_auto_kind(0, Kind.MAGE)
+	model.set_auto_enabled(0, true)
+	model.step(0.5)
+	_check(model.units.is_empty() and model.crystals == [2, 2] and model.cooldown_left(0, Kind.MAGE) == 0,
+		"waiting for crystals leaves both the wallet and cooldown untouched")
+	var question := model.begin_question(0)
+	model.answer_question(0, question.token, question.correct)
+	model.step(TICK)
+	_check(model.units.size() == 1 and model.units[0].kind == Kind.MAGE and model.crystals == [0, 2],
+		"math reward funds the chosen auto troop during preparation")
+	_check(not model.summon(0, Kind.MAGE) and model.units.size() == 1 and is_equal_approx(model.cooldown_left(0, Kind.MAGE), 8.0),
+		"manual repeat after an automatic purchase cannot double-spend")
+
+
+func _test_computer_and_end() -> void:
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 15.0
+	rules.ai_level = 2
+	rules.initial_crystals = 8
+	rules.summon_cooldown_overrides[&"knight"] = 30.0
+	var model := Sim.new(rules, true)
+	model.set_auto_enabled(0, true)
+	model.step(5.6)
+	_check(model.units.size() == 2 and model.cooldown_left(1, Kind.KNIGHT) > 29
+		and model.preparation_left > 9, "computer and auto can recruit during a configured fifteen-second warmup")
+	for unit in model.units:
+		_check(unit.position.x < 405.1 if unit.side == 0 else unit.position.x > 1514.9, "preparation holds each army in its own open gate area")
+	model.step(9.4)
+	_check(model.preparation_left == 0 and model.castle_hp == [500, 500], "fifteen-second preset cannot damage either castle before release")
+	var question := model.begin_question(0)
+	model.castle_hp[1] = 1
+	var ally := model.units[0]
+	for unit in model.units.duplicate():
+		if unit != ally:
+			model.units.erase(unit)
+	ally.position = Vector2(1675, 600)
+	model.step(TICK)
+	var stock := model.crystals.duplicate()
+	var time := model.match_time
+	model.step(500)
+	_check(model.winner == 0 and model.crystals == stock and model.match_time == time
+		and model.answer_question(0, question.token, question.correct) == &"invalid" and not model.summon(0, Kind.SWORDSMAN),
+		"actual siege victory stops rewards, cooldowns, AI and all purchases")
+	rules.locked_unit_ids.assign([&"archer", &"mage", &"swordsman", &"priest", &"golem"])
+	model = Sim.new(rules, true)
+	model.step(24)
+	_check(model.units.size() == 1 and model.units[0].kind == Kind.KNIGHT and model.cooldown_left(1, Kind.KNIGHT) > 11
+		and model.crystals[1] == 10, "computer retries follow the same cooldown and locked roster without extra charges")
+
+
+func _test_reminders() -> void:
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 0
+	var model := Sim.new(rules)
+	var messages: Array[String] = []
+	model.reminder_requested.connect(func(side, words):
+		if side == Sim.BLUE:
+			messages.append(words))
+	model.step(12.1)
+	_check(messages == [Sim.RECRUIT_REMINDER] and model.reminder_left[0] > 0 and model.crystals[0] == 2, "idle player gets a brief reminder without purchase")
+	model.step(5.0)
+	_check(messages.size() == 1 and model.reminder_left[0] == 0, "notice throttles during sustained inactivity")
+	model.summon(1, Kind.ARCHER)
+	model.units[0].position = Vector2(435, 600)
+	model.step(TICK * 2)
+	_check(messages.back() == Sim.DANGER_REMINDER and model.danger_left[0] > 0 and model.castle_hp[0] < 500, "nearby enemy and castle hit trigger a danger notice")
+	var danger := model.danger_left.duplicate()
+	model.paused = true
+	model.step(3)
+	_check(model.danger_left == danger, "danger notice clock pauses")
+	model.reset()
+	model.castle_hp[0] = 149
+	model.step(TICK)
+	_check(model.danger_left[0] > 0 and model.castle_hp[0] == 149, "low castle health triggers without an attacker")
+	model.reset()
+	rules.reminders_enabled = false
+	model.castle_hp[0] = 149
+	model.step(15)
+	_check(model.danger_left[0] == 0 and model.reminder_left[0] == 0, "teacher can turn reminders off")
+
+
+func _test_controls() -> void:
+	var settings := root.get_node("GameSettings")
+	settings.solo = false
+	settings.starting_crystals = 10
+	root.size = Vector2i(1920, 1080)
+	change_scene_to_file(ARENA)
+	if not await _expect_scene(ARENA):
+		return
+	var model: Sim = current_scene.model
+	_check(current_scene.get_node("%MatchStatus").text.begins_with("备战"), "visible game shows preparation countdown")
+	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = resolution
+		await process_frame
+		_check(_click_control("BlueAutoTarget") and _click_control("BlueArcher"), "player chooses target using real buttons")
+		_check(model.auto_kind[0] == Kind.ARCHER and model.crystals[0] == 10, "selecting a target does not buy it")
+		_check(_click_control("BlueAutoToggle"), "player can enable auto")
+		await create_timer(0.1).timeout
+		_check(_click_control("BlueSwordsman") and _click_control("RedKnight"), "manual and opposing recruitment remain available")
+		_check(_click_control("BlueAutoToggle"), "player can turn off auto affordably")
+		_check(model.crystals == [7, 8] and not model.auto_enabled[0] and not model.auto_enabled[1],
+			"controls produce independent expected purchases and switches")
+		for button_name in ["BlueArcher", "BlueSwordsman", "RedKnight"]:
+			var card: Button = current_scene.find_child(button_name, true, false)
+			_check(card.get_node("Status").seconds > 0 and card.disabled, "several cards show simultaneous non-interactive cooldowns")
+		var mage: Button = current_scene.find_child("RedGolem", true, false)
+		var dock: Control = current_scene.get_node("SummonDock")
+		var questions: Control = current_scene.get_node("Questions")
+		_check(dock.get_global_rect().encloses(mage.get_global_rect()) and not questions.get_global_rect().intersects(mage.get_global_rect()),
+			"recruit controls remain below math area at both resolutions")
+		_check(_click_control("RestartButton"), "visible restart resets the match")
+
+
+func _click_control(id: String) -> bool:
+	var button := current_scene.find_child(id, true, false) as Button
+	return button != null and _click_button(current_scene.get_path_to(button))

@@ -2,16 +2,19 @@ extends Control
 
 const Simulation = preload("res://scripts/combat/simulation.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
+signal reminder_voice_requested(side: int, text: String)
+
 var model: Simulation
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
 var _flash := PackedFloat32Array([0.0, 0.0])
+@onready var _notices: Array[Label] = [%BlueNotice, %RedNotice]
 
 
 func _ready() -> void:
-	var rules := preload("res://resources/combat/battle_rules.tres").duplicate() as Simulation.Rules
-	rules.initial_crystals = GameSettings.starting_crystals
-	model = Simulation.new(rules, GameSettings.solo, GameSettings.ai_level, GameSettings.math_level)
+	model = Simulation.new(GameSettings.make_match_rules(), GameSettings.solo)
+	model.recruited.connect(_on_recruited)
+	model.reminder_requested.connect(_on_reminder)
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
@@ -30,7 +33,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	model.step(delta)
-	var visual_delta := 0.0 if model.paused else delta
+	var visual_delta := 0.0 if model.paused or model.winner != -1 else delta
 	if visual_delta > 0.0:
 		$BattleView/Figures.advance_visuals(visual_delta)
 	_refresh(visual_delta)
@@ -38,11 +41,20 @@ func _physics_process(delta: float) -> void:
 
 func _summon(side: int, kind: int) -> void:
 	if model.summon(side, kind):
-		$SummonDock.clear_feedback(side)
 		_refresh(0.0)
-		$BattleView/Figures.queue_redraw()
-	elif model.is_human(side) and model.winner == -1 and not model.paused:
-		$SummonDock.show_shortage(side)
+	elif model.is_human(side) and not model.paused and model.winner == -1 and model.is_unlocked(side, kind):
+		if model.cooldown_left(side, kind) == 0.0 and model.crystals[side] < model.unit_types[kind].cost:
+			$SummonDock.show_shortage(side)
+
+
+func _on_recruited(side: int) -> void:
+	$SummonDock.clear_feedback(side)
+	$BattleView/Figures.queue_redraw()
+
+
+func _on_reminder(side: int, text: String) -> void:
+	_notices[side].text = "!  " + text
+	reminder_voice_requested.emit(side, text)
 
 
 func _start_questions() -> void:
@@ -111,8 +123,11 @@ func _refresh(delta: float) -> void:
 		_last_health.assign(model.castle_hp)
 	for side in 2:
 		var hp := model.castle_hp[side]
+		var bar: ProgressBar = %BlueHealth if side == Simulation.BLUE else %RedHealth
+		var danger := model.danger_left[side] > 0.0 and model.winner == -1
+		bar.modulate = Color.WHITE.lerp(Color("#ffe7a5"), 0.45 + 0.35 * sin(model.match_time * TAU / 2.5)) if danger else Color.WHITE
+		_notices[side].visible = model.reminder_left[side] > 0.0 and not model.paused and model.winner == -1
 		if fresh or hp != _last_health[side]:
-			var bar: ProgressBar = %BlueHealth if side == Simulation.BLUE else %RedHealth
 			var number: Label = %BlueHP if side == Simulation.BLUE else %RedHP
 			bar.max_value = model.rules.castle_health
 			bar.value = hp
@@ -132,10 +147,10 @@ func _refresh(delta: float) -> void:
 		%PauseButton.resuming = model.paused
 		%PauseButton.text = "继续" if model.paused else "暂停"
 		%PauseButton.queue_redraw()
-	%StatusPanel.visible = model.paused or model.winner != -1
+	%StatusPanel.visible = model.paused or model.winner != -1 or model.preparation_left > 0.0
 	if %StatusPanel.visible:
 		match model.winner:
 			Simulation.BLUE: %MatchStatus.text = "蓝方获胜！"
 			Simulation.RED: %MatchStatus.text = "红方获胜！"
 			Simulation.DRAW: %MatchStatus.text = "平局"
-			_: %MatchStatus.text = "已暂停"
+			_: %MatchStatus.text = "已暂停" if model.paused else "备战  %d" % ceili(model.preparation_left)

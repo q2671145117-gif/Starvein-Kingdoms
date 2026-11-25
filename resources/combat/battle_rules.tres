@@ -6,4 +6,16 @@
 script = ExtResource("Rules")
 crystal_limit = 10
 initial_crystals = 2
-castle_health = 120
+castle_health = 500
+movement_scale = 0.8
+attack_interval_scale = 1.25
+preparation_seconds = 10.0
+army_limit = 60
+assist_preset = 1
+standard_auto_default = false
+challenge_auto_default = false
+reminders_enabled = true
+math_level = 1
+ai_level = 1
+question_forms = 0
+summon_cooldown_overrides = {}

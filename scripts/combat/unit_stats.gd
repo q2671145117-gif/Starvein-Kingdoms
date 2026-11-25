@@ -20,6 +20,7 @@ const AIR := 2
 @export_range(10, 500) var speed: float = 100.0
 @export_range(0.1, 10.0) var interval: float = 1.0
 @export_range(1, 10) var cost: int = 2
+@export_range(0.1, 120.0, 0.1) var summon_cooldown: float = 5.0
 @export_range(0, 200) var splash: float = 0.0
 @export_range(0, 100) var heal_amount: int = 0
 @export_range(0, 5) var castle_multiplier: float = 1.0

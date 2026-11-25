@@ -18,12 +18,16 @@ func _run() -> void:
 
 
 func _match(blue: Array, red: Array, budget: int) -> Sim:
-	var model := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 90
+	var model := Sim.new(rules)
 	model.crystals.assign([budget, budget])
 	for side in 2:
 		for kind: int in [blue, red][side]:
+			model.step(model.cooldown_left(side, kind))
 			if not model.summon(side, kind):
 				_check(false, "formation must be affordable")
+	model.step(model.preparation_left)
 	return model
 
 
@@ -41,7 +45,7 @@ func _test_escort(side: int) -> void:
 	model.attacked.connect(func(team, kind, _start, _end):
 		if team == side and kind == Kind.ARCHER:
 			bow_fired[0] = true)
-	for frame in 1200:
+	for frame in 1800:
 		model.step(TICK)
 		if guard.hp < guard.stats.max_hp:
 			break
@@ -119,7 +123,7 @@ func _test_healing() -> void:
 	model.units[0].position = Vector2(1680, 600)
 	model.units[0].hp = 30
 	model.step(5)
-	_check(model.units[0].hp == 30 and model.castle_hp == [120, 120], "a lone priest never heals itself or attacks a castle")
+	_check(model.units[0].hp == 30 and model.castle_hp == [500, 500], "a lone priest never heals itself or attacks a castle")
 
 
 func _test_siege() -> void:
@@ -129,11 +133,11 @@ func _test_siege() -> void:
 	giant.position = Vector2(1630, 600)
 	foe.position = Vector2(1674, 600)
 	model.step(TICK)
-	_check(foe.hp == 12 and model.castle_hp[1] == 120, "golem hits the defending soldier for normal damage")
-	model.step(2.0)
+	_check(foe.hp == 12 and model.castle_hp[1] == 500, "golem hits the defending soldier for normal damage")
+	model.step(2.5)
 	_check(not model.units.has(foe), "defeated defender leaves the target list")
 	model.step(3.0)
-	_check(model.castle_hp[1] == 93, "golem deals 27 siege damage after clearing the defender")
+	_check(model.castle_hp[1] == 473, "golem deals 27 siege damage after clearing the defender")
 
 
 func _test_equal_budgets() -> void:
@@ -146,22 +150,29 @@ func _test_equal_budgets() -> void:
 		for winning_side in 2:
 			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
 			_check(model.crystals == [0, 0], "both formations spend exactly eight")
-			model.step(130.0)
+			model.step(240.0)
 			_check(model.winner == winning_side, "equal-cost counter holds on side %d: %s" % [winning_side, str(matchup)])
 
 
 func _test_crowd() -> void:
-	var model := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 30
+	for profile in Sim.new().unit_types:
+		rules.summon_cooldown_overrides[profile.id] = 0.5
+	var model := Sim.new(rules)
 	var ranks := [Kind.KNIGHT, Kind.SWORDSMAN, Kind.ARCHER, Kind.PRIEST, Kind.MAGE, Kind.GOLEM, Kind.SWORDSMAN, Kind.ARCHER]
-	model.crystals.assign([120, 120])
+	model.crystals.assign([500, 500])
 	for i in 40:
 		for side in 2:
-			model.summon(side, ranks[(i + side) % ranks.size()])
+			var kind: int = ranks[(i + side) % ranks.size()]
+			model.step(model.cooldown_left(side, kind))
+			model.summon(side, kind)
 	_check(model.units.size() == 80, "both crowded gates accept forty recruits")
+	model.step(model.preparation_left)
 	var actions := [0, 0]
 	model.attacked.connect(func(side, _kind, _from, _to): actions[side] += 1)
 	var min_gap := INF
-	for checkpoint in 6:
+	for checkpoint in 8:
 		model.step(4.0)
 		for i in model.units.size():
 			for j in range(i):
@@ -169,7 +180,7 @@ func _test_crowd() -> void:
 	_check(min_gap >= Sim.Unit.BODY_DIAMETER * 0.85, "crowded formations maintain distinct body positions")
 	_check(actions[0] >= 50 and actions[1] >= 50 and model.units.size() < 40,
 		"both sides reach combat and resolve losses in a dense mixed formation")
-	model.step(90)
+	model.step(150)
 	_check(model.winner != -1, "survivors break through the crowded fight and resolve siege")
 
 
@@ -178,7 +189,8 @@ func _test_computer_lineups() -> void:
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
 		rules.castle_health = 1000
-		var model := Sim.new(rules, true, difficulty)
+		rules.ai_level = difficulty
+		var model := Sim.new(rules, true)
 		var purchases := {}
 		var paid := 0
 		var within_limit := true
