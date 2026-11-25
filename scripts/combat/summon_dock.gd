@@ -1,7 +1,7 @@
 extends Control
-## The two benches issue the same commands that a future opponent can issue.
+## Each bench belongs to one kingdom. Unaffordable cards can explain how to collect.
 signal summon_requested(side: int, kind: int)
-signal pair_requested(side: int)
+signal harvest_requested(side: int)
 
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
 const INK := Color("#28364a")
@@ -43,15 +43,12 @@ var _stock_labels: Array[Label] = []
 var _tracks: Array[CrystalTrack] = []
 var _cards: Array[Button] = []
 var _cost_labels: Array[Label] = []
-var _pair_buttons: Array[Button] = []
+var _harvest: Array[Button] = []
+var _feedback: Array[Label] = []
 var _count_labels: Array[Label] = []
-var _compare_labels: Array[Label] = []
-var _math_caption: Label
-var _math_value: Label
 var _last_stock := [-1, -1]
 var _counts := PackedInt32Array([0, 0, 0, 0, 0, 0])
 var _last_counts := PackedInt32Array([-1, -1, -1, -1, -1, -1])
-var _purchase_at_msec := -10000
 
 
 func bind(model) -> void:
@@ -60,25 +57,24 @@ func bind(model) -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_panel(self, Rect2(0, 0, 1920, 290), Color("#f6eedc"), Color("#b5a586"), 0)
 		_build_bench(0, 24)
-		_build_bench(1, 1112)
-		_build_abacus()
+		_build_bench(1, 972)
 	reset_feedback()
 	refresh()
 
 
 func _build_bench(side: int, x: int) -> void:
-	var bench := _panel(self, Rect2(x, 15, 784, 259), TEAM_PALE[side], TEAM_EDGE[side], 16)
-	_label(bench, Rect2(18, 0, 176, 56), SIDE_NAMES[side] + "召唤", 32, TEAM_INK[side])
+	var bench := _panel(self, Rect2(x, 15, 924, 259), TEAM_PALE[side], TEAM_EDGE[side], 16)
+	_label(bench, Rect2(18, 0, 176, 56), SIDE_NAMES[side] + ("召唤" if _model.is_human(side) else "电脑"), 32, TEAM_INK[side])
 	_label(bench, Rect2(222, 0, 72, 56), "星晶", 26, MUTED)
 	var balance := _label(bench, Rect2(298, 0, 63, 55), "", 40, PURPLE)
 	_stock_labels.append(balance)
 	var track := CrystalTrack.new()
 	track.slots = _model.rules.crystal_limit
-	_place(bench, track, Rect2(369, 1, 387, 54))
+	_place(bench, track, Rect2(388, 1, 496, 54))
 	_tracks.append(track)
 	for kind in KINDS_PER_BENCH:
 		_build_card(bench, side, kind)
-	_build_pair(bench, side)
+	_build_harvest(bench, side)
 
 
 func _build_card(bench: Panel, side: int, kind: int) -> void:
@@ -87,7 +83,7 @@ func _build_card(bench: Panel, side: int, kind: int) -> void:
 	card.name = BUTTON_NAMES[slot]
 	card.accessibility_name = "%s召唤%s，%d星晶" % [SIDE_NAMES[side], _model.unit_types[kind].display_name, _model.unit_types[kind].cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, card, Rect2(14 + kind * 254, 58, 246, 122))
+	_place(bench, card, Rect2(14 + kind * 302, 58, 288, 122))
 	_style_card(card, side)
 	card.pressed.connect(func(): summon_requested.emit(side, kind))
 	_cards.append(card)
@@ -103,38 +99,33 @@ func _build_card(bench: Panel, side: int, kind: int) -> void:
 	_place(card, price_gem, Rect2(97, 44, 33, 36))
 	var price := _label(card, Rect2(136, 37, 92, 47), str(_model.unit_types[kind].cost), 32, Color.WHITE)
 	_cost_labels.append(price)
-	var band := _panel(card, Rect2(10, 83, 226, 32), TEAM_PALE[side], TEAM_PALE[side], 9)
+	var band := _panel(card, Rect2(10, 83, 268, 32), TEAM_PALE[side], TEAM_PALE[side], 9)
 	_label(band, Rect2(14, -2, 76, 36), "在场", 21, TEAM_INK[side])
 	var count := _label(band, Rect2(87, -2, 125, 36), "", 23, TEAM_INK[side])
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_labels.append(count)
 
 
-func _build_pair(bench: Panel, side: int) -> void:
-	var pair := Button.new()
-	pair.name = "BluePair" if side == 0 else "RedPair"
-	var knight_cost: int = _model.unit_types[0].cost
-	var archer_cost: int = _model.unit_types[1].cost
-	var total := knight_cost + archer_cost
-	pair.accessibility_name = "%s结伴召唤骑士和弓箭手，%d星晶" % [SIDE_NAMES[side], total]
-	pair.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, pair, Rect2(14, 187, 754, 62))
-	_style_card(pair, side)
-	pair.pressed.connect(func(): pair_requested.emit(side))
-	_pair_buttons.append(pair)
-	for kind in 2:
-		var portrait := Portrait.new()
-		portrait.side = side
-		portrait.kind = kind
-		_place(pair, portrait, Rect2(14 + 74 * kind, 4, 56, 54))
-	_label(pair, Rect2(68, 0, 28, 62), "+", 26, MUTED)
-	_label(pair, Rect2(161, 0, 194, 62), "结伴召唤", 27, TEAM_INK[side])
-	var gem := CrystalTrack.new()
-	gem.slots = 1
-	gem.filled = 1
-	_place(pair, gem, Rect2(479, 15, 32, 32))
-	var equation := "%d + %d = %d" % [knight_cost, archer_cost, total]
-	_label(pair, Rect2(527, 0, 215, 62), equation, 31, PURPLE)
+func _build_harvest(bench: Panel, side: int) -> void:
+	var button := Button.new()
+	button.name = "BlueHarvest" if side == 0 else "RedHarvest"
+	button.text = "采集星晶"
+	button.accessibility_name = SIDE_NAMES[side] + "采集星晶"
+	button.add_theme_font_size_override("font_size", 32)
+	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	_place(bench, button, Rect2(14, 187, 350, 63))
+	_style_card(button, side)
+	button.add_theme_stylebox_override("normal", _style(PURPLE, Color("#503781"), 14))
+	button.add_theme_stylebox_override("hover", _style(Color("#7859b7"), PURPLE, 14))
+	button.add_theme_stylebox_override("pressed", _style(Color("#503781"), PURPLE, 14))
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, Color.WHITE)
+	button.pressed.connect(func(): harvest_requested.emit(side))
+	button.visible = _model.is_human(side)
+	_harvest.append(button)
+	var feedback := _label(bench, Rect2(385 if button.visible else 24, 187, 515, 62), "", 26, MUTED)
+	feedback.name = "BlueFeedback" if side == 0 else "RedFeedback"
+	_feedback.append(feedback)
 
 
 func _style_card(card: Button, side: int) -> void:
@@ -149,83 +140,48 @@ func _style_card(card: Button, side: int) -> void:
 	card.add_theme_stylebox_override("focus", focus)
 
 
-func _build_abacus() -> void:
-	var center := _panel(self, Rect2(824, 15, 272, 259), Color("#fffcf0"), Color("#d4c69e"), 16)
-	_center_label(center, Rect2(0, 11, 272, 45), "星晶比一比", 26, MUTED)
-	for i in 3:
-		var tint: Color = [TEAM_INK[0], MUTED, TEAM_INK[1]][i]
-		_compare_labels.append(_center_label(center, Rect2(15 + i * 81, 52, 80, 68), "", 44, tint))
-	_panel(center, Rect2(30, 128, 212, 2), Color("#e1d9bf"), Color("#e1d9bf"), 0)
-	_math_caption = _center_label(center, Rect2(0, 142, 272, 42), "", 23, MUTED)
-	_math_value = _center_label(center, Rect2(3, 185, 266, 58), "", 36, INK)
-
-
 func refresh() -> void:
-	if _model == null:
-		return
-	var changed := false
-	for side in 2:
-		var balance: int = _model.crystals[side]
-		var last: int = _last_stock[side]
-		if balance != last:
-			if last >= 0 and balance > last and Time.get_ticks_msec() - _purchase_at_msec >= 2800:
-				_show_equation(side, "增加", "%d + %d = %d" % [last, balance - last, balance])
-			_last_stock[side] = balance
-			_stock_labels[side].text = str(balance)
-			_tracks[side].filled = balance
-			_tracks[side].queue_redraw()
-			changed = true
-		var pair_cost: int = _model.unit_types[0].cost + _model.unit_types[1].cost
-		var lock_pair: bool = balance < pair_cost or _model.paused or _model.winner != -1
-		if _pair_buttons[side].disabled != lock_pair:
-			_pair_buttons[side].disabled = lock_pair
-	if changed:
-		var a: int = _last_stock[0]
-		var b: int = _last_stock[1]
-		_compare_labels[0].text = str(a)
-		_compare_labels[1].text = "=" if a == b else ("<" if a < b else ">")
-		_compare_labels[2].text = str(b)
-
 	_counts.fill(0)
 	for unit in _model.units:
 		if unit.kind < KINDS_PER_BENCH:
 			_counts[unit.side * KINDS_PER_BENCH + unit.kind] += 1
-	for idx in _cards.size():
-		var side := floori(float(idx) / KINDS_PER_BENCH)
-		var cost: int = _model.unit_types[idx % KINDS_PER_BENCH].cost
-		var affordable := int(_model.crystals[side]) >= cost
-		var disabled: bool = not affordable or _model.paused or _model.winner != -1
-		if _cards[idx].disabled != disabled:
-			_cards[idx].disabled = disabled
-		var tint := PURPLE if affordable else Color("#a74634")
-		if _cost_labels[idx].modulate != tint:
-			_cost_labels[idx].modulate = tint
-		if _counts[idx] != _last_counts[idx]:
-			_count_labels[idx].text = "× %d" % _counts[idx]
-			_last_counts[idx] = _counts[idx]
+	for side in 2:
+		var balance: int = _model.crystals[side]
+		if balance != _last_stock[side]:
+			_stock_labels[side].text = str(balance)
+			_tracks[side].filled = balance
+			_tracks[side].queue_redraw()
+			_last_stock[side] = balance
+		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
+		_harvest[side].disabled = locked
+		for kind in KINDS_PER_BENCH:
+			var slot := side * KINDS_PER_BENCH + kind
+			var affordable: bool = balance >= _model.unit_types[kind].cost
+			_cards[slot].disabled = locked
+			_cards[slot].modulate = Color.WHITE if affordable else Color("#b7b8be")
+			_cost_labels[slot].modulate = PURPLE if affordable else MUTED
+			if _counts[slot] != _last_counts[slot]:
+				_count_labels[slot].text = "× %d" % _counts[slot]
+				_last_counts[slot] = _counts[slot]
 
 
-func show_purchase(side: int, before: int, cost: int, after: int) -> void:
-	_purchase_at_msec = Time.get_ticks_msec()
-	_show_equation(side, "召唤", "%d - %d = %d" % [before, cost, after])
+func show_shortage(side: int) -> void:
+	_feedback[side].text = "星晶不够，可以采集星晶。"
+
+
+func show_full(side: int) -> void:
+	_feedback[side].text = "星晶装满啦，可以召唤了。"
+
+
+func clear_feedback(side: int) -> void:
+	_feedback[side].text = ""
+
 
 
 func reset_feedback() -> void:
 	_last_stock.fill(-1)
-	_last_counts.fill(-1)
-	_purchase_at_msec = -10000
-	_math_caption.text = "三种各召 1 名"
-	_math_caption.add_theme_color_override("font_color", MUTED)
-	var knight: int = _model.unit_types[0].cost
-	var archer: int = _model.unit_types[1].cost
-	var mage: int = _model.unit_types[2].cost
-	_math_value.text = "%d + %d + %d = %d" % [knight, archer, mage, knight + archer + mage]
-
-
-func _show_equation(side: int, action: String, equation: String) -> void:
-	_math_caption.text = SIDE_NAMES[side] + action
-	_math_caption.add_theme_color_override("font_color", TEAM_INK[side])
-	_math_value.text = equation
+	for side in 2:
+		_feedback[side].text = "答对一题，星晶 +1" if _model.is_human(side) else "电脑自动采集和召唤"
 
 
 func _place(parent: Control, child: Control, bounds: Rect2) -> void:
@@ -258,10 +214,4 @@ func _label(parent: Control, bounds: Rect2, value: String, font_size: int, tint:
 	label.add_theme_color_override("font_color", tint)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_place(parent, label, bounds)
-	return label
-
-
-func _center_label(parent: Control, bounds: Rect2, value: String, font_size: int, tint: Color) -> Label:
-	var label := _label(parent, bounds, value, font_size, tint)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return label

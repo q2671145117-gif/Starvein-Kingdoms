@@ -61,28 +61,46 @@ color = Color(0.29804, 0.33725, 0.38039, 1.00000)
 
 [node name="PlayButton" type="Button" parent="."]
 offset_left = 120.0
-offset_top = 578.0
-offset_right = 525.0
-offset_bottom = 663.0
+offset_top = 552.0
+offset_right = 435.0
+offset_bottom = 629.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Primary"
-text = "城堡对战"
+text = "单人对战"
 
-[node name="BattlefieldButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 683.0
-offset_right = 525.0
-offset_bottom = 762.0
+[node name="DuelButton" type="Button" parent="."]
+offset_left = 455.0
+offset_top = 552.0
+offset_right = 770.0
+offset_bottom = 629.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
-text = "进入测试战场"
+text = "本地双人"
+
+[node name="TeacherButton" type="Button" parent="."]
+offset_left = 120.0
+offset_top = 650.0
+offset_right = 435.0
+offset_bottom = 727.0
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "教师设置"
+
+[node name="BattlefieldButton" type="Button" parent="."]
+offset_left = 455.0
+offset_top = 650.0
+offset_right = 770.0
+offset_bottom = 727.0
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "输入测试"
 
 [node name="BackButton" type="Button" parent="."]
 offset_left = 120.0
-offset_top = 782.0
-offset_right = 525.0
-offset_bottom = 861.0
+offset_top = 776.0
+offset_right = 435.0
+offset_bottom = 853.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "返回主菜单"

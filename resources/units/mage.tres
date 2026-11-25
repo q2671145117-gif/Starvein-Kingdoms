@@ -12,5 +12,5 @@ defense = 1
 reach = 164.0
 speed = 103.0
 interval = 1.45
-cost = 5
+cost = 3
 splash = 95.0

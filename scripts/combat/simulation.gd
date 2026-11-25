@@ -6,6 +6,8 @@ signal defeated(side: int, at: Vector2)
 const Unit = preload("res://scripts/combat/unit.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
+const Bank = preload("res://scripts/math/question_bank.gd")
+const Computer = preload("res://scripts/combat/computer_opponent.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
@@ -21,13 +23,23 @@ var crystals: Array[int] = []
 var castle_hp: Array[int] = []
 var paused := false
 var winner := -1
-var _income_time := 0.0
+var solo: bool
+var ai_level: int
+var math_level: int
+var active_questions: Array[Dictionary] = [{}, {}]
+var _banks: Array[Bank] = []
+var _next_token := 0 # Never reused, including after a restart.
+var _computer: Computer
 var _next_serial := 0
 var _spawn_count: Array[int] = []
 
 
-func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")) -> void:
+func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres"),
+		single_player := false, computer_level := 1, difficulty := 1) -> void:
 	rules = settings
+	solo = single_player
+	ai_level = computer_level
+	math_level = difficulty
 	reset()
 
 
@@ -37,36 +49,63 @@ func reset() -> void:
 	crystals.assign([initial, initial])
 	castle_hp.assign([rules.castle_health, rules.castle_health])
 	_spawn_count.assign([0, 0])
-	_income_time = 0.0
+	active_questions.assign([{}, {}])
+	_banks.assign([Bank.new(), Bank.new()])
+	_computer = Computer.new(ai_level) if solo else null
 	_next_serial = 0
 	winner = -1
 	paused = false
 
 
+func is_human(side: int) -> bool:
+	return side == BLUE or (side == RED and not solo)
+
+
+func begin_question(side: int) -> Dictionary:
+	if not is_human(side) or paused or winner != -1 or crystals[side] >= rules.crystal_limit:
+		return {}
+	if active_questions[side].is_empty():
+		_next_token += 1
+		var question := _banks[side].make_question(math_level)
+		question.token = _next_token
+		active_questions[side] = question
+	return active_questions[side].duplicate(true)
+
+
+func answer_question(side: int, token: int, answer: int) -> StringName:
+	if not is_human(side) or paused or winner != -1:
+		return &"invalid"
+	var question := active_questions[side]
+	if question.is_empty() or question.token != token or not question.answers.has(answer):
+		return &"invalid"
+	if answer != question.correct:
+		return &"wrong"
+	active_questions[side] = {}
+	crystals[side] += 1
+	return &"correct"
+
+
+func cancel_question(side: int) -> void:
+	if is_human(side):
+		active_questions[side] = {}
+
+
 func summon(side: int, kind: int) -> bool:
-	return _summon_group(side, [kind])
-
-
-func summon_pair(side: int) -> bool:
-	return _summon_group(side, [0, 1])
-
-
-func _summon_group(side: int, kinds: Array[int]) -> bool:
-	if paused or winner != -1 or side < BLUE or side > RED:
+	if not is_human(side) or paused or winner != -1:
 		return false
-	var total := 0
-	for kind in kinds:
-		if kind < 0 or kind >= unit_types.size():
-			return false
-		total += unit_types[kind].cost
-	if crystals[side] < total:
+	return _pay_and_spawn(side, kind)
+
+
+func _pay_and_spawn(side: int, kind: int) -> bool:
+	if kind < 0 or kind >= unit_types.size():
 		return false
-	crystals[side] -= total
-	for kind in kinds:
-		var spawn := _spawn_position(side)
-		units.append(Unit.new(_next_serial, side, kind, unit_types[kind], spawn))
-		_next_serial += 1
-		_spawn_count[side] += 1
+	var profile := unit_types[kind]
+	if crystals[side] < profile.cost:
+		return false
+	crystals[side] -= profile.cost
+	units.append(Unit.new(_next_serial, side, kind, profile, _spawn_position(side)))
+	_next_serial += 1
+	_spawn_count[side] += 1
 	return true
 
 
@@ -102,11 +141,12 @@ func step(delta: float) -> void:
 
 
 func _tick(delta: float) -> void:
-	_income_time += delta
-	if _income_time + 0.000001 >= rules.income_interval:
-		_income_time = maxf(0.0, _income_time - rules.income_interval)
-		for side in 2:
-			crystals[side] = mini(crystals[side] + 1, rules.crystal_limit)
+	if _computer:
+		if _computer.income_due(delta):
+			crystals[RED] = mini(crystals[RED] + 1, rules.crystal_limit)
+		var kind := _computer.choose_recruit(delta, units)
+		if kind >= 0 and _pay_and_spawn(RED, kind):
+			_computer.recruited()
 	if units.is_empty():
 		return
 
@@ -146,6 +186,7 @@ func _tick(delta: float) -> void:
 			defeated.emit(victim.side, victim.position)
 			units.erase(victim)
 	if castle_hp[BLUE] == 0 or castle_hp[RED] == 0:
+		active_questions.assign([{}, {}])
 		if castle_hp[BLUE] == castle_hp[RED]:
 			winner = DRAW
 		else:

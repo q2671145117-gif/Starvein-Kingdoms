@@ -7,8 +7,13 @@ config/name="双王国：星脉之战"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[audio]
+
+general/text_to_speech=true
+
 [autoload]
 
+GameSettings="*res://scripts/settings/game_settings.gd"
 InputRouter="*res://scripts/input/input_router.gd"
 
 [display]

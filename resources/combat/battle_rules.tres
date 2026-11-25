@@ -5,6 +5,5 @@
 [resource]
 script = ExtResource("Rules")
 crystal_limit = 10
-initial_crystals = 10
-income_interval = 3.0
+initial_crystals = 2
 castle_health = 120

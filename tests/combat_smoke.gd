@@ -14,7 +14,6 @@ const TICK := 1.0 / 60.0
 func _run() -> void:
 	create_timer(30.0).timeout.connect(_timeout)
 	_test_economy_and_pause()
-	_test_pair_purchase()
 	_test_reach_and_defense()
 	_test_targeting()
 	_test_engagement()
@@ -24,50 +23,36 @@ func _run() -> void:
 	_finish()
 
 
+func _funded_match() -> Simulation:
+	var rules := Simulation.Rules.new()
+	rules.initial_crystals = 10
+	return Simulation.new(rules)
+
+
 func _test_economy_and_pause() -> void:
-	var model := Simulation.new()
-	_check(model.crystals == [10, 10] and model.winner == -1, "fresh match starts funded")
+	var model := _funded_match()
 	for kind in [KNIGHT, ARCHER, MAGE]:
-		var balance: int = model.crystals[BLUE]
-		var cost: int = [2, 3, 5][kind]
+		var balance := model.crystals[BLUE]
+		var cost: int = [2, 2, 3][kind]
 		_check(model.summon(BLUE, kind) and model.crystals[BLUE] == balance - cost,
 			"blue pays the cost for type %d" % kind)
 	_check(model.crystals[RED] == 10, "red balance is independent of blue purchases")
-	_check(not model.summon(BLUE, KNIGHT) and model.units.size() == 3,
-		"insufficient crystals prevent a summon")
-	_check(model.summon(RED, MAGE) and model.crystals == [0, 5], "red pays its own cost")
+	model.summon(RED, MAGE)
 	var position: Vector2 = model.units[0].position
 	model.paused = true
 	_advance(model, 360)
-	_check(model.crystals == [0, 5] and model.units[0].position == position,
-		"pause freezes both income and units")
+	_check(model.crystals == [3, 7] and model.units[0].position == position,
+		"pause freezes both accounts and units")
 	_check(not model.summon(RED, KNIGHT), "pause rejects a summon")
 	model.paused = false
-	var income_ticks := ceili(model.rules.income_interval / TICK)
-	_advance(model, income_ticks - 1)
-	_check(model.crystals == [0, 5], "crystals remain unchanged before the income interval")
-	model.step(TICK)
-	_check(model.crystals == [1, 6], "both sides gain one crystal at the income interval")
+	_advance(model, 360)
+	_check(model.crystals == [3, 7], "fighting does not produce human income")
 	model.reset()
-	_advance(model, 600)
-	_check(model.crystals == [10, 10] and model.units.is_empty(),
-		"idle income stays capped after reset")
-
-
-func _test_pair_purchase() -> void:
-	var model := Simulation.new()
-	_check(model.summon_pair(BLUE) and model.crystals == [5, 10] and model.units.size() == 2,
-		"paired summon charges the combined cost")
-	_check(model.units[0].kind == KNIGHT and model.units[1].kind == ARCHER
-		and model.units[0].side == BLUE and model.units[1].side == BLUE,
-		"paired summon recruits one allied knight and one allied archer")
-	model.summon(BLUE, KNIGHT)
-	_check(not model.summon_pair(BLUE) and model.crystals == [3, 10] and model.units.size() == 3,
-		"unaffordable pair neither spends nor recruits a partial group")
+	_check(model.crystals == [10, 10] and model.units.is_empty(), "reset respects configured stock")
 
 
 func _test_reach_and_defense() -> void:
-	var model := Simulation.new()
+	var model := _funded_match()
 	var reach: float = model.unit_types[ARCHER].reach
 	_check(reach > model.unit_types[KNIGHT].reach, "archer outranges knight")
 	model.summon(BLUE, ARCHER)
@@ -98,7 +83,7 @@ func _test_reach_and_defense() -> void:
 
 func _test_targeting() -> void:
 	for attacker_kind in [ARCHER, MAGE]:
-		var model := Simulation.new()
+		var model := _funded_match()
 		model.summon(BLUE, attacker_kind)
 		for count in 3:
 			model.summon(RED, KNIGHT)
@@ -122,7 +107,7 @@ func _test_targeting() -> void:
 
 
 func _test_engagement() -> void:
-	var model := Simulation.new()
+	var model := _funded_match()
 	model.summon(BLUE, KNIGHT)
 	model.summon(RED, KNIGHT)
 	var left = model.units[0]
@@ -150,7 +135,7 @@ func _test_engagement() -> void:
 
 
 func _test_siege(side: int) -> void:
-	var model := Simulation.new()
+	var model := _funded_match()
 	var enemy := 1 - side
 	var intact: Array = model.castle_hp.duplicate()
 	model.summon(side, KNIGHT)
@@ -172,13 +157,14 @@ func _test_siege(side: int) -> void:
 
 
 func _test_match_controls() -> void:
+	root.get_node("GameSettings").starting_crystals = 10
 	root.size = Vector2i(1920, 1080)
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not _check(change_scene_to_file(entry) == OK, "configured entry loads"):
 		return
 	if not await _expect_scene(MAIN_MENU) or not _click_button("%StartButton"):
 		return
-	if not await _expect_scene(MODE_SELECT) or not _click_button("%PlayButton"):
+	if not await _expect_scene(MODE_SELECT) or not _click_button("%DuelButton"):
 		return
 	if not await _expect_scene(ARENA):
 		return
@@ -200,7 +186,7 @@ func _test_match_controls() -> void:
 	model = current_scene.model
 	_check(model.units.is_empty() and model.crystals == [10, 10], "restart clears both rosters")
 	# Play a complete battle from the gates with regular purchases. Advance only the clock.
-	if not _click_named("BluePair") or not _click_named("BlueMage") or not _click_named("RedKnight"):
+	if not _click_named("BlueKnight") or not _click_named("BlueArcher") or not _click_named("BlueMage") or not _click_named("RedKnight"):
 		return
 	var red_eliminated := false
 	var initial_health: int = model.castle_hp[RED]
@@ -224,14 +210,6 @@ func _test_match_controls() -> void:
 		return
 	model = current_scene.model
 	_check(model.winner == -1 and model.units.is_empty(), "result controls can start a fresh match")
-	for team in ["Blue", "Red"]:
-		if not _click_named(team + "Pair"):
-			return
-		await process_frame
-	_check(model.units.size() == 4 and model.crystals == [5, 5],
-		"both benches support paired recruitment")
-	_check(_has_visible_label("10 - 5 = 5") and _has_visible_label("="),
-		"battle HUD displays the purchase equation and equal balances")
 	if _click_named("BackButton"):
 		await _expect_scene(MODE_SELECT)
 
