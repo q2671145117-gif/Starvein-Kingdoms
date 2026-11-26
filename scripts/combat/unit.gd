@@ -13,6 +13,11 @@ var position: Vector2
 var hp: float
 var cooldown := 0.0
 var hurt_flash := 0.0
+var skill_left := 0.0
+var charge_left := 0.0
+var charge_run := 0.0
+var _start_x := 0.0
+var _intended_forward := 0.0
 var moving := false
 var facing: int
 
@@ -24,6 +29,7 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	stats = profile
 	position = spawn
 	hp = stats.max_hp
+	skill_left = stats.piercing_interval
 	facing = 1 if team == 0 else -1
 	if stats.heal_amount > 0:
 		cooldown = stats.interval
@@ -31,6 +37,8 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 
 func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float, speed_scale := 1.0) -> Vector2:
 	cooldown = maxf(0.0, cooldown - delta)
+	skill_left = maxf(0.0, skill_left - delta)
+	charge_left = maxf(0.0, charge_left - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta * 3.5)
 	var distance := position.distance_to(goal)
 	var direction := position.direction_to(goal)
@@ -41,6 +49,38 @@ func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: f
 	if distance < retreat:
 		travel = -minf(velocity * delta * 0.4, retreat - distance)
 	return (position + direction * travel).clamp(FIELD_MIN, FIELD_MAX)
+
+
+func move_to(next: Vector2) -> void:
+	moving = position.distance_squared_to(next) > 0.002
+	if stats.charge_distance > 0.0:
+		_start_x = position.x
+		_intended_forward = (next.x - position.x) * (1.0 if side == 0 else -1.0)
+	position = next
+
+
+func update_charge() -> void:
+	if stats.charge_distance <= 0.0 or charge_left > 0.0 or charge_run >= stats.charge_distance:
+		return
+	# Only credit travel towards the enemy actually achieved by the unit's own movement.
+	# Movement from collision separation, spawn placement and sideways shuffling never builds charge.
+	var forward := (position.x - _start_x) * (1.0 if side == 0 else -1.0)
+	var travel := minf(forward, _intended_forward)
+	if travel > 0.001:
+		charge_run = minf(stats.charge_distance, charge_run + travel)
+	else:
+		charge_run = 0.0
+
+
+func attack_multiplier() -> float:
+	if stats.charge_distance <= 0.0:
+		return 1.0
+	var ready := charge_run >= stats.charge_distance and charge_left <= 0.0
+	charge_run = 0.0
+	if ready:
+		charge_left = stats.charge_cooldown
+		return stats.charge_multiplier
+	return 1.0
 
 
 func receive_hit(total_damage: float) -> void:

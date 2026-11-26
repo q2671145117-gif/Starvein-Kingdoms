@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"sharpshooter"
+display_name = "神射手"
+role = 2
+max_hp = 100
+damage = 18
+reach = 285.0
+speed = 111.0
+interval = 1.1
+summon_cooldown = 30.0
+cost = 8
+tags = 16
+target_mask = 3
+retreat_range = 155.0
+escort_gap = 83.0
+piercing_interval = 8.0
+piercing_targets = 3
+piercing_damage = 18.0

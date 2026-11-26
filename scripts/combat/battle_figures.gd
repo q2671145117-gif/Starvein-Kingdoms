@@ -9,7 +9,7 @@ const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING }
 
 class VisualEffect:
 	var type: int
@@ -36,10 +36,12 @@ var _effects: Array[VisualEffect] = []
 func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
+		_model.piercing_fired.disconnect(_on_piercing)
 		_model.defeated.disconnect(_on_defeated)
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
+		_model.piercing_fired.connect(_on_piercing)
 		_model.defeated.connect(_on_defeated)
 	reset_visuals()
 
@@ -67,10 +69,13 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var type: Effect
 	var seconds := 0.24
 	match _model.unit_types[kind].id:
-		&"knight": type = Effect.BASH
-		&"archer":
+		&"knight", &"captain": type = Effect.BASH
+		&"archer", &"crossbowman", &"sharpshooter":
 			type = Effect.ARROW
 			seconds = 0.31
+		&"catapult":
+			type = Effect.BOULDER
+			seconds = 0.44
 		&"mage":
 			type = Effect.SPELL
 			seconds = 0.48
@@ -84,6 +89,11 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var effect := VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, seconds)
 	effect.radius = _model.unit_types[kind].splash
 	_effects.append(effect)
+	queue_redraw()
+
+
+func _on_piercing(side: int, origin: Vector2, last_hit: Vector2) -> void:
+	_effects.append(VisualEffect.new(Effect.PIERCING, side, origin - IMPACT_HEIGHT, last_hit - IMPACT_HEIGHT, 0.3))
 	queue_redraw()
 
 
@@ -124,6 +134,10 @@ func _draw_unit(unit: Unit) -> void:
 	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
 	var bar := Rect2(-16, -68 - bob, 32, 5)
+	if unit.stats.is_hero():
+		bar = Rect2(-22, -72 - bob, 44, 7)
+		_draw_spark(Vector2(-28, bar.get_center().y), 6, Figure.GOLD)
+		draw_rect(bar.grow(2.8), Figure.GOLD)
 	draw_rect(bar.grow(1.2), Figure.INK)
 	draw_rect(bar, Color("#3d3f48"))
 	if ratio > 0.0:
@@ -161,6 +175,16 @@ func _draw_effect(effect: VisualEffect) -> void:
 			draw_line(tail, tip, Figure.INK, 3.8, true)
 			draw_line(tail, tip, Figure.GOLD, 1.7, true)
 			draw_colored_polygon(PackedVector2Array([tip + heading * 4, tip - heading * 4 + heading.orthogonal() * 3.5, tip - heading * 4 - heading.orthogonal() * 3.5]), SPARK)
+		Effect.PIERCING:
+			var tip := effect.start.lerp(effect.end, t)
+			var tail := effect.start.lerp(effect.end, maxf(0.0, t - 0.35))
+			draw_line(tail, tip, Color(Figure.GOLD, 0.70), 5, true)
+			draw_line(tail, tip, SPARK, 1.8, true)
+			_draw_spark(tip, 4.0, SPARK)
+		Effect.BOULDER:
+			var pos := effect.start.lerp(effect.end, t) - Vector2(0, sin(t * PI) * 50)
+			draw_circle(pos, 7.0, Figure.INK, true, -1, true)
+			draw_circle(pos, 5.3, Figure.STEEL, true, -1, true)
 		Effect.SPELL:
 			var travel := minf(t / 0.48, 1.0)
 			if travel < 1.0:

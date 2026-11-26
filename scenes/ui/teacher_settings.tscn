@@ -151,6 +151,56 @@ offset_bottom = 832.0
 unique_name_in_owner = true
 accessibility_name = "时代进化"
 
+[node name="PreparationLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 220.0
+offset_right = 1040.0
+offset_bottom = 286.0
+text = "开局备战时间"
+
+[node name="Preparation" type="OptionButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 220.0
+offset_right = 1310.0
+offset_bottom = 286.0
+accessibility_name = "开局备战时间"
+
+[node name="CustomSeconds" type="SpinBox" parent="."]
+unique_name_in_owner = true
+offset_left = 1322.0
+offset_top = 220.0
+offset_right = 1528.0
+offset_bottom = 286.0
+max_value = 120.0
+step = 1.0
+rounded = true
+suffix = "秒"
+accessibility_name = "自定义备战秒数，零至一百二十秒"
+
+[node name="DefenseLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 298.0
+offset_right = 1040.0
+offset_bottom = 364.0
+text = "城堡自动防御"
+
+[node name="Defense" type="CheckButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 298.0
+offset_right = 1310.0
+offset_bottom = 364.0
+accessibility_name = "城堡自动防御"
+
+[node name="Defaults" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 804.0
+offset_top = 865.0
+offset_right = 1054.0
+offset_bottom = 945.0
+text = "恢复默认"
+
 [node name="Save" type="Button" parent="."]
 offset_left = 120.0
 offset_top = 865.0

@@ -1,6 +1,7 @@
 extends RefCounted
 
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
+signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
 signal spring_produced(side: int, amount: int, experience: int)
@@ -10,10 +11,12 @@ signal age_advanced(side: int, from_age: int, to_age: int)
 signal reminder_requested(side: int, text: String)
 
 const Unit = preload("res://scripts/combat/unit.gd")
+const Abilities := preload("res://scripts/combat/combat_abilities.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
 const Bank = preload("res://scripts/math/question_bank.gd")
 const Computer = preload("res://scripts/combat/computer_opponent.gd")
+const Defense = preload("res://scripts/combat/castle_defense.gd")
 const Starwell = preload("res://scripts/combat/starwell.gd")
 const BLUE := 0
 const RED := 1
@@ -35,9 +38,21 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/swordsman.tres"),
 	preload("res://resources/units/priest.tres"),
 	preload("res://resources/units/golem.tres"),
+	preload("res://resources/units/spearman.tres"),
+	preload("res://resources/units/light_cavalry.tres"),
+	preload("res://resources/units/crossbowman.tres"),
+	preload("res://resources/units/catapult.tres"),
+	preload("res://resources/units/captain.tres"),
+	preload("res://resources/units/sharpshooter.tres"),
 ]
 var units: Array[Unit] = []
 var well: Starwell
+var defense: Defense
+## Actual hit points removed by the defenders, after mitigation and overkill.
+var defense_damage: Array[float] = []
+var first_correct_count: Array[int] = []
+var _growth_elapsed := 0.0
+var _recapture_ready_at: Array[float] = []
 var crystals: Array[int] = []
 var experience: Array[int] = []
 var ages: Array[int] = []
@@ -81,6 +96,11 @@ func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")
 
 func reset() -> void:
 	units.clear()
+	defense = Defense.new(rules) if rules.castle_defense_enabled else null
+	defense_damage.assign([0.0, 0.0])
+	first_correct_count.assign([0, 0])
+	_growth_elapsed = 0.0
+	_recapture_ready_at.assign([0.0, 0.0])
 	well = Starwell.new(rules) if rules.spring_enabled else null
 	_spring_first_claimed.assign([false, false])
 	var initial := mini(rules.initial_crystals, rules.crystal_limit)
@@ -161,7 +181,10 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 		_gain_experience(side, rules.retry_correct_experience, &"math")
 		return &"corrected"
 	crystals[side] += rules.correct_answer_reward
+	first_correct_count[side] += 1
 	_gain_experience(side, rules.correct_answer_experience, &"math")
+	if first_correct_count[side] % maxi(1, rules.learning_bonus_questions) == 0:
+		_gain_experience(side, rules.learning_bonus_experience, &"learning_bonus")
 	return &"correct"
 
 
@@ -188,13 +211,26 @@ func is_unlocked(side: int, kind: int) -> bool:
 
 
 func set_auto_enabled(side: int, enabled: bool) -> void:
-	if is_human(side) and not paused and winner == -1 and (not enabled or is_unlocked(side, auto_kind[side])):
+	if is_human(side) and not paused and winner == -1 and (not enabled or is_auto_eligible(side, auto_kind[side])):
 		auto_enabled[side] = enabled
 
 
 func set_auto_kind(side: int, kind: int) -> void:
-	if is_human(side) and not paused and winner == -1 and is_unlocked(side, kind):
+	if is_human(side) and not paused and winner == -1 and is_auto_eligible(side, kind):
 		auto_kind[side] = kind
+
+
+func is_auto_eligible(side: int, kind: int) -> bool:
+	return is_unlocked(side, kind) and not unit_types[kind].is_hero()
+
+
+func hero_alive(side: int, kind: int) -> bool:
+	if not unit_types[kind].is_hero():
+		return false
+	for unit in units:
+		if unit.side == side and unit.kind == kind and unit.hp > 0.0:
+			return true
+	return false
 
 
 func cooldown_duration(kind: int) -> float:
@@ -214,7 +250,9 @@ func can_summon(side: int, kind: int, reserve: int = 0) -> bool:
 		return false
 	var army_size := 0
 	for unit in units:
-		if unit.side == side:
+		if unit.side == side and unit.hp > 0.0:
+			if unit.kind == kind and unit.stats.is_hero():
+				return false
 			army_size += 1
 	return army_size < rules.army_limit
 
@@ -235,6 +273,7 @@ func _pay_and_spawn(side: int, kind: int, reserve: int = 0) -> bool:
 	_last_recruit[side] = match_time
 	if danger_left[side] == 0.0:
 		reminder_left[side] = 0.0
+	_gain_experience(side, rules.hero_summon_experience if profile.is_hero() else rules.ordinary_summon_experience, &"summon")
 	recruited.emit(side)
 	return true
 
@@ -282,18 +321,11 @@ func _tick(delta: float) -> void:
 			_gain_experience(RED, rules.ai_study_experience[_computer.level], &"study")
 		if _computer.income_due(delta) and crystals[RED] < rules.crystal_limit:
 			crystals[RED] += 1
-		var kind := _computer.choose_recruit(delta, units)
-		if kind >= 0:
-			var choices := unit_types.size()
-			# Keep saving for the chosen recruit, unless its roster entry is locked.
-			for offset in choices:
-				var candidate := (kind + offset) % choices
-				if is_unlocked(RED, candidate):
-					if _pay_and_spawn(RED, candidate):
-						_computer.recruited()
-					break
+		var kind := _computer.choose_recruit(delta, units, _computer_candidate)
+		if kind >= 0 and _pay_and_spawn(RED, kind):
+			_computer.recruited()
 	for side in 2:
-		if auto_enabled[side]:
+		if auto_enabled[side] and is_auto_eligible(side, auto_kind[side]):
 			_pay_and_spawn(side, auto_kind[side], rules.auto_crystal_reserve)
 	_update_reminders(delta)
 	if preparation_delta > 0.0:
@@ -302,7 +334,9 @@ func _tick(delta: float) -> void:
 	if delta < 0.000001:
 		return
 	if units.is_empty():
-		_advance_well(delta)
+		if defense:
+			defense.advance(delta, [[], []], ages)
+		_advance_field_income(delta)
 		return
 
 	var teams: Array[Array] = [[], []]
@@ -321,8 +355,7 @@ func _tick(delta: float) -> void:
 			targets.append(target)
 			next_positions.append(_combat_step(unit, target, allies, delta))
 	for i in units.size():
-		units[i].moving = units[i].position.distance_squared_to(next_positions[i]) > 0.002
-		units[i].position = next_positions[i]
+		units[i].move_to(next_positions[i])
 	_separate_bodies()
 
 	# All actions in this tick use the same living roster and post-movement positions.
@@ -330,9 +363,12 @@ func _tick(delta: float) -> void:
 	var heals: Dictionary[Unit, float] = {}
 	for i in units.size():
 		var unit := units[i]
+		unit.update_charge()
+		var target := targets[i]
+		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
+			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.cooldown > 0.00001:
 			continue
-		var target := targets[i]
 		var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
 		if unit.position.distance_to(goal) > unit.stats.reach + 0.5:
 			continue
@@ -344,27 +380,43 @@ func _tick(delta: float) -> void:
 			if not unit.stats.can_target(Stats.GROUND):
 				continue
 			var enemy_side := 1 - unit.side
-			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier)
+			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier * unit.attack_multiplier())
 			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
 			if damage > 0:
 				_last_castle_hit[enemy_side] = match_time
 		elif unit.stats.splash <= 0.0:
-			_record_hit(hits, target, unit.stats)
+			_record_hit(hits, target, unit.stats, unit.attack_multiplier())
 		else:
+			var multiplier := unit.attack_multiplier()
 			for other: Unit in teams[1 - unit.side]:
 				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
-					_record_hit(hits, other, unit.stats)
+					_record_hit(hits, other, unit.stats, multiplier)
 		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
 		attacked.emit(unit.side, unit.kind, unit.position, goal)
 
+	# An arrow uses the target's current armor at impact and shares the one-death settlement.
+	if defense and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
+		var defense_hits: Dictionary[Unit, float] = {}
+		for arrow in defense.advance(delta, teams, ages):
+			var damage_type := Stats.Damage.PHYSICAL if arrow.age == Rules.Age.KNIGHT else Stats.Damage.MAGIC
+			var dealt := _damage_to(arrow.target, arrow.damage, damage_type)
+			defense_hits[arrow.target] = defense_hits.get(arrow.target, 0.0) + dealt
+			hits[arrow.target] = hits.get(arrow.target, 0.0) + dealt
+		for target: Unit in defense_hits:
+			if hits[target] > 0.0:
+				defense_damage[1 - target.side] += defense_hits[target] * minf(1.0, target.hp / hits[target])
 	for victim: Unit in hits:
 		var was_alive := victim.hp > 0.0
 		victim.receive_hit(hits[victim])
 		if victim.hp <= 0.0:
 			units.erase(victim)
-			if was_alive:
+			if victim.stats.is_hero():
+				_summon_ready_at[victim.side][victim.kind] = match_time + cooldown_duration(victim.kind)
+			if was_alive and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
 				var amount := victim.stats.defeat_experience
-				if amount < 0:
+				if victim.stats.is_hero():
+					amount = rules.hero_defeat_experience
+				elif amount < 0:
 					amount = rules.heavy_defeat_experience if victim.stats.experience_class == Stats.ExperienceClass.HEAVY else rules.ordinary_defeat_experience
 				_gain_experience(1 - victim.side, amount, &"combat")
 			defeated.emit(victim.side, victim.position)
@@ -373,12 +425,31 @@ func _tick(delta: float) -> void:
 			patient.hp = minf(patient.stats.max_hp, patient.hp + heals[patient])
 	if castle_hp[BLUE] == 0 or castle_hp[RED] == 0:
 		active_questions.assign([{}, {}])
+		if defense:
+			defense.arrows.clear()
 		if castle_hp[BLUE] == castle_hp[RED]:
 			winner = DRAW
 		else:
 			winner = BLUE if castle_hp[RED] == 0 else RED
 	else:
-		_advance_well(delta)
+		_advance_field_income(delta)
+
+
+# Price is checked at purchase: the CPU may intentionally save for its next hero.
+func _computer_candidate(kind: int) -> bool:
+	if not is_unlocked(RED, kind) or cooldown_left(RED, kind) > 0.0:
+		return false
+	return not hero_alive(RED, kind)
+
+
+func _advance_field_income(delta: float) -> void:
+	_growth_elapsed += delta
+	var interval := maxf(0.1, rules.growth_interval)
+	if _growth_elapsed + 0.000001 >= interval:
+		_growth_elapsed = maxf(0.0, _growth_elapsed - interval)
+		for side in 2:
+			_gain_experience(side, rules.growth_experience, &"growth")
+	_advance_well(delta)
 
 
 func _advance_well(delta: float) -> void:
@@ -387,9 +458,13 @@ func _advance_well(delta: float) -> void:
 	var previous_owner := well.owner
 	var payout := well.advance(delta, units)
 	var side := well.owner
-	if side != Starwell.NEUTRAL and side != previous_owner and not _spring_first_claimed[side]:
-		_spring_first_claimed[side] = true
-		_gain_experience(side, rules.spring_first_capture_experience, &"spring")
+	if side != Starwell.NEUTRAL and side != previous_owner:
+		if not _spring_first_claimed[side]:
+			_spring_first_claimed[side] = true
+			_gain_experience(side, rules.spring_first_capture_experience, &"spring")
+		elif previous_owner != Starwell.NEUTRAL and match_time + 0.000001 >= _recapture_ready_at[side]:
+			_recapture_ready_at[side] = match_time + maxf(0.0, rules.spring_recapture_cooldown)
+			_gain_experience(side, rules.spring_recapture_experience, &"recapture")
 	if payout:
 		crystals[side] += well.income
 		var award := maxi(0, rules.spring_income_experience)
@@ -472,8 +547,25 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
 
 
-func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats) -> void:
-	hits[victim] = hits.get(victim, 0.0) + attack.damage_against(victim.stats.physical_reduction)
+func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> float:
+	return Abilities.damage_to(victim, base, type, penetration, units, rules.physical_reduction_cap)
+
+
+func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats, multiplier: float) -> void:
+	var raw := attack.damage * multiplier * attack.damage_multiplier_against(victim.stats.tags)
+	hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, raw, attack.damage_type, attack.armor_penetration)
+
+
+func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float]) -> void:
+	if unit.position.distance_squared_to(target.position) > unit.stats.reach ** 2:
+		return
+	var victims := Abilities.piercing_victims(unit, target, enemies, _castle_edge(BLUE, 600).x, _castle_edge(RED, 600).x)
+	if victims.is_empty():
+		return
+	for victim in victims:
+		hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
+	unit.skill_left = unit.stats.piercing_interval
+	piercing_fired.emit(unit.side, unit.position, victims.back().position)
 
 
 func _separate_bodies(staging := false) -> void:

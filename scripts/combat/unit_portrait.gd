@@ -19,7 +19,7 @@ const MAGIC := Color("#f5e6a7")
 		side = value
 		queue_redraw()
 
-@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪") var kind: int = 0:
+@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手") var kind: int = 0:
 	set(value):
 		kind = value
 		queue_redraw()
@@ -65,6 +65,12 @@ static func _face(canvas: CanvasItem) -> void:
 static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: float = 0.0) -> void:
 	var cloth := team_color(team)
 	var trim := BLUE_LIGHT if team == 0 else RED_LIGHT
+	if unit_kind == Stats.Kind.CATAPULT:
+		_catapult(canvas, cloth, trim)
+		return
+	if unit_kind == Stats.Kind.LIGHT_CAVALRY:
+		_cavalry(canvas, cloth, trim, stride)
+		return
 	if unit_kind == Stats.Kind.GOLEM:
 		_golem(canvas, cloth, trim, stride)
 		return
@@ -77,6 +83,25 @@ static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: f
 		Stats.Kind.MAGE: _mage(canvas, cloth, trim)
 		Stats.Kind.SWORDSMAN: _swordsman(canvas, cloth, trim)
 		Stats.Kind.PRIEST: _priest(canvas, cloth, trim)
+		Stats.Kind.SPEARMAN:
+			_helmet(canvas, trim)
+			_line(canvas, Vector2(-11,-10), Vector2(28,-45), BOOT, 3.8)
+			_shape(canvas, [Vector2(21,-44), Vector2(33,-51), Vector2(28,-39)], STEEL)
+			_line(canvas, Vector2(2,-27), Vector2(11,-29), trim, 5)
+		Stats.Kind.CROSSBOWMAN:
+			_helmet(canvas, cloth)
+			_line(canvas, Vector2(-1,-22), Vector2(28,-28), BOOT, 6)
+			_line(canvas, Vector2(14,-37), Vector2(20,-16), STEEL, 3.5)
+			canvas.draw_polyline(PackedVector2Array([Vector2(14,-37), Vector2(3,-23), Vector2(20,-16)]), GOLD, 1.6, true)
+			_line(canvas, Vector2(4,-25), Vector2(30,-29), trim, 1.8)
+		Stats.Kind.CAPTAIN:
+			_knight(canvas, cloth, GOLD)
+			_crown(canvas, Vector2(0, -48))
+			_line(canvas, Vector2(-13,-26), Vector2(-6,-21), GOLD, 3.4)
+		Stats.Kind.SHARPSHOOTER:
+			_archer(canvas, cloth, GOLD)
+			_shape(canvas, [Vector2(-9,-46), Vector2(-16,-59), Vector2(-9,-57), Vector2(-1,-45)], GOLD)
+			_line(canvas, Vector2(-7,-17), Vector2(6,-30), GOLD, 3.2)
 
 
 static func _knight(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
@@ -172,3 +197,46 @@ static func _golem(canvas: CanvasItem, cloth: Color, trim: Color, stride: float)
 	canvas.draw_arc(Vector2(5,-47), 3, 0.15, PI - 0.15, 8, INK, 1.6, true)
 	_shape(canvas, [Vector2(-17,-38), Vector2(-5,-36), Vector2(14,-41), Vector2(16,-35), Vector2(0,-27), Vector2(-9,-29)], cloth)
 	_shape(canvas, [Vector2(2,-33), Vector2(7,-28), Vector2(2,-20), Vector2(-3,-27)], trim)
+
+static func _helmet(canvas: CanvasItem, trim: Color) -> void:
+	_face(canvas)
+	_shape(canvas, [Vector2(-11,-36), Vector2(-10,-45), Vector2(-4,-50), Vector2(4,-50),
+		Vector2(11,-45), Vector2(14,-40), Vector2(-3,-39), Vector2(-7,-33)], STEEL)
+	_line(canvas, Vector2(-8,-43), Vector2(10,-42), trim, 2.3)
+
+
+static func _crown(canvas: CanvasItem, at: Vector2) -> void:
+	var rim := PackedVector2Array()
+	for point: Vector2 in [Vector2(-9,0), Vector2(-11,-11), Vector2(-4,-6), Vector2(0,-13),
+			Vector2(4,-6), Vector2(10,-11), Vector2(8,0)]:
+		rim.append(at + point)
+	_shape(canvas, rim, GOLD)
+
+
+static func _cavalry(canvas: CanvasItem, cloth: Color, trim: Color, stride: float) -> void:
+	for x in [-13, 10]:
+		_line(canvas, Vector2(x,-16), Vector2(x + stride * signi(x),-2), BOOT, 4.4)
+	_shape(canvas, [Vector2(-25,-24), Vector2(-17,-27), Vector2(7,-25), Vector2(10,-38),
+		Vector2(15,-41), Vector2(18,-47), Vector2(20,-41), Vector2(29,-36), Vector2(29,-30),
+		Vector2(20,-30), Vector2(17,-17), Vector2(10,-11), Vector2(-14,-12), Vector2(-18,-20),
+		Vector2(-25,-13), Vector2(-29,-14)], Color("#c38a60"))
+	_shape(canvas, [Vector2(-12,-26), Vector2(5,-26), Vector2(7,-18), Vector2(-8,-16)], cloth)
+	_helmet(canvas, trim)
+	_line(canvas, Vector2(-2,-28), Vector2(6,-24), cloth, 5)
+	_line(canvas, Vector2(6,-25), Vector2(19,-32), GOLD, 1.7)
+	canvas.draw_circle(Vector2(23,-36), 1.5, INK)
+
+
+static func _catapult(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
+	_shape(canvas, [Vector2(-24,-19), Vector2(21,-19), Vector2(25,-11), Vector2(-25,-11)], BOOT)
+	_shape(canvas, [Vector2(-18,-20), Vector2(-1,-45), Vector2(17,-20), Vector2(8,-20),
+		Vector2(-1,-33), Vector2(-9,-20)], GOLD)
+	_line(canvas, Vector2(-21,-51), Vector2(15,-21), BOOT, 4.5)
+	canvas.draw_circle(Vector2(-22,-52), 7.4, INK)
+	canvas.draw_circle(Vector2(-22,-52), 5.8, STEEL)
+	canvas.draw_arc(Vector2(-22,-52), 8.5, 0, PI, 12, GOLD, 3, true)
+	_shape(canvas, [Vector2(-5,-31), Vector2(5,-31), Vector2(5,-20), Vector2(-5,-17)], cloth)
+	for x in [-16, 15]:
+		canvas.draw_circle(Vector2(x,-9), 8.5, INK)
+		canvas.draw_circle(Vector2(x,-9), 6.5, GOLD)
+		canvas.draw_circle(Vector2(x,-9), 2.7, trim)

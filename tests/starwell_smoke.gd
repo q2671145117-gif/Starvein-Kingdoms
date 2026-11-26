@@ -25,6 +25,7 @@ func _run() -> void:
 func _rules() -> Sim.Rules:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0.0
+	rules.growth_experience = 0 # Isolate control rewards from the separate match clock.
 	return rules
 
 
@@ -130,18 +131,19 @@ func _test_contest_and_takeover() -> void:
 	red.position = OUTSIDE
 	blue.position = BLUE_POINT
 	model.step(3.0)
-	_check(model.well.owner == Sim.BLUE and model.experience == [11, 8], "recapturing never pays the first capture XP twice")
+	_check(model.well.owner == Sim.BLUE and model.experience == [13, 8], "blue receives two recapture XP without repeating the five-XP opening award")
 	blue.position = OUTSIDE
 	red.position = RED_POINT
 	model.step(3.0)
-	_check(model.well.owner == Sim.RED and model.experience == [11, 8], "red also cannot repeat its first capture XP")
+	_check(model.well.owner == Sim.RED and model.experience == [13, 10], "red earns its own two-XP recapture award")
 
 
 func _test_death_and_match_state() -> void:
 	var rules := Sim.Rules.new()
+	rules.growth_experience = 0
 	var model := Sim.new(rules)
 	var blue := _stationary_unit(model, Sim.BLUE, BLUE_POINT)
-	model.step(15.0)
+	model.step(30.0)
 	_check(model.preparation_left == 0 and model.well.owner == NEUTRAL and model.well.capture_elapsed == 0.0,
 		"no capture or production runs during preparation")
 	blue.position = BLUE_POINT
@@ -182,7 +184,7 @@ func _test_death_and_match_state() -> void:
 	_check(model.crystals == [5, 4] and model.experience == xp, "a finished match awards no further production")
 	model.reset()
 	_check(model.well.owner == NEUTRAL and model.well.capture_elapsed == 0.0 and model.well.income_elapsed == 0.0
-		and model.crystals == [4, 4] and model.experience == [0, 0] and model.preparation_left == 15.0, "restart restores neutral ownership and both clocks")
+		and model.crystals == [4, 4] and model.experience == [0, 0] and model.preparation_left == 30.0, "restart restores neutral ownership and both clocks")
 	model.step(model.preparation_left)
 	_stationary_unit(model, Sim.BLUE, BLUE_POINT)
 	model.step(3.0)
@@ -253,8 +255,8 @@ func _test_motion_and_balance() -> void:
 		for side in 2:
 			var question := held.begin_question(side)
 			held.answer_question(side, question.token, question.correct)
-	_check(held.crystals == [60, 49] and held.experience == [83, 45], "full control adds eleven crystals and 38 XP to the two-minute math totals")
-	print("Starwell economy, 120 seconds: math 45 crystals and 45 XP each, continuous control +11 crystals and +38 XP")
+	_check(held.crystals == [60, 49] and held.experience == [98, 60], "full control adds eleven crystals and 38 XP to the two-minute math totals")
+	print("Starwell economy, 120 seconds: math 45 crystals and 60 XP each, continuous control +11 crystals and +38 XP")
 	for enabled_flag in [false, true]:
 		_test_staggered_duel(enabled_flag)
 

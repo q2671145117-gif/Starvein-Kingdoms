@@ -5,6 +5,14 @@ const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 signal reminder_voice_requested(side: int, text: String)
 
+const XP_CAPTIONS := {
+	&"math": "学习", &"learning_bonus": "积累", &"study": "学习", &"summon": "召唤",
+	&"combat": "击败", &"spring": "泉", &"recapture": "夺回", &"growth": "成长",
+}
+var _xp_notices: Array[Label] = []
+var _xp_batch_start := [-INF, -INF]
+var _xp_batch_amount := [0, 0]
+var _xp_batch_source: Array[StringName] = [&"", &""]
 var model: Simulation
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
@@ -18,6 +26,20 @@ var _flash := PackedFloat32Array([0.0, 0.0])
 
 func _ready() -> void:
 	model = Simulation.new(GameSettings.make_match_rules(), GameSettings.solo)
+	for side in 2:
+		var notice := Label.new()
+		notice.name = "BlueXPGain" if side == 0 else "RedXPGain"
+		notice.position = Vector2(247 if side == 0 else 1588, 4)
+		notice.size = Vector2(134, 36)
+		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		notice.add_theme_color_override("font_color", Color("#886025"))
+		notice.add_theme_font_size_override("font_size", 20)
+		notice.hide()
+		add_child(notice)
+		_xp_notices.append(notice)
+	model.experience_gained.connect(_on_experience_gained)
 	model.recruited.connect(_on_recruited)
 	model.age_advanced.connect(_on_age_advanced)
 	model.reminder_requested.connect(_on_reminder)
@@ -25,6 +47,7 @@ func _ready() -> void:
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
 		panel.read_requested.connect(_read_question)
+	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
 	$BattleView/Starwell.bind(model)
 	$SummonDock.bind(model)
@@ -56,6 +79,20 @@ func _summon(side: int, kind: int) -> void:
 func _on_recruited(side: int) -> void:
 	$SummonDock.clear_feedback(side)
 	$BattleView/Figures.queue_redraw()
+
+
+func _on_experience_gained(side: int, amount: int, source: StringName) -> void:
+	if not model.rules.evolution_enabled:
+		return
+	if model.match_time - _xp_batch_start[side] > 0.65:
+		_xp_batch_start[side] = model.match_time
+		_xp_batch_amount[side] = 0
+		_xp_batch_source[side] = source
+	elif source != _xp_batch_source[side]:
+		_xp_batch_source[side] = &""
+	_xp_batch_amount[side] += amount
+	_xp_notices[side].text = "%s +%d" % [XP_CAPTIONS.get(_xp_batch_source[side], "经验"), _xp_batch_amount[side]]
+	_xp_notices[side].show()
 
 
 func _on_age_advanced(side: int, from_age: int, to_age: int) -> void:
@@ -124,6 +161,8 @@ func _restart() -> void:
 	_start_questions()
 	_last_health.clear()
 	_last_experience.fill(-1)
+	_xp_batch_start.fill(-INF)
+	$BattleView/CastleDefense.bind(model)
 	$BattleView/CastleEras.reset_effects()
 	$BattleView/Starwell.reset_feedback()
 	_flash.fill(0.0)
@@ -143,6 +182,8 @@ func _refresh(delta: float) -> void:
 		_last_health.assign(model.castle_hp)
 	for side in 2:
 		_refresh_experience(side)
+		if model.match_time - _xp_batch_start[side] > 1.8 or model.winner != -1:
+			_xp_notices[side].hide()
 		var hp := model.castle_hp[side]
 		var bar: ProgressBar = %BlueHealth if side == Simulation.BLUE else %RedHealth
 		var danger := model.danger_left[side] > 0.0 and model.winner == -1
@@ -167,6 +208,8 @@ func _refresh(delta: float) -> void:
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
 	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled)
 	$BattleView/Starwell.refresh()
+	if model.defense:
+		$BattleView/CastleDefense.queue_redraw()
 	$SummonDock.refresh()
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:

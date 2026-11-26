@@ -147,7 +147,7 @@ func _test_accounts() -> void:
 			and m.crystals[0] == 8 + 3 * n and m.match_time == instant, "first try pays three without any time gate"):
 			return
 	_check(m.crystals == [38, 10], "human wallet accumulates past the computer stock cap")
-	_check(m.summon(0, 2) and m.crystals == [35, 10], "mage still spends three earned crystals")
+	_check(m.summon(0, 2) and m.crystals == [36, 10], "mage spends two earned crystals")
 	var before_reset := m.begin_question(0)
 	m.answer_question(0, before_reset.token, before_reset.answers[(before_reset.answers.find(before_reset.correct) + 1) % 3])
 	m.castle_hp[0] -= 25
@@ -191,6 +191,11 @@ func _test_computer() -> void:
 		rules.spring_enabled = false
 		rules.ai_level = difficulty
 		var m := Sim.new(rules, true)
+		var spent := [0]
+		var roster := m.units
+		m.recruited.connect(func(side):
+			if side == Sim.RED:
+				spent[0] += roster.back().stats.cost)
 		_check(not m.is_human(1) and m.begin_question(1).is_empty() and not m.summon(1, 0), "computer side cannot be driven by human input")
 		m.paused = true
 		m.step(30.0)
@@ -200,10 +205,7 @@ func _test_computer() -> void:
 			m.step(19.9)
 			_check(m.units.is_empty(), "easy AI gives beginners twenty seconds before recruiting")
 		m.step(60.0 - m.match_time)
-		var spent := 0
-		for unit in m.units:
-			spent += unit.stats.cost
-		income.append(spent + m.crystals[1] - 4)
+		income.append(spent[0] + m.crystals[1] - 4)
 		_check(not m.units.is_empty() and m.units.size() <= [3, 5, 7][difficulty] and m.crystals[0] == 4 and m.crystals[1] >= 0, "AI pays for a bounded army without generating human income")
 		m.reset()
 		m.step(1.0)
@@ -325,7 +327,8 @@ func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.evolution_enabled = false
 	settings.spring_enabled = false
-	settings.starting_crystals = 2 # Force a shortage at the unchanged mage price.
+	settings.castle_defense_enabled = false # Isolate the quiz settlement test with a single recruit.
+	settings.starting_crystals = 2 # Below the three-crystal priest cost.
 	settings.correct_answer_reward = 3
 	settings.math_level = 1
 	settings.voice_enabled = false
@@ -368,10 +371,12 @@ func _test_duel_ui() -> void:
 		"persistent question row needs no opening or closing action")
 	_check_layout(blue, red, false)
 	_check(blue.get_node("Feedback").text.is_empty(), "teacher hint waits for a wrong answer")
-	var mage := current_scene.find_child("BlueMage", true, false) as Button
+	if not _click_named("BlueEra1"):
+		return
+	var priest := current_scene.find_child("BluePriest", true, false) as Button
 	var knight := current_scene.find_child("BlueKnight", true, false) as Button
-	_check(mage.modulate != knight.modulate, "currently unaffordable mage is visibly dimmed")
-	_click_named("BlueMage")
+	_check(priest.modulate != knight.modulate, "currently unaffordable priest is visibly dimmed")
+	_click_named("BluePriest")
 	var shortage := current_scene.find_child("BlueFeedback", true, false) as Label
 	_check(model.units.is_empty() and model.active_questions[0].token == q.token and model.crystals == [2, 2]
 		and shortage != null and shortage.is_visible_in_tree() and "答题" in shortage.text,
@@ -414,7 +419,7 @@ func _test_duel_ui() -> void:
 	_check(model.crystals == [6, 3] and color.g > color.r and "+3" in blue.get_node("Feedback").text
 		and model.active_questions[0].token != next.token and not blue.get_node("Choice0").disabled,
 		"first attempt immediately deals a new question alongside the green reward")
-	_click_named("BlueMage")
+	_click_named("BluePriest")
 	_check(model.units.size() == 2 and model.crystals == [3, 3], "recruitment is available during reward feedback")
 	var missed := model.active_questions[0]
 	_click_choice(blue, missed, false)

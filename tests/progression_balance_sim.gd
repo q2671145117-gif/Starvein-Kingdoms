@@ -9,16 +9,22 @@ const DEFAULT_RULES = preload("res://resources/combat/battle_rules.tres")
 const BASE_SEED := 24931
 const STEP := 0.25
 const QUIZ_RUNS := 16
-const MATCH_RUNS := 8
+const MATCH_RUNS := 16
 const QUIZ_SECONDS := 720.0
-const OBSERVATION_SECONDS := 300.0
-const EARLY_DELAY := 22.0
+const OBSERVATION_SECONDS := 600.0
+const LATE_RECRUIT_SECONDS := 12.0
 
 enum Profile { SLOW, STEADY, CAREFUL, OCCASIONAL, QUICK, BLIND, ELIMINATE }
 const NAMES := ["10s-perfect", "8s-perfect", "6s-perfect", "6s-80%", "3s-perfect", "blind", "eliminate"]
 const SOLVE_SECONDS := [10.0, 8.0, 6.0, 6.0, 3.0, 0.25, 0.25]
-const BASIC := [Kind.KNIGHT, Kind.ARCHER, Kind.SWORDSMAN]
-const ADVANCED := [Kind.GOLEM, Kind.MAGE, Kind.ARCHER, Kind.PRIEST, Kind.KNIGHT, Kind.SWORDSMAN]
+const BASIC := [Kind.KNIGHT, Kind.ARCHER, Kind.SPEARMAN, Kind.LIGHT_CAVALRY, Kind.CROSSBOWMAN,
+	Kind.CATAPULT, Kind.SWORDSMAN, Kind.CAPTAIN, Kind.ARCHER, Kind.SHARPSHOOTER]
+const ADVANCED := [Kind.GOLEM, Kind.MAGE, Kind.PRIEST, Kind.KNIGHT, Kind.ARCHER, Kind.SPEARMAN,
+	Kind.CAPTAIN, Kind.CATAPULT, Kind.LIGHT_CAVALRY, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SHARPSHOOTER]
+
+const SOURCE_GROUPS := [
+	[&"math", &"learning_bonus", &"study"], [&"summon", &"combat"], [&"spring", &"recapture"], [&"growth"],
+]
 var failures := 0
 
 
@@ -80,16 +86,23 @@ func _initialize() -> void:
 func _run() -> void:
 	print("Seed=%d quiz=%d x %.0fs, matched duels=%d per scenario, observation cap=%.0fs; no changes to rewards, gates, HP or preparation."
 		% [BASE_SEED, QUIZ_RUNS, QUIZ_SECONDS, MATCH_RUNS, OBSERVATION_SECONDS])
-	print("Quiz-only: mean math crystals/min, XP/min, accepted attempts correct, magic/legend seconds (median [min,max], reached/observed).")
+	print("Quiz-only control (time XP disabled): mean crystals and XP/min, accuracy, ages from kickoff incl. prep.")
 	for p in NAMES.size():
 		var runs := _group(p, QUIZ_RUNS, false, false)
 		_quiz_summary(p, runs)
+	var growth := Sim.new(DEFAULT_RULES.duplicate(true))
+	growth.step(growth.rules.preparation_seconds + 250)
+	var at_magic := growth.experience.duplicate()
+	growth.step(500)
+	print("No purchases/quiz/occupants: 250 formal seconds XP=%s; 750 seconds XP=%s, stock=%s" % [at_magic, growth.experience, growth.crystals])
+	if at_magic != [50, 50] or growth.experience != [150, 150] or growth.crystals != [4, 4]:
+		failures += 1
 	print("Duels: focal profile vs 6s-80%; balanced colors, manual rotating unlocked roster, same seeds and recruitment order across paired conditions.")
-	print("XP sources are percentages of focal XP. Age times omit unreached observations. Gap is peak ages and pooled fraction of battle time in different ages.")
+	print("Full matches: age times from formal combat start, median [min,max] of reached. Duration includes setup. Income excludes starting crystals.")
 	for p in NAMES.size():
 		_match_summary(NAMES[p], _group(p, MATCH_RUNS, true, true))
-	print("Early deployment: identical 6s-80% profiles; focal starts recruitment at 0s; opponent at 0s or 22s, both answer from 0s.")
-	for other_delay in [0.0, EARLY_DELAY]:
+	print("Early deployment: identical 6s-80% profiles; focal starts recruitment at 0s; opponent at 0s or 12s after preparation, both answer from 0s.")
+	for other_delay in [0.0, DEFAULT_RULES.preparation_seconds + LATE_RECRUIT_SECONDS]:
 		for spring in [false, true]:
 			_match_summary("early(delay=%.0f,well=%s)" % [other_delay, spring],
 				_group(Profile.OCCASIONAL, MATCH_RUNS, true, spring, other_delay))
@@ -107,24 +120,46 @@ func _group(profile: int, count: int, battle: bool, spring: bool, delay := 0.0) 
 
 func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) -> Dictionary:
 	# Two color assignments for each match seed. Rotate the preferred opening unit between seeds.
-	var replicate := floori(trial / 2.0) if battle else trial
+	var replicate := floori(trial / 4.0) if battle else trial
+	var opening := floori(trial / 2.0) % 2 if battle else 0
 	var focal := trial % 2 if battle else Sim.BLUE
 	var trial_seed := BASE_SEED + replicate * 1009
 	seed(trial_seed)
 	var rules := DEFAULT_RULES.duplicate(true) as Rules
 	rules.spring_enabled = spring
+	if not battle:
+		rules.growth_experience = 0
 	var m := Sim.new(rules)
 	var other := 1 - focal
 	var learners: Array[Learner] = [null, null]
-	learners[focal] = Learner.new(profile, trial_seed + 31)
-	learners[other] = Learner.new(Profile.OCCASIONAL, trial_seed + 79)
+	learners[focal] = Learner.new(profile, trial_seed + (31 if opening == 0 else 79))
+	learners[other] = Learner.new(Profile.OCCASIONAL, trial_seed + (79 if opening == 0 else 31))
 	var rotation: Array[int] = [0, 0]
-	rotation[focal] = replicate % BASIC.size()
-	rotation[other] = (replicate + 1) % BASIC.size()
+	rotation[focal] = (replicate + opening) % BASIC.size()
+	rotation[other] = (replicate + 1 - opening) % BASIC.size()
 	var sources: Array[Dictionary] = [{}, {}]
 	m.experience_gained.connect(func(side: int, amount: int, source: StringName):
 		sources[side][source] = sources[side].get(source, 0) + amount)
+	var purchases := [0, 0]
+	var heroes := [0, 0]
+	var spent := [0, 0]
+	var well_crystals := [0, 0]
+	m.spring_produced.connect(func(side: int, amount: int, _xp: int): well_crystals[side] += amount)
+	var roster := m.units
+	m.recruited.connect(func(side: int):
+		var recruit := roster.back() as Sim.Unit
+		purchases[side] += 1
+		spent[side] += recruit.stats.cost
+		if recruit.stats.is_hero():
+			heroes[side] += 1)
 	var reached := [-1.0, -1.0]
+	var prep_xp := -1
+	var clock_ref: WeakRef = weakref(m)
+	m.age_advanced.connect(func(side: int, previous: int, next: int):
+		if side == focal:
+			for age in range(previous + 1, next + 1):
+				reached[age - 1] = clock_ref.get_ref().match_time)
+
 	var gap_seconds := 0.0
 	var peak_gap := 0
 	var leader_at_45 := -1
@@ -137,17 +172,24 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 			learners[side].update(m, side)
 			if battle and (side == focal or m.match_time >= delay - 0.000001):
 				var plan: Array = ADVANCED if m.ages[side] >= Rules.Age.MAGIC else BASIC
-				if m.summon(side, plan[rotation[side] % plan.size()]):
-					rotation[side] += 1
+				for offset in plan.size():
+					var kind: int = plan[(rotation[side] + offset) % plan.size()]
+					# Saving for the next planned recruit is intentional. Skip occupied hero slots.
+					if not m.is_unlocked(side, kind) or m.cooldown_left(side, kind) > 0.0:
+						continue
+					if m.hero_alive(side, kind):
+						continue
+					if m.summon(side, kind):
+						rotation[side] += offset + 1
+					break
 		var before := m.match_time
 		var gap := absi(m.ages[0] - m.ages[1])
 		m.step(STEP)
 		if gap:
 			gap_seconds += m.match_time - before
 		peak_gap = maxi(peak_gap, maxi(gap, absi(m.ages[0] - m.ages[1])))
-		for age in [Rules.Age.MAGIC, Rules.Age.LEGENDARY]:
-			if reached[age - 1] < 0.0 and m.ages[focal] >= age:
-				reached[age - 1] = m.match_time
+		if prep_xp < 0 and m.preparation_left == 0.0:
+			prep_xp = m.experience[focal]
 		if not sampled_lead and m.match_time >= 45.0 - 0.000001:
 			sampled_lead = true
 			if m.experience[0] != m.experience[1]:
@@ -156,10 +198,15 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 		var accounted := 0
 		for source in sources[side]:
 			accounted += int(sources[side][source])
-		if accounted != m.experience[side] or learners[side].attempts < 0:
+		var income: int = learners[side].math_crystals + well_crystals[side]
+		if accounted != m.experience[side] or learners[side].attempts < 0 or m.crystals[side] != rules.initial_crystals + income - spent[side]:
 			failures += 1
 	return {"seconds": m.match_time, "xp": m.experience[focal], "sources": sources[focal],
-		"crystals": learners[focal].math_crystals, "correct": learners[focal].correct,
+		"crystals": learners[focal].math_crystals + well_crystals[focal], "math_income": learners[focal].math_crystals,
+		"ordinary": purchases[focal] - heroes[focal], "heroes": heroes[focal], "def_damage": m.defense_damage[focal],
+		"xp_diff": m.experience[focal] - m.experience[other], "prep_xp": prep_xp,
+		"prep_magic": prep_xp >= rules.magic_experience, "prep_duration": rules.preparation_seconds if battle else 0.0,
+		"correct": learners[focal].correct,
 		"attempts": learners[focal].attempts, "ages": reached, "gap": gap_seconds, "peak": peak_gap,
 		"finished": m.winner >= 0, "won": m.winner == focal,
 		"pre_legend": m.winner >= 0 and maxi(m.ages[0], m.ages[1]) < Rules.Age.LEGENDARY,
@@ -178,7 +225,7 @@ func _age_time(runs: Array, slot: int) -> String:
 	var times: Array[float] = []
 	for r in runs:
 		if r.ages[slot] >= 0:
-			times.append(r.ages[slot])
+			times.append(snappedf(r.ages[slot] - r.prep_duration, 0.01))
 	if times.is_empty():
 		return "--(0/%d)" % runs.size()
 	times.sort()
@@ -199,14 +246,19 @@ func _match_summary(label: String, runs: Array) -> void:
 	var xp := _sum(runs, "xp")
 	var peak := 0
 	var shares := PackedStringArray()
-	for key in [&"math", &"combat", &"spring", &"study"]:
+	for group: Array in SOURCE_GROUPS:
 		var source_total := 0
 		for r in runs:
-			source_total += int(r.sources.get(key, 0))
+			for key: StringName in group:
+				source_total += int(r.sources.get(key, 0))
 			peak = maxi(peak, r.peak)
 		shares.append("%.1f" % (100.0 * source_total / maxf(1.0, xp)))
-	print("%s time=%.1fs XP/min=%.2f share(math/kill/spring/study)=%s magic=%s legend=%s peak=%d gap=%.1f%% wins=%d/%d preLegend=%d/%d leader45wins=%d/%d censored=%d" % [
-		label, seconds / runs.size(), 60.0 * xp / seconds, "/".join(shares), _age_time(runs, 0), _age_time(runs, 1),
+	print(("%s time=%.1f crystal/min=%.2f(math=%.2f) XP/min=%.2f share(learn/army/well/growth)=%s magic=%s legend=%s " +
+		"prepXP=%.1f earlyII=%d troops=%.2f heroes=%.2f defense=%.1f xpDiff=%+.1f peak=%d gap=%.1f%% wins=%d/%d preLegend=%d/%d leader45wins=%d/%d censored=%d") % [
+		label, seconds / runs.size(), 60 * _sum(runs, "crystals") / seconds, 60 * _sum(runs, "math_income") / seconds,
+		60.0 * xp / seconds, "/".join(shares), _age_time(runs, 0), _age_time(runs, 1), _sum(runs,"prep_xp") / runs.size(),
+		int(_sum(runs, "prep_magic")), _sum(runs,"ordinary") / runs.size(), _sum(runs,"heroes") / runs.size(),
+		_sum(runs,"def_damage") / runs.size(), _sum(runs,"xp_diff") / runs.size(),
 		peak, 100.0 * _sum(runs, "gap") / seconds, int(_sum(runs, "won")), int(_sum(runs, "finished")),
 		int(_sum(runs, "pre_legend")), int(_sum(runs, "finished")), int(_sum(runs, "leader_won")),
 		int(_sum(runs, "leader_observed")), runs.size() - int(_sum(runs, "finished"))])

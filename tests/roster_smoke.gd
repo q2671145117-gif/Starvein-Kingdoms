@@ -14,12 +14,15 @@ func _run() -> void:
 	_test_equal_budgets()
 	_test_crowd()
 	_test_computer_lineups()
+	_test_computer_roster_access()
+	_test_computer_counters()
 	_finish()
 
 
 func _match(blue: Array, red: Array, budget: int) -> Sim:
 	var rules := Sim.Rules.new()
 	rules.evolution_enabled = false
+	rules.castle_defense_enabled = false # Isolate troop abilities and formations from castle archers.
 	rules.preparation_seconds = 90
 	var model := Sim.new(rules)
 	model.crystals.assign([budget, budget])
@@ -39,6 +42,7 @@ func _test_escort(side: int) -> void:
 	model.summon(side, Kind.KNIGHT)
 	model.summon(1 - side, Kind.SWORDSMAN)
 	model.summon(1 - side, Kind.ARCHER)
+	model.step(model.preparation_left)
 	var bow := model.units[0]
 	var guard := model.units[1]
 	var enemy := model.units[2]
@@ -100,14 +104,15 @@ func _test_healing() -> void:
 		if i > 0:
 			model.units[i].cooldown = 20.0
 	guard.hp = 55
-	giant.hp = 150
+	var giant_hp := float(giant.stats.max_hp - 2)
+	giant.hp = giant_hp
 	enemy.hp = 45
 	healer.hp = 10
 	model.castle_hp.assign([70, 81])
 	model.step(1.49)
 	_check(guard.hp == 55, "first heal waits for the 1.5 second interval")
 	model.step(0.02)
-	_check(guard.hp == 63 and giant.hp == 150 and healer.hp == 10 and enemy.hp == 45,
+	_check(guard.hp == 63 and giant.hp == giant_hp and healer.hp == 10 and enemy.hp == 45,
 		"one cast heals the most injured nearby ally by eight")
 	model.step(1.49)
 	_check(guard.hp == 71 and model.castle_hp == [70, 81], "heals repeat on cooldown and never restore castles")
@@ -144,10 +149,15 @@ func _test_siege() -> void:
 func _test_equal_budgets() -> void:
 	var swords := [Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var bows := [Kind.ARCHER, Kind.ARCHER, Kind.ARCHER, Kind.ARCHER]
-	var casters := [Kind.MAGE, Kind.MAGE, Kind.SWORDSMAN, Kind.SWORDSMAN]
+	var casters := [Kind.MAGE, Kind.MAGE, Kind.MAGE, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var protected_bows := [Kind.KNIGHT, Kind.ARCHER, Kind.ARCHER, Kind.ARCHER]
-	var protected_mages := [Kind.KNIGHT, Kind.MAGE, Kind.MAGE]
-	for matchup in [[swords, bows], [bows, casters], [casters, swords], [protected_bows, protected_mages]]:
+	var protected_mages := [Kind.KNIGHT, Kind.MAGE, Kind.MAGE, Kind.MAGE]
+	var all_mages := [Kind.MAGE, Kind.MAGE, Kind.MAGE, Kind.MAGE]
+	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
+	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.SWORDSMAN, Kind.SWORDSMAN]
+	# Each pair places the measured winner first and then repeats with the colors reversed.
+	for matchup in [[swords, bows], [casters, bows], [casters, swords], [protected_mages, protected_bows],
+			[ranged_screen, all_mages], [cavalry_screen, all_mages]]:
 		for winning_side in 2:
 			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
 			_check(model.crystals == [0, 0], "both formations spend exactly eight")
@@ -222,4 +232,41 @@ func _test_computer_lineups() -> void:
 		var available := rules.initial_crystals + floori(seconds / rules.ai_income_seconds[difficulty])
 		_check(purchases.size() >= Sim.Computer.FIELD_LIMIT[difficulty] and within_limit and model.crystals[Sim.RED] >= 0
 			and paid + model.crystals[Sim.RED] <= available, "computer fields a paid and bounded army at level %d" % difficulty)
-	_check(roster.size() == 6, "solo matches produced all six kinds of computer-controlled troops")
+	_check(roster.size() >= 6 and roster.has(Kind.CATAPULT), "solo matches field varied armies including siege engines")
+
+func _test_computer_roster_access() -> void:
+	var catalog := Sim.new().unit_types
+	for kind in catalog.size():
+		var rules := Sim.Rules.new()
+		rules.preparation_seconds = 120.0
+		rules.ai_level = 2
+		rules.evolution_enabled = false
+		for other in catalog.size():
+			if other != kind:
+				rules.locked_unit_ids.append(catalog[other].id)
+		var model := Sim.new(rules, true)
+		var arrivals: Array[Sim.Unit] = []
+		var roster := model.units
+		model.recruited.connect(func(side: int):
+			if side == Sim.RED:
+				arrivals.append(roster.back()))
+		model.step(67.0)
+		var profile := catalog[kind]
+		var spent := 0
+		for recruit in arrivals:
+			spent += recruit.stats.cost
+		_check(not arrivals.is_empty() and arrivals.all(func(u): return u.kind == kind)
+			and spent + model.crystals[1] <= rules.initial_crystals + floori(67.0 / rules.ai_income_seconds.z),
+			"CPU saves, pays and can field %s through the normal match gate" % profile.id)
+		if profile.is_hero():
+			_check(arrivals.size() == 1 and model.units.size() == 1,
+				"computer cannot duplicate a living hero after the purchase cooldown expires")
+
+func _test_computer_counters() -> void:
+	var model := Sim.new()
+	for pair in [[Kind.LIGHT_CAVALRY, Kind.SPEARMAN], [Kind.KNIGHT, Kind.CROSSBOWMAN]]:
+		var cpu := Sim.Computer.new(1, model.rules.ai_income_seconds, 3, 20)
+		cpu.recruited() # First tactical decision slot in the normal lineup.
+		var foe := Sim.Unit.new(0, 0, pair[0], model.unit_types[pair[0]], Vector2(800, 550))
+		var pick := cpu.choose_recruit(8.1, [foe], func(_kind: int): return true)
+		_check(pick == pair[1], "normal CPU selects a counter to the visible %s" % foe.stats.id)

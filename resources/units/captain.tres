@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"captain"
+display_name = "皇家骑士长"
+role = 1
+max_hp = 180
+damage = 16
+reach = 58.0
+speed = 97.0
+interval = 1.2
+summon_cooldown = 30.0
+cost = 8
+tags = 20
+physical_reduction = 0.2
+aura_radius = 145.0
+aura_reduction = 0.1

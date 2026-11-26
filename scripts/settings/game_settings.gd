@@ -24,6 +24,12 @@ var spring_enabled: bool:
 var evolution_enabled: bool:
 	get: return battle_rules.evolution_enabled
 	set(value): battle_rules.evolution_enabled = value
+var preparation_seconds: int:
+	get: return roundi(battle_rules.preparation_seconds)
+	set(value): battle_rules.preparation_seconds = clampi(value, 0, 120)
+var castle_defense_enabled: bool:
+	get: return battle_rules.castle_defense_enabled
+	set(value): battle_rules.castle_defense_enabled = value
 var hints_enabled := true
 var voice_enabled := false
 
@@ -44,6 +50,9 @@ func load_settings(path: String = FILE) -> void:
 		spring_enabled = spring if spring is bool else DEFAULT_RULES.spring_enabled
 		var evolution = config.get_value("teacher", "evolution_enabled", DEFAULT_RULES.evolution_enabled)
 		evolution_enabled = evolution if evolution is bool else DEFAULT_RULES.evolution_enabled
+		preparation_seconds = _integer(config, "preparation_seconds", roundi(DEFAULT_RULES.preparation_seconds), 120)
+		var defense = config.get_value("teacher", "castle_defense_enabled", DEFAULT_RULES.castle_defense_enabled)
+		castle_defense_enabled = defense if defense is bool else DEFAULT_RULES.castle_defense_enabled
 		var hints = config.get_value("teacher", "hints_enabled", true)
 		var voice = config.get_value("teacher", "voice_enabled", false)
 		hints_enabled = hints if hints is bool else true
@@ -62,8 +71,13 @@ func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> i
 func save_settings(changes: Dictionary, path: String = FILE) -> Error:
 	var config := ConfigFile.new()
 	for key in ["math_level", "ai_level", "starting_crystals", "correct_answer_reward", "hints_enabled",
-			"voice_enabled", "spring_enabled", "evolution_enabled"]:
-		config.set_value("teacher", key, changes.get(key, get(key)))
+			"voice_enabled", "spring_enabled", "evolution_enabled", "preparation_seconds", "castle_defense_enabled"]:
+		var value = changes.get(key, get(key))
+		if key == "preparation_seconds":
+			value = clampi(value, 0, 120) if value is int else roundi(DEFAULT_RULES.preparation_seconds)
+		elif key == "castle_defense_enabled" and not value is bool:
+			value = DEFAULT_RULES.castle_defense_enabled
+		config.set_value("teacher", key, value)
 	var error := config.save(path)
 	if error == OK:
 		for key in config.get_section_keys("teacher"):

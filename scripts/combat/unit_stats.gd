@@ -1,8 +1,9 @@
 extends Resource
 ## One kingdom-neutral roster entry. Target layers are shared by direct and splash hits.
 
-enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM }
+enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM, SPEARMAN, LIGHT_CAVALRY, CROSSBOWMAN, CATAPULT, CAPTAIN, SHARPSHOOTER }
 enum Role { MELEE, GUARD, RANGED, HEALER, SIEGE }
+enum Tag { LARGE = 1, CAVALRY = 2, HEAVY_ARMOR = 4, SIEGE = 8, HERO = 16 }
 enum Damage { PHYSICAL, MAGIC }
 enum ExperienceClass { ORDINARY, HEAVY }
 const Rules := preload("res://scripts/combat/battle_rules.gd")
@@ -12,6 +13,7 @@ const AIR := 2
 @export var id: StringName
 @export var display_name: String
 @export var role: Role = Role.MELEE
+@export_flags("Large", "Cavalry", "Heavy armor", "Siege", "Hero") var tags := 0
 @export var damage_type: Damage = Damage.PHYSICAL
 @export_flags("Ground", "Air") var layer: int = GROUND
 @export_flags("Ground", "Air") var target_mask: int = GROUND
@@ -34,12 +36,31 @@ const AIR := 2
 @export_range(0, 300) var retreat_range: float = 0.0
 @export_range(0, 200) var escort_gap: float = 0.0
 
+@export_group("Conditional attacks")
+@export_flags("Large", "Cavalry", "Heavy armor", "Siege", "Hero") var counter_tags := 0
+@export_range(1.0, 5.0) var counter_multiplier := 1.0
+@export_range(0.0, 1.0) var armor_penetration := 0.0
+@export_range(0.0, 600.0) var charge_distance := 0.0
+@export_range(1.0, 5.0) var charge_multiplier := 1.0
+@export_range(0.0, 60.0) var charge_cooldown := 0.0
+
+@export_group("Allied physical protection")
+@export_range(0.0, 500.0) var aura_radius := 0.0
+@export_range(0.0, 1.0) var aura_reduction := 0.0
+
+@export_group("Periodic piercing projectile")
+@export_range(0.0, 60.0) var piercing_interval := 0.0
+@export_range(0, 10) var piercing_targets := 0
+@export_range(0.0, 100.0) var piercing_damage := 0.0
+
 
 func can_target(other_layer: int) -> bool:
 	return (target_mask & other_layer) != 0
 
 
-func damage_against(physical_resistance: float) -> float:
-	if damage_type == Damage.PHYSICAL:
-		return damage * (1.0 - physical_resistance)
-	return damage
+func is_hero() -> bool:
+	return (tags & Tag.HERO) != 0
+
+
+func damage_multiplier_against(target_tags: int) -> float:
+	return counter_multiplier if (target_tags & counter_tags) != 0 else 1.0

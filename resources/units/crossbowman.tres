@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"crossbowman"
+display_name = "重弩手"
+role = 2
+max_hp = 45
+damage = 18
+reach = 249.0
+speed = 90.0
+interval = 2.0
+summon_cooldown = 7.0
+cost = 3
+target_mask = 3
+armor_penetration = 0.5
+retreat_range = 138.0
+escort_gap = 77.0

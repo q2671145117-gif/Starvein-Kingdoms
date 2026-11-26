@@ -15,7 +15,7 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 @export_range(1, 10000) var castle_health: int = 300
 @export_range(0.1, 3.0, 0.05) var movement_scale: float = 0.8
 @export_range(0.1, 5.0, 0.05) var attack_interval_scale: float = 1.25
-@export_range(0.0, 120.0, 0.5) var preparation_seconds: float = 15.0
+@export_range(0.0, 120.0, 1.0) var preparation_seconds: float = 30.0
 @export_range(1, 120) var army_limit: int = 60
 @export var assist_preset: AssistPreset = AssistPreset.STANDARD
 @export var standard_auto_default := false
@@ -31,10 +31,26 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 ## Reserve roster entries by resource id for later unlock mechanics.
 @export var locked_unit_ids: Array[StringName] = []
 
+@export_range(0.0, 0.95, 0.01) var physical_reduction_cap := 0.65
+
+@export_group("Castle archers")
+@export var castle_defense_enabled := true
+## Damage for Knight, Magic and Legendary ages. The latter two use magic arrows.
+@export var castle_arrow_damage := Vector3i(5, 6, 7)
+@export_range(0.1, 20.0) var castle_arrow_interval := 1.5
+@export_range(40.0, 600.0) var castle_arrow_range := 250.0
+
 @export_group("Kingdom progression")
 @export var evolution_enabled := true
 @export_range(0, 100) var correct_answer_experience := 3
 @export_range(0, 100) var retry_correct_experience := 1
+@export_range(1, 100) var learning_bonus_questions := 5
+@export_range(0, 100) var learning_bonus_experience := 5
+@export_range(0, 100) var ordinary_summon_experience := 1
+@export_range(0, 100) var hero_summon_experience := 3
+@export_range(0, 100) var hero_defeat_experience := 5
+@export_range(0.1, 600.0) var growth_interval := 10.0
+@export_range(0, 100) var growth_experience := 2
 @export_range(0, 100) var ordinary_defeat_experience := 1
 @export_range(0, 100) var heavy_defeat_experience := 2
 @export_range(1, 10000) var magic_experience := 50
@@ -51,6 +67,8 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 @export_range(0, 100) var spring_income := 1
 @export_range(0, 100) var spring_income_experience := 3
 @export_range(0, 100) var spring_first_capture_experience := 5
+@export_range(0, 100) var spring_recapture_experience := 2
+@export_range(0.0, 600.0) var spring_recapture_cooldown := 30.0
 
 
 func experience_for_age(age: Age) -> int:

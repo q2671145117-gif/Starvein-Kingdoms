@@ -1,0 +1,152 @@
+extends "res://tests/smoke.gd"
+## Exercise real scene controls with mouse and indexed native touch events.
+
+const Match := preload("res://scripts/combat/simulation.gd")
+const Settings := preload("res://scripts/settings/game_settings.gd")
+const ARENA := "res://scenes/combat/kingdom_battle.tscn"
+const TEACHER := "res://scenes/ui/teacher_settings.tscn"
+
+
+func _run() -> void:
+	_test_settings_file()
+	await _test_teacher_form()
+	var settings := root.get_node("GameSettings")
+	settings.evolution_enabled = true
+	settings.solo = false
+	settings.voice_enabled = false
+	settings.starting_crystals = 10
+	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = resolution
+		change_scene_to_file(ARENA)
+		if await _expect_scene(ARENA):
+			_test_pages(resolution)
+	_finish()
+
+
+func _test_settings_file() -> void:
+	var settings := Settings.new()
+	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
+	var path := file.get_path_absolute()
+	for duration in [0, 15, 30, 45, 60, 37, 120]:
+		var saved := settings.save_settings({"preparation_seconds": duration, "castle_defense_enabled": false}, path)
+		settings.preparation_seconds = 0
+		settings.castle_defense_enabled = true
+		settings.load_settings(path)
+		var model := Match.new(settings.make_match_rules())
+		settings.preparation_seconds = 100
+		_check(saved == OK and not model.rules.castle_defense_enabled and is_equal_approx(model.preparation_left, duration),
+			"saved %ds and defense preference apply to the next match and are isolated from further settings" % duration)
+	for pair in [[-8, 0], [150, 120], ["invalid", 30]]:
+		var config := ConfigFile.new()
+		config.set_value("teacher", "preparation_seconds", pair[0])
+		config.set_value("teacher", "castle_defense_enabled", "invalid")
+		config.save(path)
+		settings.load_settings(path)
+		_check(settings.preparation_seconds == pair[1] and settings.castle_defense_enabled, "invalid preparation/defense input has safe bounds and defaults")
+	var saved := settings.save_settings({"preparation_seconds": "invalid", "castle_defense_enabled": 42}, path)
+	var persisted := ConfigFile.new()
+	persisted.load(path)
+	_check(saved == OK and settings.preparation_seconds == 30 and settings.castle_defense_enabled
+		and persisted.get_value("teacher", "preparation_seconds") == 30
+		and persisted.get_value("teacher", "castle_defense_enabled") == true,
+		"the settings API stores validated defaults for malformed external values")
+	settings.free()
+
+
+func _test_teacher_form() -> void:
+	var settings := root.get_node("GameSettings")
+	settings.preparation_seconds = 37
+	settings.castle_defense_enabled = false
+	change_scene_to_file(TEACHER)
+	if not await _expect_scene(TEACHER):
+		return
+	var durations: OptionButton = current_scene.get_node("%Preparation")
+	var custom: SpinBox = current_scene.get_node("%CustomSeconds")
+	var ids := []
+	for index in durations.item_count:
+		ids.append(durations.get_item_id(index))
+	_check(ids == [0, 15, 30, 45, 60, 121] and custom.visible and custom.value == 37.0, "teacher can pick five presets or enter a custom integer")
+	_check(not current_scene.get_node("%Defense").button_pressed and _click_button("%Defaults"), "teacher can restore the defaults in the form")
+	_check(durations.get_selected_id() == 30 and not custom.visible and current_scene.get_node("%Defense").button_pressed
+		and settings.preparation_seconds == 37 and not settings.castle_defense_enabled, "restore previews the original preset until the teacher saves")
+	if not _click_button("%Save") or not await _expect_scene(MODE_SELECT):
+		return
+	_check(settings.preparation_seconds == 30 and settings.castle_defense_enabled, "save commits the restored setup")
+
+
+func _find(id: String) -> Button:
+	return current_scene.find_child(id, true, false) as Button
+
+
+func _center(control: Control) -> Vector2:
+	return control.get_global_transform_with_canvas() * (control.size * 0.5)
+
+
+func _touch_together(first: Button, second: Button) -> void:
+	var a := _center(first)
+	var b := _center(second)
+	for down: bool in [true, false]:
+		_touch(0, a, down)
+		_touch(1, b, down)
+
+
+func _test_pages(resolution: Vector2i) -> void:
+	var model: Match = current_scene.model
+	var dock: Control = current_scene.get_node("SummonDock")
+	var questions: Control = current_scene.get_node("Questions")
+	var battlefield: Control = current_scene.get_node("BattleView")
+	var spring_view := current_scene.get_node("BattleView/Starwell") as Node2D
+	var ring_bottom := spring_view.to_global(Vector2.DOWN * model.well.radius)
+	_check(battlefield.get_global_rect().has_point(ring_bottom) and ring_bottom.y < questions.global_position.y,
+		"the entire default starwell ring fits above the quiz at %s" % str(resolution))
+	var geometry_ok := true
+	var ordinary := 0
+	var heroes := 0
+	var card_rects: Array[Rect2] = []
+	for stats in model.unit_types:
+		var card := _find("Blue" + String(stats.id).to_pascal_case())
+		if stats.minimum_age == Match.Rules.Age.KNIGHT:
+			var rect := card.get_global_rect()
+			for previous in card_rects:
+				geometry_ok = geometry_ok and not previous.intersects(rect)
+			card_rects.append(rect)
+			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(rect)
+			geometry_ok = geometry_ok and rect.size.x >= 96 and rect.size.y >= 100
+			if stats.is_hero():
+				heroes += 1
+			else:
+				ordinary += 1
+		else:
+			geometry_ok = geometry_ok and not card.is_visible_in_tree()
+	var option: Button = current_scene.panels[0].get_node("Choice0")
+	_check(geometry_ok and ordinary == 7 and heroes == 2 and not questions.get_global_rect().intersects(battlefield.get_global_rect())
+		and not questions.get_global_rect().intersects(dock.get_global_rect()) and option.size.is_equal_approx(Vector2(136, 106))
+		and option.get_theme_font_size("font_size") == 64, "%s shows two separate control rows and nine large knight cards" % str(resolution))
+	_check(_find("BlueEra1").disabled and "50" in _find("BlueEra1").text and _find("RedEra2").disabled and "150" in _find("RedEra2").text,
+		"both locked ages show their XP requirement")
+	_touch_together(_find("BlueCaptain"), _find("RedSharpshooter"))
+	_check(model.crystals == [2, 2] and model.units.size() == 2 and _find("BlueCaptain").disabled and _find("RedSharpshooter").disabled,
+		"two native contacts recruit different heroes simultaneously, with an explicit deployed state")
+	_click_button(current_scene.get_path_to(_find("BlueAutoTarget")))
+	_check(_find("BlueSharpshooter").disabled and not _find("BlueArcher").disabled, "only ordinary troops are selectable for automatic recruitment")
+	_click_button(current_scene.get_path_to(_find("BlueArcher")))
+	model._gain_experience(0, 150, &"combat")
+	model._gain_experience(1, 50, &"combat")
+	dock.refresh()
+	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueEra2").disabled, "evolution illuminates reachable pages without switching the current selection")
+	_touch_together(_find("BlueEra2"), _find("RedEra1"))
+	var displayed := [0, 0]
+	for side in 2:
+		for stats in model.unit_types:
+			if _find(("Blue" if side == 0 else "Red") + String(stats.id).to_pascal_case()).is_visible_in_tree():
+				displayed[side] += 1
+	_check(displayed == [0, 3] and _find("RedMage").visible and dock._empty_pages[0].is_visible_in_tree()
+		and model.auto_kind[0] == Match.Stats.Kind.ARCHER, "independent touch paging preserves the chosen auto unit and displays only implemented units")
+	_click_button(current_scene.get_path_to(_find("BlueEra0")))
+	var question := model.active_questions[0]
+	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
+	_touch_together(answer, _find("RedMage"))
+	_check(model.crystals == [5, 0] and model.units.size() == 3, "one child can answer while the other recruits on another era page")
+	_click_button("%RestartButton")
+	_check(_find("BlueEra0").button_pressed and _find("RedEra0").button_pressed and not _find("BlueCaptain").disabled and model.units.is_empty(),
+		"restart returns both sides to the knight page with heroes available")

@@ -3,10 +3,14 @@ extends RefCounted
 
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Kind := Stats.Kind
+# A full cycle contains both heroes. A planned costly recruit can wait while income accrues.
 const LINEUPS := [
-	[Kind.SWORDSMAN, Kind.ARCHER, Kind.KNIGHT, Kind.MAGE, Kind.GOLEM, Kind.PRIEST],
-	[Kind.KNIGHT, Kind.ARCHER, Kind.SWORDSMAN, Kind.PRIEST, Kind.MAGE, Kind.GOLEM],
-	[Kind.KNIGHT, Kind.MAGE, Kind.ARCHER, Kind.PRIEST, Kind.GOLEM, Kind.SWORDSMAN],
+	[Kind.SWORDSMAN, Kind.ARCHER, Kind.KNIGHT, Kind.SPEARMAN, Kind.MAGE, Kind.LIGHT_CAVALRY,
+		Kind.CROSSBOWMAN, Kind.CATAPULT, Kind.PRIEST, Kind.CAPTAIN, Kind.GOLEM, Kind.SHARPSHOOTER],
+	[Kind.KNIGHT, Kind.ARCHER, Kind.LIGHT_CAVALRY, Kind.CATAPULT, Kind.CAPTAIN, Kind.SPEARMAN,
+		Kind.MAGE, Kind.CROSSBOWMAN, Kind.PRIEST, Kind.GOLEM, Kind.SHARPSHOOTER, Kind.SWORDSMAN],
+	[Kind.KNIGHT, Kind.CROSSBOWMAN, Kind.LIGHT_CAVALRY, Kind.SHARPSHOOTER, Kind.MAGE, Kind.SPEARMAN,
+		Kind.CATAPULT, Kind.PRIEST, Kind.GOLEM, Kind.CAPTAIN, Kind.ARCHER, Kind.SWORDSMAN],
 ]
 const DECISION_SECONDS := [11.0, 8.0, 5.5]
 const FIELD_LIMIT := [3, 5, 7]
@@ -46,7 +50,7 @@ func study_due(delta: float, interval: float) -> bool:
 	return true
 
 
-func choose_recruit(delta: float, units: Array) -> int:
+func choose_recruit(delta: float, units: Array, available: Callable) -> int:
 	if _recruit_delay > 0.0:
 		_recruit_delay = maxf(0.0, _recruit_delay - delta)
 		if _recruit_delay > 0.000001:
@@ -59,37 +63,45 @@ func choose_recruit(delta: float, units: Array) -> int:
 		return -1
 	_decision_clock -= DECISION_SECONDS[level]
 	var allies := 0
-	var frontline := 0
-	var healers := 0
-	var mages := 0
-	var wounded := 0
+	var fielded := {}
+	var cavalry := 0
+	var armor := 0
 	var enemies := 0
+	var wounded := 0
 	for unit in units:
-		if unit.side != 1:
-			enemies += 1
+		if unit.hp <= 0:
 			continue
-		allies += 1
-		if unit.stats.role in [Stats.Role.GUARD, Stats.Role.MELEE, Stats.Role.SIEGE]:
-			frontline += 1
-		if unit.stats.heal_amount > 0:
-			healers += 1
-		if unit.stats.splash > 0:
-			mages += 1
-		if unit.hp < unit.stats.max_hp:
-			wounded += 1
+		if unit.side == 1:
+			allies += 1
+			fielded[unit.kind] = true
+			if unit.hp < unit.stats.max_hp:
+				wounded += 1
+		else:
+			enemies += 1
+			if unit.stats.tags & (Stats.Tag.CAVALRY | Stats.Tag.LARGE):
+				cavalry += 1
+			if unit.stats.tags & Stats.Tag.HEAVY_ARMOR:
+				armor += 1
 	if allies >= FIELD_LIMIT[level]:
 		return -1
-	var next: int = LINEUPS[level][_purchases % LINEUPS[level].size()]
-	if frontline == 0 and (allies > 0 or next == Kind.PRIEST):
-		return Kind.KNIGHT
-	if level == 2 and frontline > 0:
-		if enemies >= 3 and mages == 0:
-			return Kind.MAGE
-		if wounded >= 2 and healers == 0:
-			return Kind.PRIEST
-	if next == Kind.PRIEST and healers > 0:
-		return Kind.ARCHER
-	return next
+	var lineup: Array = LINEUPS[level]
+	var picks: Array = []
+	# Tactical slots react to visible units. Other slots keep the army mixed and save for heroes.
+	if level > 0 and _purchases % 3 == 1 and lineup[_purchases % lineup.size()] not in [Kind.CAPTAIN, Kind.SHARPSHOOTER]:
+		if cavalry > 0 and not fielded.has(Kind.SPEARMAN):
+			picks.append(Kind.SPEARMAN)
+		if armor > 0 and not fielded.has(Kind.CROSSBOWMAN):
+			picks.append(Kind.CROSSBOWMAN)
+		if level == 2 and enemies >= 3 and not fielded.has(Kind.MAGE):
+			picks.append(Kind.MAGE)
+		if wounded >= 2 and not fielded.has(Kind.PRIEST):
+			picks.append(Kind.PRIEST)
+	for offset in lineup.size():
+		picks.append(lineup[(_purchases + offset) % lineup.size()])
+	for kind: int in picks:
+		if available.call(kind):
+			return kind
+	return -1
 
 
 func recruited() -> void:

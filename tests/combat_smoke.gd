@@ -35,7 +35,7 @@ func _test_economy_and_pause() -> void:
 	var model := _funded_match()
 	for kind in [KNIGHT, ARCHER, MAGE]:
 		var balance := model.crystals[BLUE]
-		var cost: int = [2, 2, 3][kind]
+		var cost: int = [2, 2, 2][kind]
 		_check(model.summon(BLUE, kind) and model.crystals[BLUE] == balance - cost,
 			"blue pays the cost for type %d" % kind)
 	_check(model.crystals[RED] == 10, "red balance is independent of blue purchases")
@@ -43,12 +43,12 @@ func _test_economy_and_pause() -> void:
 	var position: Vector2 = model.units[0].position
 	model.paused = true
 	_advance(model, 360)
-	_check(model.crystals == [3, 7] and model.units[0].position == position,
+	_check(model.crystals == [4, 8] and model.units[0].position == position,
 		"pause freezes both accounts and units")
 	_check(not model.summon(RED, KNIGHT), "pause rejects a summon")
 	model.paused = false
 	_advance(model, 360)
-	_check(model.crystals == [3, 7], "fighting does not produce human income")
+	_check(model.crystals == [4, 8], "fighting does not produce human income")
 	model.reset()
 	_check(model.crystals == [10, 10] and model.units.is_empty(), "reset respects configured stock")
 
@@ -140,6 +140,8 @@ func _test_engagement() -> void:
 
 func _test_siege(side: int) -> void:
 	var model := _funded_match()
+	model.rules.castle_defense_enabled = false # Isolate a soldier damaging a castle and ending a match.
+	model.reset()
 	var enemy := 1 - side
 	var intact: Array = model.castle_hp.duplicate()
 	model.summon(side, KNIGHT)
@@ -178,6 +180,8 @@ func _test_match_controls() -> void:
 		if not _click_named("RestartButton"):
 			return
 		for side in ["Blue", "Red"]:
+			if wave[0] == "Mage" and not _click_named(side + "Era1"):
+				return
 			for kind: String in wave:
 				var previous_count: int = model.units.size()
 				if not _click_named(side + kind):
@@ -194,7 +198,7 @@ func _test_match_controls() -> void:
 	model = current_scene.model
 	_check(model.units.is_empty() and model.crystals == [10, 10], "restart clears both rosters")
 	# Play a complete battle from the gates with regular purchases. Advance only the clock.
-	if not _click_named("BlueKnight") or not _click_named("BlueArcher") or not _click_named("BlueMage") or not _click_named("RedKnight"):
+	if not _click_named("BlueKnight") or not _click_named("BlueArcher") or not _click_named("BlueCatapult") or not _click_named("RedKnight"):
 		return
 	var red_eliminated := false
 	var initial_health: int = model.castle_hp[RED]

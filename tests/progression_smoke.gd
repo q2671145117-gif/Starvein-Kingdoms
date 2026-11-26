@@ -37,12 +37,13 @@ func _correct_after_retry(model: Sim, side: int) -> void:
 func _test_math_and_ages() -> void:
 	var rules := Sim.Rules.new()
 	rules.correct_answer_reward = 5
+	rules.learning_bonus_experience = 0 # Test the exact 49/50 threshold using question rewards alone.
 	var model := Sim.new(rules)
 	var advancements: Array[Array] = []
 	model.age_advanced.connect(func(side, from, to): advancements.append([side, from, to]))
 	_check(model.experience == [0, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT], "independent armies start with no XP in the knight age")
 	for kind in [KIND.SWORDSMAN, KIND.KNIGHT, KIND.ARCHER]:
-		_check(model.is_unlocked(0, kind) and model.is_unlocked(1, kind), "the three knight-age units are available")
+		_check(model.is_unlocked(0, kind) and model.is_unlocked(1, kind), "original knight-age units remain available")
 	for kind in [KIND.MAGE, KIND.PRIEST, KIND.GOLEM]:
 		_check(not model.summon(0, kind) and model.cooldown_left(0, kind) == 0.0 and model.crystals[0] == 4,
 			"an age lock leaves the roster, wallet and cooldown untouched")
@@ -69,24 +70,24 @@ func _test_math_and_ages() -> void:
 	model.set_auto_kind(0, KIND.MAGE)
 	model.set_auto_enabled(0, true)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 83,
-		"automatic recruitment uses a newly unlocked unit and pays its original price")
+	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 84,
+		"automatic recruitment uses a newly unlocked unit and pays two crystals")
 	model.set_auto_enabled(0, false)
 	var original_golem := model.unit_types[KIND.GOLEM]
 	var future_profile := original_golem.duplicate() as Sim.Stats
 	future_profile.minimum_age = AGE.LEGENDARY
 	model.unit_types[KIND.GOLEM] = future_profile
 	_check(not model.is_unlocked(0, KIND.GOLEM), "unit data can require legendary age without adding a new card")
-	model._gain_experience(0, 99, &"math")
+	model._gain_experience(0, 98, &"math") # The successful mage summon contributed one XP.
 	_check(model.experience[0] == 149 and model.ages[0] == AGE.MAGIC, "legendary age waits for its full threshold")
 	model._gain_experience(0, 1, &"combat")
 	_check(model.experience[0] == 150 and model.ages[0] == AGE.LEGENDARY
 		and advancements.back() == [0, AGE.MAGIC, AGE.LEGENDARY] and model.units.size() == 1
-		and model.castle_hp == original_health and model.crystals == [83, 4], "legendary age advances existing units without healing or free rewards")
+		and model.castle_hp == original_health and model.crystals == [84, 4], "legendary age advances existing units without healing or free rewards")
 	_check(model.is_unlocked(0, KIND.GOLEM), "an authored legendary requirement unlocks at 150 XP")
 	model.unit_types[KIND.GOLEM] = original_golem
 	model._gain_experience(0, 1, &"combat")
-	_check(advancements.size() == 2 and model.unit_types.size() == 6, "further XP cannot replay upgrades or expose future units")
+	_check(advancements.size() == 2 and model.unit_types.size() == 12, "further XP cannot replay upgrades or expose future units")
 	model._gain_experience(1, 153, &"math")
 	_check(model.ages[1] == AGE.LEGENDARY and advancements == [
 		[0, AGE.KNIGHT, AGE.MAGIC], [0, AGE.MAGIC, AGE.LEGENDARY], [1, AGE.KNIGHT, AGE.LEGENDARY]],
@@ -109,7 +110,7 @@ func _test_math_and_ages() -> void:
 	rules.evolution_enabled = false
 	model.reset()
 	for kind in model.unit_types.size():
-		_check(model.is_unlocked(0, kind) and model.is_unlocked(1, kind), "classic mode opens all six unit cards at kickoff")
+		_check(model.is_unlocked(0, kind) and model.is_unlocked(1, kind), "classic mode opens every implemented unit at kickoff")
 	model._gain_experience(0, 150, &"math")
 	_check(model.experience == [150, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT]
 		and advancements.size() == 4, "classic mode has no transitions even when tracking XP")
@@ -161,8 +162,10 @@ func _test_computer() -> void:
 	rules.ai_level = 2
 	rules.ai_study_seconds.z = 1.0
 	rules.preparation_seconds = 120.0
-	rules.locked_unit_ids.assign([&"knight", &"archer", &"swordsman", &"priest", &"golem"])
 	var model := Sim.new(rules, true)
+	for profile in model.unit_types:
+		if profile.id != &"mage":
+			rules.locked_unit_ids.append(profile.id)
 	model.step(24.99)
 	_check(model.experience == [0, 48] and model.ages[1] == AGE.KNIGHT
 		and model.units.is_empty() and model.cooldown_left(1, KIND.MAGE) == 0,
@@ -176,11 +179,11 @@ func _test_computer() -> void:
 	var stock := model.crystals[1]
 	model.step(2.6)
 	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE
-		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - 3,
+		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - 2,
 		"CPU pays for the magic unit and starts its original cooldown on unlock")
 	model.winner = 0
 	model.step(20.0)
-	_check(model.experience[1] == 54 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
+	_check(model.experience[1] == 55 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
 	model.reset()
 	model.step(0.99)
 	_check(model.experience == [0, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT], "reset clears the computer study timer")
@@ -227,7 +230,8 @@ func _test_ui() -> void:
 			and current_scene.get_global_rect().encloses(readout.get_global_rect())
 			and not readout.get_global_rect().intersects(quiz.get_global_rect())
 			and not red_readout.get_global_rect().intersects(quiz.get_global_rect()), "progress readouts fit at %s" % str(resolution))
-	_check(card.disabled, "magic-age card is visible and visibly locked")
+	var magic_tab := current_scene.find_child("BlueEra1", true, false) as Button
+	_check(not card.is_visible_in_tree() and magic_tab.disabled and "50" in magic_tab.text, "magic page is locked with the experience requirement")
 	var points: Array[Vector2] = []
 	for side in 2:
 		var question := model.active_questions[side]
@@ -242,6 +246,8 @@ func _test_ui() -> void:
 	await process_frame
 	await physics_frame
 	await process_frame
-	_check(not card.disabled and model.ages == [AGE.MAGIC, AGE.KNIGHT], "the left card unlocks in the live view after XP crosses fifty")
+	_check(not magic_tab.disabled and not card.is_visible_in_tree(), "unlocking a page preserves the current page")
+	_click_button(current_scene.get_path_to(magic_tab))
+	_check(card.is_visible_in_tree() and not card.disabled and model.ages == [AGE.MAGIC, AGE.KNIGHT], "the newly unlocked page shows a recruitable mage")
 	change_scene_to_file(TEACHER)
 	await _expect_scene(TEACHER)

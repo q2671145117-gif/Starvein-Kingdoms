@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"spearman"
+display_name = "长枪兵"
+role = 0
+max_hp = 55
+damage = 9
+reach = 76.0
+speed = 119.0
+interval = 1.1
+summon_cooldown = 5.0
+cost = 2
+counter_tags = 3
+counter_multiplier = 1.5
