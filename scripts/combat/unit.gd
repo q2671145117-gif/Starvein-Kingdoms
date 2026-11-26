@@ -1,11 +1,13 @@
 extends RefCounted
 
+const Effects := preload("res://scripts/combat/unit_effects.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const BODY_DIAMETER := 36.0
 const AIR_HEIGHT := 45.0
 const FIELD_MIN := Vector2(225, 465)
 const FIELD_MAX := Vector2(1695, 715)
 
+var effects := Effects.new()
 var serial: int
 var side: int
 var kind: int
@@ -42,7 +44,7 @@ func visual_position() -> Vector2:
 
 
 func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float, speed_scale := 1.0) -> Vector2:
-	cooldown = maxf(0.0, cooldown - delta)
+	cooldown = maxf(0.0, cooldown - delta / effects.frost_interval)
 	skill_left = maxf(0.0, skill_left - delta)
 	charge_left = maxf(0.0, charge_left - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta * 3.5)
@@ -50,7 +52,7 @@ func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: f
 	var direction := position.direction_to(goal)
 	if absf(direction.x) > 0.1:
 		facing = 1 if direction.x > 0.0 else -1
-	var velocity := stats.speed * speed_scale
+	var velocity := stats.speed * speed_scale * effects.frost_speed
 	var travel := minf(velocity * delta, maxf(0.0, distance - stop_distance))
 	if distance < retreat:
 		travel = -minf(velocity * delta * 0.4, retreat - distance)
@@ -90,5 +92,6 @@ func attack_multiplier() -> float:
 
 
 func receive_hit(total_damage: float) -> void:
-	hp = maxf(0.0, hp - total_damage)
+	hp = maxf(0.0, hp - effects.health_damage(total_damage))
+	effects.threat_left = 2.0
 	hurt_flash = 1.0

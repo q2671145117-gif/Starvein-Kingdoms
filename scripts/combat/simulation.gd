@@ -2,6 +2,7 @@ extends RefCounted
 
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
+signal magic_cast(side: int, effect: StringName, at: Vector2, radius: float)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
 signal spring_produced(side: int, amount: int, experience: int)
@@ -11,6 +12,7 @@ signal age_advanced(side: int, from_age: int, to_age: int)
 signal reminder_requested(side: int, text: String)
 
 const Unit = preload("res://scripts/combat/unit.gd")
+const Magic := preload("res://scripts/combat/magic_abilities.gd")
 const Abilities := preload("res://scripts/combat/combat_abilities.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
@@ -44,6 +46,12 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/catapult.tres"),
 	preload("res://resources/units/captain.tres"),
 	preload("res://resources/units/sharpshooter.tres"),
+	preload("res://resources/units/magic_swordsman.tres"),
+	preload("res://resources/units/frost_mage.tres"),
+	preload("res://resources/units/griffin.tres"),
+	preload("res://resources/units/fire_spirit.tres"),
+	preload("res://resources/units/archmage.tres"),
+	preload("res://resources/units/elf_queen.tres"),
 ]
 var units: Array[Unit] = []
 var well: Starwell
@@ -382,8 +390,12 @@ func _tick(delta: float) -> void:
 		return
 
 	var teams: Array[Array] = [[], []]
+	var hits: Dictionary[Unit, float] = {}
 	for unit in units:
 		teams[unit.side].append(unit)
+		var burn := unit.effects.advance(delta)
+		if burn > 0:
+			hits[unit] = burn
 	var targets: Array[Unit] = []
 	var next_positions := PackedVector2Array()
 	for unit in units:
@@ -401,12 +413,23 @@ func _tick(delta: float) -> void:
 	_separate_bodies()
 
 	# All actions in this tick use the same living roster and post-movement positions.
-	var hits: Dictionary[Unit, float] = {}
 	var heals: Dictionary[Unit, float] = {}
+	for i in units.size():
+		var fighter := units[i]
+		if fighter.stats.damage <= 0:
+			continue
+		var opponent := targets[i]
+		var point := opponent.position if opponent else _castle_edge(1 - fighter.side, fighter.position.y)
+		if fighter.position.distance_squared_to(point) <= (fighter.stats.reach + 0.5) ** 2:
+			fighter.effects.engaged_left = 2.0
 	for i in units.size():
 		var unit := units[i]
 		unit.update_charge()
 		var target := targets[i]
+		if unit.stats.storm_cooldown > 0:
+			Magic.arcane(unit, target, teams[1 - unit.side], hits, magic_cast)
+		if unit.stats.support_radius > 0:
+			Magic.forest(unit, teams[unit.side], heals, magic_cast)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.cooldown > 0.00001:
@@ -433,23 +456,25 @@ func _tick(delta: float) -> void:
 			for other: Unit in teams[1 - unit.side]:
 				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 					_record_hit(hits, other, unit.stats, multiplier)
+		if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
+			Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast)
 		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
 		attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
 
 	# An arrow uses the target's current armor at impact and shares the one-death settlement.
+	var defense_hits: Dictionary[Unit, float] = {}
 	if defense and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
-		var defense_hits: Dictionary[Unit, float] = {}
 		for arrow in defense.advance(delta, teams, ages):
 			var damage_type := Stats.Damage.PHYSICAL if arrow.age == Rules.Age.KNIGHT else Stats.Damage.MAGIC
 			var dealt := _damage_to(arrow.target, arrow.damage, damage_type)
 			defense_hits[arrow.target] = defense_hits.get(arrow.target, 0.0) + dealt
 			hits[arrow.target] = hits.get(arrow.target, 0.0) + dealt
-		for target: Unit in defense_hits:
-			if hits[target] > 0.0:
-				defense_damage[1 - target.side] += defense_hits[target] * minf(1.0, target.hp / hits[target])
 	for victim: Unit in hits:
-		var was_alive := victim.hp > 0.0
+		var before := victim.hp
+		var was_alive := before > 0.0
 		victim.receive_hit(hits[victim])
+		if defense_hits.has(victim) and hits[victim] > 0:
+			defense_damage[1 - victim.side] += (before - victim.hp) * defense_hits[victim] / hits[victim]
 		if victim.hp <= 0.0:
 			units.erase(victim)
 			if victim.stats.is_hero():
@@ -521,11 +546,12 @@ func _castle_edge(side: int, y: float) -> Vector2:
 func _nearest_enemy(unit: Unit, enemies: Array) -> Unit:
 	var best: Unit = null
 	var shortest := INF
+	var range_squared := unit.stats.acquisition_radius ** 2
 	for other: Unit in enemies:
 		if other.hp <= 0.0 or not unit.stats.can_target(other.stats.layer):
 			continue
 		var distance := unit.position.distance_squared_to(other.position)
-		if distance < shortest:
+		if distance < shortest and (range_squared == 0 or distance <= range_squared):
 			shortest = distance
 			best = other
 	return best
@@ -569,6 +595,13 @@ func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Ve
 
 func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vector2:
 	var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
+	# The queen travels with the nearest wounded ally or frontline while no foe is in casting range.
+	if unit.stats.support_radius > 0 and (not target or unit.position.distance_to(goal) > unit.stats.reach):
+		var companion := Magic.escort_target(unit, allies)
+		if companion:
+			var forward := 1 if unit.side == BLUE else -1
+			var escort := companion.position - Vector2(forward * unit.stats.escort_gap * 0.75, 0)
+			return unit.intended_step(escort, 10.0, 0.0, delta, rules.movement_scale)
 	var next := unit.intended_step(goal, unit.stats.reach - 2.0, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
 	if unit.stats.role != Stats.Role.RANGED:
 		return next
@@ -576,7 +609,8 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 	var guard: Unit = null
 	var shortest := pow(unit.stats.reach * 1.6, 2.0)
 	for ally: Unit in allies:
-		if ally.stats.role == Stats.Role.GUARD:
+		var queen_front := unit.stats.support_radius > 0 and Magic.is_frontliner(ally, unit)
+		if ally.stats.role == Stats.Role.GUARD or queen_front:
 			var distance := unit.position.distance_squared_to(ally.position)
 			if distance < shortest:
 				guard = ally
@@ -585,7 +619,7 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 		var forward := 1 if unit.side == BLUE else -1
 		var cover_x := guard.position.x - forward * unit.stats.escort_gap
 		if forward * (next.x - cover_x) > 0:
-			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * rules.movement_scale * delta)
+			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * rules.movement_scale * unit.effects.frost_speed * delta)
 	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
 
 

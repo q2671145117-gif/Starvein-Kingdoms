@@ -1,0 +1,25 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"frost_mage"
+display_name = "冰霜术士"
+role = 2
+max_hp = 65
+damage = 12
+interval = 1.8
+reach = 177.0
+speed = 103.0
+summon_cooldown = 8.0
+minimum_age = 1
+cost = 2
+damage_type = 1
+target_mask = 3
+display_order = 2
+retreat_range = 108.0
+escort_gap = 68.0
+frost_duration = 3.0
+frost_speed_factor = 0.75
+frost_interval_factor = 1.2

@@ -139,14 +139,26 @@ func _test_pages(resolution: Vector2i) -> void:
 	_check(not _find("BlueKnight").visible and _find("RedKnight").visible and _find("BlueMage").visible
 		and not _find("RedMage").visible and model.units.size() == 2 and events == [[0,1]], "automatic transition updates only one side and invalidates a held old card")
 	var offered := 0
+	card_rects.clear()
+	var order: Array[Button] = []
 	for stats in model.unit_types:
 		var card := _find("Blue" + String(stats.id).to_pascal_case())
 		if stats.minimum_age == Match.Rules.Age.MAGIC:
 			offered += 1
-			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(card.get_global_rect())
+			var rect := card.get_global_rect()
+			order.append(card)
+			for previous in card_rects:
+				geometry_ok = geometry_ok and not previous.intersects(rect)
+			card_rects.append(rect)
+			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(rect)
+			geometry_ok = geometry_ok and rect.size.x >= 150 and rect.size.y >= 105
 		else:
 			geometry_ok = geometry_ok and not card.is_visible_in_tree()
-	_check(geometry_ok and offered >= 3 and model.auto_kind[0] == Match.Stats.Kind.MAGE
+	order.sort_custom(func(a: Button, b: Button) -> bool:
+		return a.position.x < b.position.x if a.position.y == b.position.y else a.position.y < b.position.y)
+	var expected := ["BlueMagicSwordsman","BlueGolem","BlueMage","BlueFrostMage","BlueGriffin","BluePriest","BlueFireSpirit","BlueArchmage","BlueElfQueen"]
+	_check(order.map(func(card): return String(card.name)) == expected, "complete magic bench follows the nine authored seats")
+	_check(geometry_ok and offered == 9 and model.auto_kind[0] == Match.Stats.Kind.MAGE
 		and dock._target_names[0].text == model.unit_types[model.auto_kind[0]].display_name,
 		"the current magic roster and mapped auto target are visible at " + str(resolution))
 	model._gain_experience(1, 50, &"combat")

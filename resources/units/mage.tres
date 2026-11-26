@@ -6,6 +6,7 @@
 script = ExtResource("Stats")
 id = &"mage"
 display_name = "魔法师"
+display_order = 1
 role = 2
 max_hp = 30
 damage = 14

@@ -19,7 +19,7 @@ const MAGIC := Color("#f5e6a7")
 		side = value
 		queue_redraw()
 
-@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手") var kind: int = 0:
+@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手", "魔剑士", "冰霜术士", "狮鹫", "火焰精灵", "大魔导师", "精灵女王") var kind: int = 0:
 	set(value):
 		kind = value
 		queue_redraw()
@@ -65,6 +65,12 @@ static func _face(canvas: CanvasItem) -> void:
 static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: float = 0.0) -> void:
 	var cloth := team_color(team)
 	var trim := BLUE_LIGHT if team == 0 else RED_LIGHT
+	if unit_kind == Stats.Kind.GRIFFIN:
+		_griffin(canvas, cloth, trim, stride)
+		return
+	if unit_kind == Stats.Kind.FIRE_SPIRIT:
+		_fire_spirit(canvas, cloth, trim)
+		return
 	if unit_kind == Stats.Kind.CATAPULT:
 		_catapult(canvas, cloth, trim)
 		return
@@ -78,6 +84,29 @@ static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: f
 	_line(canvas, Vector2(4, -14), Vector2(7 - stride, -2), BOOT, 5.0)
 	_shape(canvas, [Vector2(-7,-33), Vector2(6,-31), Vector2(10,-12), Vector2(6,-9), Vector2(-12,-10)], cloth)
 	match unit_kind:
+		Stats.Kind.MAGIC_SWORDSMAN:
+			_swordsman(canvas, cloth, trim)
+			_shape(canvas, [Vector2(12,-26), Vector2(26,-53), Vector2(31,-56), Vector2(29,-42), Vector2(17,-25)], Color("#b092f1"))
+			_line(canvas, Vector2(17,-28), Vector2(26,-45), Color("#e8d7ff"), 1.6)
+		Stats.Kind.FROST_MAGE:
+			_mage(canvas, cloth, Color("#84e3ef"))
+			var ice := Color("#d4f9ff")
+			for branch in 3:
+				var spoke := Vector2.RIGHT.rotated(branch * PI / 3.0) * 8
+				_line(canvas, Vector2(21,-47) - spoke, Vector2(21,-47) + spoke, ice, 1.8)
+		Stats.Kind.ARCHMAGE:
+			_mage(canvas, Color("#7662b4"), cloth)
+			_shape(canvas, [Vector2(-15,-35), Vector2(-7,-30), Vector2(2,-32), Vector2(-6,-23)], GOLD)
+			_crown(canvas, Vector2(1,-45))
+			canvas.draw_arc(Vector2(21,-48), 9, 0.4, TAU - 0.6, 24, GOLD, 3.2, true)
+		Stats.Kind.ELF_QUEEN:
+			_priest(canvas, cloth, trim)
+			_shape(canvas, [Vector2(-8,-31), Vector2(6,-28), Vector2(13,-7), Vector2(-14,-7)], Color("#93c7a6"))
+			_line(canvas, Vector2(-6,-28), Vector2(5,-13), cloth, 4)
+			_crown(canvas, Vector2(0,-45))
+			for petal in 5:
+				canvas.draw_circle(Vector2(21,-48) + Vector2.UP.rotated(TAU * petal / 5) * 5, 3.5, Color("#efb6d1"), true, -1, true)
+			canvas.draw_circle(Vector2(21,-48), 3.0, GOLD)
 		Stats.Kind.KNIGHT: _knight(canvas, cloth, trim)
 		Stats.Kind.ARCHER: _archer(canvas, cloth, trim)
 		Stats.Kind.MAGE: _mage(canvas, cloth, trim)
@@ -240,3 +269,31 @@ static func _catapult(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
 		canvas.draw_circle(Vector2(x,-9), 8.5, INK)
 		canvas.draw_circle(Vector2(x,-9), 6.5, GOLD)
 		canvas.draw_circle(Vector2(x,-9), 2.7, trim)
+
+
+static func _griffin(canvas: CanvasItem, cloth: Color, trim: Color, beat: float) -> void:
+	var wing := Vector2(-20, -48 - beat * 2.5)
+	_shape(canvas, [Vector2(-19,-19), Vector2(-28,-30), Vector2(-27,-17), Vector2(-14,-9),
+		Vector2(9,-8), Vector2(20,-20), Vector2(12,-33), Vector2(0,-28)], Color("#c99a65"))
+	_shape(canvas, [Vector2(3,-19), wing + Vector2(-8,-5), wing + Vector2(-6,8),
+		wing + Vector2(-1,6), wing + Vector2(1,15), wing + Vector2(6,12), Vector2(-9,-16)], Color("#f7e6bf"))
+	_shape(canvas, [Vector2(3,-25), Vector2(8,-38), Vector2(4,-47), Vector2(14,-43),
+		Vector2(20,-44), Vector2(26,-37), Vector2(22,-27), Vector2(12,-22)], Color("#fff1d4"))
+	_shape(canvas, [Vector2(21,-36), Vector2(32,-33), Vector2(28,-27), Vector2(24,-31), Vector2(20,-31)], GOLD)
+	canvas.draw_circle(Vector2(19,-37), 2.0, INK)
+	_line(canvas, Vector2(0,-11), Vector2(7,-5), GOLD, 3)
+	_line(canvas, Vector2(9,-13), Vector2(16,-7), GOLD, 3)
+	_shape(canvas, [Vector2(2,-28), Vector2(16,-24), Vector2(10,-18), Vector2(1,-21)], cloth)
+	canvas.draw_circle(Vector2(8,-23), 2.5, trim)
+
+
+static func _fire_spirit(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
+	_shape(canvas, [Vector2(0,-3), Vector2(-13,-9), Vector2(-19,-24), Vector2(-17,-41),
+		Vector2(-9,-34), Vector2(-4,-58), Vector2(2,-51), Vector2(8,-61), Vector2(14,-43),
+		Vector2(13,-34), Vector2(20,-39), Vector2(20,-22), Vector2(13,-9)], Color("#e67a42"))
+	_shape(canvas, [Vector2(0,-9), Vector2(-10,-19), Vector2(-6,-36), Vector2(0,-31),
+		Vector2(6,-45), Vector2(12,-25), Vector2(9,-13)], Color("#ffdf87"))
+	canvas.draw_circle(Vector2(-4,-26), 2, INK)
+	canvas.draw_circle(Vector2(7,-26), 2, INK)
+	_shape(canvas, [Vector2(-13,-18), Vector2(11,-16), Vector2(9,-10), Vector2(-11,-12)], cloth)
+	canvas.draw_circle(Vector2(3,-14), 2, trim)

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"archmage"
+display_name = "大魔导师"
+role = 2
+max_hp = 200
+damage = 25
+interval = 1.8
+reach = 203.55
+speed = 103.0
+summon_cooldown = 40.0
+minimum_age = 1
+cost = 8
+damage_type = 1
+tags = 16
+target_mask = 3
+retreat_range = 108.0
+escort_gap = 68.0
+storm_cooldown = 14.0
+storm_radius = 85.0
+storm_damage = 32.0
+storm_min_targets = 3
+storm_limit = 6
+barrier_cooldown = 20.0
+barrier_duration = 6.0
+barrier_hp = 60.0
+barrier_threshold = 0.5

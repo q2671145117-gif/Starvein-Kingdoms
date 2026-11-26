@@ -18,9 +18,10 @@
 | `assets/fonts/` | 随工程分发的简体中文字体子集、导入设置和 OFL 许可。新增界面文字时检查字形覆盖。 |
 | `scenes/combat/kingdom_battle.tscn` | 对战控制器连接模拟、城堡、士兵表现、召唤面板与胜负提示。 |
 | `scripts/combat/` | 战斗模拟、单位与配置类型、场景控制器、召唤面板、星脉泉、可替换的角色和地形绘制。 |
-| `resources/units/`、`resources/combat/` | 12 个作战单位资源及双方共用的经济、经验、城防参数。 |
+| `resources/units/`、`resources/combat/` | 18 个作战单位资源及双方共用的经济、经验、城防参数。 |
 | `tests/classroom_smoke.gd` | 检查可配置备战、战斗倍率、自动召唤及储备、冷却、锁定、提醒、暂停和重开。 |
 | `tests/progression_smoke.gd` | 验证经验来源、两档过渡门槛、锁定与解锁、AI、触控及教师配置。 |
+| `tests/magic_units_smoke.gd` | 验证魔法时代六种新增单位、地空命中、时限状态与英雄技能。 |
 | `tests/magic_transition_smoke.gd` | 验证各方自动进化、时代上限、旧兵协战、自动目标迁移、人口释放、电脑跨代和地空目标。 |
 | `tests/progression_balance_sim.gd` | 固定种子比较答题节奏、经验来源、时代差和泉池领先效应。 |
 | `tests/starwell_smoke.gd` | 验证占领、争夺、结算、教师开关、位置和经济模拟。 |
@@ -64,6 +65,12 @@
 英雄和普通兵共用 `_pay_and_spawn`。实例从活跃军队中移除时，英雄重新获得完整召唤冷却，光环随实体立即失效。每个英雄实例保存自己的技能时钟，军队名额和钱包仍由阵营管理。兵牌由资源的 `minimum_age` 与 `is_hero()` 分到各自席位。触点按手指编号持有按下的控件，抬手时再次验证，过滤主指产生的模拟鼠标事件。
 
 `castle_defense.gd` 持有每边两个守军时钟及飞行中的箭。以城门线段为圆角防区的基准，按距离与出生序列选择最近的合法敌人。箭记录发射时代、当时的伤害和目标身份，命中时参加与士兵相同的伤害和死亡结算。`castle_defense_view.gd` 绘制城头守军、时代色与箭矢。备战和暂停不推进这套时钟，结算清除在途箭，重开新建守军组件。
+
+### 魔法技能与状态
+
+单位资源保存普通攻击、独立技能参数、地空掩码以及同价兵牌的席位顺序。`unit_effects.gd` 把迟缓、灼烧节拍、屏障、自然庇护以及两种英雄的技能就绪时刻保存在各单位实例中。`magic_abilities.gd` 选择合法目标，将攻击及治疗计入本物理步的统一结算。灼烧对来源使用弱引用。叠加的物理与魔法攻击按种类计算护甲后汇总，再经临时减伤和护盾扣除。守军伤害统计按本次实际扣除的生命及其伤害份额计算。
+
+同一物理步先移动和避让，记录在射程内交战的单位，再决定技能、普攻、伤亡和治疗。两秒内曾受击或仍在交战的单位可触发女王庇护。视觉层监听 `attacked`、`magic_cast` 和单位状态，显示冰晶、火球、范围环与屏障。所有数值判定在无图形的模拟中也会运行。
 
 ### 数学答题、教师设置与电脑对手
 
@@ -129,6 +136,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/progression_smoke.gd
 & $godot --headless --path . --script res://tests/era_dock_smoke.gd
 & $godot --headless --path . --script res://tests/magic_transition_smoke.gd
+& $godot --headless --path . --script res://tests/magic_units_smoke.gd
 & $godot --headless --path . --script res://tests/knight_units_smoke.gd
 & $godot --headless --path . --script res://tests/kingdom_framework_smoke.gd
 & $godot --headless --path . --script res://tests/progression_balance_sim.gd

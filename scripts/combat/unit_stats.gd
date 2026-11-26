@@ -1,7 +1,8 @@
 extends Resource
 ## One kingdom-neutral roster entry. Target layers are shared by direct and splash hits.
 
-enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM, SPEARMAN, LIGHT_CAVALRY, CROSSBOWMAN, CATAPULT, CAPTAIN, SHARPSHOOTER }
+enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM, SPEARMAN, LIGHT_CAVALRY, CROSSBOWMAN, CATAPULT, CAPTAIN, SHARPSHOOTER,
+	MAGIC_SWORDSMAN, FROST_MAGE, GRIFFIN, FIRE_SPIRIT, ARCHMAGE, ELF_QUEEN }
 enum Role { MELEE, GUARD, RANGED, HEALER, SIEGE }
 enum Tag { LARGE = 1, CAVALRY = 2, HEAVY_ARMOR = 4, SIEGE = 8, HERO = 16 }
 enum Damage { PHYSICAL, MAGIC }
@@ -12,6 +13,8 @@ const AIR := 2
 
 @export var id: StringName
 @export var display_name: String
+## Order within one price group on the summon bench.
+@export_range(0, 8) var display_order := 0
 @export var role: Role = Role.MELEE
 @export_flags("Large", "Cavalry", "Heavy armor", "Siege", "Hero") var tags := 0
 @export var damage_type: Damage = Damage.PHYSICAL
@@ -20,6 +23,8 @@ const AIR := 2
 @export_range(1, 500) var max_hp: int = 50
 @export_range(0, 100) var damage: int = 10
 @export_range(0, 1) var physical_reduction: float = 0.0
+## Zero keeps the original battlefield-wide search.
+@export_range(0, 1500) var acquisition_radius := 0.0
 @export_range(36, 500) var reach: float = 50.0
 @export_range(10, 500) var speed: float = 100.0
 @export_range(0.1, 10.0) var interval: float = 1.0
@@ -53,6 +58,43 @@ const AIR := 2
 @export_range(0.0, 60.0) var piercing_interval := 0.0
 @export_range(0, 10) var piercing_targets := 0
 @export_range(0.0, 100.0) var piercing_damage := 0.0
+
+@export_group("Magic secondary hits")
+## Zero enables secondary damage on each hit; a positive count charges a cleave.
+@export_range(0, 20) var cleave_after := 0
+@export_range(0.0, 500.0) var secondary_radius := 0.0
+@export_range(0.0, 100.0) var secondary_damage := 0.0
+@export_range(0, 20) var secondary_limit := 0
+
+@export_group("Frost and burn")
+@export_range(0.0, 60.0) var frost_duration := 0.0
+@export_range(0.05, 1.0) var frost_speed_factor := 1.0
+@export_range(1.0, 5.0) var frost_interval_factor := 1.0
+@export_range(0.0, 60.0) var burn_duration := 0.0
+@export_range(0.1, 60.0) var burn_interval := 1.0
+@export_range(0.0, 100.0) var burn_damage := 0.0
+
+@export_group("Arcane storm and barrier")
+@export_range(0.0, 120.0) var storm_cooldown := 0.0
+@export_range(0.0, 500.0) var storm_radius := 0.0
+@export_range(0.0, 100.0) var storm_damage := 0.0
+@export_range(0, 20) var storm_min_targets := 0
+@export_range(0, 20) var storm_limit := 0
+@export_range(0.0, 120.0) var barrier_cooldown := 0.0
+@export_range(0.0, 60.0) var barrier_duration := 0.0
+@export_range(0.0, 500.0) var barrier_hp := 0.0
+@export_range(0.0, 1.0) var barrier_threshold := 0.0
+
+@export_group("Blessing and ward")
+@export_range(0.0, 500.0) var support_radius := 0.0
+@export_range(0, 20) var support_min_allies := 0
+@export_range(0, 20) var support_limit := 0
+@export_range(0.0, 120.0) var blessing_cooldown := 0.0
+@export_range(0.0, 100.0) var blessing_heal := 0.0
+@export_range(0.0, 1.0) var blessing_threshold := 0.0
+@export_range(0.0, 120.0) var ward_cooldown := 0.0
+@export_range(0.0, 60.0) var ward_duration := 0.0
+@export_range(0.0, 1.0) var ward_reduction := 0.0
 
 
 func can_target(other_layer: int) -> bool:

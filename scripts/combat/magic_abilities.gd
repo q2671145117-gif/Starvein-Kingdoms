@@ -1,0 +1,137 @@
+extends RefCounted
+
+const Unit := preload("res://scripts/combat/unit.gd")
+const Stats := preload("res://scripts/combat/unit_stats.gd")
+
+
+## Returns living units by distance from the impact, with a stable tie-break for capped spells.
+static func nearby(center: Vector2, army: Array, radius: float, mask: int, exclude: Unit = null) -> Array[Unit]:
+	var found: Array[Unit] = []
+	for other: Unit in army:
+		if other != exclude and other.hp > 0 and (other.stats.layer & mask) != 0 and center.distance_squared_to(other.position) <= radius * radius:
+			found.append(other)
+	found.sort_custom(func(a: Unit, b: Unit) -> bool:
+		var da := center.distance_squared_to(a.position)
+		var db := center.distance_squared_to(b.position)
+		return a.serial < b.serial if da == db else da < db)
+	return found
+
+
+static func on_attack(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal) -> void:
+	var s := unit.stats
+	if s.cleave_after > 0:
+		if unit.effects.sword_hits < s.cleave_after:
+			unit.effects.sword_hits += 1
+			return
+		unit.effects.sword_hits = 0
+	if not target:
+		return
+	if s.frost_duration > 0:
+		target.effects.chill(s.frost_duration, s.frost_speed_factor, s.frost_interval_factor)
+	if s.burn_duration > 0:
+		target.effects.ignite(unit, s.burn_duration, s.burn_interval, s.burn_damage)
+	if s.secondary_limit <= 0:
+		return
+	var others := nearby(target.position, enemies, s.secondary_radius, Stats.GROUND, target)
+	for i in mini(others.size(), s.secondary_limit):
+		var other := others[i]
+		hits[other] = hits.get(other, 0.0) + s.secondary_damage
+		if s.burn_duration > 0:
+			other.effects.ignite(unit, s.burn_duration, s.burn_interval, s.burn_damage)
+	if s.cleave_after > 0:
+		cast.emit(unit.side, &"cleave", target.visual_position(), s.secondary_radius)
+
+
+static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal) -> void:
+	var s := unit.stats
+	var e := unit.effects
+	var in_reach := nearest != null and unit.position.distance_squared_to(nearest.position) <= s.reach * s.reach
+	if e.barrier_left <= 0.000001 and unit.hp < s.max_hp * s.barrier_threshold:
+		var threatened := e.threat_left > 0
+		for enemy: Unit in enemies:
+			if enemy.hp > 0 and enemy.stats.damage > 0 and enemy.stats.can_target(s.layer):
+				if unit.position.distance_squared_to(enemy.position) <= maxf(s.reach, enemy.stats.reach) ** 2:
+					threatened = true
+					break
+		if threatened:
+			e.shield(s.barrier_hp, s.barrier_duration)
+			e.barrier_left = s.barrier_cooldown
+			cast.emit(unit.side, &"barrier", unit.visual_position(), 34.0)
+	if not in_reach or e.storm_left > 0.000001:
+		return
+	var aims := nearby(unit.position, enemies, s.reach, s.target_mask)
+	if aims.size() < s.storm_min_targets:
+		return
+	var victims: Array[Unit] = []
+	var center: Unit
+	for aim in aims:
+		var group := nearby(aim.position, enemies, s.storm_radius, s.target_mask)
+		if group.size() > victims.size():
+			center = aim
+			victims = group
+		if victims.size() >= s.storm_limit:
+			break
+	for i in mini(s.storm_limit, victims.size()):
+		hits[victims[i]] = hits.get(victims[i], 0.0) + s.storm_damage
+	e.storm_left = s.storm_cooldown
+	cast.emit(unit.side, &"storm", center.visual_position(), s.storm_radius)
+
+
+static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Signal) -> void:
+	var s := unit.stats
+	var e := unit.effects
+	if e.blessing_left > 0.000001 and e.shelter_left > 0.000001:
+		return
+	var group := nearby(unit.position, allies, s.support_radius, Stats.GROUND | Stats.AIR, unit)
+	if group.size() < s.support_min_allies:
+		return
+	var wounded: Array[Unit] = []
+	var obvious := 0
+	var engaged: Array[Unit] = []
+	var reserves: Array[Unit] = []
+	for ally in group:
+		if ally.hp < ally.stats.max_hp:
+			wounded.append(ally)
+			if ally.hp <= ally.stats.max_hp * s.blessing_threshold:
+				obvious += 1
+		if ally.effects.engaged_left > 0 or ally.effects.threat_left > 0:
+			engaged.append(ally)
+		else:
+			reserves.append(ally)
+	if e.blessing_left <= 0.000001 and obvious >= s.support_min_allies:
+		wounded.sort_custom(func(a: Unit, b: Unit) -> bool:
+			var a_ratio := a.hp / a.stats.max_hp
+			var b_ratio := b.hp / b.stats.max_hp
+			return a.serial < b.serial if a_ratio == b_ratio else a_ratio < b_ratio)
+		for i in mini(s.support_limit, wounded.size()):
+			heals[wounded[i]] = heals.get(wounded[i], 0.0) + s.blessing_heal
+		e.blessing_left = s.blessing_cooldown
+		cast.emit(unit.side, &"blessing", unit.visual_position(), s.support_radius)
+	if e.shelter_left <= 0.000001 and engaged.size() >= s.support_min_allies:
+		engaged.append_array(reserves)
+		for i in mini(s.support_limit, engaged.size()):
+			engaged[i].effects.protect(s.ward_reduction, s.ward_duration)
+		e.shelter_left = s.ward_cooldown
+		cast.emit(unit.side, &"ward", unit.visual_position(), s.support_radius)
+
+
+static func is_frontliner(ally: Unit, supporter: Unit) -> bool:
+	return ally.stats.role in [Stats.Role.MELEE, Stats.Role.GUARD, Stats.Role.SIEGE] and ally.stats.reach < supporter.stats.reach
+
+
+static func escort_target(queen: Unit, allies: Array) -> Unit:
+	var companion: Unit
+	var nearest := INF
+	var attending := false
+	for ally: Unit in allies:
+		if ally == queen or ally.hp <= 0:
+			continue
+		var wounded := ally.stats.damage > 0 and ally.stats.support_radius == 0 and ally.hp <= ally.stats.max_hp * queen.stats.blessing_threshold
+		if not wounded and (attending or not is_frontliner(ally, queen)):
+			continue
+		var distance := queen.position.distance_squared_to(ally.position)
+		if (wounded and not attending) or distance < nearest:
+			attending = wounded
+			nearest = distance
+			companion = ally
+	return companion

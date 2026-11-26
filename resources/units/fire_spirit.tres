@@ -1,0 +1,26 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"fire_spirit"
+display_name = "火焰精灵"
+role = 2
+max_hp = 75
+damage = 14
+interval = 1.8
+reach = 150.45
+speed = 103.0
+summon_cooldown = 10.0
+minimum_age = 1
+cost = 4
+damage_type = 1
+retreat_range = 90.0
+escort_gap = 68.0
+secondary_radius = 45.0
+secondary_damage = 7.0
+secondary_limit = 3
+burn_duration = 3.0
+burn_interval = 1.0
+burn_damage = 3.0

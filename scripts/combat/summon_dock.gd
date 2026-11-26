@@ -194,7 +194,9 @@ func _build_bench(side: int, x: int) -> void:
 		ordinary.sort_custom(func(a: int, b: int) -> bool:
 			var lhs: Stats = _model.unit_types[a]
 			var rhs: Stats = _model.unit_types[b]
-			return lhs.cost < rhs.cost if lhs.cost != rhs.cost else a < b)
+			if lhs.cost != rhs.cost:
+				return lhs.cost < rhs.cost
+			return lhs.display_order < rhs.display_order if lhs.display_order != rhs.display_order else a < b)
 		for index in ordinary.size():
 			_build_card(bench, side, ordinary[index], index)
 		for index in heroes.size():

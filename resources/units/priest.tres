@@ -6,6 +6,7 @@
 script = ExtResource("Stats")
 id = &"priest"
 display_name = "精灵祭司"
+display_order = 1
 role = 3
 max_hp = 40
 damage = 0

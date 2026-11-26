@@ -21,6 +21,7 @@ var _recruit_delay: float
 var _income_clock := 0.0
 var _study_clock := 0.0
 var _decision_clock := 0.0
+var _magic_era := false
 var _purchases := 0
 var _lineup: Array[int] = []
 var _catalog: Array[Stats] = []
@@ -39,6 +40,7 @@ func _init(difficulty: int, income_intervals: Vector3, reward: int, easy_delay: 
 
 ## Keep the difficulty's opening order, and include every authored card of the active age.
 func set_era(age: int, catalog: Array[Stats]) -> void:
+	_magic_era = age == Stats.Rules.Age.MAGIC
 	_catalog = catalog
 	_lineup.clear()
 	for kind: int in LINEUPS[level]:
@@ -86,17 +88,23 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 	var airborne := false
 	var has_air_cover := false
 	var wounded := 0
+	var frontline := false
+	var fast_charge := false
+	var foes: Array[Vector2] = []
 	for unit in units:
 		if unit.hp <= 0:
 			continue
 		if unit.side == 1:
 			allies += 1
 			fielded[unit.kind] = true
+			frontline = frontline or unit.stats.role in [Stats.Role.GUARD, Stats.Role.MELEE] or unit.kind == Kind.GOLEM
 			has_air_cover = has_air_cover or (unit.stats.damage > 0 and unit.stats.can_target(Stats.AIR))
 			if unit.hp < unit.stats.max_hp:
 				wounded += 1
 		else:
 			enemies += 1
+			foes.append(unit.position)
+			fast_charge = fast_charge or unit.stats.charge_distance > 0
 			airborne = airborne or (unit.stats.layer & Stats.AIR) != 0
 			if unit.stats.tags & (Stats.Tag.CAVALRY | Stats.Tag.LARGE):
 				cavalry += 1
@@ -112,7 +120,18 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 	var saving_for_siege := not _catalog.is_empty() and (_catalog[planned].tags & Stats.Tag.SIEGE) != 0
 	if (saving_for_hero or saving_for_siege) and available.call(planned) and _catalog[planned].cost > crystals:
 		return -1
-	if level > 0 and _purchases % 3 == 1 and not saving_for_hero:
+	if _magic_era and not saving_for_hero and _purchases % 4 == 1:
+		if airborne and not has_air_cover:
+			picks.append_array([Kind.FROST_MAGE, Kind.GRIFFIN, Kind.ARCHMAGE])
+		if wounded >= 2:
+			picks.append_array([Kind.ELF_QUEEN, Kind.PRIEST])
+		if fast_charge and not fielded.has(Kind.FROST_MAGE):
+			picks.append(Kind.FROST_MAGE)
+		if _clustered(foes):
+			picks.append_array([Kind.ARCHMAGE, Kind.FIRE_SPIRIT, Kind.MAGE])
+		if not frontline:
+			picks.append_array([Kind.GOLEM, Kind.MAGIC_SWORDSMAN])
+	elif not _magic_era and level > 0 and _purchases % 3 == 1 and not saving_for_hero:
 		if airborne and not has_air_cover:
 			for kind in lineup:
 				if not _catalog.is_empty() and _catalog[kind].damage > 0 and _catalog[kind].can_target(Stats.AIR):
@@ -133,6 +152,21 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 		if available.call(kind) and (_catalog.is_empty() or _catalog[kind].cost <= crystals):
 			return kind
 	return -1
+
+
+## Three nearby enemies can be covered by the ground mages' area attacks.
+func _clustered(positions: Array[Vector2]) -> bool:
+	if positions.size() < 3:
+		return false
+	var radius := _catalog[Kind.MAGE].splash
+	for center in positions:
+		var count := 0
+		for at in positions:
+			if center.distance_squared_to(at) <= radius * radius:
+				count += 1
+				if count >= 3:
+					return true
+	return false
 
 
 func recruited() -> void:

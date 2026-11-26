@@ -9,7 +9,7 @@ const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING }
 
 class VisualEffect:
 	var type: int
@@ -19,6 +19,7 @@ class VisualEffect:
 	var duration: float
 	var radius := 0.0
 	var age := 0.0
+	var tint := Color.WHITE
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -36,11 +37,13 @@ var _effects: Array[VisualEffect] = []
 func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
+		_model.magic_cast.disconnect(_on_cast)
 		_model.piercing_fired.disconnect(_on_piercing)
 		_model.defeated.disconnect(_on_defeated)
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
+		_model.magic_cast.connect(_on_cast)
 		_model.piercing_fired.connect(_on_piercing)
 		_model.defeated.connect(_on_defeated)
 	reset_visuals()
@@ -76,7 +79,9 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		&"catapult":
 			type = Effect.BOULDER
 			seconds = 0.44
-		&"mage":
+		&"frost_mage": type = Effect.FROST
+		&"fire_spirit": type = Effect.FIREBALL
+		&"mage", &"archmage", &"elf_queen":
 			type = Effect.SPELL
 			seconds = 0.48
 		&"priest":
@@ -87,8 +92,21 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 			seconds = 0.38
 		_: type = Effect.SLASH
 	var effect := VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, seconds)
-	effect.radius = _model.unit_types[kind].splash
+	effect.radius = maxf(12, maxf(_model.unit_types[kind].splash, _model.unit_types[kind].secondary_radius))
 	_effects.append(effect)
+	queue_redraw()
+
+
+func _on_cast(side: int, ability: StringName, at: Vector2, radius: float) -> void:
+	var ring := VisualEffect.new(Effect.MAGIC_RING, side, at, at, 0.65)
+	ring.radius = radius
+	match ability:
+		&"storm": ring.tint = Color("#ac8cff")
+		&"cleave": ring.tint = Color("#d9c3ff")
+		&"barrier": ring.tint = Color("#9adffc")
+		&"blessing": ring.tint = Color("#9ee69d")
+		&"ward": ring.tint = Color("#71cba8")
+	_effects.append(ring)
 	queue_redraw()
 
 
@@ -128,6 +146,8 @@ func _draw_unit(unit: Unit) -> void:
 	var swing := 0.0
 	if unit.moving:
 		swing = sin(_clock * 12.0 + float(unit.serial) * 2.4)
+	if unit.stats.layer == Unit.Stats.AIR:
+		swing = sin(_clock * 5.0 + unit.serial)
 	var bob := absf(swing) * 2.6
 	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
@@ -135,6 +155,20 @@ func _draw_unit(unit: Unit) -> void:
 	draw_set_transform(foot - Vector2(0, bob), 0, Vector2(unit.facing, 1))
 	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5)
 	draw_set_transform(foot)
+	var effects := unit.effects
+	var center := Vector2(0,-28 - bob)
+	if effects.shield_hp > 0:
+		draw_circle(center, 32.0, Color("#94d9f12b"))
+		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
+	if effects.ward_left > 0:
+		draw_arc(center, 27, PI * 0.08, PI * 0.92, 20, Color("#73ca97"), 3, true)
+	if effects.frost_left > 0:
+		for i in 3:
+			_draw_spark(Vector2(-12 + 12 * i, -3 - 4 * (i % 2)), 5.0, Color("#9ceefc"))
+	if effects.burn_left > 0:
+		for i in 2:
+			var phase := fposmod(_clock + i * 0.5, 1.0)
+			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
 	var bar := Rect2(-16, -68 - bob, 32, 5)
 	if unit.stats.is_hero():
@@ -162,6 +196,29 @@ func _draw_effect(effect: VisualEffect) -> void:
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	var tint := Figure.team_color(effect.side).lightened(0.4)
 	match effect.type:
+		Effect.FROST, Effect.FIREBALL:
+			var ice := effect.type == Effect.FROST
+			var ink := Color("#b4f0ff") if ice else Color("#ffae60")
+			var trail := Color("#528cbb") if ice else Color("#ce684d")
+			var travel := minf(t / 0.62, 1.0)
+			var point := effect.start.lerp(effect.end, travel)
+			var tail := effect.start.lerp(effect.end, maxf(0, travel - 0.18))
+			if travel < 1:
+				draw_line(tail, point, trail, 4, true)
+				draw_circle(point, 6, ink, true, -1, true)
+			else:
+				var fade := (t - 0.62) / 0.38
+				var r := lerpf(5, 17 if ice else effect.radius, fade)
+				draw_arc(point, r, 0, TAU, 28, Color(ink, 1-fade), 2.5, true)
+				_draw_spark(point, 8 * (1-fade), ink)
+		Effect.MAGIC_RING:
+			var r := effect.radius * lerpf(0.35, 1, t)
+			draw_set_transform(effect.end, 0, Vector2(1, 0.55))
+			draw_arc(Vector2.ZERO, r, 0, TAU, 48, Color(effect.tint, 1-t), 3, true)
+			for i in 5:
+				var point := Vector2.from_angle(TAU * i / 5 + t) * r
+				_draw_spark(point, 5.0, Color(effect.tint, 1-t))
+			draw_set_transform(Vector2.ZERO)
 		Effect.BASH:
 			var center := effect.start.lerp(effect.end, 0.8)
 			_draw_spark(center, 3.0 + sin(t * PI) * 10.0, Color(SPARK, 1.0 - t))

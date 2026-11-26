@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"magic_swordsman"
+display_name = "魔剑士"
+role = 0
+max_hp = 110
+damage = 18
+interval = 1.2
+reach = 49.0
+speed = 155.4
+summon_cooldown = 6.0
+minimum_age = 1
+cost = 1
+damage_type = 1
+cleave_after = 3
+secondary_radius = 45.0
+secondary_damage = 12.0
+secondary_limit = 3
