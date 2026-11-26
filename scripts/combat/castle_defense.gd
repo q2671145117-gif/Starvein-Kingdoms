@@ -19,7 +19,7 @@ class Arrow:
 
 	func tip() -> Vector2:
 		var t := clampf(elapsed / duration, 0.0, 1.0)
-		return start.lerp(target.position - IMPACT_HEIGHT, t) - Vector2(0, 24 * sin(PI * t))
+		return start.lerp(target.visual_position() - IMPACT_HEIGHT, t) - Vector2(0, 24 * sin(PI * t))
 
 var arrows: Array[Arrow] = []
 var _timers := PackedFloat64Array()
@@ -84,5 +84,5 @@ func _fire(side: int, post: int, age: int, target: Unit) -> void:
 	arrow.target = target
 	arrow.damage = maxi(0, _rules.castle_arrow_damage[age])
 	arrow.start = post_position(side, post) + Vector2(12 if side == 0 else -12, -23)
-	arrow.duration = maxf(0.12, arrow.start.distance_to(target.position - IMPACT_HEIGHT) / FLIGHT_SPEED)
+	arrow.duration = maxf(0.12, arrow.start.distance_to(target.visual_position() - IMPACT_HEIGHT) / FLIGHT_SPEED)
 	arrows.append(arrow)

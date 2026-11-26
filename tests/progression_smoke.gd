@@ -37,6 +37,7 @@ func _correct_after_retry(model: Sim, side: int) -> void:
 func _test_math_and_ages() -> void:
 	var rules := Sim.Rules.new()
 	rules.correct_answer_reward = 5
+	rules.maximum_age = AGE.LEGENDARY # Exercise the future, uncapped thresholds with an authored test profile.
 	rules.learning_bonus_experience = 0 # Test the exact 49/50 threshold using question rewards alone.
 	var model := Sim.new(rules)
 	var advancements: Array[Array] = []
@@ -87,11 +88,11 @@ func _test_math_and_ages() -> void:
 	_check(model.is_unlocked(0, KIND.GOLEM), "an authored legendary requirement unlocks at 150 XP")
 	model.unit_types[KIND.GOLEM] = original_golem
 	model._gain_experience(0, 1, &"combat")
-	_check(advancements.size() == 2 and model.unit_types.size() == 12, "further XP cannot replay upgrades or expose future units")
+	_check(advancements.size() == 2 and model.units.size() == 1, "further XP cannot replay upgrades or spawn units")
 	model._gain_experience(1, 153, &"math")
 	_check(model.ages[1] == AGE.LEGENDARY and advancements == [
-		[0, AGE.KNIGHT, AGE.MAGIC], [0, AGE.MAGIC, AGE.LEGENDARY], [1, AGE.KNIGHT, AGE.LEGENDARY]],
-		"a multi-threshold grant resolves the final age in one event")
+		[0, AGE.KNIGHT, AGE.MAGIC], [0, AGE.MAGIC, AGE.LEGENDARY], [1, AGE.KNIGHT, AGE.MAGIC], [1, AGE.MAGIC, AGE.LEGENDARY]],
+		"a multi-threshold grant emits each crossed era exactly once in order")
 
 	model.reset()
 	q = model.begin_question(0)
@@ -102,7 +103,7 @@ func _test_math_and_ages() -> void:
 		and model.experience == [0, 0] and model.crystals == [4, 4] and model.ages == [AGE.KNIGHT, AGE.KNIGHT],
 		"two misses award nothing and restart restores initial age and balance")
 	model._gain_experience(0, 150, &"math")
-	_check(advancements.size() == 4, "after restart an army can earn a fresh transition")
+	_check(advancements.size() == 6, "after restart an army can earn a fresh transition")
 	model.winner = 0
 	model._gain_experience(1, 10, &"study")
 	_check(model.experience == [150, 0] and model.begin_question(1).is_empty(), "settlement stops experience and question rewards")
@@ -110,10 +111,12 @@ func _test_math_and_ages() -> void:
 	rules.evolution_enabled = false
 	model.reset()
 	for kind in model.unit_types.size():
-		_check(model.is_unlocked(0, kind) and model.is_unlocked(1, kind), "classic mode opens every implemented unit at kickoff")
+		var starting_kind := model.unit_types[kind].minimum_age == AGE.KNIGHT
+		_check(model.is_unlocked(0, kind) == starting_kind and model.is_unlocked(1, kind) == starting_kind,
+			"disabling evolution keeps only the starting kingdom roster available")
 	model._gain_experience(0, 150, &"math")
 	_check(model.experience == [150, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT]
-		and advancements.size() == 4, "classic mode has no transitions even when tracking XP")
+		and advancements.size() == 6, "classic mode has no transitions even when tracking XP")
 
 
 func _place_unit(model: Sim, side: int, kind: int, at: Vector2) -> Sim.Unit:
@@ -231,7 +234,7 @@ func _test_ui() -> void:
 			and not readout.get_global_rect().intersects(quiz.get_global_rect())
 			and not red_readout.get_global_rect().intersects(quiz.get_global_rect()), "progress readouts fit at %s" % str(resolution))
 	var magic_tab := current_scene.find_child("BlueEra1", true, false) as Button
-	_check(not card.is_visible_in_tree() and magic_tab.disabled and "50" in magic_tab.text, "magic page is locked with the experience requirement")
+	_check(not card.is_visible_in_tree() and magic_tab == null and "50" in readout.text, "locked era is explained by the read-only XP meter")
 	var points: Array[Vector2] = []
 	for side in 2:
 		var question := model.active_questions[side]
@@ -241,13 +244,12 @@ func _test_ui() -> void:
 	for pressed: bool in [true, false]:
 		for side in 2:
 			_touch(side, points[side], pressed)
-	_check(model.experience == [3, 3] and model.crystals == [7, 7], "simultaneous touches grant XP and crystals once for each player")
+	_check(model.experience == [3, 3] and model.crystals == [5, 5], "simultaneous touches grant XP and crystals once for each player")
 	model._gain_experience(0, 47, &"combat")
 	await process_frame
 	await physics_frame
 	await process_frame
-	_check(not magic_tab.disabled and not card.is_visible_in_tree(), "unlocking a page preserves the current page")
-	_click_button(current_scene.get_path_to(magic_tab))
+	_check(not current_scene.find_child("BlueKnight", true, false).is_visible_in_tree() and current_scene.find_child("RedKnight", true, false).is_visible_in_tree(), "each kingdom shows its own age roster")
 	_check(card.is_visible_in_tree() and not card.disabled and model.ages == [AGE.MAGIC, AGE.KNIGHT], "the newly unlocked page shows a recruitable mage")
 	change_scene_to_file(TEACHER)
 	await _expect_scene(TEACHER)

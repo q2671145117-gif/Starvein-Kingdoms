@@ -6,7 +6,7 @@
 script = ExtResource("Rules")
 crystal_limit = 10
 initial_crystals = 4
-correct_answer_reward = 3
+correct_answer_reward = 1
 retry_correct_reward = 1
 auto_crystal_reserve = 2
 first_error_lock_seconds = 5.0
@@ -31,6 +31,7 @@ castle_arrow_damage = Vector3i(5, 6, 7)
 castle_arrow_interval = 1.5
 castle_arrow_range = 250.0
 evolution_enabled = true
+maximum_age = 1
 correct_answer_experience = 3
 retry_correct_experience = 1
 learning_bonus_questions = 5

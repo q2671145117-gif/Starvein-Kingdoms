@@ -255,8 +255,8 @@ func _test_motion_and_balance() -> void:
 		for side in 2:
 			var question := held.begin_question(side)
 			held.answer_question(side, question.token, question.correct)
-	_check(held.crystals == [60, 49] and held.experience == [98, 60], "full control adds eleven crystals and 38 XP to the two-minute math totals")
-	print("Starwell economy, 120 seconds: math 45 crystals and 60 XP each, continuous control +11 crystals and +38 XP")
+	_check(held.crystals == [30, 19] and held.experience == [98, 60], "full control adds eleven crystals and 38 XP to the two-minute math totals")
+	print("Starwell economy, 120 seconds: math 15 crystals and 60 XP each, continuous control +11 crystals and +38 XP")
 	for enabled_flag in [false, true]:
 		_test_staggered_duel(enabled_flag)
 
@@ -268,7 +268,7 @@ func _test_staggered_duel(enabled_flag: bool) -> void:
 	var model := Sim.new(rules)
 	var earned := [0, 0]
 	var paid := [0, 0]
-	var roster := [KIND.KNIGHT, KIND.ARCHER, KIND.SWORDSMAN, KIND.MAGE]
+	var roster := [KIND.KNIGHT, KIND.ARCHER, KIND.SWORDSMAN, KIND.SPEARMAN]
 	model.spring_produced.connect(func(side, amount, _xp): earned[side] += amount)
 	for second in range(120):
 		for side in 2:

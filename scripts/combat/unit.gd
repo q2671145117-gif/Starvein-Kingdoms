@@ -2,6 +2,7 @@ extends RefCounted
 
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const BODY_DIAMETER := 36.0
+const AIR_HEIGHT := 45.0
 const FIELD_MIN := Vector2(225, 465)
 const FIELD_MAX := Vector2(1695, 715)
 
@@ -33,6 +34,11 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	facing = 1 if team == 0 else -1
 	if stats.heal_amount > 0:
 		cooldown = stats.interval
+
+
+## The model targets the projected ground position; visuals share a raised anchor for flying units.
+func visual_position() -> Vector2:
+	return position + Vector2.UP * AIR_HEIGHT if stats.layer == Stats.AIR else position
 
 
 func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float, speed_scale := 1.0) -> Vector2:

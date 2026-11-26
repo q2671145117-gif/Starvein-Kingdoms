@@ -38,7 +38,7 @@ func _run() -> void:
 
 func _form(group_a: Array, group_b: Array, swapped: bool, defense: bool) -> Sim:
 	var rules := Sim.Rules.new()
-	rules.evolution_enabled = false
+	rules.ordinary_summon_experience = 0
 	rules.spring_enabled = false
 	rules.castle_defense_enabled = defense
 	rules.preparation_seconds = 120.0
@@ -50,6 +50,8 @@ func _form(group_a: Array, group_b: Array, swapped: bool, defense: bool) -> Sim:
 			budget += model.unit_types[kind].cost
 		model.crystals[side] = budget
 		for kind: int in groups[side]:
+			if model.ages[side] < model.unit_types[kind].minimum_age:
+				model._gain_experience(side, rules.magic_experience, &"math")
 			model.step(model.cooldown_left(side, kind))
 			if not model.summon(side, kind):
 				failures += 1

@@ -22,16 +22,32 @@ var _income_clock := 0.0
 var _study_clock := 0.0
 var _decision_clock := 0.0
 var _purchases := 0
+var _lineup: Array[int] = []
+var _catalog: Array[Stats] = []
 
 
 func _init(difficulty: int, income_intervals: Vector3, reward: int, easy_delay: float) -> void:
 	level = clampi(difficulty, 0, 2)
+	_lineup.assign(LINEUPS[level])
 	# Match part of the teacher's income change. Easy never speeds up above its base rate.
 	var income_scale := lerpf(1.0, reward / 3.0, 0.5)
 	if level == 0:
 		income_scale = minf(income_scale, 1.0)
 	income_interval = maxf(1.0, income_intervals[level] / income_scale)
 	_recruit_delay = maxf(0.0, easy_delay) if level == 0 else 0.0
+
+
+## Keep the difficulty's opening order, and include every authored card of the active age.
+func set_era(age: int, catalog: Array[Stats]) -> void:
+	_catalog = catalog
+	_lineup.clear()
+	for kind: int in LINEUPS[level]:
+		if catalog[kind].minimum_age == age:
+			_lineup.append(kind)
+	for kind in catalog.size():
+		if catalog[kind].minimum_age == age and not _lineup.has(kind):
+			_lineup.append(kind)
+	_purchases = 0
 
 
 func income_due(delta: float) -> bool:
@@ -50,7 +66,7 @@ func study_due(delta: float, interval: float) -> bool:
 	return true
 
 
-func choose_recruit(delta: float, units: Array, available: Callable) -> int:
+func choose_recruit(delta: float, units: Array, available: Callable, crystals: int = 2147483647) -> int:
 	if _recruit_delay > 0.0:
 		_recruit_delay = maxf(0.0, _recruit_delay - delta)
 		if _recruit_delay > 0.000001:
@@ -67,6 +83,8 @@ func choose_recruit(delta: float, units: Array, available: Callable) -> int:
 	var cavalry := 0
 	var armor := 0
 	var enemies := 0
+	var airborne := false
+	var has_air_cover := false
 	var wounded := 0
 	for unit in units:
 		if unit.hp <= 0:
@@ -74,20 +92,31 @@ func choose_recruit(delta: float, units: Array, available: Callable) -> int:
 		if unit.side == 1:
 			allies += 1
 			fielded[unit.kind] = true
+			has_air_cover = has_air_cover or (unit.stats.damage > 0 and unit.stats.can_target(Stats.AIR))
 			if unit.hp < unit.stats.max_hp:
 				wounded += 1
 		else:
 			enemies += 1
+			airborne = airborne or (unit.stats.layer & Stats.AIR) != 0
 			if unit.stats.tags & (Stats.Tag.CAVALRY | Stats.Tag.LARGE):
 				cavalry += 1
 			if unit.stats.tags & Stats.Tag.HEAVY_ARMOR:
 				armor += 1
-	if allies >= FIELD_LIMIT[level]:
+	if allies >= FIELD_LIMIT[level] or _lineup.is_empty():
 		return -1
-	var lineup: Array = LINEUPS[level]
+	var lineup := _lineup
 	var picks: Array = []
 	# Tactical slots react to visible units. Other slots keep the army mixed and save for heroes.
-	if level > 0 and _purchases % 3 == 1 and lineup[_purchases % lineup.size()] not in [Kind.CAPTAIN, Kind.SHARPSHOOTER]:
+	var planned := lineup[_purchases % lineup.size()]
+	var saving_for_hero := not _catalog.is_empty() and _catalog[planned].is_hero()
+	var saving_for_siege := not _catalog.is_empty() and (_catalog[planned].tags & Stats.Tag.SIEGE) != 0
+	if (saving_for_hero or saving_for_siege) and available.call(planned) and _catalog[planned].cost > crystals:
+		return -1
+	if level > 0 and _purchases % 3 == 1 and not saving_for_hero:
+		if airborne and not has_air_cover:
+			for kind in lineup:
+				if not _catalog.is_empty() and _catalog[kind].damage > 0 and _catalog[kind].can_target(Stats.AIR):
+					picks.append(kind)
 		if cavalry > 0 and not fielded.has(Kind.SPEARMAN):
 			picks.append(Kind.SPEARMAN)
 		if armor > 0 and not fielded.has(Kind.CROSSBOWMAN):
@@ -96,10 +125,12 @@ func choose_recruit(delta: float, units: Array, available: Callable) -> int:
 			picks.append(Kind.MAGE)
 		if wounded >= 2 and not fielded.has(Kind.PRIEST):
 			picks.append(Kind.PRIEST)
-	for offset in lineup.size():
-		picks.append(lineup[(_purchases + offset) % lineup.size()])
 	for kind: int in picks:
-		if available.call(kind):
+		if available.call(kind) and (_catalog.is_empty() or _catalog[kind].cost <= crystals):
+			return kind
+	for offset in lineup.size():
+		var kind := lineup[(_purchases + offset) % lineup.size()]
+		if available.call(kind) and (_catalog.is_empty() or _catalog[kind].cost <= crystals):
 			return kind
 	return -1
 

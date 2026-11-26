@@ -11,9 +11,9 @@ const PURPLE := Color("#694eb4")
 const TEAM_INK := [Color("#235f91"), Color("#a8433c")]
 const TEAM_PALE := [Color("#edf7fc"), Color("#fff1e9")]
 const TEAM_EDGE := [Color("#aacada"), Color("#e9b8a2")]
-const NORMAL_SLOTS := 7
-const CARD_STEP := 103
-const CARD_WIDTH := 99
+const CARD_STEP := 155
+const CARD_WIDTH := 150
+const CARD_HEIGHT := 105
 const GOLD := Color("#b99037")
 const SIDE_NAMES := ["蓝方", "红方"]
 
@@ -31,11 +31,13 @@ class CrystalIcon extends Control:
 		draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#726390"), 2, true)
 
 
-class LockMark extends Control:
+class PopulationIcon extends Control:
 	func _draw() -> void:
-		var ink := Color("#596675")
-		draw_arc(Vector2(8, 8), 4, PI, TAU, 14, ink, 2, true)
-		draw_rect(Rect2(2, 8, 12, 9), ink)
+		var ink := Color("#4f7669")
+		draw_circle(Vector2(7, 8), 4, ink, true, -1, true)
+		draw_circle(Vector2(18, 7), 5, ink, true, -1, true)
+		draw_line(Vector2(7, 16), Vector2(7, 21), ink, 9, true)
+		draw_line(Vector2(18, 16), Vector2(18, 22), ink, 11, true)
 
 
 class SwitchMark extends Control:
@@ -120,11 +122,8 @@ class CardState extends Control:
 
 
 var _model
-var _page := [0, 0]
-var _tabs: Array[Button] = []
-var _tab_locks: Array[LockMark] = []
-var _empty_pages: Array[Label] = []
-var _tab_glow_until := PackedFloat64Array([0, 0, 0, 0, 0, 0])
+var _population_labels: Array[Label] = []
+var _display_age := [-1, -1]
 var _touch_buttons: Dictionary[int, Button] = {}
 var _buttons: Array[Button] = []
 var _stock_labels: Array[Label] = []
@@ -141,8 +140,8 @@ var _shortage := [false, false]
 var _count_labels: Array[Label] = []
 var _last_stock := [-1, -1]
 var _counts := PackedInt32Array()
-var _last_counts := PackedInt32Array()
-var _unlock_until := PackedFloat64Array()
+var _state_labels: Array[Label] = []
+var _changed_age_until := [0.0, 0.0]
 
 
 func bind(model) -> void:
@@ -154,9 +153,7 @@ func bind(model) -> void:
 		_cost_labels.resize(slots)
 		_count_labels.resize(slots)
 		_counts.resize(slots)
-		_last_counts.resize(slots)
-		_unlock_until.resize(slots)
-		_last_counts.fill(-1)
+		_state_labels.resize(slots)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_build_bench(0, 16)
 		_build_bench(1, 968)
@@ -165,32 +162,24 @@ func bind(model) -> void:
 
 
 func _build_bench(side: int, x: int) -> void:
-	var bench := _panel(self, Rect2(x, 2, 936, 163), TEAM_PALE[side], TEAM_EDGE[side], 14)
+	var bench := _panel(self, Rect2(x, 1, 936, 220), TEAM_PALE[side], TEAM_EDGE[side], 14)
+	var prefix := "Blue" if side == 0 else "Red"
 	var title: String = SIDE_NAMES[side] if _model.is_human(side) else "电脑"
-	_label(bench, Rect2(9, 1, 48, 29), title, 21, TEAM_INK[side])
-	_place(bench, CrystalIcon.new(), Rect2(53, 3, 21, 27))
-	var balance := _label(bench, Rect2(77, -1, 56, 34), "", 27, PURPLE)
-	balance.name = "BlueStock" if side == 0 else "RedStock"
+	_label(bench, Rect2(9, 2, 60, 30), title, 22, TEAM_INK[side])
+	_place(bench, CrystalIcon.new(), Rect2(10, 35, 23, 30))
+	var balance := _label(bench, Rect2(38, 31, 111, 38), "", 30, PURPLE)
+	balance.name = prefix + "Stock"
 	balance.clip_text = true
 	_stock_labels.append(balance)
-	var feedback := _label(bench, Rect2(7, 29, 128, 24), "", 17, MUTED)
-	feedback.name = "BlueFeedback" if side == 0 else "RedFeedback"
+	_place(bench, PopulationIcon.new(), Rect2(9, 73, 28, 28))
+	var population := _label(bench, Rect2(39, 66, 111, 38), "", 26, TEAM_INK[side])
+	population.name = prefix + "Population"
+	population.accessibility_name = title + "人口"
+	_population_labels.append(population)
+	var feedback := _label(bench, Rect2(60, 1, 90, 31), "", 16, MUTED)
+	feedback.name = prefix + "Feedback"
 	_feedback.append(feedback)
 	_build_auto_controls(bench, side)
-	for age in EraArt.NAMES.size():
-		var tab := Button.new()
-		tab.name = ("Blue" if side == 0 else "Red") + "Era" + str(age)
-		tab.toggle_mode = true
-		tab.add_theme_font_size_override("font_size", 21)
-		_place(bench, tab, Rect2(406 + age * 176, 2, 171, 49))
-		_style_card(tab, side)
-		tab.pressed.connect(_select_page.bind(side, age))
-		_tabs.append(tab)
-		var lock_mark := LockMark.new()
-		_place(tab, lock_mark, Rect2(4, 15, 17, 19))
-		_tab_locks.append(lock_mark)
-
-	# Each era has seven ordinary slots followed by two gold hero slots.
 	for age in EraArt.NAMES.size():
 		var ordinary: Array[int] = []
 		var heroes: Array[int] = []
@@ -209,17 +198,7 @@ func _build_bench(side: int, x: int) -> void:
 		for index in ordinary.size():
 			_build_card(bench, side, ordinary[index], index)
 		for index in heroes.size():
-			_build_card(bench, side, heroes[index], NORMAL_SLOTS + index)
-	var empty := _label(bench, Rect2(10, 55, 916, 102), "传奇时代的伙伴正在准备中", 26, TEAM_INK[side])
-	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty_pages.append(empty)
-
-
-func _select_page(side: int, age: int) -> void:
-	if _model.rules.evolution_enabled and age > _model.ages[side]:
-		return
-	_page[side] = age
-	refresh()
+			_build_card(bench, side, heroes[index], 8 + index)
 
 
 func _build_auto_controls(bench: Panel, side: int) -> void:
@@ -230,26 +209,26 @@ func _build_auto_controls(bench: Panel, side: int) -> void:
 	toggle.accessibility_name = SIDE_NAMES[side] + "自动召唤开关"
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	toggle.add_theme_font_size_override("font_size", 21)
-	_place(bench, toggle, Rect2(138, 2, 117, 49))
+	_place(bench, toggle, Rect2(6, 105, 145, 49))
 	_style_card(toggle, side)
 	toggle.pressed.connect(_toggle_auto.bind(side))
 	_auto_toggles.append(toggle)
 	var mark := SwitchMark.new()
-	_place(toggle, mark, Rect2(79, 14, 32, 21))
+	_place(toggle, mark, Rect2(93, 13, 42, 24))
 	_switch_marks.append(mark)
 
 	var target := Button.new()
 	target.name = prefix + "AutoTarget"
 	target.toggle_mode = true
 	target.accessibility_name = SIDE_NAMES[side] + "选择自动召唤的兵种"
-	_place(bench, target, Rect2(262, 2, 135, 49))
+	_place(bench, target, Rect2(6, 159, 145, 56))
 	_style_card(target, side)
 	var reserve: int = _model.rules.auto_crystal_reserve
-	var caption := _label(target, Rect2(2, 0, 131, 24), "选兵 · 留%d星晶" % reserve, 15, MUTED)
+	var caption := _label(target, Rect2(2, 1, 141, 24), "选兵 · 留%d星晶" % reserve, 15, MUTED)
 	caption.name = prefix + "AutoReserve"
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	target.accessibility_description = "自动召唤保留 %d 星晶" % reserve
-	var selected := _label(target, Rect2(2, 19, 131, 28), "", 22, TEAM_INK[side])
+	var selected := _label(target, Rect2(2, 24, 141, 28), "", 22, TEAM_INK[side])
 	selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	target.pressed.connect(_toggle_picker.bind(side))
 	_target_buttons.append(target)
@@ -286,7 +265,7 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	card.name = ("Blue" if side == 0 else "Red") + String(_model.unit_types[kind].id).to_pascal_case()
 	card.accessibility_name = "%s召唤%s，%d星晶" % [SIDE_NAMES[side], _model.unit_types[kind].display_name, _model.unit_types[kind].cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, card, Rect2(6 + column * CARD_STEP + (1 if column >= NORMAL_SLOTS else 0) * 2, 54, CARD_WIDTH, 105))
+	_place(bench, card, Rect2(158 + (column % 5) * CARD_STEP, 3 if column < 5 else 112, CARD_WIDTH, CARD_HEIGHT))
 	_style_card(card, side, _model.unit_types[kind].is_hero())
 	card.pressed.connect(_card_pressed.bind(side, kind))
 	_cards[slot] = card
@@ -294,15 +273,15 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	var portrait := Portrait.new()
 	portrait.side = side
 	portrait.kind = kind
-	_place(card, portrait, Rect2(1, 28, 52, 52))
-	var title := _label(card, Rect2(1, 0, CARD_WIDTH - 2, 32), _model.unit_types[kind].display_name, 19 if _model.unit_types[kind].display_name.length() > 4 else 23, INK)
+	_place(card, portrait, Rect2(4, 27, 76, 54))
+	var title := _label(card, Rect2(1, 0, CARD_WIDTH - 2, 32), _model.unit_types[kind].display_name, 24, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(card, CrystalIcon.new(), Rect2(51, 39, 18, 25))
-	var price := _label(card, Rect2(71, 32, 26, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
+	_place(card, CrystalIcon.new(), Rect2(86, 39, 21, 30))
+	var price := _label(card, Rect2(113, 33, 32, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
 	_cost_labels[slot] = price
 	var band := _panel(card, Rect2(5, 78, CARD_WIDTH - 10, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
-	_label(band, Rect2(4, -3, 43, 28), "英雄" if _model.unit_types[kind].is_hero() else "在场", 17, TEAM_INK[side])
-	var count := _label(band, Rect2(41, -3, 45, 28), "", 18, TEAM_INK[side])
+	_state_labels[slot] = _label(band, Rect2(4, -3, 89, 28), "", 17, TEAM_INK[side])
+	var count := _label(band, Rect2(93, -3, 43, 28), "", 18, TEAM_INK[side])
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_labels[slot] = count
 	var state := CardState.new()
@@ -363,9 +342,16 @@ func refresh() -> void:
 		if balance != _last_stock[side]:
 			var stock := _stock_labels[side]
 			stock.text = str(balance)
-			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
-			stock.add_theme_font_size_override("font_size", floori(27.0 * minf(1.0, stock.size.x / maxf(text_width, 1.0))))
+			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+			stock.add_theme_font_size_override("font_size", floori(30.0 * minf(1.0, stock.size.x / maxf(text_width, 1.0))))
 			_last_stock[side] = balance
+		var occupied: int = _model.population_used(side)
+		var limit: int = _model.population_limit(side)
+		_population_labels[side].text = "%d/%d" % [occupied, limit]
+		_population_labels[side].modulate = Color("#b98744") if occupied >= limit else Color.WHITE
+		if _display_age[side] != _model.ages[side]:
+			_picking[side] = false
+			_display_age[side] = _model.ages[side]
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
 		if locked:
 			_picking[side] = false
@@ -379,56 +365,49 @@ func refresh() -> void:
 		var picker := _target_buttons[side]
 		picker.disabled = locked
 		picker.set_pressed_no_signal(_picking[side])
-		_target_names[side].text = "点兵牌" if _picking[side] else _model.unit_types[target].display_name
-		var auto_needed: int = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
+		var selected := "选兵"
+		var auto_needed := 0
+		if target >= 0:
+			selected = _model.unit_types[target].display_name
+			auto_needed = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
+		_target_names[side].text = "点兵牌" if _picking[side] else selected
 		if enabled and auto_needed > 0 and not locked:
 			_feedback[side].text = "自动还差 %d" % auto_needed
 		elif _shortage[side]:
 			_feedback[side].text = "答题攒星晶"
 		else:
 			_feedback[side].text = ""
-		for age in EraArt.NAMES.size():
-			var tab := _tabs[side * EraArt.NAMES.size() + age]
-			var available: bool = not _model.rules.evolution_enabled or age <= _model.ages[side]
-			var caption: String = EraArt.NUMERALS[age] + " " + EraArt.NAMES[age]
-			if not available:
-				caption = "%s %s %d经验" % [EraArt.NUMERALS[age], EraArt.NAMES[age].trim_suffix("时代"), _model.rules.experience_for_age(age)]
-			tab.text = caption
-			tab.accessibility_name = caption if available else "未解锁 " + caption
-			_tab_locks[side * EraArt.NAMES.size() + age].visible = not available
-			tab.disabled = not available or locked
-			tab.set_pressed_no_signal(_page[side] == age)
-			var celebrate: bool = float(_model.match_time) < _tab_glow_until[side * EraArt.NAMES.size() + age]
-			tab.modulate = Color("#fff0b4") if celebrate else Color.WHITE
-		var visible_count := 0
 		for kind in _model.unit_types.size():
 			var slot: int = side * _model.unit_types.size() + kind
-			_cards[slot].visible = _model.unit_types[kind].minimum_age == _page[side]
-			if _cards[slot].visible:
-				visible_count += 1
+			var profile: Stats = _model.unit_types[kind]
+			var card := _cards[slot]
+			card.visible = profile.minimum_age == _model.ages[side]
+			if not card.visible:
+				continue
 			var unlocked: bool = _model.is_unlocked(side, kind)
 			var left: float = _model.cooldown_left(side, kind)
-			var affordable: bool = balance >= _model.unit_types[kind].cost
-			var ready: bool = _model.can_summon(side, kind)
-			var reminder := 0.0
-			if not locked and _model.reminder_left[side] > 0.0 and ready:
-				reminder = 0.55 + 0.4 * sin(float(_model.match_time) * 4.0)
-			var blocked: bool = not _picking[side] and (left > 0.0 or (affordable and not ready))
-			var deployed: bool = _model.unit_types[kind].is_hero() and _counts[slot] > 0
-			_cards[slot].disabled = locked or not unlocked or blocked or deployed or (_picking[side] and not _model.is_auto_eligible(side, kind))
-			_cards[slot].modulate = Color.WHITE if affordable else Color("#b9c2cb")
+			var affordable := balance >= profile.cost
+			var fits := occupied + profile.population_cost <= limit
+			var deployed := profile.is_hero() and _counts[slot] > 0
+			var blocked := not unlocked or not fits or deployed or left > 0.0
+			card.disabled = locked or (not _model.is_auto_eligible(side, kind) if _picking[side] else blocked)
+			card.modulate = Color.WHITE if affordable or _picking[side] else Color("#b9c2cb")
 			_cost_labels[slot].modulate = PURPLE if affordable else MUTED
-			var minimum_age: int = _model.unit_types[kind].minimum_age
-			var required_era := ""
-			if not unlocked and _model.rules.evolution_enabled and _model.ages[side] < minimum_age:
-				required_era = EraArt.NAMES[minimum_age]
-			var reveal := clampf((_unlock_until[slot] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
-			_states[slot].update_state(not unlocked, required_era, left, _model.cooldown_duration(kind),
-				enabled and target == kind, maxf(reminder, reveal))
-			if _counts[slot] != _last_counts[slot]:
-				_count_labels[slot].text = "在场" if deployed else "× %d" % _counts[slot]
-				_last_counts[slot] = _counts[slot]
-		_empty_pages[side].visible = visible_count == 0
+			var status := "英雄" if profile.is_hero() else "在场"
+			if deployed:
+				status = "英雄在场"
+			elif left <= 0 and not fits:
+				status = "人口不足"
+			elif not affordable:
+				status = "星晶不足"
+			_state_labels[slot].text = status
+			_state_labels[slot].modulate = Color("#b47938") if status == "人口不足" else Color.WHITE
+			_count_labels[slot].text = "× %d" % _counts[slot]
+			var pulse := clampf((_changed_age_until[side] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
+			if not locked and not blocked and affordable and _model.reminder_left[side] > 0:
+				pulse = maxf(pulse, 0.55 + 0.4 * sin(float(_model.match_time) * 4.0))
+			_states[slot].update_state(not unlocked, "", 0.0 if deployed else left, _model.cooldown_duration(kind),
+				enabled and target == kind, pulse)
 
 
 func show_shortage(side: int) -> void:
@@ -441,20 +420,15 @@ func clear_feedback(side: int) -> void:
 	_feedback[side].text = ""
 
 
-func show_unlocks(side: int, from_age: int, to_age: int) -> void:
-	for age in range(from_age + 1, to_age + 1):
-		_tab_glow_until[side * EraArt.NAMES.size() + age] = _model.match_time + EraArt.CELEBRATION_SECONDS
-	for kind in _model.unit_types.size():
-		var required: int = _model.unit_types[kind].minimum_age
-		if required > from_age and required <= to_age and _model.is_unlocked(side, kind):
-			_unlock_until[side * _model.unit_types.size() + kind] = _model.match_time + EraArt.CELEBRATION_SECONDS
+func show_new_era(side: int) -> void:
+	_changed_age_until[side] = _model.match_time + EraArt.CELEBRATION_SECONDS
+	refresh()
 
 
 func reset_feedback() -> void:
-	_page.fill(0)
+	_display_age.fill(-1)
 	_touch_buttons.clear()
-	_tab_glow_until.fill(0.0)
-	_unlock_until.fill(0.0)
+	_changed_age_until.fill(0.0)
 	_last_stock.fill(-1)
 	for side in 2:
 		_picking[side] = false

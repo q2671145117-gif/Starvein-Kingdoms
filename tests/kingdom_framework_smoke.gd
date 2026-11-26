@@ -38,11 +38,11 @@ func _learning() -> void:
 	m.step(5)
 	_wrong(m, 0, q)
 	m.step(1.2)
-	_check(m.crystals == [17, 4] and m.experience == [13, 0], "two misses leave both ledgers intact")
+	_check(m.crystals == [9, 4] and m.experience == [13, 0], "two misses leave both ledgers intact")
 	q = m.begin_question(0)
 	m.answer_question(0, q.token, q.correct)
 	m.answer_question(0, q.token, q.correct)
-	_check(m.experience == [21, 0] and m.crystals == [20, 4], "fifth first-try success pays 3 crystals and 3+5 XP exactly once")
+	_check(m.experience == [21, 0] and m.crystals == [10, 4], "fifth first-try success pays one crystal and 3+5 XP exactly once")
 	for i in 5:
 		_correct(m, 0)
 	_check(m.experience == [41, 0] and m.first_correct_count == [10, 0], "ten cumulative answers pay two milestones")
@@ -142,6 +142,7 @@ func _recapture() -> void:
 
 func _defenders() -> void:
 	var r := Sim.Rules.new()
+	r.maximum_age = Sim.Rules.Age.LEGENDARY # Test all configured garrison tiers independently from the release cap.
 	r.growth_experience = 0
 	r.spring_enabled = false
 	var m := Sim.new(r)

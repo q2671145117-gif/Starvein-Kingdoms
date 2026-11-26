@@ -112,7 +112,7 @@ func _test_recruitment() -> void:
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(1)
-	_check(model.crystals[0] == 6 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
+	_check(model.crystals[0] == 4 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
 	model.reset()
 	_check(model.match_time == 0.0 and model.preparation_left == 30 and model.auto_enabled == [false, false]
 		and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT] and model.units.is_empty()
@@ -131,8 +131,8 @@ func _test_recruitment() -> void:
 
 func _test_saving_for_auto() -> void:
 	var rules := Sim.Rules.new()
-	rules.evolution_enabled = false
 	var model := Sim.new(rules)
+	model._gain_experience(0, rules.magic_experience, &"math")
 	model.set_auto_kind(0, Kind.PRIEST)
 	model.set_auto_enabled(0, true)
 	model.step(0.5)
@@ -141,14 +141,14 @@ func _test_saving_for_auto() -> void:
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == Kind.PRIEST and model.crystals == [4, 4],
+	_check(model.units.size() == 1 and model.units[0].kind == Kind.PRIEST and model.crystals == [2, 4],
 		"math reward funds the chosen auto troop while leaving the reserve")
 	model.step(10.0)
-	_check(model.units.size() == 1 and model.crystals[0] == 4, "auto cannot spend below two, even after cooldown")
+	_check(model.units.size() == 1 and model.crystals[0] == 2, "auto cannot spend below two, even after cooldown")
 	model.crystals[0] = 5
 	model.step(TICK)
 	_check(model.units.size() == 2 and model.crystals[0] == 2, "automatic spawn can leave exactly two")
-	_check(model.summon(0, Kind.ARCHER) and model.crystals[0] == 0, "manual spawn can spend the full reserve")
+	_check(model.summon(0, Kind.MAGE) and model.crystals[0] == 0, "manual spawn can spend the full reserve")
 	model.rules.auto_crystal_reserve = 0
 	model.reset()
 	model.set_auto_enabled(0, true)
@@ -163,6 +163,7 @@ func _test_computer_and_end() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 15.0
 	rules.ai_level = 2
+	rules.correct_answer_reward = 3 # This fixture checks the active-income teacher preset.
 	rules.initial_crystals = 8
 	rules.summon_cooldown_overrides[&"knight"] = 30.0
 	var model := Sim.new(rules, true)

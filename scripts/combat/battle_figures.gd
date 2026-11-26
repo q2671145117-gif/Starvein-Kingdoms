@@ -116,6 +116,8 @@ func _draw() -> void:
 
 
 func _by_depth(a: Unit, b: Unit) -> bool:
+	if a.stats.layer != b.stats.layer:
+		return a.stats.layer < b.stats.layer
 	if a.position.y == b.position.y:
 		return a.serial < b.serial
 	return a.position.y < b.position.y
@@ -129,6 +131,7 @@ func _draw_unit(unit: Unit) -> void:
 	var bob := absf(swing) * 2.6
 	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
+	foot = unit.visual_position()
 	draw_set_transform(foot - Vector2(0, bob), 0, Vector2(unit.facing, 1))
 	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5)
 	draw_set_transform(foot)

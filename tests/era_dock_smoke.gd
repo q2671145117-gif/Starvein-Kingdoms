@@ -111,7 +111,7 @@ func _test_pages(resolution: Vector2i) -> void:
 				geometry_ok = geometry_ok and not previous.intersects(rect)
 			card_rects.append(rect)
 			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(rect)
-			geometry_ok = geometry_ok and rect.size.x >= 96 and rect.size.y >= 100
+			geometry_ok = geometry_ok and rect.size.x >= 150 and rect.size.y >= 105
 			if stats.is_hero():
 				heroes += 1
 			else:
@@ -122,31 +122,44 @@ func _test_pages(resolution: Vector2i) -> void:
 	_check(geometry_ok and ordinary == 7 and heroes == 2 and not questions.get_global_rect().intersects(battlefield.get_global_rect())
 		and not questions.get_global_rect().intersects(dock.get_global_rect()) and option.size.is_equal_approx(Vector2(136, 106))
 		and option.get_theme_font_size("font_size") == 64, "%s shows two separate control rows and nine large knight cards" % str(resolution))
-	_check(_find("BlueEra1").disabled and "50" in _find("BlueEra1").text and _find("RedEra2").disabled and "150" in _find("RedEra2").text,
-		"both locked ages show their XP requirement")
+	_check(_find("BlueEra1") == null and _find("RedEra2") == null, "neither kingdom requires manual paging or upgrade controls")
+	var population := current_scene.find_child("BluePopulation", true, false) as Label
+	var events := []
+	current_scene.age_sound_requested.connect(func(side, era): events.append([side, era]))
 	_touch_together(_find("BlueCaptain"), _find("RedSharpshooter"))
-	_check(model.crystals == [2, 2] and model.units.size() == 2 and _find("BlueCaptain").disabled and _find("RedSharpshooter").disabled,
-		"two native contacts recruit different heroes simultaneously, with an explicit deployed state")
+	_check(model.crystals == [2, 2] and model.units.size() == 2 and _find("BlueCaptain").disabled
+		and _find("RedSharpshooter").disabled and population.text == "1/60", "two native contacts recruit independently and update hero and population states")
 	_click_button(current_scene.get_path_to(_find("BlueAutoTarget")))
 	_check(_find("BlueSharpshooter").disabled and not _find("BlueArcher").disabled, "only ordinary troops are selectable for automatic recruitment")
 	_click_button(current_scene.get_path_to(_find("BlueArcher")))
+	var old_touch := _center(_find("BlueSwordsman"))
+	_touch(2, old_touch, true)
 	model._gain_experience(0, 150, &"combat")
+	_touch(2, old_touch, false)
+	_check(not _find("BlueKnight").visible and _find("RedKnight").visible and _find("BlueMage").visible
+		and not _find("RedMage").visible and model.units.size() == 2 and events == [[0,1]], "automatic transition updates only one side and invalidates a held old card")
+	var offered := 0
+	for stats in model.unit_types:
+		var card := _find("Blue" + String(stats.id).to_pascal_case())
+		if stats.minimum_age == Match.Rules.Age.MAGIC:
+			offered += 1
+			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(card.get_global_rect())
+		else:
+			geometry_ok = geometry_ok and not card.is_visible_in_tree()
+	_check(geometry_ok and offered >= 3 and model.auto_kind[0] == Match.Stats.Kind.MAGE
+		and dock._target_names[0].text == model.unit_types[model.auto_kind[0]].display_name,
+		"the current magic roster and mapped auto target are visible at " + str(resolution))
 	model._gain_experience(1, 50, &"combat")
-	dock.refresh()
-	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueEra2").disabled, "evolution illuminates reachable pages without switching the current selection")
-	_touch_together(_find("BlueEra2"), _find("RedEra1"))
-	var displayed := [0, 0]
-	for side in 2:
-		for stats in model.unit_types:
-			if _find(("Blue" if side == 0 else "Red") + String(stats.id).to_pascal_case()).is_visible_in_tree():
-				displayed[side] += 1
-	_check(displayed == [0, 3] and _find("RedMage").visible and dock._empty_pages[0].is_visible_in_tree()
-		and model.auto_kind[0] == Match.Stats.Kind.ARCHER, "independent touch paging preserves the chosen auto unit and displays only implemented units")
-	_click_button(current_scene.get_path_to(_find("BlueEra0")))
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
 	_touch_together(answer, _find("RedMage"))
-	_check(model.crystals == [5, 0] and model.units.size() == 3, "one child can answer while the other recruits on another era page")
+	_check(model.crystals == [3, 0] and model.units.size() == 3 and events == [[0,1],[1,1]],
+		"one child can answer while the other uses the newly opened magic roster")
+	model.rules.army_limit = 1
+	dock.refresh()
+	_check(_find("BlueGolem").disabled and dock._state_labels[Match.Stats.Kind.GOLEM].text == "人口不足",
+		"full population visibly prevents another purchase")
 	_click_button("%RestartButton")
-	_check(_find("BlueEra0").button_pressed and _find("RedEra0").button_pressed and not _find("BlueCaptain").disabled and model.units.is_empty(),
-		"restart returns both sides to the knight page with heroes available")
+	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueMage").visible
+		and not _find("BlueCaptain").disabled and model.units.is_empty() and population.text == "0/1",
+		"restart returns both sides to knight recruitment and frees population")

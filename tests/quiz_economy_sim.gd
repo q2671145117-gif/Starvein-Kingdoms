@@ -6,7 +6,7 @@ const Kind := Sim.Stats.Kind
 const TRIALS := 32
 const SAMPLE_SECONDS := 60
 const SAMPLE_STEP := 0.25
-const PLAN := [Kind.KNIGHT, Kind.ARCHER, Kind.MAGE, Kind.SWORDSMAN, Kind.PRIEST, Kind.GOLEM]
+const PLAN := [Kind.KNIGHT, Kind.ARCHER, Kind.SPEARMAN, Kind.SWORDSMAN, Kind.LIGHT_CAVALRY, Kind.CROSSBOWMAN]
 
 enum Behavior { SLOW_ACCURATE, FAST_ACCURATE, RANDOM_GUESS, OCCASIONAL_ERROR, ELIMINATING_GUESS }
 
@@ -14,14 +14,27 @@ enum Behavior { SLOW_ACCURATE, FAST_ACCURATE, RANDOM_GUESS, OCCASIONAL_ERROR, EL
 func _run() -> void:
 	seed(24931)
 	var labels := ["slow accurate", "fast accurate", "random guess", "occasional error", "eliminating guess"]
+	_sample(labels, Sim.Rules.new().correct_answer_reward)
+	# Repeat the previous teacher three-crystal scenario to catch changes to quiz timing or correction rewards.
+	var totals := _sample(labels, 3)
+	_check(totals[Behavior.FAST_ACCURATE] > totals[Behavior.SLOW_ACCURATE], "fast accurate play keeps its normal advantage")
+	_check(totals[Behavior.RANDOM_GUESS] < totals[Behavior.SLOW_ACCURATE], "blind guesses earn less with the original three-crystal preset")
+	_check(totals[Behavior.ELIMINATING_GUESS] < totals[Behavior.SLOW_ACCURATE], "guesses without replacement earn less with the original preset")
+	_check(totals[Behavior.OCCASIONAL_ERROR] > totals[Behavior.RANDOM_GUESS], "an occasional error outperforms blind tapping with the original preset")
+	_finish()
+
+
+func _sample(labels: Array, reward: int) -> Array:
+	seed(24931)
 	var totals := []
+	print("Teacher first-correct crystal reward: ", reward)
 	for behavior in labels.size():
 		var earned := 0
 		var correct := 0
 		var attempts := 0
 		var recruits := 0
 		for trial in TRIALS:
-			var result := _trial(behavior)
+			var result := _trial(behavior, reward)
 			earned += result[0]
 			correct += result[1]
 			attempts += result[2]
@@ -29,17 +42,14 @@ func _run() -> void:
 		print("%s | %.2f crystals/min | %.1f%% correct per attempt | %.2f recruits/min" % [
 			labels[behavior], float(earned) / TRIALS, 100.0 * correct / attempts, float(recruits) / TRIALS])
 		totals.append(earned)
-	_check(totals[Behavior.FAST_ACCURATE] > totals[Behavior.SLOW_ACCURATE], "fast accurate play keeps its normal advantage")
-	_check(totals[Behavior.RANDOM_GUESS] < totals[Behavior.SLOW_ACCURATE], "blind guesses earn less than the modeled slow accurate player")
-	_check(totals[Behavior.ELIMINATING_GUESS] < totals[Behavior.SLOW_ACCURATE], "guesses without replacement still earn less in this scenario")
-	_check(totals[Behavior.OCCASIONAL_ERROR] > totals[Behavior.RANDOM_GUESS], "an occasional error still outperforms blind tapping")
-	_finish()
+	return totals
 
 
-func _trial(behavior: int) -> Array[int]:
+func _trial(behavior: int, reward: int) -> Array[int]:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = SAMPLE_SECONDS
-	rules.evolution_enabled = false # Keep the roster identical to the baseline comparison.
+	rules.evolution_enabled = false
+	rules.correct_answer_reward = reward
 	rules.reminders_enabled = false
 	var model := Sim.new(rules)
 	var question := model.begin_question(0)

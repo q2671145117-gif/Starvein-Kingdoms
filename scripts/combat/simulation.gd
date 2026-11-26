@@ -114,11 +114,15 @@ func reset() -> void:
 	_answer_reveal_until.assign([0.0, 0.0])
 	_computer = Computer.new(rules.ai_level, rules.ai_income_seconds, rules.correct_answer_reward,
 		rules.ai_easy_recruit_delay) if solo else null
+	if _computer:
+		_computer.set_era(ages[RED], unit_types)
 	match_time = 0.0
 	preparation_left = rules.preparation_seconds
 	auto_kind.assign([Stats.Kind.KNIGHT, Stats.Kind.KNIGHT])
 	auto_enabled.assign([rules.auto_default() and is_unlocked(BLUE, auto_kind[BLUE]),
 		not solo and rules.auto_default() and is_unlocked(RED, auto_kind[RED])])
+	for side in 2:
+		_remap_auto_target(side)
 	_summon_ready_at.clear()
 	for side in 2:
 		var ready_times := PackedFloat64Array()
@@ -192,22 +196,45 @@ func _gain_experience(side: int, amount: int, source: StringName) -> void:
 	if amount <= 0 or paused or winner != -1:
 		return
 	experience[side] += amount
-	var before := ages[side]
 	if rules.evolution_enabled:
-		if experience[side] >= rules.experience_for_age(Rules.Age.LEGENDARY):
-			ages[side] = Rules.Age.LEGENDARY
-		elif experience[side] >= rules.experience_for_age(Rules.Age.MAGIC):
-			ages[side] = Rules.Age.MAGIC
+		while ages[side] < rules.maximum_age:
+			var next := ages[side] + 1
+			if experience[side] < rules.experience_for_age(next):
+				break
+			ages[side] = next
+			_remap_auto_target(side)
+			if _computer and side == RED:
+				_computer.set_era(next, unit_types)
+			age_advanced.emit(side, next - 1, next)
 	experience_gained.emit(side, amount, source)
-	if ages[side] != before:
-		age_advanced.emit(side, before, ages[side])
+
+
+func _remap_auto_target(side: int) -> void:
+	var previous := auto_kind[side]
+	if is_auto_eligible(side, previous):
+		return
+	var preferred: StringName = &""
+	if previous >= 0:
+		preferred = rules.auto_successors.get(unit_types[previous].id, &"")
+	var fallback := -1
+	for kind in unit_types.size():
+		if not is_auto_eligible(side, kind):
+			continue
+		if unit_types[kind].id == preferred:
+			auto_kind[side] = kind
+			return
+		if fallback < 0 or unit_types[kind].cost < unit_types[fallback].cost:
+			fallback = kind
+	auto_kind[side] = fallback
+	if fallback < 0:
+		auto_enabled[side] = false
 
 
 func is_unlocked(side: int, kind: int) -> bool:
 	if side not in [BLUE, RED] or kind < 0 or kind >= unit_types.size():
 		return false
 	var profile := unit_types[kind]
-	return profile.id not in rules.locked_unit_ids and (not rules.evolution_enabled or ages[side] >= profile.minimum_age)
+	return profile.id not in rules.locked_unit_ids and ages[side] == profile.minimum_age
 
 
 func set_auto_enabled(side: int, enabled: bool) -> void:
@@ -243,18 +270,31 @@ func cooldown_left(side: int, kind: int) -> float:
 	return remaining if remaining > 0.000001 else 0.0
 
 
+func population_used(side: int) -> int:
+	var used := 0
+	for unit in units:
+		if unit.side == side and unit.hp > 0:
+			used += unit.stats.population_cost
+	return used
+
+
+func population_limit(side: int) -> int:
+	var limit: int = rules.population_limits_by_age.get(ages[side], rules.army_limit)
+	if solo and side == RED:
+		limit = mini(limit, Computer.FIELD_LIMIT[_computer.level])
+	return maxi(0, limit)
+
+
+func population_fits(side: int, kind: int) -> bool:
+	return population_used(side) + unit_types[kind].population_cost <= population_limit(side)
+
+
 func can_summon(side: int, kind: int, reserve: int = 0) -> bool:
 	if paused or winner != -1 or not is_unlocked(side, kind):
 		return false
 	if cooldown_left(side, kind) > 0 or crystals[side] - unit_types[kind].cost < maxi(0, reserve):
 		return false
-	var army_size := 0
-	for unit in units:
-		if unit.side == side and unit.hp > 0.0:
-			if unit.kind == kind and unit.stats.is_hero():
-				return false
-			army_size += 1
-	return army_size < rules.army_limit
+	return population_fits(side, kind) and not hero_alive(side, kind)
 
 
 func summon(side: int, kind: int) -> bool:
@@ -273,6 +313,8 @@ func _pay_and_spawn(side: int, kind: int, reserve: int = 0) -> bool:
 	_last_recruit[side] = match_time
 	if danger_left[side] == 0.0:
 		reminder_left[side] = 0.0
+	if solo and side == RED:
+		_computer.recruited()
 	_gain_experience(side, rules.hero_summon_experience if profile.is_hero() else rules.ordinary_summon_experience, &"summon")
 	recruited.emit(side)
 	return true
@@ -321,9 +363,9 @@ func _tick(delta: float) -> void:
 			_gain_experience(RED, rules.ai_study_experience[_computer.level], &"study")
 		if _computer.income_due(delta) and crystals[RED] < rules.crystal_limit:
 			crystals[RED] += 1
-		var kind := _computer.choose_recruit(delta, units, _computer_candidate)
-		if kind >= 0 and _pay_and_spawn(RED, kind):
-			_computer.recruited()
+		var kind := _computer.choose_recruit(delta, units, _computer_candidate, crystals[RED])
+		if kind >= 0:
+			_pay_and_spawn(RED, kind)
 	for side in 2:
 		if auto_enabled[side] and is_auto_eligible(side, auto_kind[side]):
 			_pay_and_spawn(side, auto_kind[side], rules.auto_crystal_reserve)
@@ -392,7 +434,7 @@ func _tick(delta: float) -> void:
 				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 					_record_hit(hits, other, unit.stats, multiplier)
 		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
-		attacked.emit(unit.side, unit.kind, unit.position, goal)
+		attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
 
 	# An arrow uses the target's current armor at impact and shares the one-death settlement.
 	if defense and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
@@ -419,7 +461,7 @@ func _tick(delta: float) -> void:
 				elif amount < 0:
 					amount = rules.heavy_defeat_experience if victim.stats.experience_class == Stats.ExperienceClass.HEAVY else rules.ordinary_defeat_experience
 				_gain_experience(1 - victim.side, amount, &"combat")
-			defeated.emit(victim.side, victim.position)
+			defeated.emit(victim.side, victim.visual_position())
 	for patient: Unit in heals:
 		if patient.hp > 0.0:
 			patient.hp = minf(patient.stats.max_hp, patient.hp + heals[patient])
@@ -439,7 +481,7 @@ func _tick(delta: float) -> void:
 func _computer_candidate(kind: int) -> bool:
 	if not is_unlocked(RED, kind) or cooldown_left(RED, kind) > 0.0:
 		return false
-	return not hero_alive(RED, kind)
+	return population_fits(RED, kind) and not hero_alive(RED, kind)
 
 
 func _advance_field_income(delta: float) -> void:
@@ -480,7 +522,7 @@ func _nearest_enemy(unit: Unit, enemies: Array) -> Unit:
 	var best: Unit = null
 	var shortest := INF
 	for other: Unit in enemies:
-		if not unit.stats.can_target(other.stats.layer):
+		if other.hp <= 0.0 or not unit.stats.can_target(other.stats.layer):
 			continue
 		var distance := unit.position.distance_squared_to(other.position)
 		if distance < shortest:
@@ -565,7 +607,7 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 	for victim in victims:
 		hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
 	unit.skill_left = unit.stats.piercing_interval
-	piercing_fired.emit(unit.side, unit.position, victims.back().position)
+	piercing_fired.emit(unit.side, unit.visual_position(), victims.back().visual_position())
 
 
 func _separate_bodies(staging := false) -> void:

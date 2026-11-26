@@ -109,7 +109,7 @@ func _test_accounts() -> void:
 	_check(m.begin_question(0).token == blue.token and m.begin_question(0).errors == 1
 		and m.question_lock_left(0) == 5.0, "refresh and auto switches cannot reset recovery")
 	_check(m.question_lock_left(1) == 0 and m.answer_question(1, red.token, red.correct) == &"correct"
-		and m.crystals == [4, 7], "red answers normally while blue waits")
+		and m.crystals == [4, 5], "red answers normally while blue waits")
 	m.paused = true
 	m.step(20)
 	_check(m.question_lock_left(0) == 5.0 and m.answer_question(0, blue.token, blue.correct) == &"invalid",
@@ -118,20 +118,20 @@ func _test_accounts() -> void:
 	m.step(4.99)
 	_check(m.answer_question(0, blue.token, blue.correct) == &"locked", "first retry has a full five-second boundary")
 	m.step(0.01)
-	_check(m.answer_question(0, blue.token, blue.correct) == &"corrected" and m.crystals == [5, 7],
+	_check(m.answer_question(0, blue.token, blue.correct) == &"corrected" and m.crystals == [5, 5],
 		"correcting the first wrong answer pays exactly one")
-	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [5, 7], "retired answers cannot be replayed")
+	_check(m.answer_question(0, blue.token, blue.correct) == &"invalid" and m.crystals == [5, 5], "retired answers cannot be replayed")
 
 	var missed := m.begin_question(0)
 	wrong = missed.answers[(missed.answers.find(missed.correct) + 1) % 3]
 	m.answer_question(0, missed.token, wrong)
 	m.step(5.0)
-	_check(m.answer_question(0, missed.token, wrong) == &"missed" and m.crystals == [5, 7]
+	_check(m.answer_question(0, missed.token, wrong) == &"missed" and m.crystals == [5, 5]
 		and m.question_lock_left(0) == 0, "second mistake closes the question without a reward or a new retry lock")
 	_check(m.answer_question(0, missed.token, missed.correct) == &"invalid" and m.begin_question(0).is_empty(),
 		"there is no third attempt or premature replacement while the answer is shown")
 	red = m.begin_question(1)
-	_check(m.answer_question(1, red.token, red.correct) == &"correct" and m.crystals == [5, 10],
+	_check(m.answer_question(1, red.token, red.correct) == &"correct" and m.crystals == [5, 6],
 		"the other side remains playable during the reveal")
 	m.step(Sim.ANSWER_REVEAL_SECONDS - 0.01)
 	m.paused = true
@@ -144,10 +144,10 @@ func _test_accounts() -> void:
 	for n in 11:
 		var q := m.begin_question(0)
 		if not _check(not q.is_empty() and m.answer_question(0, q.token, q.correct) == &"correct"
-			and m.crystals[0] == 8 + 3 * n and m.match_time == instant, "first try pays three without any time gate"):
+			and m.crystals[0] == 6 + n and m.match_time == instant, "first try pays one without any time gate"):
 			return
-	_check(m.crystals == [38, 10], "human wallet accumulates past the computer stock cap")
-	_check(m.summon(0, 2) and m.crystals == [36, 10], "mage spends two earned crystals")
+	_check(m.crystals == [16, 6], "human wallet accumulates past the computer stock cap")
+	_check(m.summon(0, Sim.Stats.Kind.ARCHER) and m.crystals == [14, 6], "an archer spends two earned crystals")
 	var before_reset := m.begin_question(0)
 	m.answer_question(0, before_reset.token, before_reset.answers[(before_reset.answers.find(before_reset.correct) + 1) % 3])
 	m.castle_hp[0] -= 25
@@ -256,7 +256,7 @@ func _test_settings_file() -> void:
 	old_config.set_value("teacher", "pause_on_solo_question", true)
 	old_config.save(path)
 	original.load_settings(path)
-	_check(original.math_level == 0 and original.correct_answer_reward == 3 and original.starting_crystals == 4 and not ("pause_on_solo_question" in original),
+	_check(original.math_level == 0 and original.correct_answer_reward == 1 and original.starting_crystals == 4 and not ("pause_on_solo_question" in original),
 		"legacy quiz-pause setting is ignored while other preferences load")
 	var changes := {"math_level": 2, "ai_level": 0, "starting_crystals": 6,
 		"voice_enabled": true, "hints_enabled": false, "correct_answer_reward": 5}
@@ -290,7 +290,7 @@ func _check_layout(blue: Control, red: Control, solo: bool) -> void:
 	var left := blue.get_global_rect()
 	_check(blue.is_visible_in_tree() and available.encloses(left) and not combat_bounds.intersects(left),
 		"question row fits the game canvas below the battlefield")
-	_check(left.position.y >= available.position.y + available.size.y * 0.70
+	_check(left.position.y >= available.position.y + available.size.y * 0.64
 		and left.end.y <= bench_bounds.position.y + 1 and bench_bounds.end.y <= available.end.y + 1,
 		"the question row stays above recruitment controls")
 	if solo:
@@ -328,7 +328,7 @@ func _test_ui() -> void:
 	settings.evolution_enabled = false
 	settings.spring_enabled = false
 	settings.castle_defense_enabled = false # Isolate the quiz settlement test with a single recruit.
-	settings.starting_crystals = 2 # Below the three-crystal priest cost.
+	settings.starting_crystals = 2 # Below the three-crystal cavalry cost.
 	settings.correct_answer_reward = 3
 	settings.math_level = 1
 	settings.voice_enabled = false
@@ -371,12 +371,10 @@ func _test_duel_ui() -> void:
 		"persistent question row needs no opening or closing action")
 	_check_layout(blue, red, false)
 	_check(blue.get_node("Feedback").text.is_empty(), "teacher hint waits for a wrong answer")
-	if not _click_named("BlueEra1"):
-		return
-	var priest := current_scene.find_child("BluePriest", true, false) as Button
+	var cavalry := current_scene.find_child("BlueLightCavalry", true, false) as Button
 	var knight := current_scene.find_child("BlueKnight", true, false) as Button
-	_check(priest.modulate != knight.modulate, "currently unaffordable priest is visibly dimmed")
-	_click_named("BluePriest")
+	_check(cavalry.modulate != knight.modulate, "currently unaffordable rider is visibly dimmed")
+	_click_named("BlueLightCavalry")
 	var shortage := current_scene.find_child("BlueFeedback", true, false) as Label
 	_check(model.units.is_empty() and model.active_questions[0].token == q.token and model.crystals == [2, 2]
 		and shortage != null and shortage.is_visible_in_tree() and "答题" in shortage.text,
@@ -419,7 +417,7 @@ func _test_duel_ui() -> void:
 	_check(model.crystals == [6, 3] and color.g > color.r and "+3" in blue.get_node("Feedback").text
 		and model.active_questions[0].token != next.token and not blue.get_node("Choice0").disabled,
 		"first attempt immediately deals a new question alongside the green reward")
-	_click_named("BluePriest")
+	_click_named("BlueLightCavalry")
 	_check(model.units.size() == 2 and model.crystals == [3, 3], "recruitment is available during reward feedback")
 	var missed := model.active_questions[0]
 	_click_choice(blue, missed, false)

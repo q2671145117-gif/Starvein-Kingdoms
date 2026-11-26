@@ -28,7 +28,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	for arrow in _model.defense.arrows:
 		var tip := arrow.tip()
-		var direction := (arrow.target.position - Sim.Defense.IMPACT_HEIGHT - arrow.start).normalized()
+		var direction := (arrow.target.visual_position() - Sim.Defense.IMPACT_HEIGHT - arrow.start).normalized()
 		var tail := tip - direction * 23.0
 		draw_line(tail, tip, Color("#54425b"), 5, true)
 		draw_line(tail, tip, ARROW_TINT[arrow.age], 2.5, true)

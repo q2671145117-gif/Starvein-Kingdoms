@@ -14,6 +14,10 @@ var _celebrate_until := [-INF, -INF]
 var _time := 0.0
 
 
+static func announcement(age: int) -> String:
+	return NAMES[age] + "开启！"
+
+
 func advance(side: int, time: float) -> void:
 	_celebrate_until[side] = time + CELEBRATION_SECONDS
 	queue_redraw()
@@ -62,9 +66,9 @@ func _draw() -> void:
 			for i in 7:
 				var point := Vector2.from_angle(TAU * i / 7.0 + 0.3) * radius
 				draw_circle(point, 3.5, Color(Color("#fff5d0"), alpha), true, -1, true)
-			var label_at := Vector2(-105, -69 - t * 8)
-			draw_string_outline(FACE, label_at, NAMES[age], HORIZONTAL_ALIGNMENT_CENTER, 210, 30, 6, Color(RIM, alpha))
-			draw_string(FACE, label_at, NAMES[age], HORIZONTAL_ALIGNMENT_CENTER, 210, 30, Color(Color("#fff5d0"), alpha))
+			var label_at := Vector2(-119, -42 - t * 8)
+			draw_string_outline(FACE, label_at, announcement(age), HORIZONTAL_ALIGNMENT_CENTER, 238, 28, 6, Color(RIM, alpha))
+			draw_string(FACE, label_at, announcement(age), HORIZONTAL_ALIGNMENT_CENTER, 238, 28, Color(Color("#fff5d0"), alpha))
 	draw_set_transform(Vector2.ZERO)
 
 

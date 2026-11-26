@@ -8,7 +8,7 @@ enum Age { KNIGHT, MAGIC, LEGENDARY }
 const INCOME_OPTIONS := [1, 2, 3, 5]
 
 @export_range(0, 10) var initial_crystals: int = 4
-@export_range(1, 100) var correct_answer_reward: int = 3
+@export_range(1, 100) var correct_answer_reward: int = 1
 @export_range(0, 100) var retry_correct_reward: int = 1
 @export_range(0, 100) var auto_crystal_reserve: int = 2
 @export_range(0.0, 60.0, 0.5) var first_error_lock_seconds: float = 5.0
@@ -42,6 +42,15 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 
 @export_group("Kingdom progression")
 @export var evolution_enabled := true
+## Raise this when the Legendary roster is playable. XP continues to accumulate at the cap.
+@export var maximum_age: Age = Age.MAGIC
+## An absent entry inherits the existing army limit; modifiable per era without touching units.
+@export var population_limits_by_age: Dictionary[int, int] = {}
+## Preferred ordinary replacement when an age makes the previous card unavailable.
+@export var auto_successors: Dictionary[StringName, StringName] = {
+	&"swordsman": &"golem", &"knight": &"golem", &"spearman": &"golem",
+	&"light_cavalry": &"golem", &"archer": &"mage", &"crossbowman": &"mage", &"catapult": &"golem",
+}
 @export_range(0, 100) var correct_answer_experience := 3
 @export_range(0, 100) var retry_correct_experience := 1
 @export_range(1, 100) var learning_bonus_questions := 5

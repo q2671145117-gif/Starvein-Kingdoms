@@ -4,6 +4,9 @@ const Simulation = preload("res://scripts/combat/simulation.gd")
 const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 signal reminder_voice_requested(side: int, text: String)
+## Consumers may play a local voice or sound without blocking input or advancing the model.
+signal age_voice_requested(side: int, text: String)
+signal age_sound_requested(side: int, age: int)
 
 const XP_CAPTIONS := {
 	&"math": "学习", &"learning_bonus": "积累", &"study": "学习", &"summon": "召唤",
@@ -95,9 +98,12 @@ func _on_experience_gained(side: int, amount: int, source: StringName) -> void:
 	_xp_notices[side].show()
 
 
-func _on_age_advanced(side: int, from_age: int, to_age: int) -> void:
+func _on_age_advanced(side: int, _from_age: int, to_age: int) -> void:
 	$BattleView/CastleEras.advance(side, model.match_time)
-	$SummonDock.show_unlocks(side, from_age, to_age)
+	$SummonDock.show_new_era(side)
+	_refresh_experience(side, true)
+	age_voice_requested.emit(side, EraArt.announcement(to_age))
+	age_sound_requested.emit(side, to_age)
 
 
 func _on_reminder(side: int, text: String) -> void:
@@ -225,9 +231,9 @@ func _refresh(delta: float) -> void:
 			_: %MatchStatus.text = "已暂停" if model.paused else "备战  %d" % ceili(model.preparation_left)
 
 
-func _refresh_experience(side: int) -> void:
+func _refresh_experience(side: int, changed_era := false) -> void:
 	var experience := model.experience[side]
-	if _last_experience[side] == experience:
+	if not changed_era and _last_experience[side] == experience:
 		return
 	_last_experience[side] = experience
 	var enabled := model.rules.evolution_enabled
@@ -238,10 +244,10 @@ func _refresh_experience(side: int) -> void:
 	if not enabled:
 		return
 	var age := model.ages[side]
-	var legendary := age == Simulation.Rules.Age.LEGENDARY
+	var at_cap := age >= model.rules.maximum_age
 	_age_labels[side].text = "%s  %s" % [EraArt.NUMERALS[age], EraArt.NAMES[age]]
-	if legendary:
-		_experience_labels[side].text = "经验 %d · 最高" % experience
+	if at_cap:
+		_experience_labels[side].text = "经验 %d" % experience
 		bar.min_value = 0
 		bar.max_value = 1
 		bar.value = 1

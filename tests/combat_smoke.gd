@@ -25,7 +25,6 @@ func _run() -> void:
 
 func _funded_match(preparation := 0.0) -> Simulation:
 	var rules := Simulation.Rules.new()
-	rules.evolution_enabled = false
 	rules.initial_crystals = 10
 	rules.preparation_seconds = preparation
 	return Simulation.new(rules)
@@ -35,10 +34,13 @@ func _test_economy_and_pause() -> void:
 	var model := _funded_match()
 	for kind in [KNIGHT, ARCHER, MAGE]:
 		var balance := model.crystals[BLUE]
+		if kind == MAGE:
+			model._gain_experience(BLUE, model.rules.magic_experience, &"math")
 		var cost: int = [2, 2, 2][kind]
 		_check(model.summon(BLUE, kind) and model.crystals[BLUE] == balance - cost,
 			"blue pays the cost for type %d" % kind)
 	_check(model.crystals[RED] == 10, "red balance is independent of blue purchases")
+	model._gain_experience(RED, model.rules.magic_experience, &"math")
 	model.summon(RED, MAGE)
 	var position: Vector2 = model.units[0].position
 	model.paused = true
@@ -86,6 +88,8 @@ func _test_reach_and_defense() -> void:
 func _test_targeting() -> void:
 	for attacker_kind in [ARCHER, MAGE]:
 		var model := _funded_match(20.0)
+		if attacker_kind == MAGE:
+			model._gain_experience(BLUE, model.rules.magic_experience, &"math")
 		model.summon(BLUE, attacker_kind)
 		for count in 3:
 			model.step(model.cooldown_left(RED, KNIGHT))
@@ -164,7 +168,7 @@ func _test_siege(side: int) -> void:
 
 func _test_match_controls() -> void:
 	root.get_node("GameSettings").starting_crystals = 10
-	root.get_node("GameSettings").evolution_enabled = false
+	root.get_node("GameSettings").evolution_enabled = true
 	root.size = Vector2i(1920, 1080)
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not _check(change_scene_to_file(entry) == OK, "configured entry loads"):
@@ -180,8 +184,8 @@ func _test_match_controls() -> void:
 		if not _click_named("RestartButton"):
 			return
 		for side in ["Blue", "Red"]:
-			if wave[0] == "Mage" and not _click_named(side + "Era1"):
-				return
+			if wave[0] == "Mage":
+				model._gain_experience(BLUE if side == "Blue" else RED, model.rules.magic_experience, &"math")
 			for kind: String in wave:
 				var previous_count: int = model.units.size()
 				if not _click_named(side + kind):

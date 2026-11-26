@@ -21,16 +21,22 @@ func _run() -> void:
 
 func _match(blue: Array, red: Array, budget: int) -> Sim:
 	var rules := Sim.Rules.new()
-	rules.evolution_enabled = false
+	rules.ordinary_summon_experience = 0 # Set up fixed formations before a deliberate training upgrade.
 	rules.castle_defense_enabled = false # Isolate troop abilities and formations from castle archers.
 	rules.preparation_seconds = 90
 	var model := Sim.new(rules)
 	model.crystals.assign([budget, budget])
 	for side in 2:
-		for kind: int in [blue, red][side]:
-			model.step(model.cooldown_left(side, kind))
-			if not model.summon(side, kind):
-				_check(false, "formation must be affordable")
+		var group: Array = [blue, red][side]
+		for age in [Sim.Rules.Age.KNIGHT, Sim.Rules.Age.MAGIC]:
+			for kind: int in group:
+				if model.unit_types[kind].minimum_age != age:
+					continue
+				if age != model.ages[side]:
+					model._gain_experience(side, rules.magic_experience, &"math")
+				model.step(model.cooldown_left(side, kind))
+				if not model.summon(side, kind):
+					_check(false, "formation must be affordable in its current age")
 	model.step(model.preparation_left)
 	return model
 
@@ -95,13 +101,13 @@ func _test_damage_and_layers() -> void:
 
 func _test_healing() -> void:
 	var model := _match([Kind.PRIEST, Kind.KNIGHT, Kind.GOLEM], [Kind.KNIGHT], 10)
-	var healer := model.units[0]
-	var guard := model.units[1]
+	var guard := model.units[0]
+	var healer := model.units[1]
 	var giant := model.units[2]
 	var enemy := model.units[3]
 	for i in model.units.size():
 		model.units[i].position = Vector2(700 + 45 * i, 590)
-		if i > 0:
+		if model.units[i] != healer:
 			model.units[i].cooldown = 20.0
 	guard.hp = 55
 	var giant_hp := float(giant.stats.max_hp - 2)
@@ -156,7 +162,7 @@ func _test_equal_budgets() -> void:
 	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	# Each pair places the measured winner first and then repeats with the colors reversed.
-	for matchup in [[swords, bows], [casters, bows], [casters, swords], [protected_mages, protected_bows],
+	for matchup in [[swords, bows], [bows, casters], [casters, swords], [protected_mages, protected_bows],
 			[ranged_screen, all_mages], [cavalry_screen, all_mages]]:
 		for winning_side in 2:
 			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
@@ -167,18 +173,24 @@ func _test_equal_budgets() -> void:
 
 func _test_crowd() -> void:
 	var rules := Sim.Rules.new()
-	rules.evolution_enabled = false
 	rules.preparation_seconds = 30
+	rules.army_limit = 60
+	rules.ordinary_summon_experience = 0
 	for profile in Sim.new().unit_types:
 		rules.summon_cooldown_overrides[profile.id] = 0.5
 	var model := Sim.new(rules)
-	var ranks := [Kind.KNIGHT, Kind.SWORDSMAN, Kind.ARCHER, Kind.PRIEST, Kind.MAGE, Kind.GOLEM, Kind.SWORDSMAN, Kind.ARCHER]
+	var basic := [Kind.KNIGHT, Kind.SWORDSMAN, Kind.ARCHER, Kind.SWORDSMAN, Kind.ARCHER]
+	var advanced := [Kind.PRIEST, Kind.MAGE, Kind.GOLEM]
 	model.crystals.assign([500, 500])
-	for i in 40:
-		for side in 2:
-			var kind: int = ranks[(i + side) % ranks.size()]
-			model.step(model.cooldown_left(side, kind))
-			model.summon(side, kind)
+	for ranks: Array in [basic, advanced]:
+		if ranks == advanced:
+			for side in 2:
+				model._gain_experience(side, rules.magic_experience, &"math")
+		for i in 5 * ranks.size():
+			for side in 2:
+				var kind: int = ranks[(i + side) % ranks.size()]
+				model.step(model.cooldown_left(side, kind))
+				model.summon(side, kind)
 	_check(model.units.size() == 80, "both crowded gates accept forty recruits")
 	model.step(model.preparation_left)
 	var actions := [0, 0]
@@ -240,11 +252,13 @@ func _test_computer_roster_access() -> void:
 		var rules := Sim.Rules.new()
 		rules.preparation_seconds = 120.0
 		rules.ai_level = 2
-		rules.evolution_enabled = false
+		rules.ai_study_experience = Vector3i.ZERO # Keep this per-entry test in the authored era.
 		for other in catalog.size():
 			if other != kind:
 				rules.locked_unit_ids.append(catalog[other].id)
 		var model := Sim.new(rules, true)
+		if catalog[kind].minimum_age == Sim.Rules.Age.MAGIC:
+			model._gain_experience(Sim.RED, rules.magic_experience, &"study")
 		var arrivals: Array[Sim.Unit] = []
 		var roster := model.units
 		model.recruited.connect(func(side: int):

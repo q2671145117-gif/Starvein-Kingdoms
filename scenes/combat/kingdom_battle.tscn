@@ -142,6 +142,7 @@ script = ExtResource("Scene")
 anchor_right = 1.0
 offset_top = -38.0
 offset_bottom = 751.0
+scale = Vector2(1, 0.93)
 clip_contents = true
 mouse_filter = 2
 
@@ -397,14 +398,14 @@ theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
 [node name="BottomSurface" type="ColorRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 751.0
+offset_top = 697.0
 color = Color(0.97, 0.95, 0.89, 1)
 mouse_filter = 2
 
 [node name="SummonDock" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 911.0
+offset_top = 857.0
 script = ExtResource("Dock")
 
 [node name="BlueNotice" type="Label" parent="."]
@@ -459,9 +460,9 @@ horizontal_alignment = 1
 [node name="Questions" type="HBoxContainer" parent="."]
 anchor_right = 1.0
 offset_left = 16.0
-offset_top = 756.0
+offset_top = 702.0
 offset_right = -16.0
-offset_bottom = 911.0
+offset_bottom = 857.0
 theme_override_constants/separation = 16
 mouse_filter = 2
 
