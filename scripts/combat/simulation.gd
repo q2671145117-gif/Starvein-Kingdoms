@@ -1,5 +1,9 @@
 extends RefCounted
 
+## Timed ordinary attacks only. Impact reports the decision on the simulation step that settles it.
+signal attack_started(unit: Unit, sequence: int)
+signal attack_impact(unit: Unit, sequence: int, did_hit: bool)
+signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
@@ -114,6 +118,7 @@ func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")
 
 
 func reset() -> void:
+	_cancel_attacks()
 	units.clear()
 	defense = Defense.new(rules) if rules.castle_defense_enabled else null
 	defense_damage.assign([0.0, 0.0])
@@ -453,40 +458,23 @@ func _tick(delta: float) -> void:
 			Magic.forest(unit, teams[unit.side], heals, magic_cast)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
+		if unit.stats.attack_timing:
+			if unit.is_attacking():
+				_advance_timed_attack(unit, teams, hits, heals)
+			if unit.is_attacking() or unit.hp <= 0.0:
+				continue
 		if unit.cooldown > 0.00001:
 			continue
 		var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
 		if unit.position.distance_to(goal) > unit.stats.reach + 0.5:
 			continue
-		if unit.stats.role == Stats.Role.HEALER:
-			if not target:
-				continue
-			heals[target] = heals.get(target, 0.0) + unit.stats.heal_amount
-		elif not target:
-			if not unit.stats.can_target(Stats.GROUND):
-				continue
-			var enemy_side := 1 - unit.side
-			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier * unit.attack_multiplier())
-			if unit.stats.siege_charge_cooldown > 0 and unit.effects.siege_left <= 0.000001:
-				damage += roundi(unit.stats.siege_charge_damage)
-				unit.effects.siege_left = unit.stats.siege_charge_cooldown
-				spell_path.emit(unit.side, &"siege", unit.visual_position(), goal, 0.0)
-			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
-			if damage > 0:
-				_last_castle_hit[enemy_side] = match_time
-		elif unit.stats.splash <= 0.0:
-			_record_hit(hits, target, unit.stats, unit.attack_multiplier())
+		if not target and (unit.stats.role == Stats.Role.HEALER or not unit.stats.can_target(Stats.GROUND)):
+			continue
+		if unit.stats.attack_timing:
+			unit.begin_attack(target, -1 if target else 1 - unit.side, _normal_cycle(unit))
+			attack_started.emit(unit, unit.attack_sequence)
 		else:
-			var multiplier := unit.attack_multiplier()
-			for other: Unit in teams[1 - unit.side]:
-				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
-					_record_hit(hits, other, unit.stats, multiplier)
-		if target and not unit.stats.chain_damage.is_empty():
-			Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path)
-		if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
-			Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast)
-		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
-		attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
+			_resolve_normal_attack(unit, target, goal, teams, hits, heals)
 
 	# An arrow uses the target's current armor at impact and shares the one-death settlement.
 	var defense_hits: Dictionary[Unit, float] = {}
@@ -503,7 +491,13 @@ func _tick(delta: float) -> void:
 		if defense_hits.has(victim) and hits[victim] > 0:
 			defense_damage[1 - victim.side] += (before - victim.hp) * defense_hits[victim] / hits[victim]
 		if victim.hp <= 0.0:
+			if victim.is_attacking():
+				_finish_attack(victim, true)
 			if victim.try_rebirth(rules.attack_interval_scale):
+				# A new life cannot inherit an opponent's swing at the former one.
+				for attacker in units:
+					if attacker.attack_target and attacker.attack_target.get_ref() == victim:
+						attacker.attack_target = null
 				heals.erase(victim)
 				magic_cast.emit(victim.side, &"rebirth", victim.visual_position(), 32.0)
 				continue
@@ -529,6 +523,7 @@ func _tick(delta: float) -> void:
 			winner = DRAW
 		else:
 			winner = BLUE if castle_hp[RED] == 0 else RED
+		_cancel_attacks()
 	else:
 		_advance_field_income(delta)
 
@@ -669,6 +664,84 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 
 func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> float:
 	return Abilities.damage_to(victim, base, type, penetration, units, rules.physical_reduction_cap)
+
+
+func _normal_cycle(unit: Unit) -> float:
+	return unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
+
+
+func _finish_attack(unit: Unit, cancelled: bool) -> void:
+	unit.clear_attack()
+	attack_finished.emit(unit, unit.attack_sequence, cancelled)
+
+
+func _cancel_attacks() -> void:
+	for unit in units:
+		if unit.is_attacking():
+			_finish_attack(unit, true)
+
+
+func _advance_timed_attack(unit: Unit, teams: Array[Array], hits: Dictionary[Unit, float], heals: Dictionary[Unit, float]) -> void:
+	if unit.hp <= 0.0:
+		_finish_attack(unit, true)
+		return
+	var progress := unit.attack_progress()
+	var timing := unit.stats.attack_timing
+	if unit.attack_phase == Unit.AttackPhase.WINDUP:
+		var target: Unit = unit.attack_target.get_ref() if unit.attack_target else null
+		var goal := unit.position
+		var valid := false
+		if target and target.hp > 0.0 and teams[1 - unit.side].has(target) and unit.stats.can_target(target.stats.layer):
+			goal = target.position
+			valid = true
+		elif unit.attack_castle_side >= 0 and castle_hp[unit.attack_castle_side] > 0:
+			goal = _castle_edge(unit.attack_castle_side, unit.position.y)
+			valid = true
+		valid = valid and unit.position.distance_to(goal) <= unit.stats.reach + 0.5
+		if not valid:
+			# Forgotten targets stay lost, even if they return before the hit frame.
+			unit.attack_target = null
+			unit.attack_castle_side = -1
+		if progress + Stats.AttackTiming.BOUNDARY_EPSILON >= timing.hit_ratio:
+			unit.attack_phase = Unit.AttackPhase.FOLLOW_THROUGH
+			unit.attack_result = Unit.AttackResult.HIT if valid else Unit.AttackResult.MISS
+			if valid:
+				_resolve_normal_attack(unit, target, goal, teams, hits, heals)
+			attack_impact.emit(unit, unit.attack_sequence, valid)
+	if progress + Stats.AttackTiming.BOUNDARY_EPSILON >= timing.follow_through_end_ratio:
+		unit.attack_phase = Unit.AttackPhase.RECOVERY
+	if unit.cooldown <= 0.00001:
+		_finish_attack(unit, false)
+
+
+func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Array[Array],
+		hits: Dictionary[Unit, float], heals: Dictionary[Unit, float]) -> void:
+	if unit.stats.role == Stats.Role.HEALER:
+		heals[target] = heals.get(target, 0.0) + unit.stats.heal_amount
+	elif not target:
+		var enemy_side := 1 - unit.side
+		var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier * unit.attack_multiplier())
+		if unit.stats.siege_charge_cooldown > 0 and unit.effects.siege_left <= 0.000001:
+			damage += roundi(unit.stats.siege_charge_damage)
+			unit.effects.siege_left = unit.stats.siege_charge_cooldown
+			spell_path.emit(unit.side, &"siege", unit.visual_position(), goal, 0.0)
+		castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
+		if damage > 0:
+			_last_castle_hit[enemy_side] = match_time
+	elif unit.stats.splash <= 0.0:
+		_record_hit(hits, target, unit.stats, unit.attack_multiplier())
+	else:
+		var multiplier := unit.attack_multiplier()
+		for other: Unit in teams[1 - unit.side]:
+			if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
+				_record_hit(hits, other, unit.stats, multiplier)
+	if target and not unit.stats.chain_damage.is_empty():
+		Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path)
+	if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
+		Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast)
+	if not unit.stats.attack_timing:
+		unit.cooldown = _normal_cycle(unit)
+	attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
 
 
 func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats, multiplier: float) -> void:

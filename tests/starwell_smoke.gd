@@ -31,6 +31,9 @@ func _rules() -> Sim.Rules:
 
 func _stationary_unit(model: Sim, side: int, at: Vector2) -> Sim.Unit:
 	var profile := model.unit_types[KIND.SWORDSMAN].duplicate() as Sim.Stats
+	# This stationary fixture supplies a death on a chosen spring tick.
+	# The real sword's windup and its effect on control are covered by attack_timing_smoke.
+	profile.attack_timing = null
 	profile.speed = 0.0
 	profile.damage = 0
 	var unit := Sim.Unit.new(model.units.size(), side, KIND.SWORDSMAN, profile, at)

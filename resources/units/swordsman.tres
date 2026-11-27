@@ -1,6 +1,13 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+[ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+
+[sub_resource type="Resource" id="SwordSwing"]
+script = ExtResource("Timing")
+hit_ratio = 0.3
+follow_through_end_ratio = 0.65
+animation_key = &"sword_slash"
 
 [resource]
 script = ExtResource("Stats")
@@ -12,5 +19,6 @@ damage = 8
 reach = 49.0
 speed = 148.0
 interval = 0.8
+attack_timing = SubResource("SwordSwing")
 summon_cooldown = 2.0
 cost = 1

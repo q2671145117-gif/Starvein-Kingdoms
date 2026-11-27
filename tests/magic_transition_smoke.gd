@@ -50,8 +50,11 @@ func _test_side_transition() -> void:
 	guard.cooldown = 0
 	enemy.position = guard.position + Vector2(40, 0)
 	m.step(FRAME)
-	_check(enemy.hp == enemy.stats.max_hp - guard.stats.damage and guard.hp < guard.stats.max_hp,
-		"old-era troops still attack and take damage after switching rosters")
+	_check(enemy.hp == enemy.stats.max_hp - guard.stats.damage and guard.hp == guard.stats.max_hp,
+		"the veteran guard strikes on contact while the enemy sword winds up")
+	m.step(18 * FRAME)
+	_check(guard.hp == guard.stats.max_hp - 6 and enemy.hp == enemy.stats.max_hp - guard.stats.damage,
+		"old-era troops still take the armored six damage at sword impact after switching rosters")
 	m._gain_experience(1, 51, &"growth")
 	_check(not m.auto_enabled[1] and m.auto_kind[1] == K.GOLEM and m.ages[1] == AGE.MAGIC, "the second player advances later and retains the off switch")
 	m.reset()

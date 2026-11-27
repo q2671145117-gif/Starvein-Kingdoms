@@ -190,6 +190,9 @@ func _defenders() -> void:
 	# Remove the friendly obstacle; the raider is free to strike the gate.
 	m.units.erase(friend)
 	m.step(TICK)
+	_check(m.winner == -1 and m.castle_hp[Sim.BLUE] == 300, "the raider raises its sword before breaking the gate")
+	m.step(18 * TICK)
+	_check(m.winner == Sim.RED and m.castle_hp[Sim.BLUE] == 0, "the sword impact ends the match")
 	var dealt := m.defense_damage.duplicate()
 	m.step(10)
 	_check(m.winner == Sim.RED and m.defense.arrows.is_empty() and m.defense_damage == dealt, "no further projectiles or damage after castle defeat")

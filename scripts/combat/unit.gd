@@ -7,6 +7,17 @@ const AIR_HEIGHT := 45.0
 const FIELD_MIN := Vector2(225, 465)
 const FIELD_MAX := Vector2(1695, 715)
 
+enum AttackPhase { IDLE, WINDUP, FOLLOW_THROUGH, RECOVERY }
+enum AttackResult { PENDING, HIT, MISS }
+
+var attack_phase := AttackPhase.IDLE
+var attack_result := AttackResult.PENDING
+var attack_sequence := 0
+var attack_cycle := 0.0
+# Weak ownership lets opposing units lock each other without keeping either alive.
+var attack_target: WeakRef
+var attack_castle_side := -1
+
 var effects := Effects.new()
 var serial: int
 var side: int
@@ -47,11 +58,43 @@ func visual_position() -> Vector2:
 	return position + Vector2.UP * AIR_HEIGHT if stats.layer == Stats.AIR else position
 
 
+func is_attacking() -> bool:
+	return attack_phase != AttackPhase.IDLE
+
+
+func attack_progress() -> float:
+	if not is_attacking():
+		return 0.0
+	return clampf(1.0 - cooldown / attack_cycle, 0.0, 1.0)
+
+
+func begin_attack(target: RefCounted, castle_side: int, cycle: float) -> void:
+	attack_sequence += 1
+	attack_cycle = cycle
+	cooldown = cycle
+	attack_target = weakref(target) if target else null
+	attack_castle_side = castle_side
+	attack_result = AttackResult.PENDING
+	attack_phase = AttackPhase.WINDUP
+
+
+func clear_attack() -> void:
+	attack_phase = AttackPhase.IDLE
+	attack_result = AttackResult.PENDING
+	attack_target = null
+	attack_castle_side = -1
+	attack_cycle = 0.0
+	cooldown = 0.0
+
+
 func intended_step(goal: Vector2, stop_distance: float, retreat: float, delta: float, speed_scale := 1.0) -> Vector2:
 	cooldown = maxf(0.0, cooldown - delta / effects.frost_interval)
 	skill_left = maxf(0.0, skill_left - delta)
 	charge_left = maxf(0.0, charge_left - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta * 3.5)
+	# Keep ticking frost-adjusted cooldown and effects while the feet and facing are held.
+	if (attack_phase == AttackPhase.WINDUP or attack_phase == AttackPhase.FOLLOW_THROUGH) and not stats.attack_timing.move_during_swing:
+		return position
 	var distance := position.distance_to(goal)
 	var direction := position.direction_to(goal)
 	if absf(direction.x) > 0.1:

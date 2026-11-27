@@ -156,6 +156,15 @@ func _by_depth(a: Unit, b: Unit) -> bool:
 	return a.position.y < b.position.y
 
 
+static func sword_pose_for(unit: Unit) -> float:
+	if unit.attack_phase == Unit.AttackPhase.IDLE:
+		return 0.0
+	var timing := unit.stats.attack_timing
+	if timing == null or timing.animation_key != &"sword_slash":
+		return 0.0
+	return Figure.sword_pose_frame(unit.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
+
+
 func _draw_unit(unit: Unit) -> void:
 	var foot: Vector2 = unit.position
 	var swing := 0.0
@@ -168,7 +177,7 @@ func _draw_unit(unit: Unit) -> void:
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	foot = unit.visual_position()
 	draw_set_transform(foot - Vector2(0, bob), 0, Vector2(unit.facing, 1))
-	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5)
+	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5, sword_pose_for(unit))
 	draw_set_transform(foot)
 	var effects := unit.effects
 	var center := Vector2(0,-28 - bob)

@@ -3,6 +3,16 @@ extends Control
 ## draw_figure expects the caller's canvas origin at the feet, facing right.
 
 const Stats := preload("res://scripts/combat/unit_stats.gd")
+const Clip := preload("res://scripts/combat/attack_clip.gd")
+const SWORD_KEY_TIMES: Array[float] = [0, 6, 12, 16, 18, 24, 33, 39]
+const SWORD_HIT_FRAME := 4
+# Wrist position, body lean and blade rotation (degrees) in the right-facing silhouette.
+const SWORD_POSES: Array[Vector4] = [
+	Vector4(13, -22, 0, 0), Vector4(10, -31, -7, -43),
+	Vector4(4, -42, -14, -98), Vector4(14, -40, -2, -37),
+	Vector4(20, -28, 13, 58), Vector4(17, -19, 16, 100),
+	Vector4(9, -20, 6, 50), Vector4(13, -22, 0, 0),
+]
 const BLUE := Color("#2478b2")
 const BLUE_LIGHT := Color("#81d5eb")
 const RED := Color("#b7494c")
@@ -56,13 +66,23 @@ static func _line(canvas: CanvasItem, start: Vector2, end: Vector2, fill: Color,
 	canvas.draw_line(start, end, fill, width, true)
 
 
-static func _face(canvas: CanvasItem) -> void:
-	canvas.draw_circle(Vector2(1, -36), 11, INK, true, -1, true)
-	canvas.draw_circle(Vector2(1, -36), 9.4, SKIN, true, -1, true)
-	canvas.draw_circle(Vector2(7, -36), 1.5, INK, true, -1, true)
+static func _face(canvas: CanvasItem, body := Transform2D.IDENTITY) -> void:
+	canvas.draw_circle(body * Vector2(1, -36), 11, INK, true, -1, true)
+	canvas.draw_circle(body * Vector2(1, -36), 9.4, SKIN, true, -1, true)
+	canvas.draw_circle(body * Vector2(7, -36), 1.5, INK, true, -1, true)
 
 
-static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: float = 0.0) -> void:
+static func sword_pose_frame(progress: float, hit_ratio: float, end_ratio: float) -> float:
+	return Clip.sample_frame(progress, hit_ratio, end_ratio, SWORD_KEY_TIMES, SWORD_HIT_FRAME)
+
+
+static func _uniform(canvas: CanvasItem, cloth: Color, stride: float, body := Transform2D.IDENTITY) -> void:
+	_line(canvas, body * Vector2(-5, -14), Vector2(-7 + stride, -1), BOOT, 5.0)
+	_line(canvas, body * Vector2(4, -14), Vector2(7 - stride, -2), BOOT, 5.0)
+	_shape(canvas, body * PackedVector2Array([Vector2(-7,-33), Vector2(6,-31), Vector2(10,-12), Vector2(6,-9), Vector2(-12,-10)]), cloth)
+
+
+static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: float = 0.0, sword_frame := 0.0) -> void:
 	var cloth := team_color(team)
 	var trim := BLUE_LIGHT if team == 0 else RED_LIGHT
 	match unit_kind:
@@ -93,9 +113,17 @@ static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: f
 	if unit_kind == Stats.Kind.GOLEM:
 		_golem(canvas, cloth, trim, stride)
 		return
-	_line(canvas, Vector2(-5, -14), Vector2(-7 + stride, -1), BOOT, 5.0)
-	_line(canvas, Vector2(4, -14), Vector2(7 - stride, -2), BOOT, 5.0)
-	_shape(canvas, [Vector2(-7,-33), Vector2(6,-31), Vector2(10,-12), Vector2(6,-9), Vector2(-12,-10)], cloth)
+	if unit_kind == Stats.Kind.SWORDSMAN:
+		var frame := clampf(sword_frame, 0, SWORD_POSES.size() - 1)
+		var index := floori(frame)
+		var pose := SWORD_POSES[index].lerp(SWORD_POSES[mini(index + 1, SWORD_POSES.size() - 1)], frame - index)
+		var hips := Vector2(0, -13)
+		var body := Transform2D(deg_to_rad(pose.z), Vector2.ZERO)
+		body.origin = hips - body * hips
+		_uniform(canvas, cloth, stride, body)
+		_swordsman(canvas, cloth, trim, body, Vector2(pose.x, pose.y), deg_to_rad(pose.w))
+		return
+	_uniform(canvas, cloth, stride)
 	match unit_kind:
 		Stats.Kind.TEMPLAR:
 			_knight(canvas, cloth, GOLD)
@@ -142,7 +170,6 @@ static func draw_figure(canvas: CanvasItem, team: int, unit_kind: int, stride: f
 		Stats.Kind.KNIGHT: _knight(canvas, cloth, trim)
 		Stats.Kind.ARCHER: _archer(canvas, cloth, trim)
 		Stats.Kind.MAGE: _mage(canvas, cloth, trim)
-		Stats.Kind.SWORDSMAN: _swordsman(canvas, cloth, trim)
 		Stats.Kind.PRIEST: _priest(canvas, cloth, trim)
 		Stats.Kind.SPEARMAN:
 			_helmet(canvas, trim)
@@ -210,18 +237,20 @@ static func _mage(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
 	canvas.draw_circle(Vector2(18,-23), 2.6, SKIN)
 
 
-static func _swordsman(canvas: CanvasItem, cloth: Color, trim: Color) -> void:
-	# A flowing scarf and one broad, raised blade read differently from the shield.
-	_shape(canvas, [Vector2(-6,-35), Vector2(-15,-35), Vector2(-24,-30), Vector2(-17,-28), Vector2(-21,-23), Vector2(-10,-26)], trim)
-	_face(canvas)
-	_shape(canvas, [Vector2(-11,-34), Vector2(-13,-43), Vector2(-5,-51), Vector2(1,-48), Vector2(5,-52), Vector2(12,-44), Vector2(9,-40), Vector2(1,-42), Vector2(-3,-36)], BOOT)
-	_line(canvas, Vector2(-9,-42), Vector2(10,-42), trim, 2.4)
-	_line(canvas, Vector2(-6,-30), Vector2(5,-14), GOLD, 2.5)
-	_line(canvas, Vector2(3,-26), Vector2(14,-21), cloth, 6)
-	_shape(canvas, [Vector2(12,-25), Vector2(15,-32), Vector2(30,-50), Vector2(29,-40), Vector2(18,-23)], STEEL)
-	canvas.draw_line(Vector2(16,-28), Vector2(27,-43), Color.WHITE_SMOKE, 1.8, true)
-	_line(canvas, Vector2(10,-28), Vector2(20,-22), GOLD, 3)
-	canvas.draw_circle(Vector2(13,-22), 3.1, SKIN)
+static func _swordsman(canvas: CanvasItem, cloth: Color, trim: Color, body := Transform2D.IDENTITY,
+		wrist := Vector2(13, -22), blade_angle := 0.0) -> void:
+	_shape(canvas, body * PackedVector2Array([Vector2(-6,-35), Vector2(-15,-35), Vector2(-24,-30), Vector2(-17,-28), Vector2(-21,-23), Vector2(-10,-26)]), trim)
+	_face(canvas, body)
+	_shape(canvas, body * PackedVector2Array([Vector2(-11,-34), Vector2(-13,-43), Vector2(-5,-51), Vector2(1,-48), Vector2(5,-52), Vector2(12,-44), Vector2(9,-40), Vector2(1,-42), Vector2(-3,-36)]), BOOT)
+	_line(canvas, body * Vector2(-9,-42), body * Vector2(10,-42), trim, 2.4)
+	_line(canvas, body * Vector2(-6,-30), body * Vector2(5,-14), GOLD, 2.5)
+	_line(canvas, body * Vector2(3,-26), wrist + Vector2(1,1), cloth, 6)
+	# The blade and guard rotate together about the grip; the feet never leave the model anchor.
+	var blade := Transform2D(blade_angle, wrist)
+	_shape(canvas, blade * PackedVector2Array([Vector2(-1,-3), Vector2(2,-10), Vector2(17,-28), Vector2(16,-18), Vector2(5,-1)]), STEEL)
+	canvas.draw_line(blade * Vector2(3,-6), blade * Vector2(14,-21), Color.WHITE_SMOKE, 1.8, true)
+	_line(canvas, blade * Vector2(-3,-6), blade * Vector2(7,0), GOLD, 3)
+	canvas.draw_circle(wrist, 3.1, SKIN)
 
 
 static func _priest(canvas: CanvasItem, cloth: Color, trim: Color) -> void:

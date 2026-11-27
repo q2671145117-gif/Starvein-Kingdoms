@@ -9,6 +9,7 @@ enum Tag { LARGE = 1, CAVALRY = 2, HEAVY_ARMOR = 4, SIEGE = 8, HERO = 16 }
 enum Damage { PHYSICAL, MAGIC }
 enum ExperienceClass { ORDINARY, HEAVY }
 const Rules := preload("res://scripts/combat/battle_rules.gd")
+const AttackTiming := preload("res://scripts/combat/attack_timing.gd")
 const GROUND := 1
 const AIR := 2
 
@@ -29,6 +30,8 @@ const AIR := 2
 @export_range(36, 500) var reach: float = 50.0
 @export_range(10, 500) var speed: float = 100.0
 @export_range(0.1, 10.0) var interval: float = 1.0
+## Empty profiles resolve a normal attack immediately when ready.
+@export var attack_timing: AttackTiming
 @export_range(1, 120) var population_cost := 1
 @export_range(1, 10) var cost: int = 2
 @export_range(0.1, 120.0, 0.1) var summon_cooldown: float = 5.0

@@ -61,6 +61,13 @@
 
 双方城堡初始 300 耐久，双方默认各 4 颗星晶。人类玩家首次答对默认获得 1 颗，纠错成功默认获得 1 颗。人类余额可以积累超过 10 颗。电脑的常规收入在 10 颗时停止。星脉泉按双方相同的规则独立入账。兵牌按余额亮起或变暗，点击余额不足的兵牌会提示答题获得星晶。
 
+### 剑士攻击时钟与动画采样
+
+- `UnitStats.attack_timing` 是可空的资源引用。当前仅普通剑士的资源配置命中比例 `hit_ratio = 0.30`、收剑结束比例 `follow_through_end_ratio = 0.65`、动作键 `sword_slash`。默认锁定主动移动，可以在配置中通过 `move_during_swing` 调整。其余 26 个单位从既有普攻就绪入口直接结算。[时序资源](../scripts/combat/attack_timing.gd) · [剑士资源](../resources/units/swordsman.tres)
+- 起手记录单位实例、攻击序号、原目标的弱引用或敌方城门，以及本次的标准周期。原有 `cooldown` 每步按 `delta / frost_interval` 递减一次。`attack_progress()` 从剩余冷却计算 0–1 进度。后摇结束后恢复移动，周期到期的同一步可以再次起手。每个子步在移动和避让后核查原目标，首次越界即丢弃引用。命中经过既有伤害减免、同一步伤亡和城堡结算。[单位状态](../scripts/combat/unit.gd) · [模拟结算](../scripts/combat/simulation.gd)
+- 表现可读取 `is_attacking()`、`attack_phase`、`attack_cycle`、`attack_progress()`、`attack_result` 与资源的命中比例。模拟事件是 `attack_started(unit, sequence)`、`attack_impact(unit, sequence, did_hit)`、`attack_finished(unit, sequence, cancelled)`。序号属于单个实例。起手时结果为 PENDING，命中点后为 HIT 或 MISS，清除状态后回到 IDLE。对单位的伤害在命中事件所在的模拟步统一扣血。剑士有效命中沿用一次 `attacked` 反馈，落空只发布 `attack_impact(..., false)`。
+- 矢量样板按局部时刻 `[0, 6, 12, 16, 18, 24, 33, 39]` 对八个姿态插值，脚底和碰撞位置由模拟提供。兵牌默认取准备姿态。后续 Sprite Sheet 可预加载 `attack_clip.gd`，调用 `sample_frame` 并传入有序帧时刻和从零开始的命中帧索引（本样板取 4），按模拟进度映射到图集帧。正式素材加载与五态动画尚未实现。[采样函数](../scripts/combat/attack_clip.gd) · [战场绘制](../scripts/combat/battle_figures.gd) · [八姿态截图](reviews/swordsman-eight-poses.png)
+
 ### 通用能力、英雄与城堡防御
 
 `unit_stats.gd` 定义伤害类型、地空层、角色、重型经验分类及大型、骑兵、重甲、攻城、英雄标签。可叠加的行为由资源中的能力参数开启。`combat_abilities.gd` 根据在场实体查询光环和有界直线命中。物理伤害依次结算命中倍率、目标基础减伤加最强有效友军光环（合计最高 65%）、穿甲。魔法按原值命中。冲锋记录单位自身产生且碰撞分离后真正实现的前进距离。贯穿箭在射程和城门之间按实际相交距离排序、去重并截取目标上限。
@@ -148,6 +155,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/progression_balance_sim.gd
 & $godot --headless --path . --script res://tests/knight_matchups_sim.gd
 & $godot --headless --path . --script res://tests/legendary_matchups_sim.gd
+& $godot --headless --path . --script res://tests/attack_timing_smoke.gd
 ```
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。
