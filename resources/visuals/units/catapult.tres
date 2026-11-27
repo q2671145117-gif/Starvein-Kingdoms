@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
+
+[resource]
+script = ExtResource("Visual")
+unit_id = &"catapult"
+template = &"siege"
+amplitude = 1.0
+pose_times = PackedFloat32Array(0, 5, 8, 11, 14, 20)
+hit_pose = 3

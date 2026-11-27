@@ -108,8 +108,10 @@ func _test_population() -> void:
 	victim.hp = 1
 	m.preparation_left = 0
 	victim.position = Vector2(800,550)
-	m.units.back().position = Vector2(930,550)
+	var archer := m.units.back() as Sim.Unit
+	archer.position = Vector2(930,550)
 	m.step(FRAME)
+	m.step(_windup_seconds(m, archer))
 	_check(not m.units.has(victim) and m.population_used(0) == 2 and m.population_used(1) == 1, "killing a two-population veteran frees exactly its weight")
 	m.paused = true
 	m.step(10)

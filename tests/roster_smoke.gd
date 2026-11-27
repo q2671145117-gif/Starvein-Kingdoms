@@ -95,6 +95,7 @@ func _test_damage_and_layers() -> void:
 	model.units[1].position = Vector2(845, 580)
 	flyer.position = Vector2(880, 580)
 	model.step(TICK)
+	model.step(_windup_seconds(model, model.units[0]))
 	_check(flyer.hp == 20 and model.units[1].cooldown == 0, "bow can target air, ground melee cannot")
 	_check(model.unit_types[Kind.KNIGHT].physical_reduction == 0.25, "shield has exactly 25 percent physical reduction")
 

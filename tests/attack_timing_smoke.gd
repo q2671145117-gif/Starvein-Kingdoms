@@ -199,6 +199,7 @@ func _test_receding_archer(side: int) -> int:
 	var direction := 1 if side == Sim.BLUE else -1
 	var sword := _place(m, side, K.SWORDSMAN, 960)
 	var bow := _place(m, 1 - side, K.ARCHER, 960 + 48 * direction)
+	bow.cooldown = 2.0 # Keep the target retreating throughout the approach.
 	var first_bow_x := bow.position.x
 	m.step(DT)
 	var gap := sword.position.distance_to(bow.position)
@@ -225,6 +226,7 @@ func _test_turn_during_chase(side: int) -> void:
 	var direction := 1 if side == Sim.BLUE else -1
 	var sword := _place(m, side, K.SWORDSMAN, 960)
 	var bow := _place(m, 1 - side, K.ARCHER, 960 + 48 * direction)
+	bow.cooldown = 2.0
 	m.step(DT)
 	var retreat_x := bow.position.x
 	# The archer retreats from the nearer ally on its opposite flank, reversing its velocity.
@@ -244,14 +246,17 @@ func _test_retreat_at_field_edge(side: int) -> void:
 	var edge := U.FIELD_MAX.x if side == Sim.BLUE else U.FIELD_MIN.x
 	var sword := _place(m, side, K.SWORDSMAN, edge - 49 * direction)
 	var bow := _place(m, 1 - side, K.ARCHER, edge - direction)
+	bow.cooldown = 2.0
 	m.step(DT)
 	_check(sword.attack_phase == U.AttackPhase.WINDUP, "the edge prevents a nearby archer escaping beyond reach")
 	m.step(17 * DT)
 	_check(bow.position.x == edge and bow.hp == bow.stats.max_hp, "the archer has reached the boundary before impact")
 	# An actual enemy attack kills the swordsman on the last step before its scheduled hit.
 	sword.hp = 1
-	bow.cooldown = 0
-	# Split the final physics step so the archer's killing shot precedes the sword impact.
+	# A charged independent piercing shot can arrive between the last two physics samples.
+	var sharpshooter := _place(m, 1 - side, K.SHARPSHOOTER, sword.position.x - direction * 95)
+	sharpshooter.cooldown = 99.0
+	sharpshooter.skill_left = 0
 	m.step(DT * 0.5)
 	m.step(2 * DT)
 	_check(not m.units.has(sword) and sword.hp == 0 and sword.attack_phase == U.AttackPhase.IDLE

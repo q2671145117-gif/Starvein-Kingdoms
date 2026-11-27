@@ -212,6 +212,8 @@ static func _humanoid(canvas: CanvasItem, unit_kind: int, cloth: Color, trim: Co
 static func _knight(canvas: CanvasItem, cloth: Color, trim: Color, gesture: Vector2, shield: Transform2D) -> void:
 	# A broad steel face guard, feather crest and heraldic kite shield.
 	var sword := Pose.pivot(Vector2(12,-20), 65 * gesture.x, Vector2(6 * gesture.x, -3 * gesture.y))
+	if gesture.length_squared() > 0.002:
+		_line(canvas, Vector2(2,-26), sword * Vector2(12,-20), cloth, 4.5)
 	_line(canvas, sword * Vector2(12,-20), sword * Vector2(19,-40), STEEL, 4)
 	_line(canvas, sword * Vector2(9,-27), sword * Vector2(19,-23), GOLD, 2.5)
 	canvas.draw_circle(sword * Vector2(12,-20), 3.5, SKIN)
@@ -304,7 +306,7 @@ static func _golem(canvas: CanvasItem, cloth: Color, trim: Color, stride: float,
 	const STONE := Color("#8d9d9e")
 	const FACE := Color("#b4c2b5")
 	const MOSS := Color("#a5c585")
-	var fist := Pose.pivot(Vector2(17,-34), -75 * gesture.x, Vector2(8 * gesture.x, -15 * gesture.y))
+	var fist := Pose.pivot(Vector2(17,-34), -75 * gesture.x, Vector2(10 * absf(gesture.x), -18 * gesture.y))
 	_line(canvas, Vector2(-10,-17), Vector2(-12 + stride * 0.6,-5), STONE, 12)
 	_line(canvas, Vector2(10,-17), Vector2(11 - stride * 0.6,-5), STONE, 12)
 	_shape(canvas, [Vector2(-21,-36), Vector2(-10,-45), Vector2(12,-44), Vector2(22,-33), Vector2(15,-14), Vector2(1,-10), Vector2(-15,-14)], STONE)
@@ -374,8 +376,8 @@ static func _catapult(canvas: CanvasItem, cloth: Color, trim: Color, gesture: Ve
 
 
 static func _griffin(canvas: CanvasItem, cloth: Color, trim: Color, beat: float, gesture: Vector2) -> void:
-	var wing := Vector2(-20, -48 - beat * 2.5)
-	var flap := Pose.pivot(Vector2(-6,-20), -24 * gesture.x)
+	var wing := Vector2(-20,-48)
+	var flap := Pose.pivot(Vector2(-6,-20), 6 * beat - 24 * gesture.x)
 	_shape(canvas, [Vector2(-19,-19), Vector2(-28,-30), Vector2(-27,-17), Vector2(-14,-9),
 		Vector2(9,-8), Vector2(20,-20), Vector2(12,-33), Vector2(0,-28)], Color("#c99a65"))
 	_shape(canvas, flap * PackedVector2Array([Vector2(3,-19), wing + Vector2(-8,-5), wing + Vector2(-6,8),
@@ -418,14 +420,15 @@ static func _star(canvas: CanvasItem, center: Vector2, radius: float, color: Col
 static func _dragon(canvas: CanvasItem, cloth: Color, trim: Color, beat: float, royal: bool, gesture: Vector2) -> void:
 	var hide := Color("#a69ac9") if royal else Color("#93bd9b")
 	var wing := Color("#d8bd83") if royal else Color("#b8d9a8")
-	var wingtip := Vector2(-17, -48 - 2 * beat + 9 * gesture.x)
+	var wingtip := Vector2(-17,-48)
+	var flap := Pose.pivot(Vector2(-2,-22), 5 * beat - 22 * gesture.x)
 	# Common silhouette has a curving tail and a ridged snout; the king also has a mane and crown.
 	_shape(canvas, [Vector2(-30,-28), Vector2(-24,-16), Vector2(-13,-10), Vector2(1,-9),
 		Vector2(9,-15), Vector2(16,-24), Vector2(10,-34), Vector2(0,-29),
 		Vector2(-10,-21), Vector2(-19,-20)], hide)
-	_shape(canvas, [Vector2(4,-24), wingtip, wingtip + Vector2(-10,0), Vector2(-26,-28),
-		Vector2(-17,-30), Vector2(-13,-21), Vector2(-5,-25), Vector2(-3,-17)], wing)
-	_line(canvas, wingtip, Vector2(-12,-24), hide, 2.0)
+	_shape(canvas, flap * PackedVector2Array([Vector2(4,-24), wingtip, wingtip + Vector2(-10,0), Vector2(-26,-28),
+		Vector2(-17,-30), Vector2(-13,-21), Vector2(-5,-25), Vector2(-3,-17)]), wing)
+	_line(canvas, flap * wingtip, flap * Vector2(-12,-24), hide, 2.0)
 	var neck := Pose.pivot(Vector2(5,-26), 26 * gesture.x, Vector2(3 * gesture.x, -2 * gesture.y))
 	_shape(canvas, neck * PackedVector2Array([Vector2(1,-27), Vector2(4,-40), Vector2(2,-49), Vector2(11,-43),
 		Vector2(18,-42), Vector2(21,-36), Vector2(30,-31), Vector2(28,-26),
@@ -448,16 +451,17 @@ static func _dragon(canvas: CanvasItem, cloth: Color, trim: Color, beat: float, 
 static func _phoenix(canvas: CanvasItem, cloth: Color, beat: float, gesture: Vector2) -> void:
 	var ember := Color("#df7756")
 	var gold := Color("#ffd783")
-	var tip := Vector2(-21 + 6 * gesture.x,-43 - 2 * beat + 12 * gesture.x)
+	var tip := Vector2(-21,-43)
+	var flap := Pose.pivot(Vector2(-3,-20), 6 * beat - 26 * gesture.x)
 	_shape(canvas, [Vector2(-1,-22), Vector2(-19,-19), Vector2(-32,-7), Vector2(-19,-11),
 		Vector2(-23,-1), Vector2(-8,-10), Vector2(-11,-2), Vector2(2,-13)], ember)
 	_shape(canvas, [Vector2(-10,-18), Vector2(0,-31), Vector2(9,-43), Vector2(12,-53),
 		Vector2(15,-45), Vector2(21,-48), Vector2(18,-40), Vector2(23,-33),
 		Vector2(18,-25), Vector2(5,-13)], gold)
-	_shape(canvas, [Vector2(6,-18), tip + Vector2(-7,-7), tip + Vector2(-7,3),
+	_shape(canvas, flap * PackedVector2Array([Vector2(6,-18), tip + Vector2(-7,-7), tip + Vector2(-7,3),
 		tip + Vector2(-1,3), tip + Vector2(1,12), Vector2(-11,-23),
-		Vector2(-12,-17), Vector2(-3,-19)], ember)
-	_shape(canvas, [Vector2(2,-21), Vector2(-16,-37-beat + 7 * gesture.x), Vector2(-10,-26)], gold)
+		Vector2(-12,-17), Vector2(-3,-19)]), ember)
+	_shape(canvas, flap * PackedVector2Array([Vector2(2,-21), Vector2(-16,-37), Vector2(-10,-26)]), gold)
 	_shape(canvas, [Vector2(19,-36), Vector2(29 + 4 * gesture.x,-33), Vector2(20,-31)], GOLD)
 	if gesture.y > 0.03:
 		canvas.draw_circle(Vector2(26,-33), 2 + 4 * gesture.y, Color(ember, 0.7 * gesture.y))

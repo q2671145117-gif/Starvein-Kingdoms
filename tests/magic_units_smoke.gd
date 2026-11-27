@@ -46,8 +46,10 @@ func _place(m: Sim, side: int, kind: int, x: float, y := 585.0) -> U:
 
 
 func _act(m: Sim, caster: U) -> void:
+	# Stationary ability fixtures explicitly ready one ordinary attack; sample its actual release.
 	caster.cooldown = 0
 	m.step(DT)
+	m.step(_windup_seconds(m, caster))
 
 
 func _test_recruitment() -> void:

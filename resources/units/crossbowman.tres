@@ -1,9 +1,17 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+[ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+
+[sub_resource type="Resource" id="NormalAttack"]
+script = ExtResource("Timing")
+hit_ratio = 0.24
+follow_through_end_ratio = 0.62
+target_rule = 1
 
 [resource]
 script = ExtResource("Stats")
+attack_timing = SubResource("NormalAttack")
 id = &"crossbowman"
 display_name = "重弩手"
 role = 2

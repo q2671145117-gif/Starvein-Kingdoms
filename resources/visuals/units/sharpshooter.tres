@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
+
+[resource]
+script = ExtResource("Visual")
+unit_id = &"sharpshooter"
+template = &"bow"
+amplitude = 1.12
+pose_times = PackedFloat32Array(0, 3, 7, 9, 12)
+hit_pose = 3
+effect_color = Color(1, 0.84, 0.31, 1)

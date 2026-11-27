@@ -112,6 +112,7 @@ func _test_charge() -> void:
 	target.position.x += 200
 	var before := target.hp
 	model.step(1.6)
+	model.step(_windup_seconds(model, rider))
 	_check(before - target.hp == 18, "a fresh run after recovery can charge again")
 	var blocked := Unit.new(0, 0, K.LIGHT_CAVALRY, model.unit_types[K.LIGHT_CAVALRY], Vector2(640,590))
 	for change in 600:
