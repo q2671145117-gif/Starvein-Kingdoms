@@ -85,6 +85,7 @@ func _test_damage_and_layers() -> void:
 	air.stats = air.stats.duplicate()
 	air.stats.layer = Sim.Stats.AIR
 	model.step(TICK)
+	model.step(_windup_seconds(model, caster))
 	_check(shield.hp == 86 and ground.hp == 16 and air.hp == 30,
 		"magic bypasses physical reduction and splashes only eligible targets")
 	model = _match([Kind.ARCHER, Kind.SWORDSMAN], [Kind.SWORDSMAN], 4)
@@ -116,16 +117,16 @@ func _test_healing() -> void:
 	enemy.hp = 45
 	healer.hp = 10
 	model.castle_hp.assign([70, 81])
-	model.step(1.49)
+	model.step(89 * TICK)
 	_check(guard.hp == 55, "first heal waits for the 1.5 second interval")
-	model.step(0.02)
+	model.step(TICK)
 	_check(guard.hp == 63 and giant.hp == giant_hp and healer.hp == 10 and enemy.hp == 45,
 		"one cast heals the most injured nearby ally by eight")
-	model.step(1.49)
+	model.step(90 * TICK)
 	_check(guard.hp == 71 and model.castle_hp == [70, 81], "heals repeat on cooldown and never restore castles")
 	guard.hp = guard.stats.max_hp - 1
 	giant.hp = giant.stats.max_hp
-	model.step(1.51)
+	model.step(90 * TICK)
 	_check(guard.hp == guard.stats.max_hp, "healing is capped at maximum health")
 	model = _match([Kind.PRIEST, Kind.GOLEM], [], 8)
 	var origin := model.units[0].position
@@ -146,6 +147,7 @@ func _test_siege() -> void:
 	giant.position = Vector2(1630, 600)
 	foe.position = Vector2(1674, 600)
 	model.step(TICK)
+	model.step(_windup_seconds(model, giant))
 	_check(foe.hp == 12 and model.castle_hp[1] == 300, "golem hits the defending soldier for normal damage")
 	model.step(2.5)
 	_check(not model.units.has(foe), "defeated defender leaves the target list")

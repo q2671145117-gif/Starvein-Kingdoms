@@ -188,8 +188,9 @@ func _test_fire() -> void:
 		and neighbors.filter(func(u): return u.hp == 100 and u.effects.burn_left == 0).size() == 1,
 		"fireball hits its primary once, splashes and ignites at most three other ground enemies")
 	_check(ally.hp == 100 and flyer.hp == 100 and flyer.effects.burn_left == 0, "fireball and burn never spread to allies or air")
-	m.step(0.8)
 	var fire2 := _place(m, 0, K.FIRE_SPIRIT, 735, 627)
+	# Land the refresh 0.8s after the original release, before the first one-second pulse.
+	m.step(0.8 - DT - _windup_seconds(m, fire2))
 	_act(m, fire2)
 	fire2.cooldown = 300
 	var direct := main.hp

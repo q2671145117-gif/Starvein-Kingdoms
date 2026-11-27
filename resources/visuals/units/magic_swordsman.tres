@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
+
+[resource]
+script = ExtResource("Visual")
+unit_id = &"magic_swordsman"
+template = &"sword_slash"
+amplitude = 1.12
+pose_times = PackedFloat32Array(0, 6, 12, 16, 18, 24, 33, 39)
+hit_pose = 4
+effect_color = Color(0.75, 0.55, 1, 1)

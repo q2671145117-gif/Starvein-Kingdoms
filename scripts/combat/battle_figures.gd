@@ -34,6 +34,7 @@ class ActorState:
 	var action: StringName = &"idle"
 	var since := 0.0
 	var skill: StringName
+	var skill_since := 0.0
 	var skill_until := 0.0
 
 
@@ -76,12 +77,14 @@ func reset_visuals() -> void:
 func advance_visuals(delta: float) -> void:
 	if not _model or _model.paused or _model.winner != -1 or delta <= 0:
 		return
+	if _model.units.is_empty() and _effects.is_empty() and _departing.is_empty():
+		return
 	_clock += delta
 	for unit in _model.units:
 		var state := _state_for(unit)
 		var action := Animator.action_for(unit, state.skill if _clock < state.skill_until else &"")
 		if state.action != action:
-			state.since = _clock
+			state.since = state.skill_since if action in [&"skill", &"cast"] else _clock
 			state.action = action
 	for unit: Unit in _departing.keys():
 		if _clock - _departing[unit] >= Animator.action_duration(&"die", Animator.profile_for(unit.stats.id)):
@@ -105,6 +108,7 @@ func _state_for(unit: Unit) -> ActorState:
 func _on_skill(unit: Unit, skill: StringName) -> void:
 	var state := _state_for(unit)
 	state.skill = skill
+	state.skill_since = _clock
 	var profile := Animator.profile_for(unit.stats.id)
 	var action := Animator.skill_action(skill)
 	state.skill_until = _clock + Animator.action_duration(action, profile)
