@@ -2,7 +2,8 @@ extends Resource
 ## One kingdom-neutral roster entry. Target layers are shared by direct and splash hits.
 
 enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM, SPEARMAN, LIGHT_CAVALRY, CROSSBOWMAN, CATAPULT, CAPTAIN, SHARPSHOOTER,
-	MAGIC_SWORDSMAN, FROST_MAGE, GRIFFIN, FIRE_SPIRIT, ARCHMAGE, ELF_QUEEN }
+	MAGIC_SWORDSMAN, FROST_MAGE, GRIFFIN, FIRE_SPIRIT, ARCHMAGE, ELF_QUEEN,
+	TEMPLAR, FROST_GIANT, WYVERN, SKY_WARRIOR, THUNDER_GIANT, PHOENIX, STAR_CANNON, DRAGON_KING, STAR_QUEEN }
 enum Role { MELEE, GUARD, RANGED, HEALER, SIEGE }
 enum Tag { LARGE = 1, CAVALRY = 2, HEAVY_ARMOR = 4, SIEGE = 8, HERO = 16 }
 enum Damage { PHYSICAL, MAGIC }
@@ -89,12 +90,34 @@ const AIR := 2
 @export_range(0.0, 500.0) var support_radius := 0.0
 @export_range(0, 20) var support_min_allies := 0
 @export_range(0, 20) var support_limit := 0
+## A negative count preserves the original Magic-age cooldown-only blessing.
+@export_range(-1, 32) var blessing_charges: int = -1
 @export_range(0.0, 120.0) var blessing_cooldown := 0.0
 @export_range(0.0, 100.0) var blessing_heal := 0.0
 @export_range(0.0, 1.0) var blessing_threshold := 0.0
 @export_range(0.0, 120.0) var ward_cooldown := 0.0
 @export_range(0.0, 60.0) var ward_duration := 0.0
 @export_range(0.0, 1.0) var ward_reduction := 0.0
+
+@export_group("Legendary targeting and skills")
+@export_range(0.0, 500.0) var backline_priority_radius := 0.0
+@export_range(0.0, 500.0) var siege_guard_radius := 0.0
+@export var prefer_air := false
+@export_range(1.0, 3.0) var air_multiplier := 1.0
+@export_range(0.0, 120.0) var chain_cooldown := 0.0
+@export_range(0.0, 500.0) var chain_radius := 0.0
+## One damage value for each subsequent hop, in order.
+@export var chain_damage := PackedFloat32Array()
+@export_range(0.0, 1.0) var rebirth_ratio := 0.0
+@export_range(0.0, 120.0) var siege_charge_cooldown := 0.0
+@export_range(0.0, 100.0) var siege_charge_damage := 0.0
+@export_range(0.0, 120.0) var breath_cooldown := 0.0
+@export_range(0.0, 500.0) var breath_radius := 0.0
+@export_range(0.0, 90.0) var breath_half_angle := 0.0
+@export_range(0, 20) var breath_limit := 0
+@export_range(0.0, 100.0) var breath_damage := 0.0
+@export_range(0.0, 100.0) var blessing_shield := 0.0
+@export_range(0.0, 60.0) var blessing_shield_duration := 0.0
 
 
 func can_target(other_layer: int) -> bool:

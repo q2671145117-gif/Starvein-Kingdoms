@@ -31,7 +31,6 @@ castle_arrow_damage = Vector3i(5, 6, 7)
 castle_arrow_interval = 1.5
 castle_arrow_range = 250.0
 evolution_enabled = true
-maximum_age = 1
 correct_answer_experience = 3
 retry_correct_experience = 1
 learning_bonus_questions = 5

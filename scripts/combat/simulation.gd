@@ -2,6 +2,7 @@ extends RefCounted
 
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
+signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
 signal magic_cast(side: int, effect: StringName, at: Vector2, radius: float)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
@@ -12,6 +13,7 @@ signal age_advanced(side: int, from_age: int, to_age: int)
 signal reminder_requested(side: int, text: String)
 
 const Unit = preload("res://scripts/combat/unit.gd")
+const Legendary := preload("res://scripts/combat/legendary_abilities.gd")
 const Magic := preload("res://scripts/combat/magic_abilities.gd")
 const Abilities := preload("res://scripts/combat/combat_abilities.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
@@ -52,6 +54,15 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/fire_spirit.tres"),
 	preload("res://resources/units/archmage.tres"),
 	preload("res://resources/units/elf_queen.tres"),
+	preload("res://resources/units/templar.tres"),
+	preload("res://resources/units/frost_giant.tres"),
+	preload("res://resources/units/wyvern.tres"),
+	preload("res://resources/units/sky_warrior.tres"),
+	preload("res://resources/units/thunder_giant.tres"),
+	preload("res://resources/units/phoenix.tres"),
+	preload("res://resources/units/star_cannon.tres"),
+	preload("res://resources/units/dragon_king.tres"),
+	preload("res://resources/units/star_queen.tres"),
 ]
 var units: Array[Unit] = []
 var well: Starwell
@@ -204,17 +215,23 @@ func _gain_experience(side: int, amount: int, source: StringName) -> void:
 	if amount <= 0 or paused or winner != -1:
 		return
 	experience[side] += amount
-	if rules.evolution_enabled:
-		while ages[side] < rules.maximum_age:
-			var next := ages[side] + 1
-			if experience[side] < rules.experience_for_age(next):
-				break
-			ages[side] = next
-			_remap_auto_target(side)
-			if _computer and side == RED:
-				_computer.set_era(next, unit_types)
-			age_advanced.emit(side, next - 1, next)
+	sync_progression(side)
 	experience_gained.emit(side, amount, source)
+
+
+## Also resolves experience banked while the earlier release stopped at the Magic age.
+func sync_progression(side: int) -> void:
+	if paused or winner != -1 or not rules.evolution_enabled:
+		return
+	while ages[side] < Rules.Age.LEGENDARY:
+		var next := ages[side] + 1
+		if experience[side] < rules.experience_for_age(next):
+			break
+		ages[side] = next
+		_remap_auto_target(side)
+		if _computer and side == RED:
+			_computer.set_era(next, unit_types)
+		age_advanced.emit(side, next - 1, next)
 
 
 func _remap_auto_target(side: int) -> void:
@@ -351,6 +368,8 @@ func _spawn_position(side: int) -> Vector2:
 func step(delta: float) -> void:
 	if paused or winner != -1 or delta <= 0.0:
 		return
+	for side in 2:
+		sync_progression(side)
 	# Bound displacement even when a simulation caller advances a long interval.
 	var ticks := maxi(1, ceili(delta * 60.0 - 0.00001))
 	for tick in ticks:
@@ -426,7 +445,9 @@ func _tick(delta: float) -> void:
 		var unit := units[i]
 		unit.update_charge()
 		var target := targets[i]
-		if unit.stats.storm_cooldown > 0:
+		if unit.stats.breath_limit > 0:
+			Legendary.breath(unit, target, teams[1 - unit.side], hits, spell_path)
+		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
 			Magic.arcane(unit, target, teams[1 - unit.side], hits, magic_cast)
 		if unit.stats.support_radius > 0:
 			Magic.forest(unit, teams[unit.side], heals, magic_cast)
@@ -446,6 +467,10 @@ func _tick(delta: float) -> void:
 				continue
 			var enemy_side := 1 - unit.side
 			var damage := roundi(unit.stats.damage * unit.stats.castle_multiplier * unit.attack_multiplier())
+			if unit.stats.siege_charge_cooldown > 0 and unit.effects.siege_left <= 0.000001:
+				damage += roundi(unit.stats.siege_charge_damage)
+				unit.effects.siege_left = unit.stats.siege_charge_cooldown
+				spell_path.emit(unit.side, &"siege", unit.visual_position(), goal, 0.0)
 			castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
 			if damage > 0:
 				_last_castle_hit[enemy_side] = match_time
@@ -456,6 +481,8 @@ func _tick(delta: float) -> void:
 			for other: Unit in teams[1 - unit.side]:
 				if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 					_record_hit(hits, other, unit.stats, multiplier)
+		if target and not unit.stats.chain_damage.is_empty():
+			Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path)
 		if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
 			Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast)
 		unit.cooldown = unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
@@ -476,6 +503,10 @@ func _tick(delta: float) -> void:
 		if defense_hits.has(victim) and hits[victim] > 0:
 			defense_damage[1 - victim.side] += (before - victim.hp) * defense_hits[victim] / hits[victim]
 		if victim.hp <= 0.0:
+			if victim.try_rebirth(rules.attack_interval_scale):
+				heals.erase(victim)
+				magic_cast.emit(victim.side, &"rebirth", victim.visual_position(), 32.0)
+				continue
 			units.erase(victim)
 			if victim.stats.is_hero():
 				_summon_ready_at[victim.side][victim.kind] = match_time + cooldown_duration(victim.kind)
@@ -545,16 +576,29 @@ func _castle_edge(side: int, y: float) -> Vector2:
 
 func _nearest_enemy(unit: Unit, enemies: Array) -> Unit:
 	var best: Unit = null
+	var priority: Unit = null
 	var shortest := INF
+	var priority_distance := INF
 	var range_squared := unit.stats.acquisition_radius ** 2
+	var guard_gate := unit.stats.siege_guard_radius > 0 and unit.position.distance_squared_to(_castle_edge(1 - unit.side, unit.position.y)) <= unit.stats.reach ** 2
+	if guard_gate:
+		range_squared = unit.stats.siege_guard_radius ** 2
 	for other: Unit in enemies:
 		if other.hp <= 0.0 or not unit.stats.can_target(other.stats.layer):
 			continue
 		var distance := unit.position.distance_squared_to(other.position)
-		if distance < shortest and (range_squared == 0 or distance <= range_squared):
+		if range_squared > 0 and distance > range_squared:
+			continue
+		if distance < shortest:
 			shortest = distance
 			best = other
-	return best
+		var preferred := unit.stats.prefer_air and (other.stats.layer & Stats.AIR) != 0 and distance <= unit.stats.reach ** 2
+		if unit.stats.backline_priority_radius > 0 and distance <= unit.stats.backline_priority_radius ** 2:
+			preferred = other.stats.role in [Stats.Role.RANGED, Stats.Role.HEALER]
+		if preferred and distance < priority_distance:
+			priority = other
+			priority_distance = distance
+	return priority if priority else best
 
 
 func _find_patient(healer: Unit, allies: Array) -> Unit:
@@ -629,6 +673,8 @@ func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> flo
 
 func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats, multiplier: float) -> void:
 	var raw := attack.damage * multiplier * attack.damage_multiplier_against(victim.stats.tags)
+	if victim.stats.layer & Stats.AIR:
+		raw *= attack.air_multiplier
 	hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, raw, attack.damage_type, attack.armor_penetration)
 
 

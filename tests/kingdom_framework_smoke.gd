@@ -142,7 +142,6 @@ func _recapture() -> void:
 
 func _defenders() -> void:
 	var r := Sim.Rules.new()
-	r.maximum_age = Sim.Rules.Age.LEGENDARY # Test all configured garrison tiers independently from the release cap.
 	r.growth_experience = 0
 	r.spring_enabled = false
 	var m := Sim.new(r)

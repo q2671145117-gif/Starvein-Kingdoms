@@ -18,11 +18,14 @@
 | `assets/fonts/` | 随工程分发的简体中文字体子集、导入设置和 OFL 许可。新增界面文字时检查字形覆盖。 |
 | `scenes/combat/kingdom_battle.tscn` | 对战控制器连接模拟、城堡、士兵表现、召唤面板与胜负提示。 |
 | `scripts/combat/` | 战斗模拟、单位与配置类型、场景控制器、召唤面板、星脉泉、可替换的角色和地形绘制。 |
-| `resources/units/`、`resources/combat/` | 18 个作战单位资源及双方共用的经济、经验、城防参数。 |
+| `resources/units/`、`resources/combat/` | 27 个作战单位资源及双方共用的经济、经验、城防参数。 |
 | `tests/classroom_smoke.gd` | 检查可配置备战、战斗倍率、自动召唤及储备、冷却、锁定、提醒、暂停和重开。 |
 | `tests/progression_smoke.gd` | 验证经验来源、两档过渡门槛、锁定与解锁、AI、触控及教师配置。 |
+| `scripts/combat/legendary_abilities.gd` | 连锁技能按上一次命中点跳转，锥形龙息按几何范围截取实际敌军。表现订阅同一批命中点。 |
+| `tests/legendary_units_smoke.gd` | 校验 27 种单位的人机购买、传奇技能、英雄限制和电脑战术选择。 |
+| `tests/legendary_matchups_sim.gd` | 复用镜像阵型的等预算野战，对照兵种组合并测量三时代持续增援的模型耗时。 |
 | `tests/magic_units_smoke.gd` | 验证魔法时代六种新增单位、地空命中、时限状态与英雄技能。 |
-| `tests/magic_transition_smoke.gd` | 验证各方自动进化、时代上限、旧兵协战、自动目标迁移、人口释放、电脑跨代和地空目标。 |
+| `tests/magic_transition_smoke.gd` | 验证各方自动进化、跨时代经验衔接、旧兵协战、自动目标迁移、人口释放、电脑跨代和地空目标。 |
 | `tests/progression_balance_sim.gd` | 固定种子比较答题节奏、经验来源、时代差和泉池领先效应。 |
 | `tests/starwell_smoke.gd` | 验证占领、争夺、结算、教师开关、位置和经济模拟。 |
 | `tests/quiz_economy_sim.gd` | 用固定种子模拟五种答题行为，记录星晶收入、正确率和已付费出兵数。 |
@@ -68,9 +71,11 @@
 
 ### 魔法技能与状态
 
-单位资源保存普通攻击、独立技能参数、地空掩码以及同价兵牌的席位顺序。`unit_effects.gd` 把迟缓、灼烧节拍、屏障、自然庇护以及两种英雄的技能就绪时刻保存在各单位实例中。`magic_abilities.gd` 选择合法目标，将攻击及治疗计入本物理步的统一结算。灼烧对来源使用弱引用。叠加的物理与魔法攻击按种类计算护甲后汇总，再经临时减伤和护盾扣除。守军伤害统计按本次实际扣除的生命及其伤害份额计算。
+单位资源保存普通攻击、独立技能参数、地空掩码以及同价兵牌的席位顺序。`unit_effects.gd` 把迟缓、灼烧节拍、屏障、自然庇护以及各单位的技能就绪时刻保存在各单位实例中。`magic_abilities.gd` 选择合法目标，将攻击及治疗计入本物理步的统一结算。灼烧对来源使用弱引用。叠加的物理与魔法攻击按种类计算护甲后汇总，再经临时减伤和护盾扣除。守军伤害统计按本次实际扣除的生命及其伤害份额计算。
 
 同一物理步先移动和避让，记录在射程内交战的单位，再决定技能、普攻、伤亡和治疗。两秒内曾受击或仍在交战的单位可触发女王庇护。视觉层监听 `attacked`、`magic_cast` 和单位状态，显示冰晶、火球、范围环与屏障。所有数值判定在无图形的模拟中也会运行。
+
+传奇兵种复用既有的护盾、治疗、冲锋和迟缓结算。目标掩码约束普攻和每次技能命中。雷电记录已命中的个体并逐跳选取最近目标，龙息按实际朝向、扇角、距离和人数筛选；模型只把成立的技能路径通过 `spell_path` 交给绘图。凤凰在统一伤亡处理中先尝试一次涅槃，继续沿用原个体与人口，清除旧生命上的状态和同帧待结算治疗。第二次致命伤才触发移除、人口释放和击败经验。图形层不参与技能的命中或结算。
 
 ### 数学答题、教师设置与电脑对手
 
@@ -95,7 +100,7 @@
 
 `simulation.gd` 按阵营累计经验，发出 `experience_gained(side, amount, source)`。已被接受的答题结果按质量结算，遇到过期题号或重复提交直接拒绝。战斗先汇总同一物理步的伤害，存活目标从战斗名单移除时只为敌对阵营加一次经验。单位资源通过 `experience_class` 选择普通或重型的规则奖励，`defeat_experience` 可单独覆盖。
 
-`BattleRules` 管理数学经验、击败分类、时代阈值、电脑模拟学习及泉池收益。所有经验经 `_gain_experience` 结算。事件来源分为学习（`math`、`learning_bonus`、`study`）、军事（`summon`、`combat`）、战略（`spring`、`recapture`）和发展（`growth`）。备战时允许学习和付费召唤获得经验，发展时钟只使用有效正式战斗时间。默认阈值为 0、50、150。`maximum_age` 当前设为魔法，经验继续累计。逐级达标时先更换当代自动目标及电脑阵容，再发出一次 `age_advanced(side, from_age, to_age)`。场景提供 `age_voice_requested(side, text)` 和 `age_sound_requested(side, age)` 接口。
+`BattleRules` 管理数学经验、击败分类、时代阈值、电脑模拟学习及泉池收益。所有经验经 `_gain_experience` 结算。事件来源分为学习（`math`、`learning_bonus`、`study`）、军事（`summon`、`combat`）、战略（`spring`、`recapture`）和发展（`growth`）。备战时允许学习和付费召唤获得经验，发展时钟只使用有效正式战斗时间。默认阈值为 0、50、150。每次发放经验和每个有效模拟步都通过 `sync_progression` 核对累计值，已达标的阵营可逐级直接到达传奇。逐级达标时先更换当代自动目标及电脑阵容，再发出一次 `age_advanced(side, from_age, to_age)`。场景提供 `age_voice_requested(side, text)` 和 `age_sound_requested(side, age)` 接口。
 
 `is_unlocked` 校验单位所属时代与本方当前时代相同。`evolution_enabled` 关闭时经验继续累计，双方维持骑士阵容。自动召唤从 `auto_successors` 查找前一目标的对应单位，若配置的继任单位被禁用，则选择当代可用且最便宜的普通兵。全部禁用时关闭自动召唤。
 
@@ -137,10 +142,12 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/era_dock_smoke.gd
 & $godot --headless --path . --script res://tests/magic_transition_smoke.gd
 & $godot --headless --path . --script res://tests/magic_units_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_units_smoke.gd
 & $godot --headless --path . --script res://tests/knight_units_smoke.gd
 & $godot --headless --path . --script res://tests/kingdom_framework_smoke.gd
 & $godot --headless --path . --script res://tests/progression_balance_sim.gd
 & $godot --headless --path . --script res://tests/knight_matchups_sim.gd
+& $godot --headless --path . --script res://tests/legendary_matchups_sim.gd
 ```
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。

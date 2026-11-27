@@ -9,7 +9,7 @@ const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE }
 
 class VisualEffect:
 	var type: int
@@ -38,12 +38,14 @@ func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
 		_model.magic_cast.disconnect(_on_cast)
+		_model.spell_path.disconnect(_on_spell_path)
 		_model.piercing_fired.disconnect(_on_piercing)
 		_model.defeated.disconnect(_on_defeated)
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
 		_model.magic_cast.connect(_on_cast)
+		_model.spell_path.connect(_on_spell_path)
 		_model.piercing_fired.connect(_on_piercing)
 		_model.defeated.connect(_on_defeated)
 	reset_visuals()
@@ -72,16 +74,16 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var type: Effect
 	var seconds := 0.24
 	match _model.unit_types[kind].id:
-		&"knight", &"captain": type = Effect.BASH
-		&"archer", &"crossbowman", &"sharpshooter":
+		&"knight", &"captain", &"templar": type = Effect.BASH
+		&"archer", &"crossbowman", &"sharpshooter", &"sky_warrior":
 			type = Effect.ARROW
 			seconds = 0.31
-		&"catapult":
+		&"catapult", &"star_cannon":
 			type = Effect.BOULDER
 			seconds = 0.44
-		&"frost_mage": type = Effect.FROST
-		&"fire_spirit": type = Effect.FIREBALL
-		&"mage", &"archmage", &"elf_queen":
+		&"frost_mage", &"frost_giant": type = Effect.FROST
+		&"fire_spirit", &"phoenix", &"dragon_king": type = Effect.FIREBALL
+		&"mage", &"archmage", &"elf_queen", &"star_queen", &"thunder_giant":
 			type = Effect.SPELL
 			seconds = 0.48
 		&"priest":
@@ -101,12 +103,25 @@ func _on_cast(side: int, ability: StringName, at: Vector2, radius: float) -> voi
 	var ring := VisualEffect.new(Effect.MAGIC_RING, side, at, at, 0.65)
 	ring.radius = radius
 	match ability:
+		&"rebirth": ring.tint = Color("#ffcc74")
 		&"storm": ring.tint = Color("#ac8cff")
 		&"cleave": ring.tint = Color("#d9c3ff")
 		&"barrier": ring.tint = Color("#9adffc")
 		&"blessing": ring.tint = Color("#9ee69d")
 		&"ward": ring.tint = Color("#71cba8")
 	_effects.append(ring)
+	queue_redraw()
+
+
+func _on_spell_path(side: int, spell: StringName, origin: Vector2, target: Vector2, half_angle: float) -> void:
+	var type := Effect.CHAIN
+	if spell == &"breath":
+		type = Effect.BREATH
+	elif spell == &"siege":
+		type = Effect.SIEGE
+	var effect := VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, 0.35)
+	effect.radius = half_angle
+	_effects.append(effect)
 	queue_redraw()
 
 
@@ -196,6 +211,24 @@ func _draw_effect(effect: VisualEffect) -> void:
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	var tint := Figure.team_color(effect.side).lightened(0.4)
 	match effect.type:
+		Effect.CHAIN:
+			var offset := (effect.end - effect.start).normalized().orthogonal() * 5.0
+			var points := PackedVector2Array([effect.start, effect.start.lerp(effect.end, 0.4) + offset,
+				effect.start.lerp(effect.end, 0.62) - offset, effect.end])
+			draw_polyline(points, Color(Color("#b3e7fa"), 1.0 - t), 3.0, true)
+		Effect.SIEGE:
+			var tip := effect.start.lerp(effect.end, t)
+			draw_line(effect.start.lerp(tip, 0.7), tip, Color(SPARK, 1.0 - t), 4.0, true)
+		Effect.BREATH:
+			var direction := effect.end - effect.start
+			var length := direction.length() * lerpf(0.5, 1.0, t)
+			var angle := direction.angle()
+			var points := PackedVector2Array([effect.start])
+			for i in 9:
+				var offset := lerpf(-effect.radius, effect.radius, i / 8.0)
+				points.append(effect.start + Vector2.from_angle(angle + offset) * length)
+			draw_colored_polygon(points, Color(Color("#ffba72"), 0.24 * (1.0 - t)))
+			draw_arc(effect.start, length, angle - effect.radius, angle + effect.radius, 16, Color(SPARK, 1.0 - t), 2.0, true)
 		Effect.FROST, Effect.FIREBALL:
 			var ice := effect.type == Effect.FROST
 			var ink := Color("#b4f0ff") if ice else Color("#ffae60")

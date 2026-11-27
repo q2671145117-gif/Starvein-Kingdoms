@@ -28,12 +28,12 @@ func _match(blue: Array, red: Array, budget: int) -> Sim:
 	model.crystals.assign([budget, budget])
 	for side in 2:
 		var group: Array = [blue, red][side]
-		for age in [Sim.Rules.Age.KNIGHT, Sim.Rules.Age.MAGIC]:
+		for age in Sim.Rules.Age.values():
 			for kind: int in group:
 				if model.unit_types[kind].minimum_age != age:
 					continue
 				if age != model.ages[side]:
-					model._gain_experience(side, rules.magic_experience, &"math")
+					model._gain_experience(side, rules.experience_for_age(age) - model.experience[side], &"math")
 				model.step(model.cooldown_left(side, kind))
 				if not model.summon(side, kind):
 					_check(false, "formation must be affordable in its current age")
@@ -257,8 +257,7 @@ func _test_computer_roster_access() -> void:
 			if other != kind:
 				rules.locked_unit_ids.append(catalog[other].id)
 		var model := Sim.new(rules, true)
-		if catalog[kind].minimum_age == Sim.Rules.Age.MAGIC:
-			model._gain_experience(Sim.RED, rules.magic_experience, &"study")
+		model._gain_experience(Sim.RED, rules.experience_for_age(catalog[kind].minimum_age), &"study")
 		var arrivals: Array[Sim.Unit] = []
 		var roster := model.units
 		model.recruited.connect(func(side: int):

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"dragon_king"
+display_name = "远古龙王"
+minimum_age = 2
+cost = 8
+max_hp = 168
+damage = 21
+interval = 2.0
+reach = 112.0
+speed = 108.0
+summon_cooldown = 40.0
+role = 2
+layer = 2
+target_mask = 3
+tags = 17
+damage_type = 1
+acquisition_radius = 280.0
+castle_multiplier = 1.35
+breath_cooldown = 10.0
+breath_radius = 140.0
+breath_half_angle = 35.0
+breath_limit = 4
+breath_damage = 26.0

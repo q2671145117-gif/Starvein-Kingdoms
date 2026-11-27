@@ -37,7 +37,6 @@ func _correct_after_retry(model: Sim, side: int) -> void:
 func _test_math_and_ages() -> void:
 	var rules := Sim.Rules.new()
 	rules.correct_answer_reward = 5
-	rules.maximum_age = AGE.LEGENDARY # Exercise the future, uncapped thresholds with an authored test profile.
 	rules.learning_bonus_experience = 0 # Test the exact 49/50 threshold using question rewards alone.
 	var model := Sim.new(rules)
 	var advancements: Array[Array] = []
@@ -74,19 +73,14 @@ func _test_math_and_ages() -> void:
 	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 84,
 		"automatic recruitment uses a newly unlocked unit and pays two crystals")
 	model.set_auto_enabled(0, false)
-	var original_golem := model.unit_types[KIND.GOLEM]
-	var future_profile := original_golem.duplicate() as Sim.Stats
-	future_profile.minimum_age = AGE.LEGENDARY
-	model.unit_types[KIND.GOLEM] = future_profile
-	_check(not model.is_unlocked(0, KIND.GOLEM), "unit data can require legendary age without adding a new card")
+	_check(not model.is_unlocked(0, KIND.TEMPLAR), "legendary recruits wait for their gate")
 	model._gain_experience(0, 98, &"math") # The successful mage summon contributed one XP.
 	_check(model.experience[0] == 149 and model.ages[0] == AGE.MAGIC, "legendary age waits for its full threshold")
 	model._gain_experience(0, 1, &"combat")
 	_check(model.experience[0] == 150 and model.ages[0] == AGE.LEGENDARY
 		and advancements.back() == [0, AGE.MAGIC, AGE.LEGENDARY] and model.units.size() == 1
 		and model.castle_hp == original_health and model.crystals == [84, 4], "legendary age advances existing units without healing or free rewards")
-	_check(model.is_unlocked(0, KIND.GOLEM), "an authored legendary requirement unlocks at 150 XP")
-	model.unit_types[KIND.GOLEM] = original_golem
+	_check(model.is_unlocked(0, KIND.TEMPLAR) and not model.is_unlocked(0, KIND.GOLEM), "the third roster replaces the second at 150 XP")
 	model._gain_experience(0, 1, &"combat")
 	_check(advancements.size() == 2 and model.units.size() == 1, "further XP cannot replay upgrades or spawn units")
 	model._gain_experience(1, 153, &"math")

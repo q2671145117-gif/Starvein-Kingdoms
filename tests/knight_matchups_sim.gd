@@ -64,8 +64,9 @@ func _form(group_a: Array, group_b: Array, swapped: bool, defense: bool) -> Sim:
 			budget += model.unit_types[kind].cost
 		model.crystals[side] = budget
 		for kind: int in groups[side]:
-			if model.ages[side] < model.unit_types[kind].minimum_age:
-				model._gain_experience(side, rules.magic_experience, &"math")
+			var age := model.unit_types[kind].minimum_age
+			if model.ages[side] < age:
+				model._gain_experience(side, rules.experience_for_age(age) - model.experience[side], &"math")
 			model.step(model.cooldown_left(side, kind))
 			if not model.summon(side, kind):
 				failures += 1
@@ -75,7 +76,7 @@ func _form(group_a: Array, group_b: Array, swapped: bool, defense: bool) -> Sim:
 	return model
 
 
-func _duel(label: String, a: Array, b: Array) -> void:
+func _duel(label: String, a: Array, b: Array) -> Vector3i:
 	var wins := 0
 	var losses := 0
 	var percent := [0.0, 0.0]
@@ -113,6 +114,7 @@ func _duel(label: String, a: Array, b: Array) -> void:
 		percent[1] += hp[1 - side] / initial_hp[1 - side]
 	print("%s W/L/unresolved=%d/%d/%d remaining original HP%% %.1f/%.1f" % [
 		label, wins, losses, 8 - wins - losses, percent[0] * 12.5, percent[1] * 12.5])
+	return Vector3i(wins, losses, 8 - wins - losses)
 
 
 func _siege(label: String, group: Array) -> void:

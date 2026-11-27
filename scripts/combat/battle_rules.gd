@@ -42,14 +42,15 @@ const INCOME_OPTIONS := [1, 2, 3, 5]
 
 @export_group("Kingdom progression")
 @export var evolution_enabled := true
-## Raise this when the Legendary roster is playable. XP continues to accumulate at the cap.
-@export var maximum_age: Age = Age.MAGIC
 ## An absent entry inherits the existing army limit; modifiable per era without touching units.
 @export var population_limits_by_age: Dictionary[int, int] = {}
 ## Preferred ordinary replacement when an age makes the previous card unavailable.
 @export var auto_successors: Dictionary[StringName, StringName] = {
 	&"swordsman": &"golem", &"knight": &"golem", &"spearman": &"golem",
 	&"light_cavalry": &"golem", &"archer": &"mage", &"crossbowman": &"mage", &"catapult": &"golem",
+	&"magic_swordsman": &"templar", &"golem": &"frost_giant", &"mage": &"thunder_giant",
+	&"frost_mage": &"sky_warrior", &"griffin": &"wyvern", &"fire_spirit": &"phoenix",
+	&"priest": &"sky_warrior",
 }
 @export_range(0, 100) var correct_answer_experience := 3
 @export_range(0, 100) var retry_correct_experience := 1

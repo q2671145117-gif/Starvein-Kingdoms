@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"star_cannon"
+display_name = "星辉魔炮"
+minimum_age = 2
+cost = 4
+max_hp = 60
+damage = 16
+interval = 2.8
+reach = 290.0
+speed = 64.0
+summon_cooldown = 14.0
+role = 4
+tags = 8
+castle_multiplier = 1.75
+siege_charge_damage = 16.0
+siege_charge_cooldown = 8.0
+siege_guard_radius = 100.0

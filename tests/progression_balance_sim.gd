@@ -93,7 +93,7 @@ func _run() -> void:
 	var at_magic := growth.experience.duplicate()
 	growth.step(500)
 	print("No purchases/quiz/occupants: 250 formal seconds XP=%s; 750 seconds XP=%s, stock=%s" % [at_magic, growth.experience, growth.crystals])
-	if at_magic != [50, 50] or growth.experience != [150, 150] or growth.ages != [DEFAULT_RULES.maximum_age, DEFAULT_RULES.maximum_age] or growth.crystals != [4, 4]:
+	if at_magic != [50, 50] or growth.experience != [150, 150] or growth.ages != [Rules.Age.LEGENDARY, Rules.Age.LEGENDARY] or growth.crystals != [4, 4]:
 		failures += 1
 	print("Duels: focal profile vs 6s-80%; balanced colors, manual rotating unlocked roster, same seeds and recruitment order across paired conditions.")
 	print("Full matches: age times from formal combat start, median [min,max] of reached. Duration includes setup. Income excludes starting crystals.")
@@ -128,10 +128,11 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 	if not battle:
 		rules.growth_experience = 0
 	var m := Sim.new(rules)
-	var advanced: Array[int] = []
+	var plans: Array[Array] = [BASIC, [], []]
 	for kind in m.unit_types.size():
-		if m.unit_types[kind].minimum_age == Rules.Age.MAGIC:
-			advanced.append(kind)
+		var age := m.unit_types[kind].minimum_age
+		if age != Rules.Age.KNIGHT:
+			plans[age].append(kind)
 	var other := 1 - focal
 	var learners: Array[Learner] = [null, null]
 	learners[focal] = Learner.new(profile, trial_seed + (31 if opening == 0 else 79))
@@ -173,7 +174,7 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 				continue
 			learners[side].update(m, side)
 			if battle and (side == focal or m.match_time >= delay - 0.000001):
-				var plan: Array = advanced if m.ages[side] >= Rules.Age.MAGIC else BASIC
+				var plan: Array = plans[m.ages[side]]
 				for offset in plan.size():
 					var kind: int = plan[(rotation[side] + offset) % plan.size()]
 					# Saving for the next planned recruit is intentional. Skip occupied hero slots.

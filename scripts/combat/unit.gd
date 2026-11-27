@@ -19,6 +19,8 @@ var hurt_flash := 0.0
 var skill_left := 0.0
 var charge_left := 0.0
 var charge_run := 0.0
+var reborn := false
+var blessings_remaining: int
 var _start_x := 0.0
 var _intended_forward := 0.0
 var moving := false
@@ -32,7 +34,9 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	stats = profile
 	position = spawn
 	hp = stats.max_hp
+	blessings_remaining = stats.blessing_charges
 	skill_left = stats.piercing_interval
+	effects.siege_left = stats.siege_charge_cooldown
 	facing = 1 if team == 0 else -1
 	if stats.heal_amount > 0:
 		cooldown = stats.interval
@@ -95,3 +99,14 @@ func receive_hit(total_damage: float) -> void:
 	hp = maxf(0.0, hp - effects.health_damage(total_damage))
 	effects.threat_left = 2.0
 	hurt_flash = 1.0
+
+
+## Lethal damage can consume this unit's one rebirth before final defeat is settled.
+func try_rebirth(attack_scale: float) -> bool:
+	if hp > 0.0 or reborn or stats.rebirth_ratio <= 0.0:
+		return false
+	reborn = true
+	hp = maxi(1, roundi(stats.max_hp * stats.rebirth_ratio))
+	effects = Effects.new()
+	cooldown = stats.interval * attack_scale
+	return true

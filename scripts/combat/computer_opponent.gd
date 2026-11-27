@@ -21,7 +21,7 @@ var _recruit_delay: float
 var _income_clock := 0.0
 var _study_clock := 0.0
 var _decision_clock := 0.0
-var _magic_era := false
+var _age := Stats.Rules.Age.KNIGHT
 var _purchases := 0
 var _lineup: Array[int] = []
 var _catalog: Array[Stats] = []
@@ -40,7 +40,7 @@ func _init(difficulty: int, income_intervals: Vector3, reward: int, easy_delay: 
 
 ## Keep the difficulty's opening order, and include every authored card of the active age.
 func set_era(age: int, catalog: Array[Stats]) -> void:
-	_magic_era = age == Stats.Rules.Age.MAGIC
+	_age = age
 	_catalog = catalog
 	_lineup.clear()
 	for kind: int in LINEUPS[level]:
@@ -90,6 +90,8 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 	var wounded := 0
 	var frontline := false
 	var fast_charge := false
+	var enemy_air_cover := false
+	var pushing := false
 	var foes: Array[Vector2] = []
 	for unit in units:
 		if unit.hp <= 0:
@@ -97,6 +99,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 		if unit.side == 1:
 			allies += 1
 			fielded[unit.kind] = true
+			pushing = pushing or unit.position.x < 960.0
 			frontline = frontline or unit.stats.role in [Stats.Role.GUARD, Stats.Role.MELEE] or unit.kind == Kind.GOLEM
 			has_air_cover = has_air_cover or (unit.stats.damage > 0 and unit.stats.can_target(Stats.AIR))
 			if unit.hp < unit.stats.max_hp:
@@ -104,6 +107,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 		else:
 			enemies += 1
 			foes.append(unit.position)
+			enemy_air_cover = enemy_air_cover or (unit.stats.damage > 0 and unit.stats.can_target(Stats.AIR))
 			fast_charge = fast_charge or unit.stats.charge_distance > 0
 			airborne = airborne or (unit.stats.layer & Stats.AIR) != 0
 			if unit.stats.tags & (Stats.Tag.CAVALRY | Stats.Tag.LARGE):
@@ -120,7 +124,22 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 	var saving_for_siege := not _catalog.is_empty() and (_catalog[planned].tags & Stats.Tag.SIEGE) != 0
 	if (saving_for_hero or saving_for_siege) and available.call(planned) and _catalog[planned].cost > crystals:
 		return -1
-	if _magic_era and not saving_for_hero and _purchases % 4 == 1:
+	if _age == Stats.Rules.Age.LEGENDARY and _purchases % 4 != 3:
+		if airborne and not has_air_cover:
+			picks.append_array([Kind.SKY_WARRIOR, Kind.THUNDER_GIANT])
+		if wounded > 0 and not fielded.has(Kind.STAR_QUEEN):
+			picks.append(Kind.STAR_QUEEN)
+		if _clustered(foes):
+			picks.append_array([Kind.DRAGON_KING, Kind.THUNDER_GIANT, Kind.PHOENIX])
+		if not frontline or fast_charge:
+			picks.append_array([Kind.FROST_GIANT, Kind.TEMPLAR])
+		if pushing and enemies <= 2 and not fielded.has(Kind.STAR_CANNON):
+			picks.append(Kind.STAR_CANNON)
+		if enemies > 0 and not enemy_air_cover:
+			picks.append_array([Kind.WYVERN, Kind.PHOENIX])
+		if not has_air_cover:
+			picks.append(Kind.SKY_WARRIOR)
+	elif _age == Stats.Rules.Age.MAGIC and not saving_for_hero and _purchases % 4 == 1:
 		if airborne and not has_air_cover:
 			picks.append_array([Kind.FROST_MAGE, Kind.GRIFFIN, Kind.ARCHMAGE])
 		if wounded >= 2:
@@ -131,7 +150,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 			picks.append_array([Kind.ARCHMAGE, Kind.FIRE_SPIRIT, Kind.MAGE])
 		if not frontline:
 			picks.append_array([Kind.GOLEM, Kind.MAGIC_SWORDSMAN])
-	elif not _magic_era and level > 0 and _purchases % 3 == 1 and not saving_for_hero:
+	elif _age == Stats.Rules.Age.KNIGHT and level > 0 and _purchases % 3 == 1 and not saving_for_hero:
 		if airborne and not has_air_cover:
 			for kind in lineup:
 				if not _catalog.is_empty() and _catalog[kind].damage > 0 and _catalog[kind].can_target(Stats.AIR):

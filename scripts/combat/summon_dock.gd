@@ -263,9 +263,10 @@ func _card_pressed(side: int, kind: int) -> void:
 
 func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	var slot: int = side * _model.unit_types.size() + kind
+	var profile: Stats = _model.unit_types[kind]
 	var card := Button.new()
-	card.name = ("Blue" if side == 0 else "Red") + String(_model.unit_types[kind].id).to_pascal_case()
-	card.accessibility_name = "%s召唤%s，%d星晶" % [SIDE_NAMES[side], _model.unit_types[kind].display_name, _model.unit_types[kind].cost]
+	card.name = ("Blue" if side == 0 else "Red") + String(profile.id).to_pascal_case()
+	card.accessibility_name = "%s召唤%s，%d星晶，%d人口" % [SIDE_NAMES[side], profile.display_name, profile.cost, profile.population_cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	_place(bench, card, Rect2(158 + (column % 5) * CARD_STEP, 3 if column < 5 else 112, CARD_WIDTH, CARD_HEIGHT))
 	_style_card(card, side, _model.unit_types[kind].is_hero())
@@ -278,9 +279,15 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	_place(card, portrait, Rect2(4, 27, 76, 54))
 	var title := _label(card, Rect2(1, 0, CARD_WIDTH - 2, 32), _model.unit_types[kind].display_name, 24, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(card, CrystalIcon.new(), Rect2(86, 39, 21, 30))
-	var price := _label(card, Rect2(113, 33, 32, 40), str(_model.unit_types[kind].cost), 28, Color.WHITE)
+	_place(card, CrystalIcon.new(), Rect2(83, 28, 22, 24))
+	var price := _label(card, Rect2(110, 25, 35, 31), str(profile.cost), 25, Color.WHITE)
 	_cost_labels[slot] = price
+	var population_icon := PopulationIcon.new()
+	_place(card, population_icon, Rect2(82, 54, 25, 26))
+	population_icon.scale = Vector2(0.84, 0.84)
+	var population := _label(card, Rect2(110, 49, 35, 31), str(profile.population_cost), 22, TEAM_INK[side])
+	population.name = "PopulationCost"
+	population.accessibility_name = "人口"
 	var band := _panel(card, Rect2(5, 78, CARD_WIDTH - 10, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
 	_state_labels[slot] = _label(band, Rect2(4, -3, 89, 28), "", 17, TEAM_INK[side])
 	var count := _label(band, Rect2(93, -3, 43, 28), "", 18, TEAM_INK[side])

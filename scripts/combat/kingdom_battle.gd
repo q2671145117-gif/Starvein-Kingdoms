@@ -244,7 +244,7 @@ func _refresh_experience(side: int, changed_era := false) -> void:
 	if not enabled:
 		return
 	var age := model.ages[side]
-	var at_cap := age >= model.rules.maximum_age
+	var at_cap := age == Simulation.Rules.Age.LEGENDARY
 	_age_labels[side].text = "%s  %s" % [EraArt.NUMERALS[age], EraArt.NAMES[age]]
 	if at_cap:
 		_experience_labels[side].text = "经验 %d" % experience

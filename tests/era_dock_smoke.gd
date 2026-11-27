@@ -134,7 +134,7 @@ func _test_pages(resolution: Vector2i) -> void:
 	_click_button(current_scene.get_path_to(_find("BlueArcher")))
 	var old_touch := _center(_find("BlueSwordsman"))
 	_touch(2, old_touch, true)
-	model._gain_experience(0, 150, &"combat")
+	model._gain_experience(0, 50, &"combat")
 	_touch(2, old_touch, false)
 	_check(not _find("BlueKnight").visible and _find("RedKnight").visible and _find("BlueMage").visible
 		and not _find("RedMage").visible and model.units.size() == 2 and events == [[0,1]], "automatic transition updates only one side and invalidates a held old card")
@@ -175,3 +175,52 @@ func _test_pages(resolution: Vector2i) -> void:
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueMage").visible
 		and not _find("BlueCaptain").disabled and model.units.is_empty() and population.text == "0/1",
 		"restart returns both sides to knight recruitment and frees population")
+	model.rules.army_limit = 60
+	_test_legendary_page(model, resolution)
+
+
+func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
+	var dock: Control = current_scene.get_node("SummonDock")
+	var question_id: int = model.active_questions[0].token
+	model.crystals.assign([60, 60])
+	model._gain_experience(0, 150, &"combat")
+	_check(_find("BlueTemplar").is_visible_in_tree() and _find("RedKnight").is_visible_in_tree(),
+		"one kingdom can use the legendary bench while the other is still in the knight age")
+	model._gain_experience(1, 150, &"combat")
+	var rects: Array[Rect2] = []
+	for side in 2:
+		var prefix := "Blue" if side == 0 else "Red"
+		for kind in model.unit_types.size():
+			var stats := model.unit_types[kind]
+			var card := _find(prefix + String(stats.id).to_pascal_case())
+			var legendary := stats.minimum_age == Match.Rules.Age.LEGENDARY
+			_check(card.is_visible_in_tree() == legendary, "final page visibility for " + String(card.name))
+			if not legendary:
+				continue
+			var rect := card.get_global_rect()
+			var clear := true
+			for previous in rects:
+				clear = clear and not rect.intersects(previous)
+			rects.append(rect)
+			_check(clear and dock.get_global_rect().encloses(rect) and rect.size == Vector2(150, 105),
+				"%s has its own two-row touch target at %s" % [card.name, resolution])
+			var pop: Label = card.get_node("PopulationCost")
+			var price: Label = dock._cost_labels[side * model.unit_types.size() + kind]
+			_check(pop.text == str(stats.population_cost) and price.text == str(stats.cost)
+				and rect.encloses(pop.get_global_rect()) and rect.encloses(price.get_global_rect()),
+				"crystal price and population are both displayed for " + String(card.name))
+	_check(rects.size() == 18 and model.active_questions[0].token == question_id,
+		"both legendary pages have nine cards and keep the original question")
+	_touch_together(_find("BlueDragonKing"), _find("RedStarQueen"))
+	_check(model.units.size() == 2 and _find("BlueDragonKing").disabled and _find("RedStarQueen").disabled,
+		"two simultaneous hero touches summon and lock the correct legendary cards")
+	var question := model.active_questions[0]
+	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
+	var blue: int = model.crystals[0]
+	var red: int = model.crystals[1]
+	_touch_together(answer, _find("RedPhoenix"))
+	_check(model.crystals[0] == blue + 1 and model.crystals[1] == red - model.unit_types[Match.Stats.Kind.PHOENIX].cost
+		and model.units.size() == 3, "one child answers while the other recruits a phoenix")
+	_click_button("%RestartButton")
+	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueDragonKing").visible
+		and model.units.is_empty() and model.experience == [0, 0], "restart clears the legendary bench for both sides")

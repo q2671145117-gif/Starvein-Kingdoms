@@ -21,6 +21,9 @@ var barrier_left := 0.0
 var blessing_left := 0.0
 var shelter_left := 0.0
 var sword_hits := 0
+var chain_left := 0.0
+var breath_left := 0.0
+var siege_left := 0.0
 
 
 func advance(delta: float) -> float:
@@ -36,6 +39,9 @@ func advance(delta: float) -> float:
 		_ward_reduction = 0.0
 	threat_left = maxf(0.0, threat_left - delta)
 	engaged_left = maxf(0.0, engaged_left - delta)
+	chain_left = maxf(0.0, chain_left - delta)
+	breath_left = maxf(0.0, breath_left - delta)
+	siege_left = maxf(0.0, siege_left - delta)
 	storm_left = maxf(0.0, storm_left - delta)
 	barrier_left = maxf(0.0, barrier_left - delta)
 	blessing_left = maxf(0.0, blessing_left - delta)
@@ -58,6 +64,8 @@ func advance(delta: float) -> float:
 
 
 func chill(duration: float, speed_factor: float, interval_factor: float) -> void:
+	if frost_left > 0.000001 and (speed_factor > frost_speed or interval_factor < frost_interval):
+		return
 	frost_left = duration
 	frost_speed = speed_factor
 	frost_interval = interval_factor
@@ -80,6 +88,8 @@ func clear_burn() -> void:
 
 
 func shield(amount: float, duration: float) -> void:
+	if shield_left > 0.000001 and shield_hp > amount:
+		return
 	shield_hp = amount
 	shield_left = duration
 

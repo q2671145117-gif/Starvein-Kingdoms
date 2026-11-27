@@ -60,7 +60,7 @@ func _test_recruitment() -> void:
 		var kind: int = NEW_ROSTER[i]
 		var m := _battle()
 		var stats := m.unit_types[kind]
-		_check(m.unit_types.size() == 18 and not m.summon(0, kind) and m.units.is_empty(),
+		_check(not m.summon(0, kind) and m.units.is_empty(),
 			"%s belongs exclusively to the magic roster" % stats.id)
 		m._gain_experience(0, 50, &"math")
 		m.crystals[0] = prices[i] - 1

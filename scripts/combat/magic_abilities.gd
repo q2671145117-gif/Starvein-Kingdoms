@@ -57,7 +57,7 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 			e.shield(s.barrier_hp, s.barrier_duration)
 			e.barrier_left = s.barrier_cooldown
 			cast.emit(unit.side, &"barrier", unit.visual_position(), 34.0)
-	if not in_reach or e.storm_left > 0.000001:
+	if s.storm_cooldown <= 0 or not in_reach or e.storm_left > 0.000001:
 		return
 	var aims := nearby(unit.position, enemies, s.reach, s.target_mask)
 	if aims.size() < s.storm_min_targets:
@@ -80,7 +80,8 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Signal) -> void:
 	var s := unit.stats
 	var e := unit.effects
-	if e.blessing_left > 0.000001 and e.shelter_left > 0.000001:
+	var can_bless := unit.blessings_remaining != 0 and e.blessing_left <= 0.000001
+	if not can_bless and (s.ward_cooldown <= 0 or e.shelter_left > 0.000001):
 		return
 	var group := nearby(unit.position, allies, s.support_radius, Stats.GROUND | Stats.AIR, unit)
 	if group.size() < s.support_min_allies:
@@ -98,16 +99,20 @@ static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], ca
 			engaged.append(ally)
 		else:
 			reserves.append(ally)
-	if e.blessing_left <= 0.000001 and obvious >= s.support_min_allies:
+	if can_bless and obvious >= s.support_min_allies:
 		wounded.sort_custom(func(a: Unit, b: Unit) -> bool:
 			var a_ratio := a.hp / a.stats.max_hp
 			var b_ratio := b.hp / b.stats.max_hp
 			return a.serial < b.serial if a_ratio == b_ratio else a_ratio < b_ratio)
 		for i in mini(s.support_limit, wounded.size()):
 			heals[wounded[i]] = heals.get(wounded[i], 0.0) + s.blessing_heal
+		if s.blessing_shield > 0:
+			wounded[0].effects.shield(s.blessing_shield, s.blessing_shield_duration)
+		if unit.blessings_remaining > 0:
+			unit.blessings_remaining -= 1
 		e.blessing_left = s.blessing_cooldown
 		cast.emit(unit.side, &"blessing", unit.visual_position(), s.support_radius)
-	if e.shelter_left <= 0.000001 and engaged.size() >= s.support_min_allies:
+	if s.ward_cooldown > 0 and e.shelter_left <= 0.000001 and engaged.size() >= s.support_min_allies:
 		engaged.append_array(reserves)
 		for i in mini(s.support_limit, engaged.size()):
 			engaged[i].effects.protect(s.ward_reduction, s.ward_duration)
@@ -126,7 +131,7 @@ static func escort_target(queen: Unit, allies: Array) -> Unit:
 	for ally: Unit in allies:
 		if ally == queen or ally.hp <= 0:
 			continue
-		var wounded := ally.stats.damage > 0 and ally.stats.support_radius == 0 and ally.hp <= ally.stats.max_hp * queen.stats.blessing_threshold
+		var wounded := queen.blessings_remaining != 0 and ally.stats.damage > 0 and ally.stats.support_radius == 0 and ally.hp <= ally.stats.max_hp * queen.stats.blessing_threshold
 		if not wounded and (attending or not is_frontliner(ally, queen)):
 			continue
 		var distance := queen.position.distance_squared_to(ally.position)

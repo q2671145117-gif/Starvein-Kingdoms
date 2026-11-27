@@ -8,7 +8,7 @@ const FRAME := 1.0 / 60
 
 func _run() -> void:
 	_test_side_transition()
-	_test_configured_cap()
+	_test_banked_experience()
 	_test_population()
 	_test_paid_transition()
 	_test_computer_transition()
@@ -35,16 +35,20 @@ func _test_side_transition() -> void:
 	_check(m.units == [guard] and m.castle_hp == [241, 300] and m.cooldown_left(0, K.KNIGHT) == old_ready, "transition retains the old living unit, cooldown and castle damage")
 	_check(m.auto_kind[0] == K.GOLEM and m.auto_enabled[0] and m.auto_kind[1] == K.KNIGHT, "selected shield maps to the magic front line")
 	_check(m.active_questions[1].token == red_question.token and not m.paused, "opponent's question stays playable")
-	m._gain_experience(0, 200, &"combat")
-	_check(m.experience[0] == 252 and m.ages[0] == AGE.MAGIC and transitions == [[0, AGE.KNIGHT, AGE.MAGIC]], "150+ XP is retained without another transition or an empty page")
 	m.crystals[0] = 12
 	_check(not m.summon(0, K.SWORDSMAN) and m.summon(0, K.PRIEST) and m.units.has(guard), "the current and veteran armies coexist without buying from the old roster")
+	m._gain_experience(0, 200, &"combat")
+	_check(m.experience[0] == 253 and m.ages[0] == AGE.LEGENDARY and transitions == [[0,0,1], [0,1,2]], "150+ XP unlocks the final roster and retains all earned XP")
+	_check(m.summon(0, K.STAR_CANNON) and m.population_used(0) == 3 and m.units[1].kind == K.PRIEST, "deployed troops from all three eras share one battlefield")
 	m.set_auto_enabled(0, false)
 	m.step(m.preparation_left + 1)
-	_check(guard.position.x > 300 and guard.hp > 0 and m.population_used(0) == 2, "the veteran continues moving and counting after evolution")
+	_check(guard.position.x > 300 and guard.hp > 0 and m.population_used(0) == 3, "the veteran continues moving and counting after evolution")
 	m.summon(1, K.SWORDSMAN)
 	var enemy := m.units.back() as Sim.Unit
-	enemy.position = guard.position + Vector2(35, 0)
+	# Isolate the veteran duel from the newly purchased artillery and allied healer.
+	guard.position = Vector2(830, 585)
+	guard.cooldown = 0
+	enemy.position = guard.position + Vector2(40, 0)
 	m.step(FRAME)
 	_check(enemy.hp == enemy.stats.max_hp - guard.stats.damage and guard.hp < guard.stats.max_hp,
 		"old-era troops still attack and take damage after switching rosters")
@@ -54,23 +58,17 @@ func _test_side_transition() -> void:
 	_check(m.ages == [0, 0] and m.experience == [0, 0] and m.units.is_empty() and m.auto_kind == [K.KNIGHT,K.KNIGHT], "restart clears transitions, armies, and remapped auto targets")
 
 
-func _test_configured_cap() -> void:
-	var r := Sim.Rules.new()
-	r.maximum_age = AGE.LEGENDARY
-	var m := Sim.new(r)
-	# Simulate a future authored roster without adding a Legendary game unit.
-	var prototype := m.unit_types[K.PRIEST].duplicate() as Sim.Stats
-	prototype.minimum_age = AGE.LEGENDARY
-	m.unit_types[K.PRIEST] = prototype
+func _test_banked_experience() -> void:
+	var m := Sim.new()
+	m._gain_experience(0, 50, &"study")
 	var events: Array = []
 	m.age_advanced.connect(func(side, before, after): events.append([side,before,after]))
-	m._gain_experience(0, 151, &"combat")
-	m._gain_experience(0, 10, &"combat")
-	_check(events == [[0,0,1],[0,1,2]] and m.ages == [2,0] and m.experience == [161,0], "future release cap allows crossing both thresholds exactly once")
-	_check(m.is_unlocked(0, K.PRIEST) and not m.is_unlocked(0, K.KNIGHT) and not m.is_unlocked(0, K.GOLEM), "future released age opens its own roster exclusively")
-	m.rules.maximum_age = AGE.MAGIC
-	m._gain_experience(0, 1, &"combat")
-	_check(m.ages[0] == AGE.LEGENDARY, "an existing age never moves backwards")
+	m.experience[0] = 193 # A magic kingdom that banked XP under the previous limit.
+	var question := m.begin_question(0)
+	m.step(FRAME)
+	m.step(FRAME)
+	_check(events == [[0,1,2]] and m.ages == [2,0] and m.experience == [193,0], "banked XP advances on resume without another reward or repeated transition")
+	_check(m.active_questions[0].token == question.token and m.is_unlocked(0, K.STAR_QUEEN), "reconciliation preserves the question and immediately opens legendary recruits")
 
 
 func _test_population() -> void:

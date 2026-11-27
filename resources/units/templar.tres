@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"templar"
+display_name = "圣殿骑士"
+minimum_age = 2
+cost = 1
+max_hp = 76
+damage = 7
+interval = 1.1
+reach = 53.0
+speed = 111.0
+summon_cooldown = 5.0
+role = 1
+barrier_threshold = 0.5
+barrier_hp = 16.0
+barrier_duration = 3.0
+barrier_cooldown = 12.0

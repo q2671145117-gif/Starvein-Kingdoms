@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"wyvern"
+display_name = "飞龙"
+minimum_age = 2
+cost = 2
+max_hp = 69
+damage = 12
+interval = 1.4
+reach = 60.0
+speed = 166.0
+summon_cooldown = 9.0
+display_order = 1
+layer = 2
+acquisition_radius = 240.0
+charge_distance = 110.0
+charge_multiplier = 1.5
+charge_cooldown = 6.0
+backline_priority_radius = 120.0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"sky_warrior"
+display_name = "天翼战士"
+minimum_age = 2
+cost = 2
+max_hp = 64
+damage = 10
+interval = 1.25
+reach = 200.0
+speed = 124.0
+summon_cooldown = 7.0
+display_order = 2
+role = 2
+target_mask = 3
+prefer_air = true
+air_multiplier = 1.5
+retreat_range = 102.0
+escort_gap = 66.0

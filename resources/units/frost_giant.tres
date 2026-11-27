@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+
+[resource]
+script = ExtResource("Stats")
+id = &"frost_giant"
+display_name = "冰霜巨人"
+minimum_age = 2
+cost = 2
+max_hp = 132
+damage = 10
+interval = 1.8
+reach = 64.0
+speed = 78.0
+summon_cooldown = 9.0
+role = 1
+tags = 5
+physical_reduction = 0.15
+experience_class = 1
+frost_duration = 2.0
+frost_speed_factor = 0.75
+frost_interval_factor = 1.1
