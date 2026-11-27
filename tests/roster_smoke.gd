@@ -165,9 +165,10 @@ func _test_equal_budgets() -> void:
 	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	# Each pair places the measured winner first and then repeats with the colors reversed.
-	# Four mages defeat the crossbow screen: their splash kills the swords before the second impact.
+	# In both colors the mages' windup lets the swords strike twice. Two spells then lose
+	# their original targets, leaving the two crossbows alive to take the castle.
 	for matchup in [[swords, bows], [bows, casters], [casters, swords], [protected_mages, protected_bows],
-			[all_mages, ranged_screen], [cavalry_screen, all_mages]]:
+			[ranged_screen, all_mages], [cavalry_screen, all_mages]]:
 		for winning_side in 2:
 			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
 			_check(model.crystals == [0, 0], "both formations spend exactly eight")
@@ -197,6 +198,13 @@ func _test_crowd() -> void:
 				model.summon(side, kind)
 	_check(model.units.size() == 80, "both crowded gates accept forty recruits")
 	model.step(model.preparation_left)
+	var formation := model.units.duplicate()
+	var removals := {}
+	var combat_rewards := [0, 0]
+	model.unit_removed.connect(func(unit: Sim.Unit): removals[unit.serial] = removals.get(unit.serial, 0) + 1)
+	model.experience_gained.connect(func(side, _amount, source):
+		if source == &"combat":
+			combat_rewards[side] += 1)
 	var actions := [0, 0]
 	model.attacked.connect(func(side, _kind, _from, _to): actions[side] += 1)
 	var min_gap := INF
@@ -208,8 +216,74 @@ func _test_crowd() -> void:
 	_check(min_gap >= Sim.Unit.BODY_DIAMETER * 0.85, "crowded formations maintain distinct body positions")
 	_check(actions[0] >= 50 and actions[1] >= 50 and model.units.size() < 40,
 		"both sides reach combat and resolve losses in a dense mixed formation")
-	model.step(150)
-	_check(model.winner != -1, "survivors break through the crowded fight and resolve siege")
+	# In this fixed formation blue defenders kill the last red archer; no survivor can
+	# break a castle. Keep the original 150-second observation budget, checking the
+	# final damage step before watching the empty field and buying reinforcements.
+	var deadline := model.match_time + 150.0
+	for frame in 150 * 60:
+		if model.units.is_empty() or model.winner != -1:
+			break
+		var last: Sim.Unit = model.units[0]
+		var before_hp := last.hp
+		var before_defense := model.defense_damage[Sim.BLUE]
+		model.step(TICK)
+		if model.units.is_empty():
+			_check(last.side == Sim.RED and last.kind == Kind.ARCHER and before_hp > 0
+				and is_equal_approx(model.defense_damage[Sim.BLUE] - before_defense, before_hp),
+				"blue castle arrows settle the last red archer's remaining health")
+	if not _check(model.units.is_empty() and model.winner == -1 and model.castle_hp == [140, 300],
+			"an empty field with both castles standing keeps this match active"):
+		return
+	_check(formation.all(func(u: Sim.Unit):
+		return u.hp == 0 and not u.is_attacking() and u.attack_target == null and u.attack_castle_side == -1),
+		"all original units are dead and hold no pending attack or castle target")
+	_check(removals.size() == 80 and formation.all(func(u: Sim.Unit): return removals.get(u.serial) == 1)
+		and combat_rewards == [40, 40], "all eighty deaths settle exactly once for the opposing side")
+	_check(model.population_used(Sim.BLUE) == 0 and model.population_used(Sim.RED) == 0,
+		"both kingdoms regain all mobile population after the defenders clear the field")
+
+	var impacts: Array[Sim.Unit] = []
+	model.attack_impact.connect(func(u: Sim.Unit, _sequence, _hit): impacts.append(u))
+	var actions_at_clear := actions.duplicate()
+	var damage_at_clear := model.defense_damage.duplicate()
+	model.step(deadline - model.match_time)
+	_check(is_equal_approx(model.match_time, deadline) and model.winner == -1 and model.units.is_empty(),
+		"the clock advances through the original observation window while waiting for recruitment")
+	_check(model.castle_hp == [140, 300] and model.defense_damage == damage_at_clear
+		and model.defense.arrows.is_empty() and impacts.is_empty() and actions == actions_at_clear,
+		"no orphan projectile, attack release or damage after the last death")
+	_check(combat_rewards == [40, 40] and removals.values().all(func(count): return count == 1),
+		"waiting on an empty field never settles an old defeat twice")
+	_test_crowd_reinforcements(model, impacts)
+
+
+func _test_crowd_reinforcements(model: Sim, impacts: Array[Sim.Unit]) -> void:
+	var recruits: Array[Sim.Unit] = []
+	for side in 2:
+		var balance := model.crystals[side]
+		var opposite_balance := model.crystals[1 - side]
+		var question := model.begin_question(side)
+		if not _check(not question.is_empty(), "side %d can answer after the crowd is cleared" % side):
+			return
+		_check(model.answer_question(side, question.token, question.correct) == &"correct"
+			and model.answer_question(side, question.token, question.correct) == &"invalid"
+			and model.crystals[side] == balance + model.rules.correct_answer_reward
+			and model.crystals[1 - side] == opposite_balance, "one independent math payout for side %d" % side)
+		var kind: int = [Kind.SWORDSMAN, Kind.MAGIC_SWORDSMAN, Kind.TEMPLAR][model.ages[side]]
+		balance = model.crystals[side]
+		if not _check(model.summon(side, kind), "side %d can deploy a current-age reinforcement" % side):
+			return
+		recruits.append(model.units.back())
+		_check(model.population_used(side) == 1 and model.crystals[side] == balance - model.unit_types[kind].cost
+			and model.cooldown_left(side, kind) > 0, "the new recruit uses normal cost, population and cooldown")
+	# Let both recruits cross the original field, acquire each other and exchange real damage.
+	for frame in 1800:
+		model.step(TICK)
+		if recruits.all(func(u: Sim.Unit): return u.hp < u.stats.max_hp):
+			break
+	_check(recruits.all(func(u: Sim.Unit): return impacts.has(u) and u.hp < u.stats.max_hp)
+		and impacts.all(func(u: Sim.Unit): return u in recruits) and model.castle_hp == [140, 300]
+		and model.winner == -1, "only the new units exchange effective attacks in the same ongoing match")
 
 
 func _test_computer_lineups() -> void:

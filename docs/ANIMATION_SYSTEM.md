@@ -58,6 +58,7 @@
 ## 验证入口
 
 - 在 Godot 4.7.2 打开 [开发预览场景](../scenes/dev/unit_animation_preview.tscn)，按 F6。选择单位、蓝红阵营与动作，调整速度或拖动时间线，点“查看命中点”。预览有自己的时钟。F5 运行正式游戏时仍从主菜单开始。
+- 在正式对局观察补兵动作时，按 F5 进入“进入模式选择”→“本地双人”，关闭两侧自动召唤。开局先只购买一名剑士，等守军将其击败。两城仍有耐久时，分别回答两侧题目，再各点一张可购买的兵牌。核对实际扣费，观察新兵前进、起手、命中和收势。固定阵容的两种颜色及密阵逐步记录可用专项回归重现。[对阵复盘](reviews/phase-1b-matchups.md)
 - 单批运行示例为 `godot --headless --path . --script res://tests/roster_timing_smoke.gd -- --batch=C`。省略批次参数即可验证三个时代的全部单位。素材、遮罩和时钟映射运行 `tests/visual_profile_smoke.gd`，开发场景运行 `tests/animation_preview_smoke.gd`，两者均使用相同的 headless 命令格式。
 - 触屏上一眼能否辨认攻击方向、远程释放是否清楚、多人混战中动作是否可读，需在实际教室的大屏和正常观看距离验收。
 
