@@ -2,6 +2,8 @@
 
 本文件记录项目方已确认并用于开发的规则，更新至骑士、魔法、传奇三个时代的 27 种可召唤单位。最初计划归档的完整世界观正文仍待提供。
 
+当前版本的实现状态、审查证据和有效数值见[已确认与待定事项](#已确认与待定事项)。
+
 ## 本阶段已确认的战斗设计
 
 以下数值为双方共用的首轮测试参数。
@@ -175,3 +177,81 @@
 - 有归属时，即使区域内没有士兵，产出每 10 秒给占领方 1 星晶和 3 经验。双方在场争夺或敌方单独夺取时，暂停原占领方的产出，夺取失败后从剩余进度继续。成功换手后，新占领方从零开始计算产出。单次产出的奖励只归一方。
 - 中立、蓝方、红方和争夺使用各自颜色，泉心附近显示占领或产出进度，其中夺取会单独显示占领环。星晶和经验到账时显示对应数字。备战和暂停冻结泉池时钟，重开恢复中立并清除本局首次占领记录。
 - 教师可独立关闭中央星脉泉。开关默认开启。检测半径、占领时长、产出周期、首次占领经验和单次收益可在规则资源中配置。
+
+## 已确认与待定事项
+
+阶段零基线为 `6b8974514fae776163bd633f452286b6d40110bd`。下列状态指这份源码。**已实现并经过测试**表示有可复跑的工程验证。**已实现但未充分测试**表示已有运行路径，目标设备或实际使用效果仍待验证。**部分实现**表示只完成所列目标的一部分。**仅有设计规划**表示已提出方向。**尚未实现**表示基线中没有对应实现。开发日志的旧版本数据保留原日期。
+
+### 产品与玩法基线
+
+| 项目 | 状态 | 已确认的口径、验收边界与依据 |
+| --- | --- | --- |
+| 对战与画幅 | 已实现并经过测试 | Godot 4.7.2 Standard、GDScript，逻辑画布 1920×1080，固定 16:9，默认窗口 1280×720，其他宽高比留边。两座城堡之间的部队在连续二维场地自主移动、寻敌和交战。保留单人电脑对战和本地双人对战，正式战斗不限时。[画幅](../project.godot#L19) · [对战入口](../scripts/ui/mode_select.gd#L18) · [移动与目标](../scripts/combat/simulation.gd#L416) |
+| 幼儿操作 | 部分实现 | 服务 3–6 岁小班、中班、大班，按许多孩子不识字设计，主要信息应能由图标、颜色、动画和语音理解。已有分侧触点、图标、队伍色、大号算式与答案。部分操作和胜负反馈仍靠文字。Windows 多点触控一体机是目标设备，两名孩子同时操作时的命中率、辨认与理解待实测。[答题按钮](../scripts/math/question_panel.gd#L58) · [召唤触点](../scripts/combat/summon_dock.gd#L319) · [双触点测试](../tests/era_dock_smoke.gd#L85) · [赛果文字](../scripts/combat/kingdom_battle.gd#L225) |
+| 美术与初始地图 | 仅有设计规划 | 正式方向为原创手绘卡通、粗描边、夸张动作、高饱和色彩与蓝红阵营。《王国保卫战》仅作风格参考，禁止使用其角色、图标、界面或其他现成游戏素材。初始地图定名“翡翠平原”。当前可玩草地由程序绘制，基线运行文件中尚无此地图名称。“输入测试”进入的是另一处测试场景。后续接入素材时必须保留矢量绘制回退。[战场绘制](../scripts/combat/kingdom_landscape.gd#L38) · [兵形绘制](../scripts/combat/unit_portrait.gd#L68) |
+| 城堡耐久、人口、备战 | 已实现并经过测试 | 城堡初始及最大耐久 300。双方人类各 60 人口。电脑简单／普通／困难分别最多 3／5／7。每个移动单位含英雄均占 1，城堡的两名守军占 0。分时代上限覆盖表当前为空。备战默认 30 秒，可在教师设置中调为 0–120 秒。[对局资源](../resources/combat/battle_rules.tres#L13) · [单位人口](../scripts/combat/unit_stats.gd#L32) · [人口计算](../scripts/combat/simulation.gd#L298) · [电脑限制](../scripts/combat/computer_opponent.gd#L16) · [城防测试](../tests/kingdom_framework_smoke.gd) |
+| 三时代、27 席与召唤 | 已实现并经过测试 | 开启时代进化时，红蓝独立在 50／150 累计经验自动升级，当代兵牌自动切换，旧兵继续留场。每时代 7 普通兵、2 英雄。价格分布 1 星×1、2 星×3、3 星×2、4 星×1、8 星英雄×2。保留独立召唤冷却、自动出兵、手动直接召唤及付费人口校验。[门槛](../resources/combat/battle_rules.tres#L45) · [逐级进化](../scripts/combat/simulation.gd#L223) · [召唤入口](../scripts/combat/simulation.gd#L317) · [兵牌刷新](../scripts/combat/summon_dock.gd#L361) |
+| 数学、经济与战略 | 已实现并经过测试 | 保留常驻数学区、六种顺向加减与缺项题（含 `? + 2 = 5`）、独立题目、无答题时限。默认首次答对和纠错成功各给 1 星晶，首答另有已存在的教师档位。首次答错只锁本方该题。保留四类经验、城防、星脉泉、教师设置及电脑资源管理，答题不暂停战斗。[算式](../scripts/math/question_bank.gd#L74) · [结算](../scripts/combat/simulation.gd#L185) · [泉池](../scripts/combat/starwell.gd#L34) · [对局时钟](../scripts/combat/kingdom_battle.gd#L66) · [教师设置](../scripts/ui/teacher_settings.gd#L63) |
+
+### 七条仓库审查结论
+
+| 审查项 | 状态 | 基线核对结果 |
+| --- | --- | --- |
+| 美术资源与角色 | 已实现并经过测试 | `assets/` 已跟踪内容为两份字体、导入描述和许可。没有角色位图、图集或动画帧。角色、兵牌肖像、草地城堡已有矢量图形，另有原生 UI Theme，笼统说“没有任何美术”会漏掉这些表现。[角色与兵牌共用绘制](../scripts/combat/battle_figures.gd#L159) · [肖像](../scripts/combat/unit_portrait.gd#L33) · [主题](../resources/ui/interface.tres) |
+| 命中时序 | 部分实现 | 移动单位普攻在冷却就绪且移动后仍在射程时执行。打城当步直接扣耐久，打兵先记入命中表并发送普通攻击信号，再于同一模拟步集中扣血。表现层还订阅施法、技能路径、贯穿和阵亡。守军箭已有在途对象，目标失效则撤销，到达才结算。移动单位通用的前摇、命中点、后摇及其进度接口**尚未实现**。[出手](../scripts/combat/simulation.gd#L456) · [汇总结算](../scripts/combat/simulation.gd#L488) · [表现订阅](../scripts/combat/battle_figures.gd#L39) · [守军弹道](../scripts/combat/castle_defense.gd#L40) |
+| 传奇时代 | 已实现并经过测试 | 骑士、魔法、传奇各九种实装。传奇九份资源已注册，`sync_progression` 可以推进到传奇。当前规则无 `maximum_age` 魔法临时上限。沿用“只完成 18 种”的前提会重复开发并可能覆盖实际运行内容。[传奇注册](../scripts/combat/simulation.gd#L57) · [规则与阈值](../scripts/combat/battle_rules.gd#L43) · [付费与技能测试](../tests/legendary_units_smoke.gd) |
+| 新单位的接入点 | 部分实现 | `UnitStats` 是单一资源类型，能力参数按导出组排列。已有独立的技能结算脚本。增加新种类仍涉及枚举、注册列表、资源与形象分派，定制攻击表现和电脑选兵也有按种类或 ID 的分支。召唤栏按名册、时代、英雄标志、价格和顺序建牌，沿用现有席位时无需手写一张新按钮。仅新增资源即可接入整套能力与表现仍属规划。[属性](../scripts/combat/unit_stats.gd#L4) · [注册](../scripts/combat/simulation.gd#L38) · [建牌](../scripts/combat/summon_dock.gd#L183) · [效果分派](../scripts/combat/battle_figures.gd#L73) · [电脑策略](../scripts/combat/computer_opponent.gd#L124) |
+| 局长与到达传奇的比例 | 已实现但未充分测试 | 有可复现的模拟。117.3 秒来自旧版本同策略、约 80% 首答正确的 16 局，含 30 秒备战。5–8 分钟是历史比较值，最终目标待定。本轮同口径 16 局平均 135.3 秒，其中 12 局结束时双方均未到传奇。七种策略共 112 局，双方均未到传奇即结束的有 70 局。课堂实际局长待测。[旧记录](BALANCE_KNIGHT.md#平衡判断与下一轮单变量复测) · [当前样本设计](../tests/progression_balance_sim.gd#L98) · [统计口径](../tests/progression_balance_sim.gd#L211) · [本轮复测](DEVELOPMENT_LOG.md#阶段零核对与文档) |
+| 中文语音与音效 | 部分实现 | 题目点“听题”可走系统中文 TTS，设备无可用语音时有反馈。该读题路径在 Windows 目标设备上**已实现但未充分测试**。时代语音、提醒语音与升级音效目前发出信号。基线没有随仓库交付的录音和相应播放接线。部署机的中文语音包、可听效果及两人同时请求的体验待验证。[TTS 开关](../project.godot#L10) · [读题](../scripts/combat/kingdom_battle.gd#L142) · [时代与提醒信号](../scripts/combat/kingdom_battle.gd#L101) |
+| 导出与 CI | 尚未实现 | 当前提交的受版本控制文件中没有根目录 `export_presets.cfg`、GitHub Actions 工作流或其他 CI 配置。本地已提供 Windows 编辑器运行和 headless 命令。仓库外是否有托管作业待验证。[本地运行入口](TECHNICAL_ARCHITECTURE.md#windows-本地运行) |
+
+可在工程根目录用下列命令复核缺失项。`git ls-tree -r --name-only 6b89745` 可列出含隐藏目录在内的已跟踪路径。`git grep -n -e 翡翠平原 -e maximum_age 6b89745 -- project.godot scenes scripts resources` 在该提交的运行文件中无匹配。
+
+### 单位表值与实际基础值
+
+**已实现并经过测试。** 下表按在场单位的正式战斗逻辑列值，每行链接到对应资源。移速单位是逻辑像素／秒，间隔单位是秒。“实际移速”指无迟缓、无阻挡的主动前进。“实际间隔”指成功普攻或治疗后写回的基础冷却。最后一列给出双方持续在射程内、无状态修正时，按 60 Hz 推算的两次行动之间的最少物理步数。表中秒数是配置与代码的换算，幼儿设备上的逐帧实测另计。[默认倍率](../resources/combat/battle_rules.tres#L14) · [移动与时钟](../scripts/combat/unit.gd#L50) · [冷却写回](../scripts/combat/simulation.gd#L488) · [倍率回归](../tests/classroom_smoke.gd#L54)
+
+| 时代 | 单位及资源 | 移速表值 | 实际移速（×0.8） | 行动间隔表值 | 实际间隔 | 60 Hz 步数 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 骑士 | [剑士](../resources/units/swordsman.tres#L8) | 148 | 118.4 | 0.8 | 1 | 60 |
+| 骑士 | [盾骑士](../resources/units/knight.tres#L8) | 92 | 73.6 | 1.2 | 1.5 | 90 |
+| 骑士 | [弓箭手](../resources/units/archer.tres#L8) | 118 | 94.4 | 1.2 | 1.5 | 90 |
+| 骑士 | [长枪兵](../resources/units/spearman.tres#L8) | 119 | 95.2 | 1.1 | 1.375 | 83 |
+| 骑士 | [轻骑兵](../resources/units/light_cavalry.tres#L8) | 171 | 136.8 | 1.2 | 1.5 | 90 |
+| 骑士 | [重弩手](../resources/units/crossbowman.tres#L8) | 90 | 72 | 2 | 2.5 | 150 |
+| 骑士 | [投石车](../resources/units/catapult.tres#L8) | 66 | 52.8 | 3 | 3.75 | 225 |
+| 骑士 | [皇家骑士长](../resources/units/captain.tres#L8) | 97 | 77.6 | 1.2 | 1.5 | 90 |
+| 骑士 | [神射手](../resources/units/sharpshooter.tres#L8) | 111 | 88.8 | 1.1 | 1.375 | 83 |
+| 魔法 | [魔剑士](../resources/units/magic_swordsman.tres#L8) | 155.4 | 124.32 | 1.2 | 1.5 | 90 |
+| 魔法 | [岩石巨怪](../resources/units/golem.tres#L8) | 75 | 60 | 2 | 2.5 | 150 |
+| 魔法 | [魔法师](../resources/units/mage.tres#L8) | 103 | 82.4 | 2 | 2.5 | 150 |
+| 魔法 | [冰霜术士](../resources/units/frost_mage.tres#L8) | 103 | 82.4 | 1.8 | 2.25 | 135 |
+| 魔法 | [狮鹫](../resources/units/griffin.tres#L8) | 185 | 148 | 1.5 | 1.875 | 113 |
+| 魔法 | [精灵祭司（治疗）](../resources/units/priest.tres#L8) | 109 | 87.2 | 1.5 | 1.5 | 90 |
+| 魔法 | [火焰精灵](../resources/units/fire_spirit.tres#L8) | 103 | 82.4 | 1.8 | 2.25 | 135 |
+| 魔法 | [大魔导师](../resources/units/archmage.tres#L8) | 103 | 82.4 | 1.8 | 2.25 | 135 |
+| 魔法 | [精灵女王](../resources/units/elf_queen.tres#L8) | 109 | 87.2 | 1.8 | 2.25 | 135 |
+| 传奇 | [圣殿骑士](../resources/units/templar.tres#L8) | 111 | 88.8 | 1.1 | 1.375 | 83 |
+| 传奇 | [冰霜巨人](../resources/units/frost_giant.tres#L8) | 78 | 62.4 | 1.8 | 2.25 | 135 |
+| 传奇 | [飞龙](../resources/units/wyvern.tres#L8) | 166 | 132.8 | 1.4 | 1.75 | 105 |
+| 传奇 | [天翼战士](../resources/units/sky_warrior.tres#L8) | 124 | 99.2 | 1.25 | 1.5625 | 94 |
+| 传奇 | [雷霆巨人](../resources/units/thunder_giant.tres#L8) | 86 | 68.8 | 1.9 | 2.375 | 143 |
+| 传奇 | [凤凰](../resources/units/phoenix.tres#L8) | 133 | 106.4 | 1.7 | 2.125 | 128 |
+| 传奇 | [星辉魔炮](../resources/units/star_cannon.tres#L8) | 64 | 51.2 | 2.8 | 3.5 | 210 |
+| 传奇 | [远古龙王](../resources/units/dragon_king.tres#L8) | 108 | 86.4 | 2 | 2.5 | 150 |
+| 传奇 | [星辉女王](../resources/units/star_queen.tres#L8) | 103 | 82.4 | 1.7 | 2.125 | 128 |
+
+- **普攻与治疗。** 26 种单位的普攻间隔等于表值 ×1.25。精灵祭司攻击力为 0，只治疗其他友军，初始及每次治疗后的冷却均为 1.5 秒。套用普通公式得 1.875 秒，与实现不符。其他攻击单位通常以零普攻冷却出场，凤凰涅槃后重走完整普攻间隔。不能把召唤冷却、技能冷却或首次接敌耗时当作两次普攻间隔。[祭司资源](../resources/units/priest.tres#L10) · [初始冷却](../scripts/combat/unit.gd#L17) · [涅槃](../scripts/combat/unit.gd#L105) · [祭司回归](../tests/roster_smoke.gd#L119)
+- **实际步长。** 例如天翼战士写回 1.5625 秒，固定 60 Hz 时持续可攻击的下一次命中最早在第 94 步（约 1.5667 秒）。找不到合法目标或未进射程时会继续等待。备战、暂停、结算有独立分支，正式比赛没有倒计时。[对局推进](../scripts/combat/simulation.gd#L368) · [开战边界](../scripts/combat/simulation.gd#L398) · [射程检查](../scripts/combat/simulation.gd#L456)
+- **速度修正。** 近敌后撤的意图速度再乘 0.4。停距、边缘、女王随军、远程护卫站位和同层避让都会影响实际位移。飞行高度改变显示位置，冲锋累计有效前进距离后增强一次伤害。两者均没有附加行军速度倍率。[后撤](../scripts/combat/unit.gd#L59) · [飞行与冲锋](../scripts/combat/unit.gd#L45) · [护卫站位](../scripts/combat/simulation.gd#L640) · [碰撞修正](../scripts/combat/simulation.gd#L693)
+- **状态与城防。** 冰霜术士命中附加 3 秒迟缓，速度再乘 0.75、普攻冷却按 `delta / 1.2` 推进。冰霜巨人对应 2 秒、0.75、1.1。效果按刷新与强度规则结算。独立技能时钟单独推进。每堡两名守军属于城堡组件，每人间隔 1.5 秒、错开 0.75 秒，羽箭另算飞行时间。守军不列入 27 个移动单位的速度表。[冰霜术士](../resources/units/frost_mage.tres#L23) · [冰霜巨人](../resources/units/frost_giant.tres#L21) · [状态刷新](../scripts/combat/unit_effects.gd#L66) · [守军](../scripts/combat/castle_defense.gd#L29)
+
+### 已冻结的数值与后续边界
+
+| 事项 | 阶段零认定 |
+| --- | --- |
+| 保留现有平衡 | **已实现并经过测试。** 价格、属性、独立冷却及其他既有机制以本基线为准。“现有 18 种”准确覆盖骑士加魔法两代。实际还有传奇九种。阶段三的授权边界只涉及岩石巨怪和魔剑士，须用现有模拟逐次比较单一变量，并经确认再保留。 |
+| 局长、经验、人口和奖励 | **仅有设计规划**（待决变更）。理想局长尚未决定。维持 50／150，分时代人口暂不启用，默认首答／纠错各 1 星晶及既有教师设置照常。猜题收益只记录，不调整。不引入多地图、联网或新模式。 |
+| 攻击时序、能力资源与传奇后续 | **仅有设计规划**。剑士的前摇／命中／后摇和可挂载能力资源需先提交方案、经确认后实施。阶段五“设计并开放传奇”的起点与当前实现冲突。若要把每个单位收敛为一个易识别特征，应另行明确这是对现有九种的复审或修订。 |
+| 幼儿预设与美术 | **部分实现**。已有新手自动召唤规则、图标与颜色。班级命名、幼儿预设教师切换、失败方鼓励反馈、教师可调纠错及展示时长仍属规划。错答已有规则值 5 秒，揭示时长常量为 1.2 秒。剑士五态样板、8 帧挥剑和素材回退切换均**尚未实现**，待原创素材与命中点方案确认。[新手预设](../scripts/combat/battle_rules.gd#L91) · [教师表单](../scripts/ui/teacher_settings.gd#L7) · [揭示时长](../scripts/combat/simulation.gd#L28) |
+| 工程与课堂验收 | **仅有设计规划**。后续评估预录语音、Windows 导出、CI、新单位接入说明与 3–5 名幼儿的十分钟观察表。已有早期现场核验清单。Windows 实际触控、语音、幼儿对兵牌及反馈的理解和课堂局长均待验证。[已有清单](DEVELOPMENT_LOG.md#幼儿园实体试玩验收清单) |
