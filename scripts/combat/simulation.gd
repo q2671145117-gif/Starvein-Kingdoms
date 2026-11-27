@@ -33,7 +33,8 @@ const Starwell = preload("res://scripts/combat/starwell.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
-const ANSWER_REVEAL_SECONDS := 1.2
+## Original default kept for callers that reference the published constant.
+const ANSWER_REVEAL_SECONDS := Rules.DEFAULT_ANSWER_REVEAL
 const PREPARATION_EDGE := 405.0
 const DANGER_DISTANCE := 330.0
 const RECRUIT_IDLE_SECONDS := 12.0
@@ -78,6 +79,8 @@ var defense: Defense
 ## Actual hit points removed by the defenders, after mitigation and overkill.
 var defense_damage: Array[float] = []
 var first_correct_count: Array[int] = []
+var _questions_attempted: Array[int] = []
+var _corrected_count: Array[int] = []
 var _growth_elapsed := 0.0
 var _recapture_ready_at: Array[float] = []
 var crystals: Array[int] = []
@@ -127,6 +130,8 @@ func reset() -> void:
 	defense = Defense.new(rules) if rules.castle_defense_enabled else null
 	defense_damage.assign([0.0, 0.0])
 	first_correct_count.assign([0, 0])
+	_questions_attempted.assign([0, 0])
+	_corrected_count.assign([0, 0])
 	_growth_elapsed = 0.0
 	_recapture_ready_at.assign([0.0, 0.0])
 	well = Starwell.new(rules) if rules.spring_enabled else null
@@ -199,6 +204,8 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 		return &"invalid"
 	if question_lock_left(side) > 0.0:
 		return &"locked"
+	if question.errors == 0:
+		_questions_attempted[side] += 1
 	if answer != question.correct and question.errors == 0:
 		question.errors = 1
 		question.retry_at = match_time + maxf(rules.first_error_lock_seconds, 0.0)
@@ -206,9 +213,10 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 	# Retire this token before issuing the reward. Refresh requests cannot replace a pending question.
 	active_questions[side] = {}
 	if answer != question.correct:
-		_answer_reveal_until[side] = match_time + ANSWER_REVEAL_SECONDS
+		_answer_reveal_until[side] = match_time + rules.answer_reveal_seconds
 		return &"missed"
 	if question.errors > 0:
+		_corrected_count[side] += 1
 		crystals[side] += rules.retry_correct_reward
 		_gain_experience(side, rules.retry_correct_experience, &"math")
 		return &"corrected"
@@ -218,6 +226,22 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 	if first_correct_count[side] % maxi(1, rules.learning_bonus_questions) == 0:
 		_gain_experience(side, rules.learning_bonus_experience, &"learning_bonus")
 	return &"correct"
+
+
+## A read-only snapshot for the result screen. An open question counts when its
+## first valid answer is chosen; a retry belongs to the same attempted question.
+func teaching_summary(side: int) -> Dictionary:
+	var attempted := _questions_attempted[side]
+	var first := first_correct_count[side]
+	return {
+		"attempted": attempted,
+		"first_correct": first,
+		"first_percent": roundi(100.0 * first / attempted) if attempted > 0 else -1,
+		"corrected": _corrected_count[side],
+		"finally_correct": first + _corrected_count[side],
+		"summoned": _spawn_count[side],
+		"highest_age": ages[side],
+	}
 
 
 func _gain_experience(side: int, amount: int, source: StringName) -> void:

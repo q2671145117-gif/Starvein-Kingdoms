@@ -193,6 +193,105 @@ offset_right = 1310.0
 offset_bottom = 364.0
 accessibility_name = "城堡自动防御"
 
+[node name="PreschoolLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 376.0
+offset_right = 1040.0
+offset_bottom = 442.0
+text = "幼儿预设"
+
+[node name="Preschool" type="CheckButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 376.0
+offset_right = 1310.0
+offset_bottom = 442.0
+accessibility_name = "幼儿预设"
+
+[node name="AutoDefaultLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 454.0
+offset_right = 1040.0
+offset_bottom = 520.0
+text = "默认自动召唤"
+
+[node name="AutoDefault" type="CheckButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 454.0
+offset_right = 1310.0
+offset_bottom = 520.0
+accessibility_name = "默认自动召唤"
+
+[node name="WrongLockLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 532.0
+offset_right = 1040.0
+offset_bottom = 598.0
+text = "答错锁定时长"
+
+[node name="WrongLock" type="SpinBox" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 532.0
+offset_right = 1310.0
+offset_bottom = 598.0
+max_value = 60.0
+step = 0.1
+value = 5.0
+suffix = "秒"
+accessibility_name = "答错锁定时长"
+
+[node name="RevealLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 610.0
+offset_right = 1040.0
+offset_bottom = 676.0
+text = "答案展示时长"
+
+[node name="Reveal" type="SpinBox" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 610.0
+offset_right = 1310.0
+offset_bottom = 676.0
+min_value = 0.2
+max_value = 5.0
+step = 0.1
+value = 1.2
+suffix = "秒"
+accessibility_name = "答案展示时长"
+
+[node name="GuideLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 688.0
+offset_right = 1040.0
+offset_bottom = 754.0
+text = "新手引导"
+
+[node name="Guide" type="CheckButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 688.0
+offset_right = 1310.0
+offset_bottom = 754.0
+accessibility_name = "新手引导"
+
+[node name="TeachingStatsLabel" type="Label" parent="."]
+offset_left = 804.0
+offset_top = 766.0
+offset_right = 1040.0
+offset_bottom = 832.0
+text = "显示教学统计"
+
+[node name="TeachingStats" type="CheckButton" parent="."]
+unique_name_in_owner = true
+offset_left = 1056.0
+offset_top = 766.0
+offset_right = 1310.0
+offset_bottom = 832.0
+accessibility_name = "显示教学统计"
+
 [node name="Defaults" type="Button" parent="."]
 unique_name_in_owner = true
 offset_left = 804.0

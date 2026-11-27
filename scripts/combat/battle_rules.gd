@@ -1,25 +1,37 @@
 extends Resource
 ## Per-match teacher settings. Unit resources supply the baseline cooldowns.
 
-enum AssistPreset { BEGINNER, STANDARD, CHALLENGE }
+enum AssistPreset { BEGINNER, STANDARD, CHALLENGE, PRESCHOOL }
 enum Age { KNIGHT, MAGIC, LEGENDARY }
 
 @export_range(1, 10) var crystal_limit: int = 10
 const INCOME_OPTIONS := [1, 2, 3, 5]
+const DEFAULT_ERROR_LOCK := 5.0
+const MAX_ERROR_LOCK := 60.0
+const DEFAULT_ANSWER_REVEAL := 1.2
+const MIN_ANSWER_REVEAL := 0.2
+const MAX_ANSWER_REVEAL := 5.0
 
 @export_range(0, 10) var initial_crystals: int = 4
 @export_range(1, 100) var correct_answer_reward: int = 1
 @export_range(0, 100) var retry_correct_reward: int = 1
 @export_range(0, 100) var auto_crystal_reserve: int = 2
-@export_range(0.0, 60.0, 0.5) var first_error_lock_seconds: float = 5.0
+@export_range(0.0, 60.0, 0.1) var first_error_lock_seconds: float = DEFAULT_ERROR_LOCK:
+	set(value): first_error_lock_seconds = safe_duration(value, DEFAULT_ERROR_LOCK, 0.0, MAX_ERROR_LOCK)
+@export_range(0.2, 5.0, 0.1) var answer_reveal_seconds: float = DEFAULT_ANSWER_REVEAL:
+	set(value): answer_reveal_seconds = safe_duration(value, DEFAULT_ANSWER_REVEAL, MIN_ANSWER_REVEAL, MAX_ANSWER_REVEAL)
 @export_range(1, 10000) var castle_health: int = 300
 @export_range(0.1, 3.0, 0.05) var movement_scale: float = 0.8
 @export_range(0.1, 5.0, 0.05) var attack_interval_scale: float = 1.25
 @export_range(0.0, 120.0, 1.0) var preparation_seconds: float = 30.0
 @export_range(1, 120) var army_limit: int = 60
 @export var assist_preset: AssistPreset = AssistPreset.STANDARD
+@export var beginner_auto_default := true
 @export var standard_auto_default := false
 @export var challenge_auto_default := false
+@export var preschool_auto_default := true
+@export var guide_enabled := false
+@export var show_teaching_stats := false
 @export var reminders_enabled := true
 @export_range(0, 2) var math_level: int = 1
 @export_range(0, 2) var ai_level: int = 1
@@ -89,7 +101,22 @@ func experience_for_age(age: Age) -> int:
 
 
 func auto_default() -> bool:
-	match assist_preset:
-		AssistPreset.BEGINNER: return true
-		AssistPreset.CHALLENGE: return challenge_auto_default
-		_: return standard_auto_default
+	return get(auto_default_property(assist_preset))
+
+
+static func auto_default_property(preset: int) -> StringName:
+	match preset:
+		AssistPreset.BEGINNER: return &"beginner_auto_default"
+		AssistPreset.CHALLENGE: return &"challenge_auto_default"
+		AssistPreset.PRESCHOOL: return &"preschool_auto_default"
+		_: return &"standard_auto_default"
+
+
+func is_preschool() -> bool:
+	return assist_preset == AssistPreset.PRESCHOOL
+
+
+static func safe_duration(value: Variant, fallback: float, lower: float, upper: float) -> float:
+	if not (value is float or value is int) or not is_finite(float(value)):
+		return fallback
+	return clampf(float(value), lower, upper)

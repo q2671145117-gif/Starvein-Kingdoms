@@ -12,7 +12,19 @@ const MUTED := Color("#475769")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
 const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
+const READER_SLOT := 3
 const SUCCESS := Color("#286b49")
+
+class SpeakerMark extends Control:
+	func _draw() -> void:
+		var center := size * 0.5
+		draw_set_transform(center, 0, Vector2.ONE * minf(size.x, size.y) / 64)
+		var ink := Color("#375b71")
+		draw_colored_polygon(PackedVector2Array([Vector2(-19,-6), Vector2(-10,-6), Vector2(0,-16),
+			Vector2(0,16), Vector2(-10,6), Vector2(-19,6)]), ink)
+		for radius in [9,16]:
+			draw_arc(Vector2(1,0), radius, -0.9, 0.9, 20, ink, 3, true)
+
 
 class HintDots extends Control:
 	var groups: Array[int] = []
@@ -63,6 +75,26 @@ func _ready() -> void:
 		_choices.append(choice)
 
 
+## Set once when a battle opens. The equation and the answer hit regions keep their original sizes.
+func configure_preschool(enabled: bool) -> void:
+	if not enabled:
+		return
+	_set_bounds(_visual, Rect2(16, 1, 460, 84))
+	_set_bounds(_prompt, Rect2(618, 0, 310, 40))
+	var title := get_node("TeamLabel") as Label
+	_set_bounds(title, Rect2(484, 1, 128, 39))
+	title.add_theme_font_size_override("font_size", 19)
+	_set_bounds(_feedback, Rect2(116, 111, 364, 38))
+	_set_bounds(_reader, Rect2(12, 95, 96, 60))
+	_reader.text = ""
+	_reader.accessibility_name = "听题"
+	var speaker := SpeakerMark.new()
+	speaker.name = "SpeakerMark"
+	speaker.mouse_filter = MOUSE_FILTER_IGNORE
+	_reader.add_child(speaker)
+	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
 func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_clear_confirmation()
 	_question = question
@@ -76,6 +108,7 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_reader.disabled = not voice
 	_reader.tooltip_text = ""
 	_prompt.text = question.prompt
+	_fit_line(_prompt, 26, 18)
 	_visual.text = question.visual
 	_fit_line(_visual, 64, 40)
 	_hint_dots.hide()
@@ -179,24 +212,38 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
-		if _choice_at(event.position) != -1:
+		if _slot_at(event.position) != -1:
 			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag and _touch_attempts.has(event.index):
+		var attempt := _touch_attempts[event.index]
+		if not attempt.is_empty() and _slot_at(event.position) != attempt[1]:
+			_touch_attempts[event.index] = []
+		get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventScreenTouch:
 		return
-	var slot := _choice_at(event.position)
+	var slot := _slot_at(event.position)
 	if event.pressed and slot != -1 and not event.is_canceled():
-		_touch_attempts[event.index] = [] if _choices[slot].disabled else [_question.token, slot]
+		var button := _reader if slot == READER_SLOT else _choices[slot]
+		_touch_attempts[event.index] = [] if button.disabled or _question.is_empty() else [_question.token, slot]
 		get_viewport().set_input_as_handled()
 	elif _touch_attempts.has(event.index):
 		var attempt := _touch_attempts[event.index]
 		_touch_attempts.erase(event.index)
 		get_viewport().set_input_as_handled()
-		if not event.is_canceled() and attempt == [_question.token, slot]:
-			_choose(slot)
+		if not _question.is_empty() and not event.is_canceled() and attempt == [_question.token, slot]:
+			if slot == READER_SLOT:
+				_read()
+			else:
+				_choose(slot)
 
 
-func _choice_at(point: Vector2) -> int:
+func _slot_at(point: Vector2) -> int:
+	if _reader.is_visible_in_tree():
+		var local := _reader.get_global_transform_with_canvas().affine_inverse() * point
+		if Rect2(Vector2.ZERO, _reader.size).has_point(local):
+			return READER_SLOT
 	for i in _choices.size():
 		var choice := _choices[i]
 		var local := choice.get_global_transform_with_canvas().affine_inverse() * point
@@ -238,6 +285,10 @@ func _fit_line(label: Label, preferred: int, minimum: int) -> void:
 
 func _place(child: Control, bounds: Rect2) -> void:
 	add_child(child)
+	_set_bounds(child, bounds)
+
+
+func _set_bounds(child: Control, bounds: Rect2) -> void:
 	child.anchor_left = bounds.position.x / DESIGN_SIZE.x
 	child.anchor_top = bounds.position.y / DESIGN_SIZE.y
 	child.anchor_right = bounds.end.x / DESIGN_SIZE.x

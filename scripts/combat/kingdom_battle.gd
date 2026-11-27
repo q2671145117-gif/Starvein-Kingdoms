@@ -2,7 +2,10 @@ extends Control
 
 const Simulation = preload("res://scripts/combat/simulation.gd")
 const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
+const PlayGuide := preload("res://scripts/ui/play_guide.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
+const MatchResults := preload("res://scripts/combat/match_results.gd")
+signal guide_voice_requested(side: int, text: String)
 signal reminder_voice_requested(side: int, text: String)
 ## Consumers may play a local voice or sound without blocking input or advancing the model.
 signal age_voice_requested(side: int, text: String)
@@ -16,7 +19,9 @@ var _xp_notices: Array[Label] = []
 var _xp_batch_start := [-INF, -INF]
 var _xp_batch_amount := [0, 0]
 var _xp_batch_source: Array[StringName] = [&"", &""]
+var _guides: Array[PlayGuide] = []
 var model: Simulation
+var _results := MatchResults.new()
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
 var _last_experience := [-1, -1]
@@ -29,6 +34,9 @@ var _flash := PackedFloat32Array([0.0, 0.0])
 
 func _ready() -> void:
 	model = Simulation.new(GameSettings.make_match_rules(), GameSettings.solo)
+	add_child(_results)
+	_results.replay_requested.connect(_restart)
+	_results.menu_requested.connect(_main_menu)
 	for side in 2:
 		var notice := Label.new()
 		notice.name = "BlueXPGain" if side == 0 else "RedXPGain"
@@ -47,6 +55,7 @@ func _ready() -> void:
 	model.age_advanced.connect(_on_age_advanced)
 	model.reminder_requested.connect(_on_reminder)
 	for panel in panels:
+		panel.configure_preschool(model.rules.is_preschool())
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
 		panel.read_requested.connect(_read_question)
@@ -59,6 +68,15 @@ func _ready() -> void:
 	%RestartButton.pressed.connect(_restart)
 	%BackButton.pressed.connect(_back)
 	InputRouter.back_requested.connect(_back)
+	if model.rules.guide_enabled:
+		for side in 2:
+			if model.is_human(side):
+				var guide := PlayGuide.new()
+				guide.name = "BlueGuide" if side == 0 else "RedGuide"
+				add_child(guide)
+				guide.bind(model, side, panels[side], $SummonDock, _xp_bars[side])
+				guide.voice_requested.connect(guide_voice_requested.emit)
+				_guides.append(guide)
 	_start_questions()
 	_refresh(0.0)
 
@@ -134,6 +152,8 @@ func _answer(side: int, token: int, choice: int) -> void:
 			_next_question(side)
 			var amount := model.rules.correct_answer_reward if result == &"correct" else model.rules.retry_correct_reward
 			panels[side].reward(amount)
+			if side < _guides.size():
+				_guides[side].earned(amount)
 			if amount > 0:
 				$SummonDock.clear_feedback(side)
 				$SummonDock.refresh()
@@ -162,7 +182,10 @@ func _toggle_pause() -> void:
 
 
 func _restart() -> void:
+	_results.hide()
 	model.reset()
+	for guide in _guides:
+		guide.reset()
 	_stop_reading()
 	_start_questions()
 	_last_health.clear()
@@ -175,6 +198,11 @@ func _restart() -> void:
 	$BattleView/Figures.reset_visuals()
 	$SummonDock.reset_feedback()
 	_refresh(0.0)
+
+
+func _main_menu() -> void:
+	_stop_reading()
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
 func _back() -> void:
@@ -205,8 +233,9 @@ func _refresh(delta: float) -> void:
 			_last_health[side] = hp
 		$BattleView/Landscape.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
-	if model.winner != -1 and not %PauseButton.disabled:
+	if model.winner != -1 and not _results.visible:
 		_stop_reading()
+		_results.show_result(model)
 	var input_blocked := model.paused or model.winner != -1
 	for panel in panels:
 		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
@@ -217,6 +246,8 @@ func _refresh(delta: float) -> void:
 	if model.defense:
 		$BattleView/CastleDefense.queue_redraw()
 	$SummonDock.refresh()
+	for guide in _guides:
+		guide.refresh(delta)
 	%PauseButton.disabled = model.winner != -1
 	if %PauseButton.resuming != model.paused:
 		%PauseButton.resuming = model.paused

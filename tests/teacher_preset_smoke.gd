@@ -1,0 +1,207 @@
+extends SceneTree
+
+const Settings := preload("res://scripts/settings/game_settings.gd")
+const Simulation := preload("res://scripts/combat/simulation.gd")
+const Preset := Settings.Rules.AssistPreset
+const TEACHER := "res://scenes/ui/teacher_settings.tscn"
+const MENU := "res://scenes/ui/mode_select.tscn"
+const MATCH := "res://scenes/combat/kingdom_battle.tscn"
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_test_profiles()
+	_test_legacy_assistance()
+	await _test_teacher_page()
+	print("Teacher presets: %d passed, %d failed" % [_passed, _failed])
+	quit(int(_failed > 0))
+
+
+func _test_profiles() -> void:
+	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
+	var path := file.get_path_absolute()
+	var legacy := ConfigFile.new()
+	legacy.set_value("teacher", "math_level", 0)
+	legacy.set_value("teacher", "ai_level", 2)
+	legacy.set_value("teacher", "preparation_seconds", 45)
+	legacy.set_value("teacher", "starting_crystals", 7)
+	legacy.set_value("teacher", "castle_defense_enabled", false)
+	legacy.set_value("teacher", "unrelated_value", "keep")
+	_check(legacy.save(path) == OK, "legacy fixture saved")
+	var settings := Settings.new()
+	settings.load_settings(path)
+	var rules := settings.make_match_rules()
+	_check(not rules.is_preschool() and not rules.auto_default() and not rules.guide_enabled
+		and not rules.show_teaching_stats, "legacy config starts in standard mode")
+	_check(rules.math_level == 0 and rules.ai_level == 2 and rules.preparation_seconds == 45.0
+		and rules.initial_crystals == 7 and not rules.castle_defense_enabled, "legacy teacher preferences load")
+	_check(is_equal_approx(rules.first_error_lock_seconds, 5.0)
+		and is_equal_approx(rules.answer_reveal_seconds, 1.2), "legacy settings inherit safe timing defaults")
+	var preschool := settings.profile_values(Preset.PRESCHOOL)
+	_check(preschool.auto_summon_default and preschool.guide_enabled and not preschool.show_teaching_stats,
+		"preschool starts with auto and guidance enabled")
+	_check(settings.save_profiles(Preset.PRESCHOOL, {
+		Preset.PRESCHOOL: {"first_error_lock_seconds": 2.5, "answer_reveal_seconds": 3.0,
+			"math_level": 2, "show_teaching_stats": true},
+	}, path) == OK, "custom preschool profile saves")
+	var reloaded := Settings.new()
+	reloaded.load_settings(path)
+	rules = reloaded.make_match_rules()
+	_check(rules.is_preschool() and rules.auto_default() and rules.guide_enabled and rules.show_teaching_stats
+		and rules.math_level == 2 and rules.first_error_lock_seconds == 2.5 and rules.answer_reveal_seconds == 3.0,
+		"preschool selection and custom timing survive reload")
+	_check(reloaded.save_profiles(Preset.STANDARD, {Preset.STANDARD: {"auto_summon_default": true}}, path) == OK,
+		"teacher can return to standard and customize its auto default")
+	rules = reloaded.make_match_rules()
+	_check(not rules.is_preschool() and rules.auto_default() and rules.math_level == 0 and rules.ai_level == 2
+		and rules.initial_crystals == 7 and rules.preparation_seconds == 45 and not rules.castle_defense_enabled,
+		"returning to standard preserves its own preferences")
+	_check(reloaded.profile_values(Preset.PRESCHOOL).answer_reveal_seconds == 3.0,
+		"editing standard leaves preschool customization intact")
+	legacy = ConfigFile.new()
+	legacy.load(path)
+	_check(legacy.get_value("teacher", "unrelated_value") == "keep", "saving preserves unrelated configuration keys")
+	legacy.set_value("teacher", "first_error_lock_seconds", NAN)
+	legacy.set_value("teacher", "answer_reveal_seconds", INF)
+	legacy.save(path)
+	reloaded.load_settings(path)
+	rules = reloaded.make_match_rules()
+	_check(rules.first_error_lock_seconds == 5.0 and is_equal_approx(rules.answer_reveal_seconds, 1.2),
+		"nonfinite settings fall back to defaults")
+	rules.first_error_lock_seconds = -1.0
+	rules.answer_reveal_seconds = 90.0
+	_check(rules.first_error_lock_seconds == 0.0 and rules.answer_reveal_seconds == 5.0,
+		"direct rule values clamp to playable timing ranges")
+	rules.first_error_lock_seconds = INF
+	rules.answer_reveal_seconds = NAN
+	_check(rules.first_error_lock_seconds == 5.0 and is_equal_approx(rules.answer_reveal_seconds, 1.2),
+		"direct rule values also reject nonfinite input")
+	_check(Preset.BEGINNER == 0 and Preset.STANDARD == 1 and Preset.CHALLENGE == 2 and Preset.PRESCHOOL == 3,
+		"persisted preset ids remain stable")
+	settings.free()
+	reloaded.free()
+
+
+func _test_legacy_assistance() -> void:
+	for preset in [Preset.BEGINNER, Preset.CHALLENGE]:
+		var file := FileAccess.create_temp(FileAccess.READ_WRITE)
+		var path := file.get_path_absolute()
+		var legacy := ConfigFile.new()
+		legacy.set_value("teacher", "math_level", 0)
+		_check(legacy.save(path) == OK, "legacy teacher config has no preset marker")
+		var settings := Settings.new()
+		settings.battle_rules.assist_preset = preset
+		settings.battle_rules.challenge_auto_default = true
+		settings.load_settings(path)
+		_check(settings.battle_rules.assist_preset == preset and settings.battle_rules.auto_default()
+			and settings.math_level == 0, "legacy file preserves the resource preset and its automatic summoning")
+		_check(settings.save_settings({"starting_crystals": 8}, path) == OK
+			and settings.battle_rules.assist_preset == preset and settings.battle_rules.auto_default(),
+			"saving unrelated legacy preferences keeps the existing preset")
+		_check(settings.save_profiles(Preset.PRESCHOOL, {Preset.STANDARD: {"auto_summon_default": false}}, path) == OK
+			and settings.battle_rules.is_preschool() and settings.battle_rules.auto_default(),
+			"the preschool profile retains its own automatic summoning default")
+		var reloaded := Settings.new()
+		reloaded.load_settings(path)
+		_check(reloaded.battle_rules.is_preschool() and reloaded.save_profiles(Preset.STANDARD, {}, path) == OK
+			and reloaded.battle_rules.assist_preset == preset and not reloaded.battle_rules.auto_default()
+			and reloaded.starting_crystals == 8, "leaving preschool after reload restores the legacy preset and customized auto default")
+		settings.free()
+		reloaded.free()
+
+
+func _test_teacher_page() -> void:
+	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
+	var path := file.get_path_absolute()
+	var settings := root.get_node("GameSettings") as Settings
+	settings.load_settings(path)
+	if not await _open(TEACHER):
+		return
+	var math := current_scene.get_node("%Math") as OptionButton
+	_check(math.item_count == 3 and math.get_item_text(0) == "小班"
+		and math.get_item_text(1) == "中班" and math.get_item_text(2) == "大班", "class labels use the existing difficulty slots")
+	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = resolution
+		await process_frame
+		var canvas := (current_scene as Control).get_global_rect()
+		var controls: Array[Rect2] = []
+		for id in ["Math", "AI", "Stock", "Income", "Hints", "Voice", "Starwell", "Evolution", "Preparation",
+				"Defense", "Preschool", "AutoDefault", "WrongLock", "Reveal", "Guide", "TeachingStats", "Save", "Cancel", "Defaults"]:
+			var bounds := (current_scene.get_node("%" + id) as Control).get_global_rect()
+			_check(canvas.encloses(bounds) and bounds.size.y >= 60 and not controls.any(func(rect: Rect2):
+				return rect.intersects(bounds)), "%s fits without overlap at %s" % [id, resolution])
+			controls.append(bounds)
+	var preschool := current_scene.get_node("%Preschool") as CheckButton
+	var auto := current_scene.get_node("%AutoDefault") as CheckButton
+	var guide := current_scene.get_node("%Guide") as CheckButton
+	var stats := current_scene.get_node("%TeachingStats") as CheckButton
+	var lock := current_scene.get_node("%WrongLock") as SpinBox
+	var reveal := current_scene.get_node("%Reveal") as SpinBox
+	math.select(0)
+	lock.value = 7.0
+	preschool.button_pressed = true
+	_check(auto.button_pressed and guide.button_pressed and is_equal_approx(reveal.value, 1.2),
+		"switching presets fills pediatric controls with their own defaults")
+	lock.value = 2.5
+	reveal.value = 3.5
+	stats.button_pressed = true
+	preschool.button_pressed = false
+	_check(not auto.button_pressed and not stats.button_pressed and lock.value == 7.0 and math.selected == 0,
+		"switching back preserves edits in the standard draft")
+	current_scene.get_node("%Defaults").pressed.emit()
+	_check(lock.value == 5.0 and math.selected == 1 and not guide.button_pressed, "restore applies to the current profile")
+	preschool.button_pressed = true
+	_check(stats.button_pressed and lock.value == 2.5 and reveal.value == 3.5,
+		"restoring standard leaves edits in the preschool draft intact")
+	current_scene.get_node("%Cancel").pressed.emit()
+	await process_frame
+	_check(not settings.make_match_rules().is_preschool(), "cancelling discards draft preset selection")
+	if not await _open(TEACHER):
+		return
+	current_scene.get_node("%Preschool").button_pressed = true
+	current_scene.get_node("%WrongLock").value = 2.5
+	current_scene.get_node("%Reveal").value = 3.5
+	current_scene.get_node("%TeachingStats").button_pressed = true
+	current_scene._save(path)
+	if not await _expect_scene(MENU):
+		return
+	current_scene.get_node("%DuelButton").pressed.emit()
+	if not await _expect_scene(MATCH):
+		return
+	var model: Simulation = current_scene.model
+	_check(model.rules.is_preschool() and model.rules.guide_enabled and model.rules.show_teaching_stats
+		and model.auto_enabled == [true, true], "teacher's saved preset applies on entering real local match")
+	model.set_auto_enabled(Simulation.BLUE, false)
+	current_scene.get_node("%RestartButton").pressed.emit()
+	_check(model.rules.is_preschool() and model.auto_enabled == [true, true]
+		and is_equal_approx(model.rules.first_error_lock_seconds, 2.5)
+		and is_equal_approx(model.rules.answer_reveal_seconds, 3.5), "restarting restores the saved preset and selected durations")
+
+
+func _open(path: String) -> bool:
+	if not _check(change_scene_to_file(path) == OK, "load " + path):
+		return false
+	return await _expect_scene(path)
+
+
+func _expect_scene(path: String) -> bool:
+	for frame in 12:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == path:
+			return true
+	return _check(false, "open " + path)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if condition:
+		_passed += 1
+	else:
+		_failed += 1
+		push_error(message)
+	return condition

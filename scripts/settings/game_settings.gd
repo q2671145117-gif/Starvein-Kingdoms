@@ -3,6 +3,15 @@ extends Node
 const Rules := preload("res://scripts/combat/battle_rules.gd")
 const DEFAULT_RULES := preload("res://resources/combat/battle_rules.tres")
 const FILE := "user://teacher_settings.cfg"
+const PROFILES := {Rules.AssistPreset.STANDARD: "teacher", Rules.AssistPreset.PRESCHOOL: "preschool"}
+const RULE_FIELDS := {
+	"math_level": "math_level", "ai_level": "ai_level", "starting_crystals": "initial_crystals",
+	"correct_answer_reward": "correct_answer_reward", "spring_enabled": "spring_enabled",
+	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
+	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
+	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
+	"answer_reveal_seconds": "answer_reveal_seconds",
+}
 var solo := true
 var battle_rules: Rules = DEFAULT_RULES.duplicate(true)
 # Keep the existing teacher form and the editable match preset on the same values.
@@ -32,6 +41,8 @@ var castle_defense_enabled: bool:
 	set(value): battle_rules.castle_defense_enabled = value
 var hints_enabled := true
 var voice_enabled := false
+var _saved_profiles: Dictionary = {}
+var _regular_preset: int = Rules.AssistPreset.STANDARD
 
 
 func _ready() -> void:
@@ -40,46 +51,119 @@ func _ready() -> void:
 
 func load_settings(path: String = FILE) -> void:
 	var config := ConfigFile.new()
-	if config.load(path) == OK:
-		math_level = _integer(config, "math_level", DEFAULT_RULES.math_level, 2)
-		ai_level = _integer(config, "ai_level", DEFAULT_RULES.ai_level, 2)
-		starting_crystals = _integer(config, "starting_crystals", DEFAULT_RULES.initial_crystals, 10)
-		var reward = config.get_value("teacher", "correct_answer_reward", DEFAULT_RULES.correct_answer_reward)
-		correct_answer_reward = reward if reward is int and reward >= 1 and reward <= 100 else DEFAULT_RULES.correct_answer_reward
-		var spring = config.get_value("teacher", "spring_enabled", DEFAULT_RULES.spring_enabled)
-		spring_enabled = spring if spring is bool else DEFAULT_RULES.spring_enabled
-		var evolution = config.get_value("teacher", "evolution_enabled", DEFAULT_RULES.evolution_enabled)
-		evolution_enabled = evolution if evolution is bool else DEFAULT_RULES.evolution_enabled
-		preparation_seconds = _integer(config, "preparation_seconds", roundi(DEFAULT_RULES.preparation_seconds), 120)
-		var defense = config.get_value("teacher", "castle_defense_enabled", DEFAULT_RULES.castle_defense_enabled)
-		castle_defense_enabled = defense if defense is bool else DEFAULT_RULES.castle_defense_enabled
-		var hints = config.get_value("teacher", "hints_enabled", true)
-		var voice = config.get_value("teacher", "voice_enabled", false)
-		hints_enabled = hints if hints is bool else true
-		voice_enabled = voice if voice is bool else false
+	if config.load(path) != OK:
+		return
+	var regular := _current_regular_preset()
+	var selected := _read_preset(config.get_value("teacher", "assist_preset", regular), regular)
+	if selected == Rules.AssistPreset.PRESCHOOL:
+		var previous := _read_preset(config.get_value("teacher", "regular_assist_preset", regular), regular)
+		_regular_preset = regular if previous == Rules.AssistPreset.PRESCHOOL else previous
+	else:
+		_regular_preset = selected
+	for preset: int in PROFILES:
+		var values := default_profile_values(preset)
+		if preset == Rules.AssistPreset.STANDARD:
+			values.auto_summon_default = battle_rules.get(Rules.auto_default_property(_regular_preset))
+		for key: String in values:
+			values[key] = _validate(key, config.get_value(PROFILES[preset], key, values[key]), values[key])
+		_saved_profiles[preset] = values
+	_apply_profile(selected, _saved_profiles[_profile_slot(selected)])
 
 
 func make_match_rules() -> Rules:
 	return battle_rules.duplicate(true) as Rules
 
 
-func _integer(config: ConfigFile, key: String, fallback: int, maximum: int) -> int:
-	var value = config.get_value("teacher", key, fallback)
-	return clampi(value, 0, maximum) if value is int else fallback
+func default_profile_values(preset: int) -> Dictionary:
+	var values := _values_from_rules(DEFAULT_RULES, true, false)
+	if preset == Rules.AssistPreset.PRESCHOOL:
+		values.auto_summon_default = DEFAULT_RULES.preschool_auto_default
+		values.guide_enabled = true
+	else:
+		values.auto_summon_default = DEFAULT_RULES.get(Rules.auto_default_property(_current_regular_preset()))
+	return values
+
+
+func profile_values(preset: int) -> Dictionary:
+	if preset == _profile_slot(battle_rules.assist_preset):
+		return _values_from_rules(battle_rules, hints_enabled, voice_enabled)
+	var saved: Dictionary = _saved_profiles.get(preset, default_profile_values(preset))
+	return saved.duplicate()
+
+
+func _values_from_rules(rules: Rules, hints: bool, voice: bool) -> Dictionary:
+	var values := {"hints_enabled": hints, "voice_enabled": voice, "auto_summon_default": rules.auto_default()}
+	for key: String in RULE_FIELDS:
+		values[key] = rules.get(RULE_FIELDS[key])
+	values.preparation_seconds = roundi(values.preparation_seconds)
+	return values
+
+
+func _read_preset(value: Variant, fallback: int) -> int:
+	return value if value is int and value in Rules.AssistPreset.values() else fallback
+
+
+func _profile_slot(preset: int) -> int:
+	return Rules.AssistPreset.PRESCHOOL if preset == Rules.AssistPreset.PRESCHOOL else Rules.AssistPreset.STANDARD
+
+
+func _current_regular_preset() -> int:
+	return _regular_preset if battle_rules.is_preschool() else battle_rules.assist_preset
+
+
+func _apply_profile(preset: int, values: Dictionary) -> void:
+	battle_rules.assist_preset = preset as Rules.AssistPreset
+	for key: String in RULE_FIELDS:
+		battle_rules.set(RULE_FIELDS[key], values[key])
+	battle_rules.set(Rules.auto_default_property(preset), values.auto_summon_default)
+	hints_enabled = values.hints_enabled
+	voice_enabled = values.voice_enabled
+
+
+func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
+	match key:
+		"first_error_lock_seconds":
+			return Rules.safe_duration(value, fallback, 0.0, Rules.MAX_ERROR_LOCK)
+		"answer_reveal_seconds":
+			return Rules.safe_duration(value, fallback, Rules.MIN_ANSWER_REVEAL, Rules.MAX_ANSWER_REVEAL)
+		"math_level", "ai_level": return clampi(value, 0, 2) if value is int else fallback
+		"starting_crystals": return clampi(value, 0, 10) if value is int else fallback
+		"preparation_seconds": return clampi(value, 0, 120) if value is int else fallback
+		"correct_answer_reward": return value if value is int and value >= 1 and value <= 100 else fallback
+		_: return value if value is bool else fallback
 
 
 func save_settings(changes: Dictionary, path: String = FILE) -> Error:
+	var preset := _read_preset(changes.get("assist_preset", battle_rules.assist_preset), battle_rules.assist_preset)
+	return save_profiles(preset, {_profile_slot(preset): changes}, path)
+
+
+## Only saving commits the drafts. The standard profile keeps the legacy section name.
+func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> Error:
+	var slot := _profile_slot(selected)
+	var regular := _current_regular_preset()
+	if selected in [Rules.AssistPreset.BEGINNER, Rules.AssistPreset.CHALLENGE]:
+		regular = selected
+	var preset := Rules.AssistPreset.PRESCHOOL if slot == Rules.AssistPreset.PRESCHOOL else regular
 	var config := ConfigFile.new()
-	for key in ["math_level", "ai_level", "starting_crystals", "correct_answer_reward", "hints_enabled",
-			"voice_enabled", "spring_enabled", "evolution_enabled", "preparation_seconds", "castle_defense_enabled"]:
-		var value = changes.get(key, get(key))
-		if key == "preparation_seconds":
-			value = clampi(value, 0, 120) if value is int else roundi(DEFAULT_RULES.preparation_seconds)
-		elif key == "castle_defense_enabled" and not value is bool:
-			value = DEFAULT_RULES.castle_defense_enabled
-		config.set_value("teacher", key, value)
+	var load_error := config.load(path)
+	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
+		return load_error
+	var profiles := {}
+	for mode: int in PROFILES:
+		var current := profile_values(mode)
+		current.merge(changes.get(mode, {}), true)
+		var defaults := default_profile_values(mode)
+		var values := {}
+		for key: String in defaults:
+			values[key] = _validate(key, current[key], defaults[key])
+			config.set_value(PROFILES[mode], key, values[key])
+		profiles[mode] = values
+	config.set_value("teacher", "assist_preset", preset)
+	config.set_value("teacher", "regular_assist_preset", regular)
 	var error := config.save(path)
 	if error == OK:
-		for key in config.get_section_keys("teacher"):
-			set(key, config.get_value("teacher", key))
+		_saved_profiles = profiles
+		_regular_preset = regular
+		_apply_profile(preset, profiles[slot])
 	return error

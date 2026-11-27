@@ -4,6 +4,7 @@ signal summon_requested(side: int, kind: int)
 
 const EraArt := preload("res://scripts/combat/kingdom_eras.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
+const Symbol := preload("res://scripts/combat/summon_symbol.gd")
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
 const INK := Color("#28364a")
 const MUTED := Color("#526079")
@@ -60,6 +61,9 @@ class SwitchMark extends Control:
 
 ## Painted above the illustration and labels; the entire underlying card is the hit target.
 class CardState extends Control:
+	var preschool := false
+	var state_symbol: Symbol
+	var auto_symbol: Symbol
 	var locked := false
 	var requirement := ""
 	var seconds := 0
@@ -73,7 +77,25 @@ class CardState extends Control:
 		rim.set_corner_radius_all(12)
 		rim.set_border_width_all(4)
 
-	func update_state(padlock: bool, required_era: String, time_left: float, duration: float, auto: bool, pulse: float) -> void:
+	func add_preschool_symbols() -> void:
+		preschool = true
+		state_symbol = Symbol.new()
+		state_symbol.name = "StateSymbol"
+		state_symbol.position = Vector2(7, 76)
+		state_symbol.size = Vector2(28, 28)
+		add_child(state_symbol)
+		auto_symbol = Symbol.new()
+		auto_symbol.name = "AutoSymbol"
+		auto_symbol.symbol = &"auto"
+		auto_symbol.position = Vector2(66, 76)
+		auto_symbol.size = Vector2(27, 27)
+		add_child(auto_symbol)
+
+	func update_state(padlock: bool, required_era: String, time_left: float, duration: float, auto: bool, pulse: float, face: StringName) -> void:
+		if preschool:
+			state_symbol.symbol = face
+			state_symbol.visible = not padlock
+			auto_symbol.visible = auto
 		var countdown := maxi(0, ceili(time_left - 0.000001))
 		var remaining := clampf(time_left / maxf(duration, 0.01), 0.0, 1.0)
 		if locked == padlock and requirement == required_era and seconds == countdown and is_equal_approx(fill, remaining) and looping == auto and is_equal_approx(glow, pulse):
@@ -98,6 +120,12 @@ class CardState extends Control:
 				draw_rect(Rect2(4, size.y - 30, size.x - 8, 26), Color("#414a5e"))
 				draw_string(get_theme_default_font(), Vector2(4, size.y - 10), requirement,
 					HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 18, Color("#ffedb7"))
+		elif seconds > 0 and preschool:
+			# Keep the clock and its seconds beside the portrait and the price.
+			var picture := Rect2(5, 29, 73, 47)
+			var height := picture.size.y * fill
+			draw_rect(Rect2(picture.position.x, picture.end.y - height, picture.size.x, height), Color("#394b5e55"))
+			draw_string(get_theme_default_font(), Vector2(35, 98), str(seconds), HORIZONTAL_ALIGNMENT_LEFT, 30, 22, INK)
 		elif seconds > 0:
 			var height := area.size.y * fill
 			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color("#28364c8a"))
@@ -114,7 +142,7 @@ class CardState extends Control:
 				rim.border_color = Color("#25835e")
 				rim.shadow_size = 0
 			draw_style_box(rim, Rect2(Vector2.ZERO, size))
-		if looping:
+		if looping and not preschool:
 			var badge := Vector2(14, 39)
 			draw_circle(badge, 12, Color("#197554"), true, -1, true)
 			draw_arc(badge, 6.5, -PI * 0.42, PI * 1.20, 22, Color.WHITE, 2, true)
@@ -133,6 +161,7 @@ var _auto_toggles: Array[Button] = []
 var _switch_marks: Array[SwitchMark] = []
 var _target_buttons: Array[Button] = []
 var _target_names: Array[Label] = []
+var _target_portraits: Array[Portrait] = []
 var _picking := [false, false]
 var _cost_labels: Array[Label] = []
 var _feedback: Array[Label] = []
@@ -159,6 +188,12 @@ func bind(model) -> void:
 		_build_bench(1, 968)
 	reset_feedback()
 	refresh()
+
+
+func card_for(side: int, kind: int) -> Button:
+	if _model == null or side < 0 or side > 1 or kind < 0 or kind >= _model.unit_types.size():
+		return null
+	return _cards[side * _model.unit_types.size() + kind]
 
 
 func _build_bench(side: int, x: int) -> void:
@@ -235,6 +270,24 @@ func _build_auto_controls(bench: Panel, side: int) -> void:
 	target.pressed.connect(_toggle_picker.bind(side))
 	_target_buttons.append(target)
 	_target_names.append(selected)
+	if _model.rules.is_preschool():
+		toggle.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var cycle := Symbol.new()
+		cycle.symbol = &"auto"
+		_place(toggle, cycle, Rect2(6, 6, 36, 36))
+		var pointer := Symbol.new()
+		pointer.symbol = &"pick"
+		_place(target, pointer, Rect2(4, 0, 23, 23))
+		var portrait := Portrait.new()
+		portrait.name = "SelectedPortrait"
+		portrait.side = side
+		_place(target, portrait, Rect2(8, 18, 42, 38))
+		_target_portraits.append(portrait)
+		caption.position.x = 29
+		caption.size.x = 115
+		selected.position.x = 48
+		selected.size.x = 94
+		selected.add_theme_font_size_override("font_size", 18)
 
 
 func _toggle_auto(side: int) -> void:
@@ -297,6 +350,9 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	state.name = "Status"
 	_place(card, state, Rect2(Vector2.ZERO, card.size))
 	_states[slot] = state
+	if _model.rules.is_preschool():
+		_state_labels[slot].hide()
+		state.add_preschool_symbols()
 
 
 func _style_card(card: Button, side: int, hero := false) -> void:
@@ -323,11 +379,17 @@ func _input(event: InputEvent) -> void:
 		if Rect2(Vector2.ZERO, size).has_point(get_global_transform_with_canvas().affine_inverse() * event.position):
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventScreenDrag and _touch_buttons.has(event.index):
+		var owner := _touch_buttons[event.index]
+		if owner != null and not _contains(owner, event.position):
+			_touch_buttons[event.index] = null
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventScreenTouch:
 		return
 	var picked: Button
 	for button in _buttons:
-		if button.is_visible_in_tree() and Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * event.position):
+		if button.is_visible_in_tree() and _contains(button, event.position):
 			picked = button
 			break
 	if event.pressed and picked != null and not event.is_canceled():
@@ -341,7 +403,18 @@ func _input(event: InputEvent) -> void:
 			original.pressed.emit()
 
 
+func _contains(button: Button, point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * point)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_touch_buttons.clear()
+
+
 func refresh() -> void:
+	if _model.paused or _model.winner != -1:
+		_touch_buttons.clear()
 	_counts.fill(0)
 	for unit in _model.units:
 		if unit.kind < _model.unit_types.size():
@@ -369,7 +442,10 @@ func refresh() -> void:
 		var toggle := _auto_toggles[side]
 		toggle.disabled = locked or (not enabled and not _model.is_unlocked(side, target))
 		toggle.set_pressed_no_signal(enabled)
-		toggle.text = " 自动 开" if enabled else " 自动 关"
+		if _model.rules.is_preschool():
+			toggle.text = "开" if enabled else "关"
+		else:
+			toggle.text = " 自动 开" if enabled else " 自动 关"
 		_switch_marks[side].on = enabled
 		var picker := _target_buttons[side]
 		picker.disabled = locked
@@ -379,6 +455,8 @@ func refresh() -> void:
 		if target >= 0:
 			selected = _model.unit_types[target].display_name
 			auto_needed = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
+		if _model.rules.is_preschool() and target >= 0 and _target_portraits[side].kind != target:
+			_target_portraits[side].kind = target
 		_target_names[side].text = "点兵牌" if _picking[side] else selected
 		if enabled and auto_needed > 0 and not locked:
 			_feedback[side].text = "自动还差 %d" % auto_needed
@@ -415,8 +493,17 @@ func refresh() -> void:
 			var pulse := clampf((_changed_age_until[side] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
 			if not locked and not blocked and affordable and _model.reminder_left[side] > 0:
 				pulse = maxf(pulse, 0.55 + 0.4 * sin(float(_model.match_time) * 4.0))
+			var face: StringName = &"ready"
+			if deployed:
+				face = &"hero"
+			elif left > 0.0:
+				face = &"cooldown"
+			elif not fits:
+				face = &"population"
+			elif not affordable:
+				face = &"crystals"
 			_states[slot].update_state(not unlocked, "", 0.0 if deployed else left, _model.cooldown_duration(kind),
-				enabled and target == kind, pulse)
+				enabled and target == kind, pulse, face)
 
 
 func show_shortage(side: int) -> void:
