@@ -21,8 +21,13 @@ func _templar_and_giant() -> void:
 	m.step(DT)
 	_check(guard.effects.shield_hp == 0, "a wounded but safe templar keeps its shield ready")
 	var giant := _place(m, 1, K.FROST_GIANT, 750)
-	_act(m, giant)
-	_check(guard.hp == 30 and guard.effects.shield_hp == 6 and guard.effects.barrier_left == 12,
+	giant.cooldown = 0
+	m.step(DT)
+	_check(guard.effects.shield_hp == 16 and guard.effects.barrier_left == 12 and guard.hp == 30,
+		"meeting a live threat raises the complete shield before the giant's impact")
+	var windup := _windup_seconds(m, giant)
+	m.step(windup)
+	_check(guard.hp == 30 and guard.effects.shield_hp == 6 and is_equal_approx(guard.effects.barrier_left, 12 - windup),
 		"templar blocks the first ten damage of the encounter with a single 16-point shield")
 	_check(guard.effects.frost_left == 2 and guard.effects.frost_speed == 0.75 and is_equal_approx(guard.effects.frost_interval, 1.1),
 		"the giant's actual hit chills its target for two battle seconds")
@@ -44,7 +49,8 @@ func _wyvern_and_sky_warrior() -> void:
 	wyvern.cooldown = 0
 	var target := _place(m, 1, K.SWORDSMAN, 790)
 	var flyer := _place(m, 1, K.GRIFFIN, 660)
-	for frame in 120:
+	# The original two seconds bound contact; allow only the authored windup beyond that.
+	for frame in 120 + ceili(_windup_seconds(m, wyvern) / DT):
 		m.step(DT)
 		if target.hp < target.stats.max_hp:
 			break
@@ -81,8 +87,10 @@ func _lightning() -> void:
 		"lightning jumps through air to ground for 9 then 6, without repeats, friendly fire or a third hop")
 	_check(hops == [[primary.visual_position(), second.visual_position()], [second.visual_position(), third.visual_position()]],
 		"rendered chain follows the actual two successive impact points")
+	_check(is_equal_approx(giant.effects.chain_left, 6.0), "the successful chain starts its full six-second clock on impact")
 	_act(m, giant)
-	_check(primary.hp == 61 and second.hp == 91 and giant.effects.chain_left > 5.9, "repeated basic attacks respect the six-second chain cooldown")
+	_check(primary.hp == 61 and second.hp == 91 and is_equal_approx(giant.effects.chain_left, 6.0 - DT - _windup_seconds(m, giant)),
+		"the next basic impact neither fires another chain nor resets the independent six-second clock")
 
 
 func _rebirth() -> void:

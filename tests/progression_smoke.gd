@@ -128,11 +128,13 @@ func _test_defeats() -> void:
 	var model := Sim.new(rules)
 	var events: Array[Array] = []
 	model.experience_gained.connect(func(side, amount, source): events.append([side, amount, source]))
-	_place_unit(model, Sim.BLUE, KIND.ARCHER, Vector2(790, 550))
+	var archer := _place_unit(model, Sim.BLUE, KIND.ARCHER, Vector2(790, 550))
 	_place_unit(model, Sim.BLUE, KIND.ARCHER, Vector2(790, 645))
 	var ordinary := _place_unit(model, Sim.RED, KIND.SWORDSMAN, Vector2(895, 590))
 	ordinary.hp = 15.0
 	model.step(TICK)
+	_check(ordinary.hp == 15 and events.is_empty(), "two bows starting together grant no defeat XP during their windup")
+	model.step(_windup_seconds(model, archer))
 	_check(not model.units.has(ordinary) and model.experience == [1, 0] and events == [[0, 1, &"combat"]],
 		"two simultaneous attackers share one victim reward for their kingdom")
 	var heavy := _place_unit(model, Sim.RED, KIND.GOLEM, Vector2(895, 590))

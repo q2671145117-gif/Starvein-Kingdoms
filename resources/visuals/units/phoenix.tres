@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
+
+[resource]
+script = ExtResource("Visual")
+unit_id = &"phoenix"
+template = &"flight"
+amplitude = 1.1
+pose_times = PackedFloat32Array(0, 4, 7, 11, 15)
+hit_pose = 2
+effect_color = Color(1, 0.48, 0.17, 1)
