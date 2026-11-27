@@ -1,6 +1,8 @@
 extends SceneTree
 ## Run from the project root with godot --headless --path . --script res://tests/smoke.gd.
 
+const BattleModel := preload("res://scripts/combat/simulation.gd")
+
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 const MODE_SELECT := "res://scenes/ui/mode_select.tscn"
 const BATTLEFIELD := "res://scenes/battlefield/test_battlefield.tscn"
@@ -168,6 +170,14 @@ func _expect_scene(path: String) -> bool:
 			await process_frame
 			return _check(true, "arrived at %s" % path)
 	return _check(false, "expected scene %s" % path)
+
+
+## Time from a ready unit's attack start to its ordinary damage or healing event.
+func _windup_seconds(model: BattleModel, unit: BattleModel.Unit) -> float:
+	if not unit.stats.attack_timing:
+		return 0.0
+	var scale := 1.0 if unit.stats.role == BattleModel.Stats.Role.HEALER else model.rules.attack_interval_scale
+	return unit.stats.interval * scale * unit.stats.attack_timing.hit_ratio * unit.effects.frost_interval
 
 
 func _check(ok: bool, message: String) -> bool:

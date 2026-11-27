@@ -4,6 +4,8 @@ extends RefCounted
 signal attack_started(unit: Unit, sequence: int)
 signal attack_impact(unit: Unit, sequence: int, did_hit: bool)
 signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
+signal skill_performed(unit: Unit, action: StringName)
+signal unit_removed(unit: Unit)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
@@ -452,11 +454,11 @@ func _tick(delta: float) -> void:
 		unit.update_charge()
 		var target := targets[i]
 		if unit.stats.breath_limit > 0:
-			Legendary.breath(unit, target, teams[1 - unit.side], hits, spell_path)
+			Legendary.breath(unit, target, teams[1 - unit.side], hits, spell_path, skill_performed)
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
-			Magic.arcane(unit, target, teams[1 - unit.side], hits, magic_cast)
+			Magic.arcane(unit, target, teams[1 - unit.side], hits, magic_cast, skill_performed)
 		if unit.stats.support_radius > 0:
-			Magic.forest(unit, teams[unit.side], heals, magic_cast)
+			Magic.forest(unit, teams[unit.side], heals, magic_cast, skill_performed)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.stats.attack_timing:
@@ -473,8 +475,8 @@ func _tick(delta: float) -> void:
 			continue
 		if unit.stats.attack_timing:
 			var timing := unit.stats.attack_timing
-			var cycle := _normal_cycle(unit)
-			if target and not timing.move_during_swing:
+			var cycle := normal_attack_cycle(unit.stats)
+			if target and timing.anticipate_retreat:
 				var windup := cycle * timing.hit_ratio * unit.effects.frost_interval
 				var forecast := (target.position + target.voluntary_velocity * windup).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
 				if unit.position.distance_to(forecast) > unit.stats.reach + 0.5:
@@ -507,9 +509,11 @@ func _tick(delta: float) -> void:
 					if attacker.attack_target and attacker.attack_target.get_ref() == victim:
 						attacker.attack_target = null
 				heals.erase(victim)
+				skill_performed.emit(victim, &"rebirth")
 				magic_cast.emit(victim.side, &"rebirth", victim.visual_position(), 32.0)
 				continue
 			units.erase(victim)
+			unit_removed.emit(victim)
 			if victim.stats.is_hero():
 				_summon_ready_at[victim.side][victim.kind] = match_time + cooldown_duration(victim.kind)
 			if was_alive and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
@@ -651,11 +655,11 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 			return unit.intended_step(escort, 10.0, 0.0, delta, rules.movement_scale)
 	var stop_distance := unit.stats.reach - 2.0
 	var timing := unit.stats.attack_timing
-	if timing and not timing.move_during_swing and target and target.voluntary_velocity.dot(goal - unit.position) > 0.0:
+	if timing and timing.anticipate_retreat and target and target.voluntary_velocity.dot(goal - unit.position) > 0.0:
 		# Close to body contact against a retreating target. Movement still aims at its actual position.
 		stop_distance = minf(stop_distance, Unit.BODY_DIAMETER)
 	var next := unit.intended_step(goal, stop_distance, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
-	if unit.stats.role != Stats.Role.RANGED:
+	if unit.stats.role != Stats.Role.RANGED or (timing and not timing.move_during_swing and unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]):
 		return next
 	# March behind a nearby shield. Stop holding formation if the escort is across the field.
 	var guard: Unit = null
@@ -679,8 +683,8 @@ func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> flo
 	return Abilities.damage_to(victim, base, type, penetration, units, rules.physical_reduction_cap)
 
 
-func _normal_cycle(unit: Unit) -> float:
-	return unit.stats.interval * (1.0 if unit.stats.role == Stats.Role.HEALER else rules.attack_interval_scale)
+func normal_attack_cycle(profile: Stats) -> float:
+	return profile.interval * (1.0 if profile.role == Stats.Role.HEALER else rules.attack_interval_scale)
 
 
 func _finish_attack(unit: Unit, cancelled: bool) -> void:
@@ -704,18 +708,25 @@ func _advance_timed_attack(unit: Unit, teams: Array[Array], hits: Dictionary[Uni
 		var target: Unit = unit.attack_target.get_ref() if unit.attack_target else null
 		var goal := unit.position
 		var valid := false
-		if target and target.hp > 0.0 and teams[1 - unit.side].has(target) and unit.stats.can_target(target.stats.layer):
+		var release_due := progress + Stats.AttackTiming.BOUNDARY_EPSILON >= timing.hit_ratio
+		var is_heal := timing.target_rule == Stats.AttackTiming.TargetRule.PATIENT
+		var expected_side := unit.side if is_heal else 1 - unit.side
+		if target and target.hp > 0.0 and teams[expected_side].has(target) and unit.stats.can_target(target.stats.layer):
 			goal = target.position
 			valid = true
 		elif unit.attack_castle_side >= 0 and castle_hp[unit.attack_castle_side] > 0:
 			goal = _castle_edge(unit.attack_castle_side, unit.position.y)
 			valid = true
-		valid = valid and unit.position.distance_to(goal) <= unit.stats.reach + 0.5
+		# Contact must stay unbroken. Bolts and heals validate range on release.
+		if release_due or timing.target_rule == Stats.AttackTiming.TargetRule.CONTACT:
+			valid = valid and unit.position.distance_to(goal) <= unit.stats.reach + 0.5
+		if is_heal and release_due:
+			valid = valid and target != null and target != unit and target.hp < target.stats.max_hp
 		if not valid:
 			# Forgotten targets stay lost, even if they return before the hit frame.
 			unit.attack_target = null
 			unit.attack_castle_side = -1
-		if progress + Stats.AttackTiming.BOUNDARY_EPSILON >= timing.hit_ratio:
+		if release_due:
 			unit.attack_phase = Unit.AttackPhase.FOLLOW_THROUGH
 			unit.attack_result = Unit.AttackResult.HIT if valid else Unit.AttackResult.MISS
 			if valid:
@@ -737,6 +748,7 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 		if unit.stats.siege_charge_cooldown > 0 and unit.effects.siege_left <= 0.000001:
 			damage += roundi(unit.stats.siege_charge_damage)
 			unit.effects.siege_left = unit.stats.siege_charge_cooldown
+			skill_performed.emit(unit, &"siege")
 			spell_path.emit(unit.side, &"siege", unit.visual_position(), goal, 0.0)
 		castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
 		if damage > 0:
@@ -749,11 +761,11 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 			if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 				_record_hit(hits, other, unit.stats, multiplier)
 	if target and not unit.stats.chain_damage.is_empty():
-		Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path)
+		Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path, skill_performed)
 	if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
-		Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast)
+		Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast, skill_performed)
 	if not unit.stats.attack_timing:
-		unit.cooldown = _normal_cycle(unit)
+		unit.cooldown = normal_attack_cycle(unit.stats)
 	attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
 
 
@@ -773,6 +785,7 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 	for victim in victims:
 		hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
 	unit.skill_left = unit.stats.piercing_interval
+	skill_performed.emit(unit, &"piercing")
 	piercing_fired.emit(unit.side, unit.visual_position(), victims.back().visual_position())
 
 

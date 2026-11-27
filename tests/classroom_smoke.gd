@@ -185,6 +185,7 @@ func _test_computer_and_end() -> void:
 			model.units.erase(unit)
 	ally.position = Vector2(1675, 600)
 	model.step(TICK)
+	model.step(_windup_seconds(model, ally))
 	var stock := model.crystals.duplicate()
 	var time := model.match_time
 	model.step(500)
@@ -213,8 +214,11 @@ func _test_reminders() -> void:
 	model.step(5.0)
 	_check(messages.size() == 1 and model.reminder_left[0] == 0, "notice throttles during sustained inactivity")
 	model.summon(1, Kind.ARCHER)
-	model.units[0].position = Vector2(435, 600)
-	model.step(TICK * 2)
+	var archer := model.units[0]
+	archer.position = Vector2(435, 600)
+	model.step(TICK)
+	model.step(_windup_seconds(model, archer))
+	model.step(TICK)
 	_check(messages.back() == Sim.DANGER_REMINDER and model.danger_left[0] > 0 and model.castle_hp[0] < 300, "nearby enemy and castle hit trigger a danger notice")
 	var danger := model.danger_left.duplicate()
 	model.paused = true

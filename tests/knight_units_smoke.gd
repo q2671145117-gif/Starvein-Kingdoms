@@ -62,23 +62,25 @@ func _test_conditional_hits() -> void:
 		spear.cooldown = 0
 		var before := victim.hp
 		model.step(TICK)
+		model.step(_windup_seconds(model, spear))
 		_check(is_equal_approx(before - victim.hp, 9.0 if kind == K.SWORDSMAN else 13.5), "spear real damage versus %s" % victim.stats.id)
 		if kind == K.LIGHT_CAVALRY:
 			victim.stats.tags |= Stats.Tag.LARGE
-			spear.cooldown = 0
 			before = victim.hp
-			model.step(TICK)
+			model.step(spear.cooldown)
+			model.step(_windup_seconds(model, spear))
 			_check(is_equal_approx(before - victim.hp, 13.5), "cavalry plus large gets one counter multiplier")
 	var model := _match()
 	var gunner := _place(model, 0, K.CROSSBOWMAN, Vector2(700,580))
 	var shield := _place(model, 1, K.KNIGHT, Vector2(920,580))
 	gunner.cooldown = 0
 	model.step(TICK)
+	model.step(_windup_seconds(model, gunner))
 	_check(is_equal_approx(shield.hp, 100 - 18 * (1.0 - 0.25 * 0.5)), "heavy crossbow ignores half the actual physical reduction")
 	shield.stats.physical_reduction = 0.0
-	gunner.cooldown = 0
 	var before := shield.hp
-	model.step(TICK)
+	model.step(gunner.cooldown)
+	model.step(_windup_seconds(model, gunner))
 	_check(is_equal_approx(before - shield.hp, 18.0), "penetration does not grant bonus damage to bare targets")
 	model = _match()
 	var catapult := _place(model, 0, K.CATAPULT, Vector2(1420,600))
@@ -86,6 +88,7 @@ func _test_conditional_hits() -> void:
 	var air := _place(model, 1, K.SWORDSMAN, Vector2(1490,600))
 	air.stats.layer = Stats.AIR
 	model.step(TICK)
+	model.step(_windup_seconds(model, catapult))
 	_check(model.castle_hp[1] == 270 and air.hp == 30, "catapult strikes the building for 30 and cannot target a flier")
 
 
@@ -143,8 +146,10 @@ func _test_heroes() -> void:
 		and model.crystals[0] == stock and model.cooldown_left(0, K.CAPTAIN) == 0, "living hero blocks a second purchase after its purchase cooldown")
 	captain.position = Vector2(900,580)
 	captain.hp = 1
-	model.units[2].position = Vector2(946,580)
+	var opponent := model.units[2]
+	opponent.position = Vector2(946,580)
 	model.step(TICK)
+	model.step(_windup_seconds(model, opponent))
 	_check(not model.hero_alive(0, K.CAPTAIN) and model.cooldown_left(0, K.CAPTAIN) == 30.0,
 		"hero falls in combat and restarts its full cooldown")
 	model.paused = true
@@ -178,6 +183,7 @@ func _test_aura() -> void:
 	enemy.cooldown = 0
 	leader.hp = 1
 	model.step(TICK)
+	model.step(_windup_seconds(model, enemy))
 	_check(not model.units.has(leader) and model._damage_to(ally, 20, Stats.Damage.PHYSICAL) == 15,
 		"fallen captain immediately stops granting reduction")
 	model = _match()
@@ -186,6 +192,7 @@ func _test_aura() -> void:
 	model.units[0].stats.layer = Stats.AIR
 	siege.cooldown = 0
 	model.step(TICK)
+	model.step(_windup_seconds(model, siege))
 	_check(model.castle_hp[1] == 270, "guard aura never reduces damage dealt to a castle")
 
 

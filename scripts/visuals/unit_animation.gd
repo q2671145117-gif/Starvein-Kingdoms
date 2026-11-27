@@ -1,0 +1,133 @@
+extends RefCounted
+## Read-only adapter shared by the battle and the developer preview.
+## Canvas coordinates have the origin at the feet and face right before mirroring.
+const Unit = preload("res://scripts/combat/unit.gd")
+const Figure = preload("res://scripts/combat/unit_portrait.gd")
+const Profile = preload("res://scripts/visuals/unit_visual_profile.gd")
+const Clip = preload("res://scripts/combat/attack_clip.gd")
+const ACTIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"hit", &"die", &"cast", &"skill", &"charge", &"fly"]
+static var _profiles: Dictionary[StringName, Profile] = {}
+
+
+static func profile_for(id: StringName) -> Profile:
+	if not _profiles.has(id):
+		var path := "res://resources/visuals/units/%s.tres" % id
+		var profile: Profile
+		if ResourceLoader.exists(path):
+			profile = load(path) as Profile
+		if not profile:
+			profile = Profile.new()
+			profile.unit_id = id
+		_profiles[id] = profile
+	return _profiles[id]
+
+
+static func action_duration(action: StringName, profile: Profile = null, force_vector := false) -> float:
+	if profile and not force_vector and action != &"attack":
+		var clip := profile.artwork(action)
+		if clip:
+			var frames := clip.frames
+			var length := 0.0
+			for index in frames.get_frame_count(clip.animation):
+				length += frames.get_frame_duration(clip.animation, index)
+			return length / frames.get_animation_speed(clip.animation)
+	match action:
+		&"hit": return 0.28
+		&"die": return 0.63
+		&"cast", &"skill": return 0.55
+		&"charge": return 0.48
+	return 1.0
+
+
+## Active windup and follow-through keep their own clock even when a skill or
+## hit occurs. Those events still show their independent rings and hit flashes.
+static func skill_action(skill: StringName) -> StringName:
+	return &"cast" if skill in [&"barrier", &"ward", &"blessing", &"storm", &"rebirth"] else &"skill"
+
+
+static func action_for(unit: Unit, active_skill: StringName = &"") -> StringName:
+	if unit.hp <= 0:
+		return &"die"
+	if unit.attack_phase == Unit.AttackPhase.WINDUP or unit.attack_phase == Unit.AttackPhase.FOLLOW_THROUGH:
+		return &"attack"
+	if active_skill != &"":
+		return skill_action(active_skill)
+	if unit.hurt_flash > 0:
+		return &"hit"
+	if unit.moving and unit.charge_run > 0:
+		return &"charge"
+	if unit.stats.layer == Unit.Stats.AIR:
+		return &"fly"
+	return &"walk" if unit.moving else &"idle"
+
+
+static func _pose(profile: Profile, progress: float, hit: float, end: float) -> float:
+	if not profile.has_valid_poses():
+		return Figure.sword_pose_frame(progress, hit, end)
+	var times: Array[float] = []
+	times.assign(profile.pose_times)
+	return Clip.sample_frame(progress, hit, end, times, profile.hit_pose)
+
+
+static func frame_for(profile: Profile, action: StringName, elapsed: float, progress: float,
+		hit_ratio: float, end_ratio: float, force_vector := false) -> float:
+	var clip := profile.artwork(action) if not force_vector else null
+	if clip:
+		return clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
+	if action == &"attack":
+		return _pose(profile, progress, hit_ratio, end_ratio)
+	if action in [&"skill", &"cast"]:
+		return 7.0 * clampf(elapsed / action_duration(action), 0, 1)
+	return 0.0
+
+
+static func _template_frame(profile: Profile, progress: float, hit: float, end: float) -> float:
+	var pose := _pose(profile, progress, hit, end)
+	if not profile.has_valid_poses():
+		return pose
+	if pose <= profile.hit_pose:
+		return 4.0 * pose / profile.hit_pose
+	return 4.0 + 3.0 * (pose - profile.hit_pose) / (profile.pose_times.size() - 1 - profile.hit_pose)
+
+
+static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom: float,
+		action: StringName, elapsed: float, force_vector := false) -> Transform2D:
+	var scale := zoom * profile.scale_factor
+	var base := Transform2D(Vector2(facing * scale, 0), Vector2(0, scale), foot)
+	base = base.translated_local(profile.foot_offset)
+	if not force_vector and profile.artwork(action):
+		return base
+	var fraction := clampf(elapsed / action_duration(action), 0, 1)
+	match action:
+		&"hit":
+			return base.translated_local(Vector2(-3.0 * (1.0 - fraction), 0)).rotated_local(-0.12 * (1.0 - fraction))
+		&"die":
+			return base.translated_local(Vector2(0, -8.0 * fraction)).scaled_local(Vector2.ONE * maxf(0.01, 1.0 - fraction))
+		&"charge":
+			return base.rotated_local(0.09)
+	return base
+
+
+static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: int, action: StringName,
+		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, stride := 0.0,
+		force_vector := false) -> bool:
+	var clip := profile.artwork(action) if not force_vector else null
+	if clip:
+		var index := clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
+		var texture := clip.frames.get_frame_texture(clip.animation, index)
+		var rect := Rect2(-texture.get_size() * clip.foot_anchor, texture.get_size())
+		canvas.draw_texture_rect(texture, rect, false)
+		var mask := clip.mask_for(index, rect.size)
+		if mask:
+			canvas.draw_texture_rect(mask, rect, false, profile.blue_tint if side == 0 else profile.red_tint)
+		return true
+	if action == &"attack":
+		var frame := _template_frame(profile, progress, hit_ratio, end_ratio)
+		Figure.draw_attack(canvas, side, kind, stride, profile.template, frame, profile.amplitude)
+	elif action in [&"skill", &"cast"]:
+		var phase := clampf(elapsed / action_duration(action), 0, 1)
+		Figure.draw_attack(canvas, side, kind, stride, profile.template, 7.0 * phase, profile.amplitude)
+		canvas.draw_arc(profile.effect_anchor, 3.0 + 9.0 * phase, 0, TAU, 20, Color(profile.effect_color, 1.0 - phase), 2.0, true)
+	else:
+		Figure.draw_figure(canvas, side, kind, stride)
+	return false

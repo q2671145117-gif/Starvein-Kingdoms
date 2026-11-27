@@ -17,7 +17,7 @@ static func nearby(center: Vector2, army: Array, radius: float, mask: int, exclu
 	return found
 
 
-static func on_attack(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal) -> void:
+static func on_attack(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal, performed: Signal) -> void:
 	var s := unit.stats
 	if s.cleave_after > 0:
 		if unit.effects.sword_hits < s.cleave_after:
@@ -39,10 +39,11 @@ static func on_attack(unit: Unit, target: Unit, enemies: Array, hits: Dictionary
 		if s.burn_duration > 0:
 			other.effects.ignite(unit, s.burn_duration, s.burn_interval, s.burn_damage)
 	if s.cleave_after > 0:
+		performed.emit(unit, &"cleave")
 		cast.emit(unit.side, &"cleave", target.visual_position(), s.secondary_radius)
 
 
-static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal) -> void:
+static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Signal, performed: Signal) -> void:
 	var s := unit.stats
 	var e := unit.effects
 	var in_reach := nearest != null and unit.position.distance_squared_to(nearest.position) <= s.reach * s.reach
@@ -56,6 +57,7 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 		if threatened:
 			e.shield(s.barrier_hp, s.barrier_duration)
 			e.barrier_left = s.barrier_cooldown
+			performed.emit(unit, &"barrier")
 			cast.emit(unit.side, &"barrier", unit.visual_position(), 34.0)
 	if s.storm_cooldown <= 0 or not in_reach or e.storm_left > 0.000001:
 		return
@@ -74,10 +76,11 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 	for i in mini(s.storm_limit, victims.size()):
 		hits[victims[i]] = hits.get(victims[i], 0.0) + s.storm_damage
 	e.storm_left = s.storm_cooldown
+	performed.emit(unit, &"storm")
 	cast.emit(unit.side, &"storm", center.visual_position(), s.storm_radius)
 
 
-static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Signal) -> void:
+static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Signal, performed: Signal) -> void:
 	var s := unit.stats
 	var e := unit.effects
 	var can_bless := unit.blessings_remaining != 0 and e.blessing_left <= 0.000001
@@ -111,12 +114,14 @@ static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], ca
 		if unit.blessings_remaining > 0:
 			unit.blessings_remaining -= 1
 		e.blessing_left = s.blessing_cooldown
+		performed.emit(unit, &"blessing")
 		cast.emit(unit.side, &"blessing", unit.visual_position(), s.support_radius)
 	if s.ward_cooldown > 0 and e.shelter_left <= 0.000001 and engaged.size() >= s.support_min_allies:
 		engaged.append_array(reserves)
 		for i in mini(s.support_limit, engaged.size()):
 			engaged[i].effects.protect(s.ward_reduction, s.ward_duration)
 		e.shelter_left = s.ward_cooldown
+		performed.emit(unit, &"ward")
 		cast.emit(unit.side, &"ward", unit.visual_position(), s.support_radius)
 
 

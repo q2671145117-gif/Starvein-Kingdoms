@@ -5,6 +5,7 @@ extends Node2D
 const Simulation := preload("res://scripts/combat/simulation.gd")
 const Unit := preload("res://scripts/combat/unit.gd")
 const Figure := preload("res://scripts/combat/unit_portrait.gd")
+const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
@@ -29,6 +30,15 @@ class VisualEffect:
 		duration = seconds
 
 
+class ActorState:
+	var action: StringName = &"idle"
+	var since := 0.0
+	var skill: StringName
+	var skill_until := 0.0
+
+
+var _actors: Dictionary[Unit, ActorState] = {}
+var _departing: Dictionary[Unit, float] = {}
 var _model: Simulation
 var _clock := 0.0
 var _effects: Array[VisualEffect] = []
@@ -41,6 +51,8 @@ func bind(model: Simulation) -> void:
 		_model.spell_path.disconnect(_on_spell_path)
 		_model.piercing_fired.disconnect(_on_piercing)
 		_model.defeated.disconnect(_on_defeated)
+		_model.skill_performed.disconnect(_on_skill)
+		_model.unit_removed.disconnect(_on_removed)
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
@@ -48,25 +60,61 @@ func bind(model: Simulation) -> void:
 		_model.spell_path.connect(_on_spell_path)
 		_model.piercing_fired.connect(_on_piercing)
 		_model.defeated.connect(_on_defeated)
+		_model.skill_performed.connect(_on_skill)
+		_model.unit_removed.connect(_on_removed)
 	reset_visuals()
 
 
 func reset_visuals() -> void:
 	_clock = 0.0
 	_effects.clear()
+	_actors.clear()
+	_departing.clear()
 	queue_redraw()
 
 
 func advance_visuals(delta: float) -> void:
-	if _effects.is_empty() and (_model.units.is_empty() or _model.winner != -1):
+	if not _model or _model.paused or _model.winner != -1 or delta <= 0:
 		return
-	if _model.winner == -1:
-		_clock += delta
+	_clock += delta
+	for unit in _model.units:
+		var state := _state_for(unit)
+		var action := Animator.action_for(unit, state.skill if _clock < state.skill_until else &"")
+		if state.action != action:
+			state.since = _clock
+			state.action = action
+	for unit: Unit in _departing.keys():
+		if _clock - _departing[unit] >= Animator.action_duration(&"die", Animator.profile_for(unit.stats.id)):
+			_departing.erase(unit)
 	for index in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[index]
 		effect.age += delta
 		if effect.age >= effect.duration:
 			_effects.remove_at(index)
+	queue_redraw()
+
+
+func _state_for(unit: Unit) -> ActorState:
+	if not _actors.has(unit):
+		var state := ActorState.new()
+		state.since = _clock
+		_actors[unit] = state
+	return _actors[unit]
+
+
+func _on_skill(unit: Unit, skill: StringName) -> void:
+	var state := _state_for(unit)
+	state.skill = skill
+	var profile := Animator.profile_for(unit.stats.id)
+	var action := Animator.skill_action(skill)
+	state.skill_until = _clock + Animator.action_duration(action, profile)
+	if state.action == action:
+		state.since = _clock
+
+
+func _on_removed(unit: Unit) -> void:
+	_actors.erase(unit)
+	_departing[unit] = _clock
 	queue_redraw()
 
 
@@ -93,7 +141,11 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 			type = Effect.SLAM
 			seconds = 0.38
 		_: type = Effect.SLASH
-	var effect := VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT, seconds)
+	var profile := Animator.profile_for(_model.unit_types[kind].id)
+	var facing := signf(target.x - origin.x)
+	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, 1) * profile.scale_factor
+	var effect := VisualEffect.new(type, side, anchor, target - IMPACT_HEIGHT, seconds)
+	effect.tint = profile.effect_color
 	effect.radius = maxf(12, maxf(_model.unit_types[kind].splash, _model.unit_types[kind].secondary_radius))
 	_effects.append(effect)
 	queue_redraw()
@@ -143,6 +195,11 @@ func _draw() -> void:
 	ordered.sort_custom(_by_depth)
 	for unit in ordered:
 		_draw_unit(unit)
+	for unit: Unit in _departing:
+		var profile := Animator.profile_for(unit.stats.id)
+		var elapsed := _clock - _departing[unit]
+		draw_set_transform_matrix(Animator.actor_transform(profile, unit.visual_position(), unit.facing, 1, &"die", elapsed))
+		Animator.draw_actor(self, profile, unit.kind, unit.side, &"die", elapsed, 0, 0.3, 0.65)
 	draw_set_transform(Vector2.ZERO)
 	for effect in _effects:
 		_draw_effect(effect)
@@ -162,7 +219,8 @@ static func sword_pose_for(unit: Unit) -> float:
 	var timing := unit.stats.attack_timing
 	if timing == null or timing.animation_key != &"sword_slash":
 		return 0.0
-	return Figure.sword_pose_frame(unit.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
+	return Animator.frame_for(Animator.profile_for(unit.stats.id), &"attack", 0, unit.attack_progress(),
+		timing.hit_ratio, timing.follow_through_end_ratio, true)
 
 
 func _draw_unit(unit: Unit) -> void:
@@ -176,8 +234,15 @@ func _draw_unit(unit: Unit) -> void:
 	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	foot = unit.visual_position()
-	draw_set_transform(foot - Vector2(0, bob), 0, Vector2(unit.facing, 1))
-	Figure.draw_figure(self, unit.side, unit.kind, swing * 3.5, sword_pose_for(unit))
+	var state := _state_for(unit)
+	var profile := Animator.profile_for(unit.stats.id)
+	var elapsed := _clock - state.since
+	var timing := unit.stats.attack_timing
+	var hit := timing.hit_ratio if timing else 0.3
+	var end := timing.follow_through_end_ratio if timing else 0.65
+	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
+	draw_set_transform_matrix(Animator.actor_transform(profile, foot - Vector2(0, bob), facing, 1, state.action, elapsed))
+	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5)
 	draw_set_transform(foot)
 	var effects := unit.effects
 	var center := Vector2(0,-28 - bob)
@@ -226,11 +291,11 @@ func _draw_effect(effect: VisualEffect) -> void:
 				effect.start.lerp(effect.end, 0.62) - offset, effect.end])
 			draw_polyline(points, Color(Color("#b3e7fa"), 1.0 - t), 3.0, true)
 		Effect.SIEGE:
-			var tip := effect.start.lerp(effect.end, t)
-			draw_line(effect.start.lerp(tip, 0.7), tip, Color(SPARK, 1.0 - t), 4.0, true)
+			draw_line(effect.start, effect.end, Color(SPARK, 0.6 * (1.0 - t)), 4.0, true)
+			_draw_spark(effect.end, 8.0 * (1.0 - t), SPARK)
 		Effect.BREATH:
 			var direction := effect.end - effect.start
-			var length := direction.length() * lerpf(0.5, 1.0, t)
+			var length := direction.length()
 			var angle := direction.angle()
 			var points := PackedVector2Array([effect.start])
 			for i in 9:
@@ -242,17 +307,10 @@ func _draw_effect(effect: VisualEffect) -> void:
 			var ice := effect.type == Effect.FROST
 			var ink := Color("#b4f0ff") if ice else Color("#ffae60")
 			var trail := Color("#528cbb") if ice else Color("#ce684d")
-			var travel := minf(t / 0.62, 1.0)
-			var point := effect.start.lerp(effect.end, travel)
-			var tail := effect.start.lerp(effect.end, maxf(0, travel - 0.18))
-			if travel < 1:
-				draw_line(tail, point, trail, 4, true)
-				draw_circle(point, 6, ink, true, -1, true)
-			else:
-				var fade := (t - 0.62) / 0.38
-				var r := lerpf(5, 17 if ice else effect.radius, fade)
-				draw_arc(point, r, 0, TAU, 28, Color(ink, 1-fade), 2.5, true)
-				_draw_spark(point, 8 * (1-fade), ink)
+			var tail := effect.end - effect.start.direction_to(effect.end) * 20.0
+			draw_line(tail, effect.end, Color(trail, 1.0 - t), 3, true)
+			draw_arc(effect.end, lerpf(5, 17 if ice else effect.radius, t), 0, TAU, 28, Color(ink, 1-t), 2.5, true)
+			_draw_spark(effect.end, 8 * (1-t), Color(ink, 1-t))
 		Effect.MAGIC_RING:
 			var r := effect.radius * lerpf(0.35, 1, t)
 			draw_set_transform(effect.end, 0, Vector2(1, 0.55))
@@ -268,50 +326,22 @@ func _draw_effect(effect: VisualEffect) -> void:
 			var center := effect.start.lerp(effect.end, 0.72)
 			var angle := (effect.end - effect.start).angle()
 			draw_arc(center, 18.0 + t * 9.0, angle - 1.3 + t * 0.5, angle + t + 0.7, 15, Color(SPARK, 1.0 - t), 3, true)
-		Effect.ARROW:
-			var arc := sin(PI * t) * 28.0
-			var tip := effect.start.lerp(effect.end, t) - Vector2(0, arc)
-			var velocity := effect.end - effect.start - Vector2(0, PI * 28.0 * cos(PI * t))
-			var heading := velocity.normalized()
-			var tail := tip - heading * 21.0
-			draw_line(tail, tip, Figure.INK, 3.8, true)
-			draw_line(tail, tip, Figure.GOLD, 1.7, true)
-			draw_colored_polygon(PackedVector2Array([tip + heading * 4, tip - heading * 4 + heading.orthogonal() * 3.5, tip - heading * 4 - heading.orthogonal() * 3.5]), SPARK)
-		Effect.PIERCING:
-			var tip := effect.start.lerp(effect.end, t)
-			var tail := effect.start.lerp(effect.end, maxf(0.0, t - 0.35))
-			draw_line(tail, tip, Color(Figure.GOLD, 0.70), 5, true)
-			draw_line(tail, tip, SPARK, 1.8, true)
-			_draw_spark(tip, 4.0, SPARK)
-		Effect.BOULDER:
-			var pos := effect.start.lerp(effect.end, t) - Vector2(0, sin(t * PI) * 50)
-			draw_circle(pos, 7.0, Figure.INK, true, -1, true)
-			draw_circle(pos, 5.3, Figure.STEEL, true, -1, true)
-		Effect.SPELL:
-			var travel := minf(t / 0.48, 1.0)
-			if travel < 1.0:
-				var point := effect.start.lerp(effect.end, travel)
-				draw_circle(point, 10, Color(tint, 0.32))
-				_draw_spark(point, 7, SPARK)
-			else:
-				var spread := (t - 0.48) / 0.52
-				var ground := effect.end + IMPACT_HEIGHT
-				draw_set_transform(ground)
-				var radius := lerpf(4.0, effect.radius, spread)
-				draw_circle(Vector2.ZERO, radius, Color(tint, 0.17 * (1.0 - spread)))
-				draw_arc(Vector2.ZERO, radius, 0, TAU, 45, Color(SPARK, 1.0 - spread), 2, true)
-				draw_set_transform(Vector2.ZERO)
+		Effect.ARROW, Effect.PIERCING:
+			var heading := effect.start.direction_to(effect.end)
+			var tail := effect.start if effect.type == Effect.PIERCING else effect.end - heading * 23.0
+			draw_line(tail, effect.end, Color(Figure.GOLD, 1.0 - t), 3, true)
+			_draw_spark(effect.end, 6.0 * (1.0 - t), Color(SPARK, 1.0 - t))
+		Effect.BOULDER, Effect.SPELL:
+			var radius := lerpf(5.0, effect.radius, t)
+			draw_circle(effect.end, radius, Color(effect.tint, 0.22 * (1.0 - t)))
+			draw_arc(effect.end, radius, 0, TAU, 32, Color(effect.tint, 1.0 - t), 2, true)
+			_draw_spark(effect.end, 7.0 * (1.0 - t), Color(SPARK, 1.0 - t))
 		Effect.HEAL:
-			var mint := Color("#91efac")
-			var point := effect.start.lerp(effect.end, minf(1.0, t * 2.0))
-			draw_circle(point, 5, Color(mint, 1.0 - t))
-			if t > 0.35:
-				var lift := (t - 0.35) / 0.65
-				var center := effect.end - Vector2(0, 13.0 * lift)
-				var ink := Color(mint, 1.0 - lift)
-				draw_line(center - Vector2(7, 0), center + Vector2(7, 0), ink, 4, true)
-				draw_line(center - Vector2(0, 7), center + Vector2(0, 7), ink, 4, true)
-				draw_arc(effect.end, 8.0 + 12.0 * lift, 0, TAU, 24, ink, 2, true)
+			var center := effect.end - Vector2(0, 13.0 * t)
+			var mint := Color(Color("#91efac"), 1.0 - t)
+			draw_line(center - Vector2(7, 0), center + Vector2(7, 0), mint, 4, true)
+			draw_line(center - Vector2(0, 7), center + Vector2(0, 7), mint, 4, true)
+			draw_arc(effect.end, 8.0 + 12.0 * t, 0, TAU, 24, mint, 2, true)
 		Effect.SLAM:
 			var radius := lerpf(6.0, maxf(25.0, effect.radius), t)
 			draw_set_transform(effect.end + IMPACT_HEIGHT, 0, Vector2(1, 0.46))

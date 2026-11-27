@@ -4,7 +4,7 @@ const Unit := preload("res://scripts/combat/unit.gd")
 const Magic := preload("res://scripts/combat/magic_abilities.gd")
 
 ## The primary attack is already settled. Each jump visits a different living enemy.
-static func chain(caster: Unit, primary: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Signal) -> void:
+static func chain(caster: Unit, primary: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Signal, performed: Signal) -> void:
 	if caster.effects.chain_left > 0.000001:
 		return
 	var s := caster.stats
@@ -28,9 +28,10 @@ static func chain(caster: Unit, primary: Unit, enemies: Array, hits: Dictionary[
 		previous = next
 	if visited.size() > 1:
 		caster.effects.chain_left = s.chain_cooldown
+		performed.emit(caster, &"chain")
 
 
-static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Signal) -> void:
+static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Signal, performed: Signal) -> void:
 	var s := caster.stats
 	if not target or caster.effects.breath_left > 0.000001 or caster.position.distance_squared_to(target.position) > s.breath_radius ** 2:
 		return
@@ -49,4 +50,5 @@ static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[
 			break
 	caster.effects.breath_left = s.breath_cooldown
 	var origin := caster.visual_position()
+	performed.emit(caster, &"breath")
 	trace.emit(caster.side, &"breath", origin, origin + direction * s.breath_radius, deg_to_rad(s.breath_half_angle))

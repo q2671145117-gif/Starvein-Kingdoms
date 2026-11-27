@@ -17,6 +17,7 @@ var attack_cycle := 0.0
 # Weak ownership lets opposing units lock each other without keeping either alive.
 var attack_target: WeakRef
 var attack_castle_side := -1
+var attack_facing := 1
 
 var effects := Effects.new()
 var serial: int
@@ -53,6 +54,9 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	facing = 1 if team == 0 else -1
 	if stats.heal_amount > 0:
 		cooldown = stats.interval
+		# Include the first cast's windup inside the healer's existing initial wait.
+		if stats.attack_timing:
+			cooldown *= 1.0 - stats.attack_timing.hit_ratio
 
 
 ## The model targets the projected ground position; visuals share a raised anchor for flying units.
@@ -71,6 +75,11 @@ func attack_progress() -> float:
 
 
 func begin_attack(target: RefCounted, castle_side: int, cycle: float) -> void:
+	attack_facing = facing
+	if target and absf(target.position.x - position.x) > 0.1:
+		attack_facing = 1 if target.position.x > position.x else -1
+	elif castle_side >= 0:
+		attack_facing = 1 if castle_side == 1 else -1
 	attack_sequence += 1
 	attack_cycle = cycle
 	cooldown = cycle

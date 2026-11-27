@@ -50,11 +50,18 @@ func _test_side_transition() -> void:
 	guard.cooldown = 0
 	enemy.position = guard.position + Vector2(40, 0)
 	m.step(FRAME)
-	_check(enemy.hp == enemy.stats.max_hp - guard.stats.damage and guard.hp == guard.stats.max_hp,
-		"the veteran guard strikes on contact while the enemy sword winds up")
-	m.step(18 * FRAME)
+	var sword_hit := _windup_seconds(m, enemy)
+	var guard_hit := _windup_seconds(m, guard)
+	_check(guard.hp == guard.stats.max_hp and enemy.hp == enemy.stats.max_hp - (guard.stats.damage if guard_hit == 0.0 else 0),
+		"veterans preserve their authored contact or windup behavior across an age transition")
+	var simultaneous := is_equal_approx(sword_hit, guard_hit)
+	m.step(minf(sword_hit, guard_hit))
+	_check(guard.hp == guard.stats.max_hp - (6 if simultaneous or sword_hit < guard_hit else 0)
+		and enemy.hp == enemy.stats.max_hp - (guard.stats.damage if simultaneous or guard_hit < sword_hit else 0),
+		"the earlier impact lands without advancing the other unit's hit")
+	m.step(absf(sword_hit - guard_hit))
 	_check(guard.hp == guard.stats.max_hp - 6 and enemy.hp == enemy.stats.max_hp - guard.stats.damage,
-		"old-era troops still take the armored six damage at sword impact after switching rosters")
+		"veterans exchange the same physical and armored damage at their respective impact points")
 	m._gain_experience(1, 51, &"growth")
 	_check(not m.auto_enabled[1] and m.auto_kind[1] == K.GOLEM and m.ages[1] == AGE.MAGIC, "the second player advances later and retains the off switch")
 	m.reset()
@@ -173,4 +180,5 @@ func _test_flight() -> void:
 	_check(ground.position == g and u.visual_position().y < u.position.y, "air and ground can cross in projection with visibly distinct heights")
 	_check(m._nearest_enemy(u,[ground,bow]) == ground, "a flying attacker with a ground mask can select nearby land troops")
 	m.step(FRAME)
+	m.step(maxf(_windup_seconds(m, bow), _windup_seconds(m, u)))
 	_check(u.hp < flyer.max_hp and ground.hp < ground.stats.max_hp, "ground-to-air and air-to-ground attacks both deal real damage")

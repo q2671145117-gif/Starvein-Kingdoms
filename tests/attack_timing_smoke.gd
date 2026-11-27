@@ -24,7 +24,7 @@ func _run() -> void:
 	_test_match_lifecycle()
 	_test_castle_target()
 	_test_spring_settlement()
-	_test_legacy_actions()
+	_test_roster_actions()
 	_finish()
 
 
@@ -269,7 +269,8 @@ func _test_misses() -> void:
 		m.attacked.connect(func(_side, kind, _from, _to):
 			if kind == K.SWORDSMAN: strikes.append(kind))
 		m.step(DT)
-		var alternate := _dummy(m, Sim.RED, 860)
+		var alternate := _dummy(m, Sim.RED, 900)
+		alternate.position.y += 47 # In sword range, outside the independent archer's piercing line.
 		var origin := sword.position
 		match reason:
 			"out and back":
@@ -281,7 +282,10 @@ func _test_misses() -> void:
 				m.step(DT)
 			"killed":
 				target.hp = 1
-				_place(m, Sim.BLUE, K.ARCHER, 1110)
+				# A ready independent piercing shot kills on this specific windup tick.
+				var sharpshooter := _place(m, Sim.BLUE, K.SHARPSHOOTER, 1110)
+				sharpshooter.cooldown = 999
+				sharpshooter.skill_left = 0
 				m.step(DT)
 				_check(not m.units.has(target) and target.hp == 0, "the original target died during windup")
 		var prior_hp := target.hp
@@ -319,7 +323,9 @@ func _test_attack_deaths() -> void:
 	m.attack_finished.connect(func(u, seq, cancelled): finished.append([u.side, seq, cancelled]))
 	m.attack_impact.connect(func(u, seq, hit): impacts.append([u.side, seq, hit]))
 	m.step(DT)
-	_place(m, Sim.RED, K.ARCHER, 1080)
+	var sharpshooter := _place(m, Sim.RED, K.SHARPSHOOTER, 1080)
+	sharpshooter.cooldown = 999
+	sharpshooter.skill_left = 0
 	m.step(DT)
 	m.step(60 * DT)
 	_check(not m.units.has(sword) and sword.attack_phase == U.AttackPhase.IDLE and finished == [[0,1,true]]
@@ -341,7 +347,9 @@ func _test_match_lifecycle() -> void:
 	var sword := _place(m, Sim.BLUE, K.SWORDSMAN, 900)
 	var target := _dummy(m, Sim.RED, 940)
 	var ends: Array = []
-	m.attack_finished.connect(func(u, seq, cancelled): ends.append([u.side, seq, cancelled]))
+	m.attack_finished.connect(func(u, seq, cancelled):
+		if u.kind == K.SWORDSMAN:
+			ends.append([u.side, seq, cancelled]))
 	m.step(30)
 	_check(sword.attack_phase == U.AttackPhase.IDLE and target.hp == 1000, "even enemies already within reach cannot attack through preparation")
 	m.step(DT)
@@ -353,12 +361,17 @@ func _test_match_lifecycle() -> void:
 	_check(roundi(m.preparation_left / DT) == 28 * 60 and target.hp == 1000 and ends == [[0,1,true]],
 		"two seconds after restart the new preparation clock advances and the removed attack remains cancelled")
 	m.preparation_left = 0
-	sword = _place(m, Sim.BLUE, K.SWORDSMAN, 900)
-	target = _dummy(m, Sim.RED, 940)
-	m.step(DT)
 	m.castle_hp[Sim.BLUE] = 1
 	var raider := _place(m, Sim.RED, K.KNIGHT, 230)
 	raider.stats.acquisition_radius = 50
+	if not raider.stats.attack_timing:
+		raider.cooldown = 2 * DT
+	if raider.stats.attack_timing:
+		m.step(DT)
+		m.step(_windup_seconds(m, raider) - 2 * DT)
+	sword = _place(m, Sim.BLUE, K.SWORDSMAN, 900)
+	target = _dummy(m, Sim.RED, 940)
+	m.step(DT)
 	m.step(DT)
 	m.step(3)
 	_check(m.winner == Sim.RED and target.hp == 1000 and sword.attack_phase == U.AttackPhase.IDLE and ends == [[0,1,true],[0,1,true]],
@@ -412,15 +425,18 @@ func _test_spring_settlement() -> void:
 		"victory on the actual hit step suppresses the due spring payout, even after more time passes")
 
 
-func _test_legacy_actions() -> void:
+func _test_roster_actions() -> void:
 	var roster := _battle().unit_types
 	_check(roster.size() == 27, "all three eras retain their 27 units")
 	for kind in roster.size():
 		if kind == K.SWORDSMAN:
-			_check(roster[kind].attack_timing != null, "only the swordsman opts in to attack timing")
+			_check(roster[kind].attack_timing != null, "the swordsman retains its original attack timing")
 			continue
 		var m := _battle()
 		var unit := _place(m, Sim.BLUE, kind, 900)
+		# Only ordinary actions are being sampled. Independent area spells have their own fixtures.
+		unit.effects.breath_left = 30
+		unit.effects.storm_left = 30
 		var healer := unit.stats.role == Sim.Stats.Role.HEALER
 		var patient := _dummy(m, Sim.BLUE if healer else Sim.RED, 940)
 		if healer:
@@ -429,6 +445,11 @@ func _test_legacy_actions() -> void:
 		var actions: Array = []
 		m.attacked.connect(func(_side, action_kind, _origin, _target): actions.append(action_kind))
 		m.step(DT)
+		if unit.stats.attack_timing:
+			_check(unit.attack_phase == U.AttackPhase.WINDUP and actions.is_empty()
+				and patient.hp == (1 if healer else 1000), "%s starts before its ordinary attack or heal lands" % unit.stats.id)
+			m.step(_windup_seconds(m, unit))
+		else:
+			_check(unit.attack_phase == U.AttackPhase.IDLE, "%s uses its unconfigured immediate action" % unit.stats.id)
 		var effective := patient.hp == 1 + unit.stats.heal_amount if healer else patient.hp < 1000
-		_check(unit.stats.attack_timing == null and unit.attack_phase == U.AttackPhase.IDLE
-			and actions == [kind] and effective, "%s preserves its immediate legacy action and signal" % unit.stats.id)
+		_check(actions == [kind] and effective, "%s resolves one effective ordinary action with its original signal" % unit.stats.id)

@@ -31,9 +31,6 @@ func _rules() -> Sim.Rules:
 
 func _stationary_unit(model: Sim, side: int, at: Vector2) -> Sim.Unit:
 	var profile := model.unit_types[KIND.SWORDSMAN].duplicate() as Sim.Stats
-	# This stationary fixture supplies a death on a chosen spring tick.
-	# The real sword's windup and its effect on control are covered by attack_timing_smoke.
-	profile.attack_timing = null
 	profile.speed = 0.0
 	profile.damage = 0
 	var unit := Sim.Unit.new(model.units.size(), side, KIND.SWORDSMAN, profile, at)
@@ -167,6 +164,7 @@ func _test_death_and_match_state() -> void:
 	var red := _stationary_unit(model, Sim.RED, BLUE_POINT + Vector2(45, 0))
 	red.stats.damage = 100
 	model.step(1.0 / 60.0)
+	model.step(_windup_seconds(model, red))
 	_check(not model.units.has(blue) and model.well.challenger == Sim.RED and not model.well.contested,
 		"the tick that kills the last blue occupant immediately ends the contest")
 	var invalid := Sim.Starwell.new(rules)
@@ -176,12 +174,15 @@ func _test_death_and_match_state() -> void:
 	model.step(3.0)
 	_check(model.well.owner == Sim.RED, "only the surviving side takes control")
 
-	model.well.income_elapsed = 9.99
 	model.castle_hp[Sim.BLUE] = 1
 	var raider := _stationary_unit(model, Sim.RED, Vector2(250, 590))
 	raider.stats.damage = 10
 	var xp := model.experience.duplicate()
-	model.step(1.0 / 60.0)
+	var tick := 1.0 / 60.0
+	model.step(tick)
+	model.step(_windup_seconds(model, raider) - tick)
+	model.well.income_elapsed = 9.99 # Due on the very same tick as the fatal siege impact.
+	model.step(tick)
 	_check(model.winner == Sim.RED and model.crystals == [5, 4] and model.experience == xp, "a victory tick cannot award a pending payout")
 	model.step(100.0)
 	_check(model.crystals == [5, 4] and model.experience == xp, "a finished match awards no further production")
