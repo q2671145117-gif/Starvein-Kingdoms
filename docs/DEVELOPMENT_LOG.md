@@ -422,3 +422,63 @@ Godot 4.7.2 Standard 在隔离工程中完成导入和主菜单 60 帧启动。1
 | `attack_timing_smoke.gd` | 109 | 0 | 0 |
 
 15 个有计数脚本合计 **1340 项通过、0 项失败**。另外 3 个数值模拟均以退出码 0 完成。阶段零有计数脚本为 1227 项，现有断言比该基线多 113 项。幼儿在 Windows 触控一体机上的操作和姿态辨识度仍待实测。
+
+## 2026-11-28 · 阶段 1B 全兵种时序与动画预览
+
+阶段起点为远程 `main` 的 `26f7971`，工作区干净。本轮在 `stage-1b-preview` 分支按四批启用。开发复用了战斗模型、单位脚底坐标、碰撞分离、独立技能时钟、守军羽箭和答题入口。新时序以比例写入每个单位的资源，命中和收势均在原周期内；另建按单位、按动作替换的外观资源。逐行对比 27 份单位资源的原有属性，生命、攻击力、间隔、速度、价格、人口和召唤冷却等值与 `26f7971` 一致。祭司仍在出生后第 90 个物理步首次治疗，只有实际恢复生命才显示绿色反馈。[逐单位数据及素材接入](ANIMATION_SYSTEM.md)
+
+| 批次 | 独立检查点 | 专项通过 / 失败 | 固定阵容及密阵脚本通过 / 失败 | 同批另行实跑 |
+|---|---|---:|---:|---|
+| A · 骑士近战、防御、长柄 | `40dc5c9` | 123 / 0 | 85 / 0 | 骑士与跨时代对阵，剑士原时钟及镜像 |
+| B · 骑士远程、骑兵、攻城 | `49ad4e8` | 150 / 0 | 85 / 0 | 骑士与跨时代对阵，穿透箭与冲锋独立触发 |
+| C · 魔法全员 | `7b5a65f` | 261 / 0 | 82 / 3 | 骑士与跨时代对阵，治疗、独立技能，丢失原目标 |
+| D · 传奇全员 | `3d84842` | 261 / 0 | 82 / 3 | 传奇阵容矩阵、城防、空地对抗与三时代增援压力测试 |
+
+每批的专项脚本测量了双方每个单位连续八个周期、单次释放数值、原目标丢失、击中姿态和左右镜像。合并运行时公共检查只执行一次。开发预览与动作隔离检查点为 `0611515`，素材在首帧即为命中、无法表现前摇时的独立回退检查点为 `b1632da`。
+
+### 实际战斗结果与验收决定
+
+固定八星晶对阵的六组中，有一组在两种颜色上都改变胜方。四法师首轮命中从 6.00 秒移至 6.70 秒，两名剑士因此完成第二击。两次后续法术释放时原目标已死。两名剩 3 点生命的重弩手最终攻破城堡。80 人无增援密阵则在 52.20 秒被守军清场，至 480 秒两城仍有 140/300 耐久。原有三条严格断言继续报告失败。实际对局允许在空场时继续答题和出兵。需要项目方分别验收两个场景。[基线、A–D 四批逐场数据和可复现步骤](reviews/phase-1b-matchups.md)
+
+其余五组固定编队的胜方在两侧均保持。带不同初始阵位的 56 组野战中，8 组的胜负或未决计数发生变化；传奇七套主阵容均有败绩。这是固定脚本的样本结果，幼儿对局中的阵容胜率仍待观察。
+
+### 修改文件与验证用途
+
+- `resources/units/*.tres` 的 27 个现有单位分别引用自己的时序，`resources/visuals/units/*.tres` 的 27 个同名单元配置模板、关键姿态及颜色。完整逐文件对应关系见[时序表](ANIMATION_SYSTEM.md#如何读取时序)。
+- `scripts/combat/attack_timing.gd`、`unit.gd`、`simulation.gd` 负责锁定策略、朝向、时钟和真实结算。 `magic_abilities.gd`、`legendary_abilities.gd` 在实际技能发生时提供发动者事件。
+- `scripts/combat/battle_figures.gd`、`unit_portrait.gd`、`procedural_pose.gd` 负责战场演出、局部武器姿态与静态兵牌。 `scripts/visuals/{unit_animation,unit_visual_profile,unit_visual_clip}.gd` 负责动作选择、原生素材、遮罩和回退。
+- `scenes/dev/unit_animation_preview.tscn` 与 `scripts/dev/{unit_animation_preview,preview_canvas}.gd` 提供 F6 开发预览。新增脚本随附 Godot 的 `.gd.uid`。
+- 新增 `tests/{roster_timing_smoke,visual_profile_smoke,animation_preview_smoke}.gd`。旧测试 `tests/{smoke,attack_timing_smoke,classroom_smoke,knight_units_smoke,legendary_units_smoke,magic_transition_smoke,magic_units_smoke,progression_smoke,roster_smoke,starwell_smoke}.gd` 更新采样。原伤害、治疗、时间边界、胜方及密阵结算断言继续执行。
+- 更新本日志、GDD、技术架构，新增动画系统文档与对阵复盘。 `docs/reviews/starvein-1b-poses-{1,2,3}.png` 和 `starvein-1b-preview-contact.png` 是 Godot 实际渲染的审阅图。对 27 张静态兵牌与基线逐像素比对一致，另采样 7,668 个程序姿态检查绘制错误。Windows 大屏的动作辨识、多人触控手感和实际帧率须真机验收。
+
+### 阶段 1B 全量验收
+
+以代码提交 `b1632da` 的干净副本，在 Godot 4.7.2.stable.official.ed1daf0bf 中实际导入并启动主菜单，各自退出 0。下表按技术架构文档的脚本清单记录。三个对阵或成长模拟程序仅报告模拟数据及退出状态。
+
+| 脚本 | 通过 | 失败 | 实际退出码 |
+|---|---:|---:|---:|
+| `smoke.gd` | 23 | 0 | 0 |
+| `combat_smoke.gd` | 99 | 0 | 0 |
+| `roster_smoke.gd` | 82 | 3 | 1 |
+| `math_smoke.gd` | 181 | 0 | 0 |
+| `classroom_smoke.gd` | 88 | 0 | 0 |
+| `quiz_economy_sim.gd` | 4 | 0 | 0 |
+| `starwell_smoke.gd` | 67 | 0 | 0 |
+| `progression_smoke.gd` | 80 | 0 | 0 |
+| `era_dock_smoke.gd` | 241 | 0 | 0 |
+| `magic_transition_smoke.gd` | 34 | 0 | 0 |
+| `magic_units_smoke.gd` | 98 | 0 | 0 |
+| `legendary_units_smoke.gd` | 135 | 0 | 0 |
+| `knight_units_smoke.gd` | 55 | 0 | 0 |
+| `kingdom_framework_smoke.gd` | 45 | 0 | 0 |
+| `progression_balance_sim.gd` | — | — | 0 |
+| `knight_matchups_sim.gd` | — | — | 0 |
+| `legendary_matchups_sim.gd` | — | — | 0 |
+| `attack_timing_smoke.gd` | 135 | 0 | 0 |
+| `roster_timing_smoke.gd` | 788 | 0 | 0 |
+| `visual_profile_smoke.gd` | 39 | 0 | 0 |
+| `animation_preview_smoke.gd` | 318 | 0 | 0 |
+
+21 个脚本中 20 个退出 0，带断言的脚本共 2512 项通过、3 项失败。阶段 1A 对照为 1,340 项通过、0 项失败。三项失败与前述固定对阵及密阵记录一一对应。
+
+180 秒增援压力模拟覆盖 27 种单位，峰值 120、平均 92.2 个单位，蓝红分别触发有效行动 [706, 689]。本机逐秒窗口的平均模拟步耗时 P95 为 9.271 ms（无渲染，云主机）。实体 Windows 大屏帧率另需测量。

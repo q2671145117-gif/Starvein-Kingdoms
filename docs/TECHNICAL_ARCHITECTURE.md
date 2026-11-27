@@ -61,13 +61,14 @@
 
 双方城堡初始 300 耐久，双方默认各 4 颗星晶。人类玩家首次答对默认获得 1 颗，纠错成功默认获得 1 颗。人类余额可以积累超过 10 颗。电脑的常规收入在 10 颗时停止。星脉泉按双方相同的规则独立入账。兵牌按余额亮起或变暗，点击余额不足的兵牌会提示答题获得星晶。
 
-### 剑士攻击时钟与动画采样
+### 移动单位攻击时钟与动画采样
 
-- `UnitStats.attack_timing` 是可空的资源引用。当前仅普通剑士的资源配置命中比例 `hit_ratio = 0.30`、收剑结束比例 `follow_through_end_ratio = 0.65`、动作键 `sword_slash`。默认锁定主动移动，可以在配置中通过 `move_during_swing` 调整。其余 26 个单位从既有普攻就绪入口直接结算。[时序资源](../scripts/combat/attack_timing.gd) · [剑士资源](../resources/units/swordsman.tres)
+- 27 种移动单位的 `UnitStats.attack_timing` 配置同一个战斗时钟，普通攻击或治疗在各自的命中点结算。空配置仍支持旧的就绪即行动入口。每个单位的外观单独引用逐动作的矢量或 SpriteFrames 配置。完整的时序表和编辑器接入步骤见[动画系统开发文档](ANIMATION_SYSTEM.md)。
 - 每个物理子步从全部单位的主动位移和该步时长求出 `voluntary_velocity`，然后执行碰撞分离。剑士接近后撤目标时可以缩短原有停步距离，仍朝目标的实际位置移动。普攻就绪且目标在原射程内时，按本步目标速度估计其命中时的位置，限制在战场边界内。估算时长为本次普攻周期 × 命中比例 × 当前冰霜间隔倍率。预计仍在原射程内才起手。预测坐标只在起手检查时使用，后续每步按原目标的实际位置验证。城门沿用原有距离判断。[追近与起手](../scripts/combat/simulation.gd) · [换向和场边验证](../tests/attack_timing_smoke.gd)
-- 起手记录单位实例、攻击序号、原目标的弱引用或敌方城门，以及本次的标准周期。原有 `cooldown` 每步按 `delta / frost_interval` 递减一次。`attack_progress()` 从剩余冷却计算 0–1 进度。后摇结束后恢复移动，周期到期的同一步可以再次起手。每个子步在移动和避让后核查原目标，首次越界即丢弃引用。命中经过既有伤害减免、同一步伤亡和城堡结算。[单位状态](../scripts/combat/unit.gd) · [模拟结算](../scripts/combat/simulation.gd)
-- 表现可读取 `is_attacking()`、`attack_phase`、`attack_cycle`、`attack_progress()`、`attack_result` 与资源的命中比例。模拟事件是 `attack_started(unit, sequence)`、`attack_impact(unit, sequence, did_hit)`、`attack_finished(unit, sequence, cancelled)`。序号属于单个实例。起手时结果为 PENDING，命中点后为 HIT 或 MISS，清除状态后回到 IDLE。对单位的伤害在命中事件所在的模拟步统一扣血。剑士有效命中沿用一次 `attacked` 反馈，落空只发布 `attack_impact(..., false)`。
-- 矢量样板按局部时刻 `[0, 6, 12, 16, 18, 24, 33, 39]` 对八个姿态插值，脚底和碰撞位置由模拟提供。兵牌默认取准备姿态。后续 Sprite Sheet 可预加载 `attack_clip.gd`，调用 `sample_frame` 并传入有序帧时刻和从零开始的命中帧索引（本样板取 4），按模拟进度映射到图集帧。正式素材加载与五态动画尚未实现。[采样函数](../scripts/combat/attack_clip.gd) · [战场绘制](../scripts/combat/battle_figures.gd) · [八姿态截图](reviews/swordsman-eight-poses.png)
+- 起手记录单位实例、攻击序号、原目标的弱引用或敌方城门，以及本次的标准周期。原有 `cooldown` 每步按 `delta / frost_interval` 递减一次。`attack_progress()` 从剩余冷却计算 0–1 进度。后摇结束后恢复移动，周期到期的同一步可以再次起手。接触攻击每步在移动和避让后核查原目标，首次越界即丢弃引用。远程和治疗在释放点核对射程，治疗另查同队、存活与缺血。命中经过既有伤害减免、同一步伤亡和城堡结算。[单位状态](../scripts/combat/unit.gd) · [模拟结算](../scripts/combat/simulation.gd)
+- 表现可读取 `is_attacking()`、`attack_phase`、`attack_cycle`、`attack_progress()`、`attack_result` 与资源的命中比例。模拟事件是 `attack_started(unit, sequence)`、`attack_impact(unit, sequence, did_hit)`、`attack_finished(unit, sequence, cancelled)`。序号属于单个实例。起手时结果为 PENDING，命中点后为 HIT 或 MISS，清除状态后回到 IDLE。对单位的伤害在命中事件所在的模拟步统一扣血。有效普通攻击沿用一次 `attacked` 反馈，落空只发布 `attack_impact(..., false)`。
+- 矢量样板按局部时刻 `[0, 6, 12, 16, 18, 24, 33, 39]` 对八个姿态插值，脚底和碰撞位置由模拟提供。兵牌默认取准备姿态。各单位可在 `resources/visuals/units/` 引用动作剪辑，以独立命中帧映射到同一模拟钟。战场及开发预览共用只读绘制入口。[动画控制层](../scripts/visuals/unit_animation.gd) · [单位外观配置](../scripts/visuals/unit_visual_profile.gd) · [原生素材剪辑](../scripts/visuals/unit_visual_clip.gd)
+- 独立技能生效时模型发布 `skill_performed(unit, action)`。有效治疗在伤害与生命上限结算后发布 `health_restored(patient, amount)`，用于实际回血反馈。最终死亡时发布 `unit_removed(unit)`，用以结束活动身姿并播放死亡效果。既有 `magic_cast`、`spell_path`、`piercing_fired` 与 `defeated` 仍提供相应战场位置和效果。城堡羽箭由独立防御组件结算。
 
 ### 通用能力、英雄与城堡防御
 
@@ -157,6 +158,9 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/knight_matchups_sim.gd
 & $godot --headless --path . --script res://tests/legendary_matchups_sim.gd
 & $godot --headless --path . --script res://tests/attack_timing_smoke.gd
+& $godot --headless --path . --script res://tests/roster_timing_smoke.gd
+& $godot --headless --path . --script res://tests/visual_profile_smoke.gd
+& $godot --headless --path . --script res://tests/animation_preview_smoke.gd
 ```
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。
