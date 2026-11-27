@@ -13,6 +13,12 @@ func _run() -> void:
 	_test_sustained_output()
 	_test_frost()
 	_test_custom_timing()
+	var blue_start := _test_receding_archer(Sim.BLUE)
+	var red_start := _test_receding_archer(Sim.RED)
+	_check(blue_start == red_start, "mirrored chases start on the same physics step")
+	for side in [Sim.BLUE, Sim.RED]:
+		_test_turn_during_chase(side)
+		_test_retreat_at_field_edge(side)
 	_test_misses()
 	_test_attack_deaths()
 	_test_match_lifecycle()
@@ -186,6 +192,70 @@ func _test_custom_timing() -> void:
 		"the configured follow-through ends at its own boundary")
 	timing.hit_ratio = 0.9
 	_check(timing.follow_through_end_ratio > timing.hit_ratio, "moving the hit point beyond an old pose boundary keeps the clip ordered")
+
+
+func _test_receding_archer(side: int) -> int:
+	var m := _battle()
+	var direction := 1 if side == Sim.BLUE else -1
+	var sword := _place(m, side, K.SWORDSMAN, 960)
+	var bow := _place(m, 1 - side, K.ARCHER, 960 + 48 * direction)
+	var first_bow_x := bow.position.x
+	m.step(DT)
+	var gap := sword.position.distance_to(bow.position)
+	_check(gap <= sword.stats.reach + 0.5 and (bow.position.x - first_bow_x) * direction > 0
+		and sword.attack_sequence == 0, "a foe already in range but retreating too fast for this swing is pursued")
+	var steps := 1
+	while steps < 30 and not sword.is_attacking():
+		m.step(DT)
+		steps += 1
+	_check(sword.attack_phase == U.AttackPhase.WINDUP and sword.attack_sequence == 1 and steps > 1
+		and sword.position.distance_to(bow.position) < gap and bow.hp == bow.stats.max_hp,
+		"the sword closes the gap and commits within half a second while the archer keeps retreating")
+	m.step(17 * DT)
+	_check(bow.hp == bow.stats.max_hp and sword.attack_result == U.AttackResult.PENDING,
+		"pursuing a moving target still requires the whole windup")
+	m.step(DT)
+	_check(bow.hp == bow.stats.max_hp - 8 and sword.attack_result == U.AttackResult.HIT,
+		"the first swing against the retreating archer connects once at the normal impact step")
+	return steps
+
+
+func _test_turn_during_chase(side: int) -> void:
+	var m := _battle()
+	var direction := 1 if side == Sim.BLUE else -1
+	var sword := _place(m, side, K.SWORDSMAN, 960)
+	var bow := _place(m, 1 - side, K.ARCHER, 960 + 48 * direction)
+	m.step(DT)
+	var retreat_x := bow.position.x
+	# The archer retreats from the nearer ally on its opposite flank, reversing its velocity.
+	var flank := _dummy(m, side, retreat_x + 40 * direction)
+	m.step(DT)
+	_check((bow.position.x - retreat_x) * direction < 0 and sword.attack_phase == U.AttackPhase.WINDUP
+		and is_zero_approx(sword.attack_progress()), "a sudden reversal is evaluated immediately on either side")
+	m.units.erase(flank)
+	m.step(18 * DT)
+	_check(sword.position.distance_to(bow.position) > sword.stats.reach + 0.5 and bow.hp == bow.stats.max_hp
+		and sword.attack_result == U.AttackResult.MISS, "a renewed retreat after commitment still makes the locked attack miss")
+
+
+func _test_retreat_at_field_edge(side: int) -> void:
+	var m := _battle()
+	var direction := 1 if side == Sim.BLUE else -1
+	var edge := U.FIELD_MAX.x if side == Sim.BLUE else U.FIELD_MIN.x
+	var sword := _place(m, side, K.SWORDSMAN, edge - 49 * direction)
+	var bow := _place(m, 1 - side, K.ARCHER, edge - direction)
+	m.step(DT)
+	_check(sword.attack_phase == U.AttackPhase.WINDUP, "the edge prevents a nearby archer escaping beyond reach")
+	m.step(17 * DT)
+	_check(bow.position.x == edge and bow.hp == bow.stats.max_hp, "the archer has reached the boundary before impact")
+	# An actual enemy attack kills the swordsman on the last step before its scheduled hit.
+	sword.hp = 1
+	bow.cooldown = 0
+	# Split the final physics step so the archer's killing shot precedes the sword impact.
+	m.step(DT * 0.5)
+	m.step(2 * DT)
+	_check(not m.units.has(sword) and sword.hp == 0 and sword.attack_phase == U.AttackPhase.IDLE
+		and bow.hp == bow.stats.max_hp, "death after an accepted approach cancels the pending hit on both teams")
 
 
 func _test_misses() -> void:

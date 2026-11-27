@@ -34,6 +34,8 @@ var reborn := false
 var blessings_remaining: int
 var _start_x := 0.0
 var _intended_forward := 0.0
+## Last movement step in field coordinates, excluding displacement from body separation.
+var voluntary_velocity := Vector2.ZERO
 var moving := false
 var facing: int
 

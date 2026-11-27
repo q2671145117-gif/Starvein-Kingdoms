@@ -162,8 +162,9 @@ func _test_equal_budgets() -> void:
 	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	# Each pair places the measured winner first and then repeats with the colors reversed.
+	# Four mages defeat the crossbow screen: their splash kills the swords before the second impact.
 	for matchup in [[swords, bows], [bows, casters], [casters, swords], [protected_mages, protected_bows],
-			[ranged_screen, all_mages], [cavalry_screen, all_mages]]:
+			[all_mages, ranged_screen], [cavalry_screen, all_mages]]:
 		for winning_side in 2:
 			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
 			_check(model.crystals == [0, 0], "both formations spend exactly eight")

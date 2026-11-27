@@ -433,6 +433,7 @@ func _tick(delta: float) -> void:
 			targets.append(target)
 			next_positions.append(_combat_step(unit, target, allies, delta))
 	for i in units.size():
+		units[i].voluntary_velocity = (next_positions[i] - units[i].position) / delta
 		units[i].move_to(next_positions[i])
 	_separate_bodies()
 
@@ -471,7 +472,14 @@ func _tick(delta: float) -> void:
 		if not target and (unit.stats.role == Stats.Role.HEALER or not unit.stats.can_target(Stats.GROUND)):
 			continue
 		if unit.stats.attack_timing:
-			unit.begin_attack(target, -1 if target else 1 - unit.side, _normal_cycle(unit))
+			var timing := unit.stats.attack_timing
+			var cycle := _normal_cycle(unit)
+			if target and not timing.move_during_swing:
+				var windup := cycle * timing.hit_ratio * unit.effects.frost_interval
+				var forecast := (target.position + target.voluntary_velocity * windup).clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+				if unit.position.distance_to(forecast) > unit.stats.reach + 0.5:
+					continue
+			unit.begin_attack(target, -1 if target else 1 - unit.side, cycle)
 			attack_started.emit(unit, unit.attack_sequence)
 		else:
 			_resolve_normal_attack(unit, target, goal, teams, hits, heals)
@@ -641,7 +649,12 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 			var forward := 1 if unit.side == BLUE else -1
 			var escort := companion.position - Vector2(forward * unit.stats.escort_gap * 0.75, 0)
 			return unit.intended_step(escort, 10.0, 0.0, delta, rules.movement_scale)
-	var next := unit.intended_step(goal, unit.stats.reach - 2.0, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
+	var stop_distance := unit.stats.reach - 2.0
+	var timing := unit.stats.attack_timing
+	if timing and not timing.move_during_swing and target and target.voluntary_velocity.dot(goal - unit.position) > 0.0:
+		# Close to body contact against a retreating target. Movement still aims at its actual position.
+		stop_distance = minf(stop_distance, Unit.BODY_DIAMETER)
+	var next := unit.intended_step(goal, stop_distance, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
 	if unit.stats.role != Stats.Role.RANGED:
 		return next
 	# March behind a nearby shield. Stop holding formation if the escort is across the field.

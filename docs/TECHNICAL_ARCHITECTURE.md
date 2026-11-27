@@ -64,6 +64,7 @@
 ### 剑士攻击时钟与动画采样
 
 - `UnitStats.attack_timing` 是可空的资源引用。当前仅普通剑士的资源配置命中比例 `hit_ratio = 0.30`、收剑结束比例 `follow_through_end_ratio = 0.65`、动作键 `sword_slash`。默认锁定主动移动，可以在配置中通过 `move_during_swing` 调整。其余 26 个单位从既有普攻就绪入口直接结算。[时序资源](../scripts/combat/attack_timing.gd) · [剑士资源](../resources/units/swordsman.tres)
+- 每个物理子步从全部单位的主动位移和该步时长求出 `voluntary_velocity`，然后执行碰撞分离。剑士接近后撤目标时可以缩短原有停步距离，仍朝目标的实际位置移动。普攻就绪且目标在原射程内时，按本步目标速度估计其命中时的位置，限制在战场边界内。估算时长为本次普攻周期 × 命中比例 × 当前冰霜间隔倍率。预计仍在原射程内才起手。预测坐标只在起手检查时使用，后续每步按原目标的实际位置验证。城门沿用原有距离判断。[追近与起手](../scripts/combat/simulation.gd) · [换向和场边验证](../tests/attack_timing_smoke.gd)
 - 起手记录单位实例、攻击序号、原目标的弱引用或敌方城门，以及本次的标准周期。原有 `cooldown` 每步按 `delta / frost_interval` 递减一次。`attack_progress()` 从剩余冷却计算 0–1 进度。后摇结束后恢复移动，周期到期的同一步可以再次起手。每个子步在移动和避让后核查原目标，首次越界即丢弃引用。命中经过既有伤害减免、同一步伤亡和城堡结算。[单位状态](../scripts/combat/unit.gd) · [模拟结算](../scripts/combat/simulation.gd)
 - 表现可读取 `is_attacking()`、`attack_phase`、`attack_cycle`、`attack_progress()`、`attack_result` 与资源的命中比例。模拟事件是 `attack_started(unit, sequence)`、`attack_impact(unit, sequence, did_hit)`、`attack_finished(unit, sequence, cancelled)`。序号属于单个实例。起手时结果为 PENDING，命中点后为 HIT 或 MISS，清除状态后回到 IDLE。对单位的伤害在命中事件所在的模拟步统一扣血。剑士有效命中沿用一次 `attacked` 反馈，落空只发布 `attack_impact(..., false)`。
 - 矢量样板按局部时刻 `[0, 6, 12, 16, 18, 24, 33, 39]` 对八个姿态插值，脚底和碰撞位置由模拟提供。兵牌默认取准备姿态。后续 Sprite Sheet 可预加载 `attack_clip.gd`，调用 `sample_frame` 并传入有序帧时刻和从零开始的命中帧索引（本样板取 4），按模拟进度映射到图集帧。正式素材加载与五态动画尚未实现。[采样函数](../scripts/combat/attack_clip.gd) · [战场绘制](../scripts/combat/battle_figures.gd) · [八姿态截图](reviews/swordsman-eight-poses.png)
