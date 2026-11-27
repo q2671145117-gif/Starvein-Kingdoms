@@ -18,7 +18,8 @@ func is_valid_for(synchronize_hit: bool) -> bool:
 	var count := frames.get_frame_count(animation)
 	if frames.get_animation_speed(animation) <= 0:
 		return false
-	if count == 0 or (synchronize_hit and (hit_frame < 0 or hit_frame >= count)):
+	# A positive battle windup needs at least one pre-contact image.
+	if count == 0 or (synchronize_hit and (hit_frame <= 0 or hit_frame >= count)):
 		return false
 	for i in count:
 		if not usable_texture(frames.get_frame_texture(animation, i)):

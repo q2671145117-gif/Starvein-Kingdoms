@@ -66,6 +66,9 @@ func _run() -> void:
 	profile.clips.append(invalid)
 	_check(profile.artwork(&"attack") == null and profile.artwork(&"idle") == idle,
 			"invalid native hit frame falls back only for the attack")
+	invalid.hit_frame = 0
+	_check(profile.artwork(&"attack") == null and profile.artwork(&"idle") == idle,
+			"a clip starting on contact cannot display a hit during windup")
 	invalid.hit_frame = 2
 	var broken := AtlasTexture.new()
 	broken.atlas = original
