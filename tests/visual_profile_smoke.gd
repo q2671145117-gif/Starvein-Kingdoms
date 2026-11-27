@@ -1,0 +1,213 @@
+extends "res://tests/smoke.gd"
+## Native artwork fixtures are created in memory. The shipping project needs no art imports.
+const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const Profile := preload("res://scripts/visuals/unit_visual_profile.gd")
+const VisualClip := preload("res://scripts/visuals/unit_visual_clip.gd")
+const Figures := preload("res://scripts/combat/battle_figures.gd")
+const U := BattleModel.Unit
+const S := BattleModel.Stats
+
+class DrawProbe extends Node2D:
+	var profile: Profile
+	var sources: Array[bool] = []
+
+	func _draw() -> void:
+		sources.clear()
+		for action: StringName in [&"idle", &"attack", &"walk"]:
+			sources.append(Animator.draw_actor(self, profile, S.Kind.SWORDSMAN, 1, action, 0.1, 0.3, 0.3, 0.65))
+		sources.append(Animator.draw_actor(self, profile, S.Kind.SWORDSMAN, 0, &"idle", 0, 0, 0.3, 0.65, 0, true))
+
+
+func _picture() -> Texture2D:
+	var image := Image.create_empty(16, 8, false, Image.FORMAT_RGBA8)
+	image.fill(Color("#456789"))
+	return ImageTexture.create_from_image(image)
+
+
+func _clip(action: StringName, count: int, hit: int, texture: Texture2D) -> VisualClip:
+	var clip := VisualClip.new()
+	clip.action = action
+	clip.animation = action
+	clip.hit_frame = hit
+	clip.frames = SpriteFrames.new()
+	clip.frames.add_animation(action)
+	clip.frames.set_animation_speed(action, 8)
+	for i in count:
+		# Unequal exposure times exercise the real SpriteFrames duration weights.
+		clip.frames.add_frame(action, texture, 2.0 if i % 3 == 0 else 1.0)
+	return clip
+
+
+func _run() -> void:
+	var profile := Profile.new()
+	var original := _picture()
+	var tile := AtlasTexture.new()
+	tile.atlas = original
+	tile.region = Rect2(8, 0, 8, 8)
+	var idle := _clip(&"idle", 3, 0, original)
+	profile.clips.append(idle)
+	_check(profile.artwork(&"idle") == idle and profile.artwork(&"attack") == null,
+			"one authored action replaces itself and leaves a missing attack procedural")
+	_check(Animator.action_duration(&"idle", profile) == 0.5, "native clip uses relative frame lengths and fps")
+	_check(Animator.frame_for(profile, &"idle", 0.25, 0, 0.3, 0.65) == 1
+			and Animator.frame_for(profile, &"idle", 0.5, 0, 0.3, 0.65) == 0, "native sequence advances and loops at its configured speed")
+	for pair: Vector2i in [Vector2i(8, 4), Vector2i(12, 6), Vector2i(16, 8)]:
+		var clip := _clip(&"attack", pair.x, pair.y, tile)
+		profile.clips.append(clip)
+		_check(profile.artwork(&"attack") == clip, "%d atlas frames are usable" % pair.x)
+		_check(Animator.frame_for(profile, &"attack", 100, 0.29999, 0.3, 0.65) == pair.y - 1,
+				"%d frames keep the release out of the windup" % pair.x)
+		_check(Animator.frame_for(profile, &"attack", 0, 0.3, 0.3, 0.65) == pair.y,
+				"%d frames release on the simulation clock independently of elapsed wall time" % pair.x)
+		_check(Animator.frame_for(profile, &"attack", 0, 0.65, 0.3, 0.65) == pair.x - 1,
+				"%d frames finish their follow-through at movement recovery" % pair.x)
+		profile.clips.erase(clip)
+	var invalid := _clip(&"attack", 4, 9, original)
+	profile.clips.append(invalid)
+	_check(profile.artwork(&"attack") == null and profile.artwork(&"idle") == idle,
+			"invalid native hit frame falls back only for the attack")
+	invalid.hit_frame = 2
+	var broken := AtlasTexture.new()
+	broken.atlas = original
+	broken.region = Rect2(15, 7, 8, 8)
+	invalid.frames.set_frame(&"attack", 0, broken)
+	_check(profile.artwork(&"attack") == null and not VisualClip.usable_texture(AtlasTexture.new()),
+			"damaged atlas and empty sheet fall back before drawing")
+	profile.clip_paths[&"walk"] = "res://resources/visuals/missing_walk.tres"
+	_check(profile.artwork(&"walk") == null and profile.artwork(&"idle") == idle,
+			"a missing external action does not invalidate another imported action")
+	_check(idle.mask_for(0, original.get_size()) == null, "unmasked areas keep the original texture color")
+	idle.team_mask = _clip(&"idle", 3, 0, original).frames
+	_check(idle.mask_for(0, original.get_size()) == original and idle.mask_for(0, Vector2(1, 1)) == null,
+			"only a correctly aligned separate team-color region is eligible for tinting")
+	_test_external_clip()
+	var probe := DrawProbe.new()
+	probe.profile = profile
+	root.add_child(probe)
+	await process_frame
+	await process_frame
+	_check(probe.sources == [true, false, false, false],
+			"CanvasItem uses the valid sprite, damaged/missing-action fallback and forced vector path")
+	probe.free()
+	_test_directions(profile)
+	_test_live_state()
+	_test_healing_feedback(false)
+	_test_healing_feedback(true)
+	_finish()
+
+
+func _test_external_clip() -> void:
+	var folder := "user://visual-profile-test-%d" % OS.get_process_id()
+	DirAccess.make_dir_absolute(folder)
+	var path := folder.path_join("walk.tres")
+	var clip := _clip(&"walk", 2, 0, GradientTexture2D.new())
+	var profile := Profile.new()
+	profile.clip_paths[&"walk"] = path
+	_check(ResourceSaver.save(clip, path) == OK and profile.artwork(&"walk") != null,
+			"a separately saved native clip can be mounted by action without changing the battle resource")
+	_check(profile.artwork(&"walk").frames.get_frame_count(&"walk") == 2
+			and profile.artwork(&"attack") == null, "disk clip preserves both frames and replaces only walk")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
+
+
+func _test_directions(profile: Profile) -> void:
+	profile.foot_offset = Vector2(2, -3)
+	profile.scale_factor = 1.5
+	var foot := Vector2(500, 600)
+	var blue := Animator.actor_transform(profile, foot, 1, 2.0, &"attack", 0)
+	var red := Animator.actor_transform(profile, foot, -1, 2.0, &"attack", 0)
+	var blue_weapon := blue * profile.weapon_anchor - foot
+	var red_weapon := red * profile.weapon_anchor - foot
+	_check(blue_weapon.x == -red_weapon.x and blue_weapon.y == red_weapon.y and blue.origin.y == 591,
+			"mirror is local to the foot including weapon anchors, display scale and offsets")
+
+
+func _test_live_state() -> void:
+	var model := BattleModel.new()
+	var stats := model.unit_types[S.Kind.SWORDSMAN]
+	var unit := U.new(90, 0, S.Kind.SWORDSMAN, stats, Vector2(600, 600))
+	model.units.append(unit)
+	var figures := Figures.new()
+	figures.bind(model)
+	unit.moving = true
+	figures.advance_visuals(0.1)
+	_check(figures._actors[unit].action == &"walk", "battle maps motion to the shared walk action")
+	model.skill_performed.emit(unit, &"storm")
+	figures.advance_visuals(0.05)
+	_check(figures._actors[unit].action == &"cast", "a real independent spell event can select cast")
+	unit.hurt_flash = 0.9
+	unit.begin_attack(null, 1, 1.0)
+	unit.cooldown = 0.7
+	figures.advance_visuals(0.01)
+	_check(figures._actors[unit].action == &"attack" and Figures.sword_pose_for(unit) == 4.0,
+			"attack contact retains priority over simultaneous movement, pending skill and hit flash")
+	var old_clock := figures._clock
+	model.paused = true
+	figures.advance_visuals(1.0)
+	_check(figures._clock == old_clock and Figures.sword_pose_for(unit) == 4.0, "pause freezes clip and independent event clocks")
+	model.paused = false
+	figures.advance_visuals(0.1)
+	_check(figures._clock > old_clock and unit.cooldown == 0.7 and unit.hp == stats.max_hp,
+			"resuming advances the view without changing the combat clock or health")
+	unit.hp = 0
+	_check(Animator.action_for(unit, &"barrier") == &"die", "death has first priority")
+	model.units.erase(unit)
+	model.unit_removed.emit(unit)
+	_check(figures._departing.has(unit) and not figures._actors.has(unit), "defeat removes the live attack and starts a death visual")
+	figures.advance_visuals(0.7)
+	_check(figures._departing.is_empty(), "finished death visual releases the removed unit")
+	model.winner = 0
+	old_clock = figures._clock
+	figures.advance_visuals(1)
+	_check(figures._clock == old_clock, "settlement freezes the presentation clock")
+	figures.reset_visuals()
+	_check(figures._clock == 0 and figures._actors.is_empty() and figures._departing.is_empty()
+			and figures._effects.is_empty(), "restart removes every pending presentation action and effect")
+	figures.free()
+
+
+func _test_healing_feedback(lethal: bool) -> void:
+	var rules := BattleModel.Rules.new()
+	rules.preparation_seconds = 0
+	rules.castle_defense_enabled = false
+	var model := BattleModel.new(rules)
+	model.auto_enabled.assign([false, false])
+	var priest := U.new(1, 0, S.Kind.PRIEST, model.unit_types[S.Kind.PRIEST], Vector2(630, 600))
+	var patient := U.new(2, 0, S.Kind.SWORDSMAN, model.unit_types[S.Kind.SWORDSMAN], Vector2(710, 600))
+	model.units.assign([priest, patient])
+	patient.hp = 3 if lethal else patient.stats.max_hp - 3
+	_ready_at_contact(model, priest, patient)
+	if lethal:
+		var enemy := U.new(3, 1, S.Kind.SWORDSMAN, model.unit_types[S.Kind.SWORDSMAN], Vector2(749, 600))
+		model.units.append(enemy)
+		_ready_at_contact(model, enemy, patient)
+	var figures := Figures.new()
+	figures.bind(model)
+	var released: Array[int] = []
+	var recipients: Array[U] = []
+	var amounts: Array[float] = []
+	model.attacked.connect(func(_side: int, kind: int, _start: Vector2, _end: Vector2):
+		if kind == S.Kind.PRIEST: released.append(kind))
+	model.health_restored.connect(func(unit: U, amount: float):
+		recipients.append(unit)
+		amounts.append(amount))
+	model.step(1.0 / 60.0)
+	var green := 0
+	for effect in figures._effects:
+		if effect.type == Figures.Effect.HEAL:
+			green += 1
+	_check(released.size() == 1, "ordinary release still fires once on the healing step (lethal=%s)" % lethal)
+	if lethal:
+		_check(patient.hp == 0 and not model.units.has(patient) and amounts.is_empty() and green == 0,
+				"lethal damage on the healing step prevents both restoration and the green cross")
+	else:
+		_check(patient.hp == patient.stats.max_hp and recipients == [patient] and amounts == [3.0] and green == 1,
+				"capped healing reports the actual three HP once and creates one green cross")
+	figures.free()
+
+
+func _ready_at_contact(model: BattleModel, source: U, target: U) -> void:
+	var cycle := model.normal_attack_cycle(source.stats)
+	source.begin_attack(target, -1, cycle)
+	source.cooldown = cycle * (1.0 - source.stats.attack_timing.hit_ratio) + 1.0 / 60.0

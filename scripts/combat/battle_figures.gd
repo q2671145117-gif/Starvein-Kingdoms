@@ -54,6 +54,7 @@ func bind(model: Simulation) -> void:
 		_model.defeated.disconnect(_on_defeated)
 		_model.skill_performed.disconnect(_on_skill)
 		_model.unit_removed.disconnect(_on_removed)
+		_model.health_restored.disconnect(_on_health_restored)
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
@@ -63,6 +64,7 @@ func bind(model: Simulation) -> void:
 		_model.defeated.connect(_on_defeated)
 		_model.skill_performed.connect(_on_skill)
 		_model.unit_removed.connect(_on_removed)
+		_model.health_restored.connect(_on_health_restored)
 	reset_visuals()
 
 
@@ -122,6 +124,12 @@ func _on_removed(unit: Unit) -> void:
 	queue_redraw()
 
 
+func _on_health_restored(patient: Unit, _amount: float) -> void:
+	var at := patient.visual_position() - IMPACT_HEIGHT
+	_effects.append(VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55))
+	queue_redraw()
+
+
 func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> void:
 	var type: Effect
 	var seconds := 0.24
@@ -138,9 +146,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		&"mage", &"archmage", &"elf_queen", &"star_queen", &"thunder_giant":
 			type = Effect.SPELL
 			seconds = 0.48
-		&"priest":
-			type = Effect.HEAL
-			seconds = 0.55
+		&"priest": return # Only actual restoration shows a green cross on the patient.
 		&"golem":
 			type = Effect.SLAM
 			seconds = 0.38

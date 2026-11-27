@@ -251,7 +251,9 @@ func _test_controls() -> void:
 		_check(_click_control("BlueAutoTarget") and _click_control("BlueArcher"), "player chooses target using real buttons")
 		_check(model.auto_kind[0] == Kind.ARCHER and model.crystals[0] == 10, "selecting a target does not buy it")
 		_check(_click_control("BlueAutoToggle"), "player can enable auto")
-		await create_timer(0.1).timeout
+		# Auto purchase runs in the arena's physics callback. Wait for a completed tick.
+		await physics_frame
+		await physics_frame
 		_check(_click_control("BlueSwordsman") and _click_control("RedKnight"), "manual and opposing recruitment remain available")
 		_check(_click_control("BlueAutoToggle"), "player can turn off auto affordably")
 		_check(model.crystals == [7, 8] and not model.auto_enabled[0] and not model.auto_enabled[1],

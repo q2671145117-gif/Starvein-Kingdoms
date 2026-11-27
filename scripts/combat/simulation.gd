@@ -6,6 +6,8 @@ signal attack_impact(unit: Unit, sequence: int, did_hit: bool)
 signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
 signal skill_performed(unit: Unit, action: StringName)
 signal unit_removed(unit: Unit)
+## Net healing after same-step damage, defeat/rebirth and the health cap.
+signal health_restored(patient: Unit, amount: float)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
@@ -526,7 +528,10 @@ func _tick(delta: float) -> void:
 			defeated.emit(victim.side, victim.visual_position())
 	for patient: Unit in heals:
 		if patient.hp > 0.0:
-			patient.hp = minf(patient.stats.max_hp, patient.hp + heals[patient])
+			var previous := patient.hp
+			patient.hp = minf(patient.stats.max_hp, previous + heals[patient])
+			if patient.hp > previous:
+				health_restored.emit(patient, patient.hp - previous)
 	if castle_hp[BLUE] == 0 or castle_hp[RED] == 0:
 		active_questions.assign([{}, {}])
 		if defense:
