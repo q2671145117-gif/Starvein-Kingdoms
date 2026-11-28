@@ -1,5 +1,5 @@
 extends PanelContainer
-## Shows both children's achievements. Reading the result never changes the model.
+## Shows the winning team, or both teams when the castles draw.
 signal replay_requested
 signal menu_requested
 
@@ -9,6 +9,8 @@ const CommandButton := preload("res://scripts/combat/battle_command.gd")
 const INK := Color("#304253")
 const TEAM_INK := [Color("#245e86"), Color("#914447")]
 const PAPER := [Color("#e9f4fa"), Color("#fff0eb")]
+const WINNER_WIDTH := 660.0
+const DRAW_WIDTH := 1272.0
 
 class Medal extends Control:
 	var ribbon: Color
@@ -34,6 +36,7 @@ class Medal extends Control:
 		draw_colored_polygon(emblem, ribbon)
 
 
+var _cards: Array[PanelContainer] = []
 var _medals: Array[Medal] = []
 var _team_titles: Array[Label] = []
 var _encouragements: Array[Label] = []
@@ -43,8 +46,7 @@ var _stats: Array[Label] = []
 func _ready() -> void:
 	name = "MatchResults"
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	offset_left = -636
-	offset_right = 636
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	offset_top = 284
 	offset_bottom = 284
 	add_theme_stylebox_override("panel", _paper(Color("#fff8e8"), Color("#c5a572"), 22))
@@ -56,9 +58,11 @@ func _ready() -> void:
 	column.add_child(teams)
 	for side in 2:
 		var card := PanelContainer.new()
+		card.name = "BlueResultCard" if side == Sim.BLUE else "RedResultCard"
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", _paper(PAPER[side], TEAM_INK[side].lightened(0.5), 13))
 		teams.add_child(card)
+		_cards.append(card)
 		var content := VBoxContainer.new()
 		card.add_child(content)
 		var header := HBoxContainer.new()
@@ -86,20 +90,20 @@ func _ready() -> void:
 
 
 func show_result(model: Sim) -> void:
+	if model.winner == -1:
+		return
+	var draw := model.winner == Sim.DRAW
 	for side in 2:
 		var won := model.winner == side
-		var draw := model.winner == Sim.DRAW
+		_cards[side].visible = draw or won
 		_medals[side].crowned = won
+		_stats[side].visible = _cards[side].visible and model.rules.show_teaching_stats
+		if not _cards[side].visible:
+			continue
 		_medals[side].queue_redraw()
 		var team := "蓝方王国" if side == Sim.BLUE else "红方王国"
 		_team_titles[side].text = team if model.is_human(side) else team + " · 电脑"
-		if draw:
-			_encouragements[side].text = "一起完成挑战！"
-		elif won:
-			_encouragements[side].text = "守护成功！"
-		else:
-			_encouragements[side].text = "勇气之星！"
-		_stats[side].visible = model.rules.show_teaching_stats
+		_encouragements[side].text = "一起完成挑战！" if draw else "守护成功！"
 		if _stats[side].visible:
 			var s := model.teaching_summary(side)
 			var army := "召唤伙伴 %d　最高时代 %s" % [s.summoned, Eras.NAMES[s.highest_age]]
@@ -109,6 +113,10 @@ func show_result(model: Sim) -> void:
 					s.attempted, s.first_correct, percent, s.corrected, s.finally_correct, army]
 			else:
 				_stats[side].text = army
+	var width := DRAW_WIDTH if draw else WINNER_WIDTH
+	offset_left = -width / 2.0
+	offset_right = width / 2.0
+	offset_bottom = offset_top
 	show()
 
 

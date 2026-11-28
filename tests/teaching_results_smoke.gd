@@ -94,61 +94,127 @@ func _test_recruits() -> void:
 
 func _test_result_screen() -> void:
 	var settings := root.get_node("GameSettings")
-	settings.solo = false
 	settings.battle_rules.assist_preset = Sim.Rules.AssistPreset.PRESCHOOL
 	settings.battle_rules.show_teaching_stats = true
-	change_scene_to_file(MATCH)
-	if not await _expect_scene(MATCH):
-		return
-	var model: Sim = current_scene.model
-	var result: Results = current_scene.get_node("MatchResults")
-	current_scene._restart() # Discard any default auto-recruit during scene loading.
-	_check(not result.visible, "results stay hidden in an active game")
-	for winner in [Sim.BLUE, Sim.RED, Sim.DRAW]:
-		# Exercise the model's real castle settlement, not a synthetic assignment of its winner.
-		model.preparation_left = 0
-		model.set_auto_enabled(Sim.BLUE, false)
-		model.set_auto_enabled(Sim.RED, false)
-		model.summon(Sim.BLUE, Sim.Stats.Kind.SWORDSMAN)
-		var q := model.begin_question(Sim.BLUE)
-		model.answer_question(Sim.BLUE, q.token, q.correct)
-		var before := model.teaching_summary(Sim.BLUE)
-		var crystals := model.crystals.duplicate()
-		for side in 2:
-			if winner != side:
-				model.castle_hp[side] = 0
-		model.step(DT)
-		current_scene._refresh(0.0)
-		_check(model.winner == winner and result.visible and current_scene.get_node("%MatchStatus").text == ["蓝方获胜！", "红方获胜！", "平局"][winner],
-			"result heading identifies actual finishing side or draw")
-		_check(result._medals[0].visible and result._medals[1].visible and result._medals[0].crowned == (winner == Sim.BLUE)
-			and result._medals[1].crowned == (winner == Sim.RED) and result._encouragements.all(func(label): return not label.text.is_empty()),
-			"both teams receive a medal and encouragement for either outcome")
-		_check(result._stats[0].text.contains("首答正确率 100%") and result._stats[1].text.contains("未答题")
-			and result._stats[0].text.contains("召唤伙伴 1"), "teacher display distinguishes real first attempts, unanswered questions and purchases")
-		model.step(5)
-		result.show_result(model)
-		_check(model.teaching_summary(Sim.BLUE) == before and model.crystals == crystals
-			and model.answer_question(Sim.BLUE, q.token, q.correct) == &"invalid", "opening or rereading results never grants money or changes counters")
-		for window_size in [Vector2i(1280,720), Vector2i(1920,1080)]:
-			root.size = window_size
-			await process_frame
-			await process_frame
-			var bounds: Rect2 = result.get_global_rect()
-			_check(current_scene.get_global_rect().encloses(bounds) and bounds.end.y <= current_scene.get_node("Questions").get_global_rect().position.y
-				and bounds.position.y >= current_scene.get_node("%StatusPanel").get_global_rect().end.y,
-				"result, winner heading and math panels fit at %s" % window_size)
-		if winner == Sim.DRAW:
-			model.solo = true
-			result.show_result(model)
-			_check(result._team_titles[1].text.contains("电脑") and not result._stats[1].text.contains("答题")
-				and result._stats[1].text.contains("召唤伙伴"), "computer side shows only real army statistics")
-			model.rules.show_teaching_stats = false
-			result.show_result(model)
-			_check(not result._stats[0].visible and not result._stats[1].visible, "teacher can hide statistics for both teams")
-			if _click_button(current_scene.get_path_to(result.find_child("ResultMenu", true, false))):
-				await _expect_scene(MAIN_MENU)
+	settings.battle_rules.ai_level = 1
+	settings.battle_rules.initial_crystals = 4
+	settings.battle_rules.preparation_seconds = 30
+	for solo in [false, true]:
+		settings.solo = solo
+		change_scene_to_file(MATCH)
+		if not await _expect_scene(MATCH):
 			return
-		_click_button(current_scene.get_path_to(result.find_child("ResultReplay", true, false)))
-		_check(not result.visible and model.winner == -1 and model.teaching_summary(Sim.BLUE).attempted == 0,
-			"play again closes the result and starts a clean match")
+		var model: Sim = current_scene.model
+		var result: Results = current_scene.get_node("MatchResults")
+		current_scene._restart() # Discard any default auto-recruit during scene loading.
+		result.show_result(model)
+		_check(not result.visible, "results stay hidden in an active game")
+		for winner in [Sim.BLUE, Sim.RED, Sim.DRAW]:
+			await _test_outcome(model, result, winner)
+			if solo and winner == Sim.DRAW:
+				if _click_button(current_scene.get_path_to(result.find_child("ResultMenu", true, false))):
+					await _expect_scene(MAIN_MENU)
+				return
+			if not _click_button(current_scene.get_path_to(result.find_child("ResultReplay", true, false))):
+				return
+			_check(not result.visible and model.winner == -1 and model.rules.show_teaching_stats
+				and model.teaching_summary(Sim.BLUE).attempted == 0 and model.teaching_summary(Sim.RED).summoned == 0,
+				"play again clears both summaries and starts a clean match")
+
+
+func _test_outcome(model: Sim, result: Results, winner: int) -> void:
+	model.set_auto_enabled(Sim.BLUE, false)
+	model.set_auto_enabled(Sim.RED, false)
+	for side in 2:
+		if not model.is_human(side):
+			continue
+		_check(model.summon(side, Sim.Stats.Kind.SWORDSMAN), "a real paid purchase is recorded")
+		for attempt in side + 1:
+			var q := model.begin_question(side)
+			_check(model.answer_question(side, q.token, q.correct) == &"correct", "real first-try math on side %d" % side)
+	if model.solo:
+		model.step(10.0) # The computer recruits normally while the castles are preparing.
+	var summaries := [model.teaching_summary(Sim.BLUE), model.teaching_summary(Sim.RED)]
+	_check(summaries[0].summoned > 0 and summaries[1].summoned > 0
+		and summaries[0].attempted == 1 and summaries[1].attempted == (0 if model.solo else 2),
+		"both teams earn genuine summaries before the outcome")
+	var fresh := model.begin_question(Sim.BLUE)
+	var crystals := model.crystals.duplicate()
+
+	# Set castle HP and let the model determine the actual outcome.
+	model.preparation_left = 0.0
+	for side in 2:
+		if winner != side:
+			model.castle_hp[side] = 0
+	model.step(DT)
+	current_scene._refresh(0.0)
+	_check(model.winner == winner and result.visible and current_scene.get_node("%MatchStatus").text == ["蓝方获胜！", "红方获胜！", "平局"][winner],
+		"the heading identifies the castle outcome in solo=%s" % model.solo)
+	for side in 2:
+		var shown := winner == Sim.DRAW or side == winner
+		_check(result._cards[side].is_visible_in_tree() == shown and result._medals[side].is_visible_in_tree() == shown
+			and result._encouragements[side].is_visible_in_tree() == shown and result._stats[side].is_visible_in_tree() == shown,
+			"only the appropriate card, medal, encouragement and statistics are visible")
+		_check(result._medals[side].crowned == (side == winner), "the crown remains reserved for the true winner")
+		if not shown:
+			continue
+		var stats := result._stats[side].text
+		_check(result._encouragements[side].text == ("一起完成挑战！" if winner == Sim.DRAW else "守护成功！")
+			and stats.contains("召唤伙伴 %d" % summaries[side].summoned) and stats.contains("最高时代"),
+			"shown teams receive their outcome message and actual army statistics")
+		if model.is_human(side):
+			_check(stats.contains("答题 %d" % summaries[side].attempted) and stats.contains("首答正确率 100%"),
+				"the human card reports the shown team's genuine mathematical results")
+		else:
+			_check(result._team_titles[side].text.contains("电脑") and not stats.contains("答题"),
+				"the computer card displays genuine army figures only")
+	model.step(5.0)
+	result.show_result(model)
+	_check(model.teaching_summary(Sim.BLUE) == summaries[0] and model.teaching_summary(Sim.RED) == summaries[1]
+		and model.crystals == crystals and model.answer_question(Sim.BLUE, fresh.token, fresh.correct) == &"invalid",
+		"opening or rereading results preserves both summaries and grants no more resources")
+
+	for window_size in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = window_size
+		await _settle_layout()
+		_check_layout(result, winner, window_size)
+		var height_with_stats := result.size.y
+		model.rules.show_teaching_stats = false
+		result.show_result(model)
+		await _settle_layout()
+		_check(not result._stats[0].is_visible_in_tree() and not result._stats[1].is_visible_in_tree()
+			and result.size.y < height_with_stats,
+			"the teacher switch hides statistics and releases their space at %s" % window_size)
+		_check_layout(result, winner, window_size)
+		model.rules.show_teaching_stats = true
+		result.show_result(model)
+		await _settle_layout()
+
+
+func _settle_layout() -> void:
+	await process_frame
+	await process_frame
+
+
+func _check_layout(result: Results, winner: int, window_size: Vector2i) -> void:
+	var bounds := result.get_global_rect()
+	var canvas: Rect2 = current_scene.get_global_rect()
+	var replay := result.find_child("ResultReplay", true, false) as Button
+	var menu := result.find_child("ResultMenu", true, false) as Button
+	_check(canvas.encloses(bounds) and is_equal_approx(bounds.get_center().x, canvas.get_center().x)
+		and bounds.end.y <= current_scene.get_node("Questions").get_global_rect().position.y
+		and bounds.position.y >= current_scene.get_node("%StatusPanel").get_global_rect().end.y,
+		"result is centered between heading and math panels at %s" % window_size)
+	_check(bounds.encloses(replay.get_global_rect()) and bounds.encloses(menu.get_global_rect())
+		and not replay.get_global_rect().intersects(menu.get_global_rect()),
+		"both result buttons remain visible and separate at %s" % window_size)
+	if winner == Sim.DRAW:
+		var blue := result._cards[Sim.BLUE].get_global_rect()
+		var red := result._cards[Sim.RED].get_global_rect()
+		_check(is_equal_approx(bounds.size.x, Results.DRAW_WIDTH) and blue.end.x < red.position.x
+			and bounds.encloses(blue) and bounds.encloses(red), "draw preserves the two-card layout at %s" % window_size)
+	else:
+		var card := result._cards[winner].get_global_rect()
+		_check(bounds.size.x < Results.DRAW_WIDTH * 0.65 and bounds.encloses(card)
+			and is_equal_approx(card.get_center().x, canvas.get_center().x),
+			"the winner card fills a compact centered result at %s" % window_size)

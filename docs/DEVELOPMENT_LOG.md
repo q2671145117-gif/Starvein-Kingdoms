@@ -578,3 +578,39 @@ Godot 4.7.2 Standard（`ed1daf0bf`）。从干净导出的工程导入资源，�
 | `preschool_touch_smoke.gd` | 42 | 0 | 0 |
 | `teaching_results_smoke.gd` | 46 | 0 | 0 |
 | `play_guide_smoke.gd` | 25 | 0 | 0 |
+
+## 阶段二试玩修正 · 胜方单卡结算
+
+2026-11-28，从 `eeb2f4c` 继续。结算读取模型已登记的胜方，在标题下水平居中显示获胜王国、王冠、「守护成功！」和启用的教学统计。单胜面板宽度从 1272 收至 660 逻辑像素，高度随明细收紧，原位置保留「再玩一次」和「主菜单」。平局恢复双方完成挑战的双卡。教师关闭统计只影响明细可见性。输方数据仍可通过 `Simulation.teaching_summary(side)` 读取。
+
+Godot 原生窗口对两局实际付费召唤、答题和攻城拍摄。蓝胜在 1280×720、红胜在 1920×1080；居中卡及按钮完整，面板底部与数学区相隔 45 个逻辑像素。获胜方各作答 20 题，其中 19 题首答正确、1 题纠错成功；战后可从结算进入主菜单。[蓝胜截图](reviews/winner-blue-1280.png) · [红胜截图](reviews/winner-red-1920.png)
+
+在干净的工程副本中使用 Godot 4.7.2 Standard 完成导入、主菜单 60 帧及全部 25 个 headless 脚本。结算专项覆盖单人、双人各自的蓝胜、红胜和平局，检查教师开关、双方后台记账、重开、容器与两个按钮在两种尺寸下的实际布局。阶段二基线为 2717 项；结算专项从 46 项扩至 197 项，合计 **2868 通过，0 失败**。其余 24 个脚本原样执行。三项数值模拟按既有回归入口运行，脚本只报告数值与退出码。云端测试覆盖引擎窗口和软件输入，未进行实体 Windows 大屏或新一轮幼儿试玩。
+
+| 脚本 | 通过 | 失败 | 退出码 |
+| --- | ---: | ---: | ---: |
+| `smoke.gd` | 23 | 0 | 0 |
+| `combat_smoke.gd` | 99 | 0 | 0 |
+| `roster_smoke.gd` | 101 | 0 | 0 |
+| `math_smoke.gd` | 181 | 0 | 0 |
+| `classroom_smoke.gd` | 88 | 0 | 0 |
+| `quiz_economy_sim.gd` | 4 | 0 | 0 |
+| `starwell_smoke.gd` | 67 | 0 | 0 |
+| `progression_smoke.gd` | 80 | 0 | 0 |
+| `era_dock_smoke.gd` | 241 | 0 | 0 |
+| `magic_transition_smoke.gd` | 34 | 0 | 0 |
+| `magic_units_smoke.gd` | 98 | 0 | 0 |
+| `legendary_units_smoke.gd` | 135 | 0 | 0 |
+| `knight_units_smoke.gd` | 55 | 0 | 0 |
+| `kingdom_framework_smoke.gd` | 45 | 0 | 0 |
+| `progression_balance_sim.gd` | — | — | 0 |
+| `knight_matchups_sim.gd` | — | — | 0 |
+| `legendary_matchups_sim.gd` | — | — | 0 |
+| `attack_timing_smoke.gd` | 135 | 0 | 0 |
+| `roster_timing_smoke.gd` | 788 | 0 | 0 |
+| `visual_profile_smoke.gd` | 39 | 0 | 0 |
+| `animation_preview_smoke.gd` | 318 | 0 | 0 |
+| `teacher_preset_smoke.gd` | 73 | 0 | 0 |
+| `preschool_touch_smoke.gd` | 42 | 0 | 0 |
+| `teaching_results_smoke.gd` | 197 | 0 | 0 |
+| `play_guide_smoke.gd` | 25 | 0 | 0 |
