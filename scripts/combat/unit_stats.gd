@@ -117,7 +117,7 @@ const AIR := 2
 @export_storage var chain_radius := 0.0
 ## One damage value for each subsequent hop, in order.
 @export_storage var chain_damage := PackedFloat32Array()
-@export_range(0.0, 1.0) var rebirth_ratio := 0.0
+@export_storage var rebirth_ratio := 0.0
 @export_storage var siege_charge_cooldown := 0.0
 @export_storage var siege_charge_damage := 0.0
 @export_storage var breath_cooldown := 0.0

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/rebirth.gd" id="rebirth"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -10,8 +11,13 @@ follow_through_end_ratio = 0.55
 target_rule = 1
 move_during_swing = true
 
+[sub_resource type="Resource" id="ability_rebirth"]
+script = ExtResource("rebirth")
+rebirth_ratio = 0.35
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_rebirth")]
 attack_timing = SubResource("NormalAttack")
 id = &"phoenix"
 display_name = "凤凰"
@@ -30,4 +36,3 @@ target_mask = 3
 damage_type = 1
 acquisition_radius = 245.0
 retreat_range = 72.0
-rebirth_ratio = 0.35
