@@ -1,5 +1,5 @@
 extends "res://tests/smoke.gd"
-## Native artwork fixtures are created in memory. The shipping project needs no art imports.
+## Synthetic clip edge cases and the imported swordsman artwork use the same renderer.
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Profile := preload("res://scripts/visuals/unit_visual_profile.gd")
 const VisualClip := preload("res://scripts/visuals/unit_visual_clip.gd")
@@ -93,6 +93,7 @@ func _run() -> void:
 	_check(probe.sources == [true, false, false, false],
 			"CanvasItem uses the valid sprite, damaged/missing-action fallback and forced vector path")
 	probe.free()
+	_test_swordsman_artwork()
 	_test_directions(profile)
 	_test_skill_artwork()
 	_test_live_state()
@@ -114,6 +115,46 @@ func _test_external_clip() -> void:
 			and profile.artwork(&"attack") == null, "disk clip preserves both frames and replaces only walk")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(folder)
+
+
+func _test_swordsman_artwork() -> void:
+	var profile := Animator.profile_for(&"swordsman")
+	var attack := profile.artwork(&"attack")
+	var tile_size := Vector2(128, 96)
+	var atlas_size := Vector2(896, 192)
+	var anchor := Vector2(64, 80)
+	if not _check(attack != null and attack.frames.get_frame_count(&"attack") == 14
+			and attack.hit_frame == 10 and not attack.frames.get_animation_loop(&"attack"),
+			"shipped sword attack has fourteen non-looping frames and contacts on frame eleven"):
+		return
+	_check((attack.foot_anchor * tile_size).is_equal_approx(anchor), "sword attack keeps the authored foot pivot")
+	for index in 14:
+		var column := index % 7
+		var row := floori(index / 7.0)
+		var cell := Rect2(Vector2(column, row) * tile_size, tile_size)
+		var texture := attack.frames.get_frame_texture(&"attack", index) as AtlasTexture
+		var mask := attack.mask_for(index, tile_size) as AtlasTexture
+		_check(texture != null and mask != null and texture.filter_clip and mask.filter_clip
+				and texture.region == cell and mask.region == cell
+				and texture.atlas.get_size() == atlas_size and mask.atlas.get_size() == atlas_size,
+				"sword attack frame %d and its team mask use the same clipped atlas cell" % (index + 1))
+	for action: StringName in [&"idle", &"walk"]:
+		var rest := profile.artwork(action)
+		_check(rest != null and rest.frames.get_frame_count(action) == 1 and rest.frames.get_animation_loop(action)
+				and (rest.foot_anchor * tile_size).is_equal_approx(anchor)
+				and rest.frames.get_frame_texture(action, 0) == attack.frames.get_frame_texture(&"attack", 0)
+				and rest.mask_for(0, tile_size) == attack.mask_for(0, tile_size),
+				"sword %s reuses the first attack cell with its matching team color" % action)
+	_check(profile.artwork(&"hit") == null and profile.artwork(&"die") == null
+			and Animator.artwork_for(profile, &"attack", true) == null,
+			"sword hit, departure and forced-vector attack remain available as procedural poses")
+	var timing := BattleModel.new().unit_types[S.Kind.SWORDSMAN].attack_timing
+	var hit := timing.hit_ratio
+	var recover := timing.follow_through_end_ratio
+	_check(Animator.frame_for(profile, &"attack", 0, hit - 0.00001, hit, recover) == 9
+			and Animator.frame_for(profile, &"attack", 0, hit, hit, recover) == 10
+			and Animator.frame_for(profile, &"attack", 0, recover, hit, recover) == 13,
+			"shipped art advances to frame eleven at impact and reaches its final pose by recovery")
 
 
 func _test_directions(profile: Profile) -> void:

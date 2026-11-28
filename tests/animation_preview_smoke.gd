@@ -21,6 +21,7 @@ func _run() -> void:
 	var pause: Button = preview.get_node("%Pause")
 	var progress: HSlider = preview.get_node("%Progress")
 	var impact: Button = preview.get_node("%Impact")
+	var readout: Label = preview.get_node("%Readout")
 	_check(units.item_count == 27, "developer viewer lists the three ages and 27 actual units")
 	var seen := {}
 	for i in units.item_count:
@@ -55,19 +56,34 @@ func _run() -> void:
 	_check(not preview.playing and pause.button_pressed, "jump to contact pauses the viewer")
 	_check(is_equal_approx(preview.elapsed, 0.3) and is_equal_approx(preview.canvas.progress, shared_hit),
 			"contact button seeks to simulation contact time")
-	var sample := Animator.frame_for(preview.canvas.profile, preview.action, preview.elapsed,
-			preview.canvas.progress, shared_hit, stats.attack_timing.follow_through_end_ratio, true)
-	_check(is_equal_approx(sample, 4.0), "swordsman contact uses the fifth battle pose")
+	var contact_readout := readout.text
+	_check("正式素材" in contact_readout and "第 11 帧" in contact_readout and "命中 0.30 秒" in contact_readout,
+			"swordsman contact reports frame eleven of the imported sprite attack at 0.30 seconds")
 	_choose(sides, 1)
-	_check(preview.canvas.side == 1 and is_equal_approx(preview.elapsed, 0.3), "red team preserves the sampled pose")
+	_check(preview.canvas.side == 1 and is_equal_approx(preview.elapsed, 0.3) and readout.text == contact_readout,
+			"red team preserves the imported contact pose and time")
 	preview._process(3.0)
-	_check(is_equal_approx(preview.elapsed, 0.3), "paused viewer clock stays frozen")
+	_check(is_equal_approx(preview.elapsed, 0.3) and readout.text == contact_readout,
+			"paused viewer holds the imported sprite pose")
+	progress.value = 0.2999
+	_check("第 10 帧" in readout.text and "前摇" in readout.text,
+			"scrubbing before contact shows the final imported windup frame")
 	progress.value = 0.52
 	_check(is_equal_approx(preview.elapsed, 0.52), "paused viewer scrubs to chosen progress")
 	_choose(source, 1)
-	_check(preview.canvas.force_vector, "vector-only mode reaches the production renderer")
+	impact.pressed.emit()
+	_check(preview.canvas.force_vector and "矢量绘制" in readout.text and "第 5 帧" in readout.text
+			and "命中 0.30 秒" in readout.text, "forced vector attack keeps its fifth pose at the same impact time")
 	_choose(source, 0)
-	_check(not preview.canvas.force_vector, "configured artwork mode can be restored")
+	_check(not preview.canvas.force_vector and "正式素材" in readout.text, "imported sword attack can be restored")
+	for action: StringName in [&"idle", &"walk"]:
+		_choose(actions, _action_index(actions, action))
+		_check("正式素材" in readout.text and "第 1 帧" in readout.text,
+				"swordsman %s shows the single imported rest pose" % action)
+	for action: StringName in [&"hit", &"die"]:
+		_choose(actions, _action_index(actions, action))
+		_check("矢量绘制" in readout.text, "swordsman %s retains the vector fallback" % action)
+	_choose(actions, _action_index(actions, &"attack"))
 	var engine_speed := Engine.time_scale
 	_choose(speed, 0)
 	pause.button_pressed = false

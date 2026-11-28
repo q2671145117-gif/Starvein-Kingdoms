@@ -1,6 +1,6 @@
 # 《双王国：星脉之战》阶段 6A · 美术设计圣经与素材规格
 
-状态为待审核。规格以远端 `main` 的 `62d6675ee08fa1447f0d4467f6a33a4834984ef5` 为工程基准。Godot 4.7.2 Standard 的上一阶段验收为 30 个 headless 脚本、6,031 项断言通过、0 项失败。以下帧数、尺寸、配色和批次是阶段 6A 提案。战斗时点、动作键、事件与界面尺寸均引用当前工程。[设计圣经](GDD_V1.0.md) · [技术架构](TECHNICAL_ARCHITECTURE.md) · [开发日志](DEVELOPMENT_LOG.md#2026-11-28--正式美术前的技能规则与接入验收) · [能力模块化](ABILITY_MODULARIZATION.md)
+阶段 6A 生产规格已获原则通过。规格以远端 `main` 的 `62d6675ee08fa1447f0d4467f6a33a4834984ef5` 为工程基准。Godot 4.7.2 Standard 的上一阶段验收为 30 个 headless 脚本、6,031 项断言通过、0 项失败。下文保留阶段 6A 评审时的帧数、尺寸、配色和批次。基础剑士本轮试玩采用上传的 14 帧攻击图，第 11 帧命中，待机与移动共用首帧。当前接入配置见[动画系统手册](ANIMATION_SYSTEM.md#基础剑士--14-帧试玩素材)。战斗时点、动作键、事件与界面尺寸均引用当前工程。[设计圣经](GDD_V1.0.md) · [技术架构](TECHNICAL_ARCHITECTURE.md) · [开发日志](DEVELOPMENT_LOG.md#2026-11-28--正式美术前的技能规则与接入验收) · [能力模块化](ABILITY_MODULARIZATION.md)
 
 阶段五记录所称的素材接入手册位于 `ANIMATION_SYSTEM.md`。技能及兵牌使用该手册的现行节和 `UnitVisualProfile` 实现。`ABILITY_AUTHORING.md` 补充普通动作建档与导入步骤。[素材接入手册](ANIMATION_SYSTEM.md) · [能力与外观制作](ABILITY_AUTHORING.md) · [阶段五审查](reviews/phase-5-legendary.md)
 

@@ -9,3 +9,8 @@ template = &"sword_slash"
 amplitude = 1.0
 pose_times = PackedFloat32Array(0, 6, 12, 16, 18, 24, 33, 39)
 hit_pose = 4
+clip_paths = Dictionary[StringName, String]({
+&"attack": "res://resources/visuals/clips/swordsman/attack.tres",
+&"idle": "res://resources/visuals/clips/swordsman/idle.tres",
+&"walk": "res://resources/visuals/clips/swordsman/walk.tres"
+})

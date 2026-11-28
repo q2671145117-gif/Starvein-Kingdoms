@@ -766,3 +766,49 @@ Godot 4.7.2 下，全部 30 个 headless 脚本退出 0，共 6,031 项通过、
 | `formation_cooperation_smoke.gd` | 215 | 0 | 0 |
 | `flank_steering_smoke.gd` | 33 | 0 | 0 |
 | `formation_contact_smoke.gd` | 17 | 0 | 0 |
+
+## 基础剑士 · 上传攻击图的 14 帧试玩样板
+
+以 `92114d6` 为起点，基础剑士的 `UnitVisualProfile.clip_paths` 接入普通攻击、待机及移动。战场和开发预览共用这些资源。剑士原有的程序姿态继续承担受击、死亡及外部剪辑回退。蓝红围巾、袖口和衣摆通过既有队色遮罩着色，翻转跟随攻击起手时的朝向。[外观配置](../resources/visuals/units/swordsman.tres) · [动作与回退说明](ANIMATION_SYSTEM.md#基础剑士--14-帧试玩素材)
+
+- **素材。** 上传 ZIP 内的 RGBA 原件为 2172×724，共 1,052,942 字节，SHA-256 为 `604c3192441db789585f8eff35d796eee11b5535bfe83d9369ad5b5ce50f736e`。以人物与剑的实际间隙分帧，下排内部分界横坐标为 218、555、870、1235、1545、1850。全套沿用同一 1/4 比例，从靴底对齐到每格 (64,80)，编成两张 896×192 图集，每一格为 128×96。原稿在 `art_sources/` 中留存，由 `.gdignore` 排除在游戏导入之外。[源稿](../art_sources/swordsman/swordsman_attack_14_original.png) · [运行纹理](../assets/art/units/swordsman)
+- **动作。** 非循环的 14 帧普攻按前摇和收势分别采样，索引 10 在 0.30 秒出现，0.65 秒恢复行动。待机与移动各使用第 1 帧的同一纹理和遮罩。逐帧核查中，剑尖完整，未见相邻角色，鞋底主体均止于格内 y=79。末帧剑尖比首帧向前约 4 px、向下约 5 px，切回待机时手臂和剑尖有小幅回收。[F6 全部姿态](reviews/swordsman14/F6-all-poses.png)
+- **图形试玩。** Godot 4.7.2 官方版在 Linux X11、1280×720 下走通主菜单、本地双人、双方付费购兵和默认 30 秒备战。两名剑士连续两轮互击，双方生命均为 30 → 22 → 14。暂停冻结血量和攻击进度，恢复后继续，重开清除旧兵与表现对象。F6 在 0.25×、1×、暂停拖动及跳命中点时均使用同一素材。蓝红读数都为第 11 帧。切到旧矢量时，同一时点为第 5 姿态。[实战](reviews/swordsman14/F5-first-duel.png) · [蓝方命中帧](reviews/swordsman14/F6-blue-frame11.png) · [红方命中帧](reviews/swordsman14/F6-red-frame11.png)
+- **Windows 试玩包。** 使用与引擎同版本的官方 x86-64 Windows 发布模板，在隔离副本中导出 `Starvein-Kingdoms-Swordsman14-Windows-x86_64.zip`。解压后将 EXE 和同名 PCK 放在一起，运行 EXE。已校验 ZIP、PE 和 PCK，使用 Linux Godot 加载包内主菜单、对局及预览场景，并核对包内 14 格主图、队色遮罩、命中帧及两个静态占位。Windows 真机启动待验。
+
+### 本轮 headless 逐项结果
+
+Godot `4.7.2.stable.official.ed1daf0bf` 从空缓存导入，主入口及 F6 预览场景各运行 60 帧。技术架构列出的 30 个脚本分别使用独立用户数据目录，全部以 0 退出。27 个脚本共报告 **6056 通过、0 失败**，较接入前的 6031 项增加 25 项。另 3 个对阵或成长模拟只输出统计，通过数与失败数标为「—」。攻击时序用例覆盖目标失效、死亡、重开和胜负中断，并验证 60 个完整周期只造成 480 点伤害。另在独立工程副本清空剑士 `clip_paths` 并重启，确认三个动作恢复矢量路径，命中仍为原第 5 姿态。[时序用例](../tests/attack_timing_smoke.gd) · [资源回归](../tests/visual_profile_smoke.gd) · [预览回归](../tests/animation_preview_smoke.gd)
+
+| 脚本 | 通过 | 失败 | 退出码 |
+| --- | ---: | ---: | ---: |
+| `smoke.gd` | 23 | 0 | 0 |
+| `combat_smoke.gd` | 99 | 0 | 0 |
+| `roster_smoke.gd` | 106 | 0 | 0 |
+| `math_smoke.gd` | 181 | 0 | 0 |
+| `classroom_smoke.gd` | 88 | 0 | 0 |
+| `quiz_economy_sim.gd` | 4 | 0 | 0 |
+| `starwell_smoke.gd` | 67 | 0 | 0 |
+| `progression_smoke.gd` | 80 | 0 | 0 |
+| `era_dock_smoke.gd` | 255 | 0 | 0 |
+| `magic_transition_smoke.gd` | 34 | 0 | 0 |
+| `magic_units_smoke.gd` | 98 | 0 | 0 |
+| `legendary_units_smoke.gd` | 148 | 0 | 0 |
+| `knight_units_smoke.gd` | 55 | 0 | 0 |
+| `kingdom_framework_smoke.gd` | 45 | 0 | 0 |
+| `progression_balance_sim.gd` | — | — | 0 |
+| `knight_matchups_sim.gd` | — | — | 0 |
+| `legendary_matchups_sim.gd` | — | — | 0 |
+| `attack_timing_smoke.gd` | 135 | 0 | 0 |
+| `roster_timing_smoke.gd` | 788 | 0 | 0 |
+| `visual_profile_smoke.gd` | 70 | 0 | 0 |
+| `animation_preview_smoke.gd` | 449 | 0 | 0 |
+| `teacher_preset_smoke.gd` | 73 | 0 | 0 |
+| `preschool_touch_smoke.gd` | 42 | 0 | 0 |
+| `teaching_results_smoke.gd` | 197 | 0 | 0 |
+| `play_guide_smoke.gd` | 25 | 0 | 0 |
+| `ability_parity_smoke.gd` | 145 | 0 | 0 |
+| `ability_definition_smoke.gd` | 2584 | 0 | 0 |
+| `formation_cooperation_smoke.gd` | 215 | 0 | 0 |
+| `flank_steering_smoke.gd` | 33 | 0 | 0 |
+| `formation_contact_smoke.gd` | 17 | 0 | 0 |

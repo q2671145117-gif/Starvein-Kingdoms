@@ -1,0 +1,276 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_clip.gd" id="Clip"]
+[ext_resource type="Texture2D" path="res://resources/visuals/clips/swordsman/rest_texture.tres" id="RestTexture"]
+[ext_resource type="Texture2D" path="res://resources/visuals/clips/swordsman/rest_mask.tres" id="RestMask"]
+[ext_resource type="Texture2D" path="res://assets/art/units/swordsman/attack.png" id="AttackAtlas"]
+[ext_resource type="Texture2D" path="res://assets/art/units/swordsman/attack_mask.png" id="MaskAtlas"]
+
+[sub_resource type="AtlasTexture" id="Attack01"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(128, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack02"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(256, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack03"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(384, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack04"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(512, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack05"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(640, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack06"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(768, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack07"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(0, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack08"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(128, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack09"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(256, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack10"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(384, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack11"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(512, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack12"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(640, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack13"]
+atlas = ExtResource("AttackAtlas")
+region = Rect2(768, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask01"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(128, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask02"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(256, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask03"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(384, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask04"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(512, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask05"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(640, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask06"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(768, 0, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask07"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(0, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask08"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(128, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask09"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(256, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask10"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(384, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask11"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(512, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask12"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(640, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Mask13"]
+atlas = ExtResource("MaskAtlas")
+region = Rect2(768, 96, 128, 96)
+filter_clip = true
+
+[sub_resource type="SpriteFrames" id="Frames"]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("RestTexture")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack01")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack02")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack03")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack04")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack05")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack06")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack07")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack08")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack09")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack10")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack11")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack12")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Attack13")
+}
+],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}]
+
+[sub_resource type="SpriteFrames" id="Mask"]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("RestMask")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask01")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask02")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask03")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask04")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask05")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask06")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask07")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask08")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask09")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask10")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask11")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask12")
+},
+{
+"duration": 1.0,
+"texture": SubResource("Mask13")
+}
+],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}]
+
+[resource]
+script = ExtResource("Clip")
+action = &"attack"
+frames = SubResource("Frames")
+animation = &"attack"
+hit_frame = 10
+foot_anchor = Vector2(0.5, 0.833333333333)
+team_mask = SubResource("Mask")
