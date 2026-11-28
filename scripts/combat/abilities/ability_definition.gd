@@ -21,8 +21,10 @@ func configuration_errors(profile: Resource) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for field in parameters():
 		var key: StringName = field.name
-		if not key in profile:
+		if key not in profile:
 			errors.append("Unknown combat parameter '%s'" % key)
+		elif typeof(profile.get(key)) != field.type:
+			errors.append("Unexpected type for combat parameter '%s'" % key)
 		elif field.hint == PROPERTY_HINT_RANGE:
 			var limits: PackedStringArray = field.hint_string.split(",")
 			var value := float(get(key))
@@ -33,4 +35,6 @@ func configuration_errors(profile: Resource) -> PackedStringArray:
 
 func apply_to(profile: Resource) -> void:
 	for field in parameters():
-		profile.set(field.name, get(field.name))
+		var value: Variant = get(field.name)
+		# Each compiled roster owns its list of chain-hop damage values.
+		profile.set(field.name, value.duplicate() if value is PackedFloat32Array else value)

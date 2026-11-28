@@ -132,8 +132,9 @@ const AIR := 2
 func ability_errors() -> PackedStringArray:
 	var errors := PackedStringArray()
 	var seen := {}
+	var owners := {}
+	var prefix := "%s (%s)" % [id, resource_path]
 	for definition in abilities:
-		var prefix := "%s (%s)" % [id, resource_path]
 		if definition == null:
 			errors.append("%s: empty ability slot" % prefix)
 			continue
@@ -141,6 +142,10 @@ func ability_errors() -> PackedStringArray:
 		if key == &"" or seen.has(key):
 			errors.append("%s: missing or duplicate ability id '%s'" % [prefix, key])
 		seen[key] = true
+		for field in definition.parameters():
+			if owners.has(field.name):
+				errors.append("%s: %s and %s both define %s" % [prefix, owners[field.name], key, field.name])
+			owners[field.name] = key
 		for error in definition.configuration_errors(self):
 			errors.append("%s/%s: %s" % [prefix, key, error])
 	return errors
