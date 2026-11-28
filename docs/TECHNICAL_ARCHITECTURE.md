@@ -4,9 +4,11 @@
 
 工程使用 Godot 4.7.2 标准版、GDScript 和 GL Compatibility 渲染器。根目录的 `project.godot` 定义主场景、输入动作和自动加载节点。逻辑画布是 1920×1080，桌面默认窗口为 1280×720。采用 `canvas_items` 等比缩放，宽高比不同时留边。
 
-## 阶段四架构评审
+## 可挂载能力与表现
 
-当前模拟与结算继续采用阶段 1B 已验收的攻击时钟和能力实现。新文档列出逐席的实际算法、现有字段的调用者、同一步的结算顺序，以及冰霜样板的验证和回退条件。可挂载的能力定义和可选特效映射均为待审方案。[27 种单位清单](ABILITY_INVENTORY.md) · [技术方案及批次](ABILITY_MODULARIZATION.md)
+每个制作期 `UnitStats` 可引用一组 `StarveinAbilityDefinition`。每个子类声明稳定 ID 和自己消费的导出参数。建局时 `Simulation._init` 解析名册；`Unit._init` 同样支持直接传入制作资源。带定义的单位会生成单独的有效配置，旧格式可直接沿用。所有调用方继续读取相同参数。既有配置检查范围、配套角色和目标约束，重复 ID 或参数冲突可由 `ability_errors()` 定位。单位引用、护盾余量、持续时间、弱来源、冷却与重生次数属于该单位的运行数据。[单位资源](../scripts/combat/unit_stats.gd) · [能力基类及各定义](../scripts/combat/abilities/) · [运行状态](../scripts/combat/unit_effects.gd)
+
+战场保留原物理步和信号顺序。主动能力、普通攻击、附加伤害以及伤亡/治疗仍由模型的既有函数结算。表现层按单位 ID 取独立外观，由 `attack_impact`、`skill_performed`、`magic_cast` 等信号播放动作与特效。空数组兼容旧数据；没有独立技能的兵种可继续使用基础规则。[配置与更换美术](ABILITY_AUTHORING.md) · [逐席能力](ABILITY_INVENTORY.md) · [批次及回退](ABILITY_MODULARIZATION.md)
 
 ## 场景与资源
 
@@ -185,6 +187,8 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/preschool_touch_smoke.gd
 & $godot --headless --path . --script res://tests/teaching_results_smoke.gd
 & $godot --headless --path . --script res://tests/play_guide_smoke.gd
+& $godot --headless --path . --script res://tests/ability_parity_smoke.gd
+& $godot --headless --path . --script res://tests/ability_definition_smoke.gd
 ```
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。

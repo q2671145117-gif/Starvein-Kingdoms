@@ -620,3 +620,78 @@ Godot 原生窗口对两局实际付费召唤、答题和攻城拍摄。蓝胜�
 阶段二结算修正已独立提交为 `9b5a463`。阶段三保留，执行时间调整至正式美术、动画、音频完成以后，届时结合课堂反馈统一处理兵种数值、局长和成长体验。本次运行的三个既有数值模拟用于正常回归，未设置新平衡实验，也未调整战斗、经济或成长参数。
 
 审查已逐一覆盖三个时代 27 个席位、技能运行状态、伤亡结算、名册、AI、兵牌、动画采样和预览。阶段四建议先建立确定性行为对照，再将冰霜术士的三个参数迁入只读资源，仍由原模拟命中点调用目标独立的迟缓状态。该方案为**仅有设计规划**，等待项目方确认样板范围、兼容策略与后续名册评审边界。[审查清单](ABILITY_INVENTORY.md) · [分批迁移与回退](ABILITY_MODULARIZATION.md)
+
+## 2026-11-28 · 阶段四能力模块化
+
+**已实现并经过自动化测试，等待项目方验收。** 以 GitHub `main` 的 `97b682fb7d9253acd90542d3712c104b3e6ad369` 和 2,868 项断言为基准。Godot 4.7.2 Standard 先记录稳定实现的状态与事件，再逐批改用能力资源。每一批均复跑同一份 1,200 物理步轨迹和下表所列专项。
+
+| 批次与提交 | 变更与专项 |
+| --- | --- |
+| 基线 `43f87a5` | 从稳定版独立导出的工程录制两次。每步按单位序号记录原目标、位置、速度、HP、技能状态、攻速时钟、信号顺序及对局经济。两次记录逐字节相同。 |
+| 冰霜术士 `af22ee9` | 独立的 3 秒、×0.75、×1.2 配置。验证魔法、传奇、攻击时序和逐步轨迹；冰霜巨人此时仍用旧字段。 |
+| 冰霜巨人 `97ad465` | 用同种 Resource 配置 2 秒、×0.75、×1.1。复核魔法与传奇能力、强弱减速的刷新、暂停和失效。 |
+| 范围与命中附加 `6397a64` | 普通范围、带计数的次级攻击、灼烧、链击。复核魔法、传奇、战斗、王国框架与全员攻击时序。 |
+| 移动和受击被动、治疗 `6e8b1d6` | 距离冲锋、物理保护光环、普通治疗。复核骑士兵种、混战、全员时序及 F6 预览。 |
+| 主动与英雄能力 `fcbef60` | 贯穿、吐息、屏障、风暴、祝福、庇护、对城蓄能。复核骑士、魔法、传奇、全员时序与预览。 |
+| 致命伤 `94333e4` | 凤凰一次性涅槃。复核传奇致命伤与清理、全员时序、逐步轨迹及冰霜定义专项。 |
+| 装配校验 `406fb47`、`217cded` | 校验重复能力与字段冲突、配置替换、移除、跨阵营状态隔离、旧资源重载、独立数组，以及表现订阅对结算的影响。 |
+
+### 文件与用途
+
+- `scripts/combat/abilities/` 新增原生 Resource 基类 `ability_definition.gd` 和下表 16 个定义脚本，均包含 Godot 的同名 `.gd.uid`。定义导出制作参数，编辑器中可使用单位内嵌子资源或显式共享的外部资源。
+- `scripts/combat/unit_stats.gd` 增加挂载列表、校验与有效名册解析，兼容旧文件、工具和运行中的标量读取；`simulation.gd` 在建局时解析名册，并识别单独挂载的灼烧；`unit.gd` 支持直接传入制作期资源。运行时冷却与状态继续归每个单位及其 `UnitEffects` 所有。
+- 下表所列 `resources/units/<id>.tres` 共 18 个，把原参数移入子资源。27 个单位的基础属性和 AttackTiming 与原版本逐字段一致。普通选敌、飞行与防空、标签克制、穿甲、原有攻城倍率、守军弹道等继续使用已有的共用规则。
+- `tests/ability_parity_smoke.gd`、`tests/fixtures/ability_parity_97b682f.bin` 保存回放与 1,200 个每步摘要；`tests/ability_definition_smoke.gd`、`tests/fixtures/ability_parameters.gd`、`tests/fixtures/unit_parameters_97b682f.json` 分别负责装配与表现验收、独立提取旧字段、保存旧值。新增测试脚本和提取器均带同名 `.gd.uid`。
+- `docs/GDD_V1.0.md` 写入五项长期目标及 4B 排期；`TECHNICAL_ARCHITECTURE.md` 登记实际入口和运行命令；`ABILITY_MODULARIZATION.md` 标注实际交付和原审核方案的差异；`ABILITY_INVENTORY.md` 标明审查版本；`ABILITY_AUTHORING.md` 提供能力、动画和技能特效操作说明；本日志记录各批证据与测试。阶段三继续排在正式美术、动画、音频完成后。
+
+| 定义脚本（省略 .gd） | 所用单位资源（省略 .tres） |
+| --- | --- |
+| frost_on_hit | frost_mage、frost_giant |
+| area_hit、secondary_hit、burn_on_hit | mage 使用 area_hit；magic_swordsman 使用 secondary_hit；fire_spirit 使用 secondary_hit、burn_on_hit |
+| chain_lightning | thunder_giant |
+| charge、protection_aura、healing_attack | light_cavalry、wyvern 使用 charge；captain 使用 protection_aura；priest 使用 healing_attack |
+| piercing_arrow、dragon_breath、siege_charge | sharpshooter、dragon_king、star_cannon 各用对应定义 |
+| barrier、arcane_storm | templar 使用 barrier；archmage 使用 barrier、arcane_storm |
+| forest_blessing、forest_ward | elf_queen 使用两者，star_queen 使用 forest_blessing |
+| rebirth | phoenix |
+
+### 行为等价与复验
+
+1. 以固定输入、固定种子和 60 Hz 运行。冰霜/生命周期场景 540 步覆盖两方四个术士、两名巨人、受术者移动、刷新、到期、暂停与继续、重开与胜负。跨时代场景 660 步包含双方各 27 种单位的真实付费召唤、50/150 升级、交战、治疗及阵亡。对每步状态和当步有序信号的原生字节取 SHA-256；所有 1,200 步都与稳定版相同。隔离负对照把 0.75 改为 0.750001 后，测试于冰霜场景第 36 步报告首差并以 1 退出。
+2. 27 × 90 个旧导出字段逐项比较，双精度浮点使用原始位值。包含所有兵种价格、人口、攻防、冷却、攻击时序及能力参数。独立当前对局分别采用纯模型、默认表现、强制矢量、临时原生 SpriteFrames，155 步的战斗数据与事件逐步相同。临时帧只在测试中内存创建。
+3. 如需复现来源，将上述回放与提取脚本复制到用 `git archive 97b682f` 导出的独立工程中。在 Godot 4.7.2 导入工程后，给回放脚本附加 `-- --parity-record=<工程外绝对路径>`，给提取脚本附加 `-- --output=<工程外绝对路径>`。轨迹摘要文件的 SHA-256 为 `9bdc89be303c81548be0dab29f9c66229115e2ad76361044de5f14ba221af101`，字段文件为 `5c8c77200364adc9566b8e199c16275f5d9b013c33df45ae1dbf49274fc4a6dd`。回放附加 `-- --parity-detail=frost:36` 可输出具体步的完整状态。
+4. 从最终代码的干净归档重新导入、启动主菜单 60 帧并复跑两项新增专项，均正常退出。实体 Windows 触控一体机、本轮幼儿试玩与正式美术可读性仍待真机验收。
+
+### 全部 headless 结果
+
+25 个既有脚本共 2,868 项断言通过；新增两项专项，共 5,526 项断言通过，0 项失败。三个模拟脚本输出指标和退出码，未打印断言计数，以「—」记录。
+
+| 脚本 | 通过 | 失败 | 退出码 |
+| --- | ---: | ---: | ---: |
+| `smoke.gd` | 23 | 0 | 0 |
+| `combat_smoke.gd` | 99 | 0 | 0 |
+| `roster_smoke.gd` | 101 | 0 | 0 |
+| `math_smoke.gd` | 181 | 0 | 0 |
+| `classroom_smoke.gd` | 88 | 0 | 0 |
+| `quiz_economy_sim.gd` | 4 | 0 | 0 |
+| `starwell_smoke.gd` | 67 | 0 | 0 |
+| `progression_smoke.gd` | 80 | 0 | 0 |
+| `era_dock_smoke.gd` | 241 | 0 | 0 |
+| `magic_transition_smoke.gd` | 34 | 0 | 0 |
+| `magic_units_smoke.gd` | 98 | 0 | 0 |
+| `legendary_units_smoke.gd` | 135 | 0 | 0 |
+| `knight_units_smoke.gd` | 55 | 0 | 0 |
+| `kingdom_framework_smoke.gd` | 45 | 0 | 0 |
+| `progression_balance_sim.gd` | — | — | 0 |
+| `knight_matchups_sim.gd` | — | — | 0 |
+| `legendary_matchups_sim.gd` | — | — | 0 |
+| `attack_timing_smoke.gd` | 135 | 0 | 0 |
+| `roster_timing_smoke.gd` | 788 | 0 | 0 |
+| `visual_profile_smoke.gd` | 39 | 0 | 0 |
+| `animation_preview_smoke.gd` | 318 | 0 | 0 |
+| `teacher_preset_smoke.gd` | 73 | 0 | 0 |
+| `preschool_touch_smoke.gd` | 42 | 0 | 0 |
+| `teaching_results_smoke.gd` | 197 | 0 | 0 |
+| `play_guide_smoke.gd` | 25 | 0 | 0 |
+| `ability_parity_smoke.gd` | 74 | 0 | 0 |
+| `ability_definition_smoke.gd` | 2584 | 0 | 0 |
