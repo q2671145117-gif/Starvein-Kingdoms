@@ -3,6 +3,7 @@ extends "res://tests/smoke.gd"
 
 const Match := preload("res://scripts/combat/simulation.gd")
 const Settings := preload("res://scripts/settings/game_settings.gd")
+const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
 const TEACHER := "res://scenes/ui/teacher_settings.tscn"
 
@@ -15,11 +16,29 @@ func _run() -> void:
 	settings.solo = false
 	settings.voice_enabled = false
 	settings.starting_crystals = 10
+	var knight := Animator.profile_for(&"knight")
+	var archer := Animator.profile_for(&"archer")
+	var swordsman := Animator.profile_for(&"swordsman")
+	var originals := [knight.summon_portrait, archer.summon_portrait, swordsman.summon_portrait]
+	var artwork := GradientTexture2D.new()
+	artwork.gradient = Gradient.new()
+	artwork.width = 96
+	artwork.height = 160
+	var invalid := AtlasTexture.new()
+	invalid.atlas = artwork
+	invalid.region = Rect2(96, 0, 64, 64)
+	knight.summon_portrait = artwork
+	archer.summon_portrait = invalid
+	swordsman.summon_portrait = null
 	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		change_scene_to_file(ARENA)
 		if await _expect_scene(ARENA):
 			_test_pages(resolution)
+			_test_card_portraits(artwork, resolution)
+	knight.summon_portrait = originals[0]
+	archer.summon_portrait = originals[1]
+	swordsman.summon_portrait = originals[2]
 	_finish()
 
 
@@ -224,3 +243,31 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	_click_button("%RestartButton")
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueDragonKing").visible
 		and model.units.is_empty() and model.experience == [0, 0], "restart clears the legendary bench for both sides")
+
+
+func _test_card_portraits(artwork: Texture2D, resolution: Vector2i) -> void:
+	var model: Match = current_scene.model
+	for side in 2:
+		var prefix := "Blue" if side == 0 else "Red"
+		var card := _find(prefix + "Knight")
+		var portrait := card.get_node("Portrait") as TextureRect
+		_check(portrait.texture == artwork and portrait.flip_h == (side == 1)
+			and portrait.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
+			and portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			and portrait.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and card.get_global_rect().encloses(portrait.get_global_rect()) and portrait.size == Vector2(76, 54),
+			"%s uses the fitted artwork in its existing hit area at %s" % [card.name, resolution])
+		for kind in [Match.Stats.Kind.SWORDSMAN, Match.Stats.Kind.ARCHER]:
+			var fallback = _find(prefix + String(model.unit_types[kind].id).to_pascal_case()).get_node("Portrait")
+			_check(fallback.is_visible_in_tree() and fallback.texture == null and fallback.side == side and fallback.kind == kind,
+				"absent or invalid artwork keeps the correct team and unit silhouette")
+	var blue := _center(_find("BlueKnight").get_node("Portrait"))
+	var red := _center(_find("RedKnight").get_node("Portrait"))
+	var stock := model.crystals.duplicate()
+	var cost := model.unit_types[Match.Stats.Kind.KNIGHT].cost
+	_mouse_button(blue, true)
+	_mouse_button(blue, false)
+	_touch(3, red, true)
+	_touch(3, red, false)
+	_check(model.units.size() == 2 and model.crystals == [stock[0] - cost, stock[1] - cost],
+		"a mouse click and finger tap on the custom portraits each recruit once")

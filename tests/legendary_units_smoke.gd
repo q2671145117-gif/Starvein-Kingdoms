@@ -5,9 +5,11 @@ func _run() -> void:
 	_all_recruitment()
 	_cpu_decisions()
 	_templar_and_giant()
+	_overlapping_shields()
 	_wyvern_and_sky_warrior()
 	_lightning()
 	_rebirth()
+	_rebirth_with_castle_arrows()
 	_siege()
 	_breath()
 	_star_blessing()
@@ -68,6 +70,40 @@ func _wyvern_and_sky_warrior() -> void:
 	_check(ground.hp == 20 and flyer.hp == 37, "out-of-range air does not displace a reachable ground target")
 
 
+func _overlapping_shields() -> void:
+	var m := _battle()
+	var guard := _place(m, 0, K.TEMPLAR, 700)
+	guard.hp = 5
+	_place(m, 0, K.STAR_QUEEN, 650)
+	m.step(DT)
+	var events := [0, 0]
+	m.skill_performed.connect(func(_actor, ability):
+		if ability == &"barrier": events[0] += 1)
+	m.magic_cast.connect(func(_side, ability, _at, _radius):
+		if ability == &"barrier": events[1] += 1)
+	var foe := _place(m, 1, K.SWORDSMAN, 746)
+	m.step(0.25)
+	_check(guard.hp == 31 and guard.effects.shield_hp == 20 and guard.effects.barrier_left == 0
+		and events == [0, 0], "a stronger queen shield preserves the ready self-shield without either cast signal")
+	_act(m, foe)
+	_check(guard.effects.shield_hp == 12 and guard.effects.barrier_left == 0,
+		"an incoming strike reduces the existing shield before the next decision")
+	m.step(DT)
+	_check(guard.effects.shield_hp == 16 and guard.effects.barrier_left == 12 and events == [1, 1],
+		"as soon as protection would improve, the templar casts its shield and starts its cooldown once")
+	m.step(1)
+	_check(events == [1, 1], "the successful shield cannot fire again during cooldown")
+
+	m = _battle()
+	var archmage := _place(m, 0, K.ARCHMAGE, 740)
+	archmage.hp = 50
+	_place(m, 1, K.SWORDSMAN, 810)
+	var queen := _place(m, 0, K.STAR_QUEEN, 645)
+	m.step(DT)
+	_check(archmage.effects.shield_hp == 60 and archmage.hp == 76 and queen.blessings_remaining == 5
+		and queen.effects.blessing_left == 7.5, "a real blessing heals and spends a charge even when the archmage keeps its stronger shield")
+
+
 func _lightning() -> void:
 	var m := _battle()
 	var giant := _place(m, 0, K.THUNDER_GIANT, 700)
@@ -109,6 +145,47 @@ func _rebirth() -> void:
 	_act(m, enemy)
 	_check(departures == [0] and m.population_used(0) == 0 and not m.units.has(phoenix) and m.experience[1] == 1,
 		"second lethal hit finalizes exactly one death and releases population")
+
+
+func _rebirth_with_castle_arrows() -> void:
+	var m := _battle(true)
+	# Shorten the interval in this fixture so multiple real arrows are in flight to each gate.
+	m.rules.castle_arrow_interval = 0.20
+	m.defense = Sim.Defense.new(m.rules)
+	var phoenix := _place(m, 1, K.PHOENIX, 435)
+	var other := _place(m, 0, K.PHOENIX, 1485)
+	phoenix.hp = 30
+	m.step(0.25)
+	var first_impact := INF
+	for arrow in m.defense.arrows:
+		if arrow.target == phoenix:
+			first_impact = minf(first_impact, arrow.duration - arrow.elapsed)
+	if not _check(first_impact < INF, "blue castle launched at the first phoenix life"):
+		return
+	m.step((ceili(first_impact / DT - 0.000001) - 1) * DT)
+	var old_shots := m.defense.arrows.filter(func(arrow): return arrow.target == phoenix)
+	var other_shot = m.defense.arrows.filter(func(arrow): return arrow.target == other).back()
+	_check(old_shots.size() >= 2 and other_shot != null, "old-life shots and an unrelated castle projectile coexist")
+	# Neither the ready dragon breath (26) nor one knight-age arrow (5) is lethal alone.
+	_place(m, 0, K.DRAGON_KING, 370)
+	m.step(DT)
+	_check(phoenix.reborn and phoenix.hp == 18 and m.defense_damage[0] > 0 and m.experience[0] == 0,
+		"same-step castle and troop impacts still combine against the former life in one settlement")
+	_check(m.defense.arrows.all(func(arrow): return arrow.target != phoenix) and m.defense.arrows.has(other_shot),
+		"rebirth clears every remaining old-life shot immediately and preserves other targets' arrows")
+	var rebirth_time := m.match_time
+	var first_life_damage := m.defense_damage[0]
+	m.paused = true
+	m.step(2)
+	m.paused = false
+	_check(m.match_time == rebirth_time and phoenix.hp == 18, "pause preserves the new life and the other gate's arrows")
+	m.step(0.25)
+	_check(phoenix.hp == 18 and m.defense_damage[0] == first_life_damage and other.hp < 52,
+		"discarded shots do no later damage, while the unrelated gate continues hitting")
+	_check(m.defense.arrows.any(func(arrow): return arrow.target == phoenix), "the castle acquires the new life normally")
+	m.step(1.0)
+	_check(not m.units.has(phoenix) and m.population_used(1) == 0 and m.experience[0] == 1,
+		"new-life arrows can finish the phoenix for one final defeat")
 
 
 func _siege() -> void:

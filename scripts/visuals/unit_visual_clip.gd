@@ -39,6 +39,13 @@ static func usable_texture(texture: Texture2D) -> bool:
 	return true
 
 
+func duration() -> float:
+	var length := 0.0
+	for index in frames.get_frame_count(animation):
+		length += frames.get_frame_duration(animation, index)
+	return length / frames.get_animation_speed(animation)
+
+
 func mask_for(index: int, size: Vector2) -> Texture2D:
 	if not team_mask or not team_mask.has_animation(animation):
 		return null

@@ -5,6 +5,8 @@ signal attack_started(unit: Unit, sequence: int)
 signal attack_impact(unit: Unit, sequence: int, did_hit: bool)
 signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
 signal skill_performed(unit: Unit, action: StringName)
+## One world geometry event per ring or segment, with its actual source unit.
+signal skill_effect(unit: Unit, action: StringName, origin: Vector2, target: Vector2, extent: float)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
 signal health_restored(patient: Unit, amount: float)
@@ -493,11 +495,11 @@ func _tick(delta: float) -> void:
 		unit.update_charge()
 		var target := targets[i]
 		if unit.stats.breath_limit > 0:
-			Legendary.breath(unit, target, teams[1 - unit.side], hits, spell_path, skill_performed)
+			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed)
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
-			Magic.arcane(unit, target, teams[1 - unit.side], hits, magic_cast, skill_performed)
+			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed)
 		if unit.stats.support_radius > 0:
-			Magic.forest(unit, teams[unit.side], heals, magic_cast, skill_performed)
+			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.stats.attack_timing:
@@ -547,9 +549,11 @@ func _tick(delta: float) -> void:
 				for attacker in units:
 					if attacker.attack_target and attacker.attack_target.get_ref() == victim:
 						attacker.attack_target = null
+				if defense:
+					defense.discard_shots_at(victim)
 				heals.erase(victim)
 				skill_performed.emit(victim, &"rebirth")
-				magic_cast.emit(victim.side, &"rebirth", victim.visual_position(), 32.0)
+				_show_skill_area(victim, &"rebirth", victim.visual_position(), 32.0)
 				continue
 			units.erase(victim)
 			unit_removed.emit(victim)
@@ -859,7 +863,7 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 			damage += roundi(unit.stats.siege_charge_damage)
 			unit.effects.siege_left = unit.stats.siege_charge_cooldown
 			skill_performed.emit(unit, &"siege")
-			spell_path.emit(unit.side, &"siege", unit.visual_position(), goal, 0.0)
+			_show_skill_path(unit, &"siege", unit.visual_position(), goal, 0.0)
 		castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
 		if damage > 0:
 			_last_castle_hit[enemy_side] = match_time
@@ -871,9 +875,9 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 			if unit.stats.can_target(other.stats.layer) and other.position.distance_to(goal) <= unit.stats.splash:
 				_record_hit(hits, other, unit.stats, multiplier)
 	if target and not unit.stats.chain_damage.is_empty():
-		Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path, skill_performed)
+		Legendary.chain(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed)
 	if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0 or unit.stats.independent_burn:
-		Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast, skill_performed)
+		Magic.on_attack(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed)
 	if not unit.stats.attack_timing:
 		unit.cooldown = normal_attack_cycle(unit.stats)
 	attacked.emit(unit.side, unit.kind, unit.visual_position(), target.visual_position() if target else goal)
@@ -896,7 +900,19 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 		hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
 	unit.skill_left = unit.stats.piercing_interval
 	skill_performed.emit(unit, &"piercing")
-	piercing_fired.emit(unit.side, unit.visual_position(), victims.back().visual_position())
+	var end: Vector2 = victims.back().visual_position()
+	piercing_fired.emit(unit.side, unit.visual_position(), end)
+	skill_effect.emit(unit, &"piercing", unit.visual_position(), end, 0.0)
+
+
+func _show_skill_area(unit: Unit, action: StringName, at: Vector2, radius: float) -> void:
+	magic_cast.emit(unit.side, action, at, radius)
+	skill_effect.emit(unit, action, at, at, radius)
+
+
+func _show_skill_path(unit: Unit, action: StringName, origin: Vector2, target: Vector2, half_angle: float) -> void:
+	spell_path.emit(unit.side, action, origin, target, half_angle)
+	skill_effect.emit(unit, action, origin, target, half_angle)
 
 
 func _separate_bodies(staging := false) -> void:

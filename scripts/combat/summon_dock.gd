@@ -6,6 +6,8 @@ const EraArt := preload("res://scripts/combat/kingdom_eras.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Symbol := preload("res://scripts/combat/summon_symbol.gd")
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
+const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const ArtClip := preload("res://scripts/visuals/unit_visual_clip.gd")
 const INK := Color("#28364a")
 const MUTED := Color("#526079")
 const PURPLE := Color("#694eb4")
@@ -281,6 +283,7 @@ func _build_auto_controls(bench: Panel, side: int) -> void:
 		var portrait := Portrait.new()
 		portrait.name = "SelectedPortrait"
 		portrait.side = side
+		_set_portrait(portrait, _model.auto_kind[side])
 		_place(target, portrait, Rect2(8, 18, 42, 38))
 		_target_portraits.append(portrait)
 		caption.position.x = 29
@@ -327,8 +330,9 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	_cards[slot] = card
 
 	var portrait := Portrait.new()
+	portrait.name = "Portrait"
 	portrait.side = side
-	portrait.kind = kind
+	_set_portrait(portrait, kind)
 	_place(card, portrait, Rect2(4, 27, 76, 54))
 	var title := _label(card, Rect2(1, 0, CARD_WIDTH - 2, 32), _model.unit_types[kind].display_name, 24, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -353,6 +357,16 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	if _model.rules.is_preschool():
 		_state_labels[slot].hide()
 		state.add_preschool_symbols()
+
+
+func _set_portrait(portrait: Portrait, kind: int) -> void:
+	portrait.kind = kind
+	portrait.visible = kind >= 0
+	if kind < 0:
+		portrait.texture = null
+		return
+	var artwork := Animator.profile_for(_model.unit_types[kind].id).summon_portrait
+	portrait.texture = artwork if ArtClip.usable_texture(artwork) else null
 
 
 func _style_card(card: Button, side: int, hero := false) -> void:
@@ -455,8 +469,8 @@ func refresh() -> void:
 		if target >= 0:
 			selected = _model.unit_types[target].display_name
 			auto_needed = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
-		if _model.rules.is_preschool() and target >= 0 and _target_portraits[side].kind != target:
-			_target_portraits[side].kind = target
+		if _model.rules.is_preschool() and _target_portraits[side].kind != target:
+			_set_portrait(_target_portraits[side], target)
 		_target_names[side].text = "点兵牌" if _picking[side] else selected
 		if enabled and auto_needed > 0 and not locked:
 			_feedback[side].text = "自动还差 %d" % auto_needed

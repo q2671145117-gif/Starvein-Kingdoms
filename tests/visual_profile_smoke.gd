@@ -3,6 +3,7 @@ extends "res://tests/smoke.gd"
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Profile := preload("res://scripts/visuals/unit_visual_profile.gd")
 const VisualClip := preload("res://scripts/visuals/unit_visual_clip.gd")
+const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 const Figures := preload("res://scripts/combat/battle_figures.gd")
 const U := BattleModel.Unit
 const S := BattleModel.Stats
@@ -93,6 +94,7 @@ func _run() -> void:
 			"CanvasItem uses the valid sprite, damaged/missing-action fallback and forced vector path")
 	probe.free()
 	_test_directions(profile)
+	_test_skill_artwork()
 	_test_live_state()
 	_test_healing_feedback(false)
 	_test_healing_feedback(true)
@@ -214,3 +216,90 @@ func _ready_at_contact(model: BattleModel, source: U, target: U) -> void:
 	var cycle := model.normal_attack_cycle(source.stats)
 	source.begin_attack(target, -1, cycle)
 	source.cooldown = cycle * (1.0 - source.stats.attack_timing.hit_ratio) + 1.0 / 60.0
+
+
+func _test_skill_artwork() -> void:
+	var rules := BattleModel.Rules.new()
+	rules.preparation_seconds = 0
+	rules.castle_defense_enabled = false
+	var model := BattleModel.new(rules)
+	model.auto_enabled.assign([false, false])
+	var caster := U.new(1, 0, S.Kind.ARCHMAGE, model.unit_types[S.Kind.ARCHMAGE], Vector2(650, 600))
+	var guard := U.new(2, 0, S.Kind.TEMPLAR, model.unit_types[S.Kind.TEMPLAR], Vector2(690, 600))
+	model.units.assign([caster, guard])
+	for i in 3:
+		model.units.append(U.new(i + 3, 1, S.Kind.KNIGHT, model.unit_types[S.Kind.KNIGHT], Vector2(746, 558 + i * 42)))
+	caster.hp = 80
+	guard.hp = 30
+	for unit in model.units:
+		unit.cooldown = 30.0
+	var profile := Animator.profile_for(caster.stats.id)
+	var saved_visuals := profile.skill_visuals.duplicate()
+	var picture := _picture()
+	var barrier := SkillVisual.new()
+	barrier.body_clip = _clip(&"barrier", 2, 0, picture)
+	var storm := SkillVisual.new()
+	storm.body_clip = _clip(&"storm", 3, 0, picture)
+	storm.effect_clip = _clip(&"storm", 4, 0, picture)
+	barrier.effect_clip = _clip(&"barrier", 2, 0, picture)
+	barrier.anchor = SkillVisual.Anchor.CASTER
+	barrier.direction = SkillVisual.Direction.CASTER_FACING
+	barrier.scale = Vector2(2.0, 3.0)
+	barrier.offset = Vector2(14, -22)
+	profile.skill_visuals[&"barrier"] = barrier
+	profile.skill_visuals[&"storm"] = storm
+	_check(Animator.artwork_for(profile, &"cast", false, &"barrier") == barrier.body_clip
+			and Animator.artwork_for(profile, &"cast", false, &"storm") == storm.body_clip
+			and Animator.artwork_for(profile, &"cast", true, &"storm") == null,
+			"one caster resolves two independent action clips and permits forced vector preview")
+	var figures := Figures.new()
+	root.add_child(figures)
+	figures.bind(model)
+	# Both allied kinds trigger a barrier on the same step. Only the archmage has artwork.
+	# Also lock its timed ordinary attack before the skill events arrive.
+	_ready_at_contact(model, caster, model.units[2])
+	model.step(1.0 / 60.0)
+	var effects := figures._effects.filter(func(e): return e.type == Figures.Effect.MAGIC_RING)
+	_check(effects.size() == 3 and effects[0].artwork == barrier.effect_clip
+			and effects[1].artwork == storm.effect_clip and effects[2].artwork == null,
+			"real concurrent effects resolve by caster and skill, with only the unconfigured templar drawing procedurally")
+	if effects.size() == 3:
+		_check(effects[0].artwork_transform.origin.is_equal_approx(caster.visual_position() + barrier.offset)
+				and effects[0].artwork_transform.x == Vector2(2, 0) and effects[0].artwork_transform.y == Vector2(0, 3)
+				and effects[0].duration == barrier.effect_clip.duration(),
+				"authored effect uses caster anchoring, local offset, scale and native duration")
+	figures.advance_visuals(0.01)
+	var actor := figures._actors[caster]
+	_check(actor.action == &"attack" and actor.pending_skills == [&"barrier", &"storm"],
+			"immediate skill effects preserve ordinary contact and queue both dedicated body actions")
+	var hp := model.units[2].hp
+	model.paused = true
+	var age := figures._effects[0].age
+	figures.advance_visuals(3.0)
+	_check(figures._effects[0].age == age and actor.pending_skills.size() == 2, "pause freezes both effect and body queue")
+	model.paused = false
+	caster.clear_attack()
+	figures.advance_visuals(0.01)
+	_check(actor.skill == &"barrier" and actor.action == &"cast" and actor.skill_since == figures._clock,
+			"the first distinct body clip starts when the unit can leave the timed swing")
+	figures.advance_visuals(barrier.body_clip.duration() + 0.01)
+	_check(actor.skill == &"storm" and actor.action == &"cast" and actor.pending_skills.is_empty()
+			and model.units[2].hp == hp, "the next authored cast plays without changing the already settled health")
+	figures.reset_visuals()
+	_check(figures._effects.is_empty() and figures._actors.is_empty(), "restart discards pending clips and world effects")
+	figures.free()
+
+	storm.anchor = SkillVisual.Anchor.PATH_CENTER
+	storm.direction = SkillVisual.Direction.ALONG_PATH
+	var at := storm.effect_transform(Vector2.ZERO, Vector2(80, 0), Vector2(80, 40), -1)
+	_check(at.origin == Vector2(80, 20) and at.x.is_equal_approx(Vector2.DOWN),
+			"path midpoint and heading follow the actual event endpoints")
+	var mirrored := barrier.effect_transform(Vector2(200, 100), Vector2.ZERO, Vector2.RIGHT, -1)
+	_check(mirrored.origin == Vector2(186, 78) and mirrored.x == Vector2(-2, 0),
+			"caster-facing effects mirror both the offset and texture")
+	storm.effect_clip.frames.set_frame(&"storm", 0, AtlasTexture.new())
+	var missing := Figures.make_skill_effect(profile, &"storm", 0, Vector2.ZERO, Vector2.ZERO, 80.0, 1.0)
+	var forced := Figures.make_skill_effect(profile, &"barrier", 0, Vector2.ZERO, Vector2.ZERO, 34.0, 1.0, true)
+	_check(not missing.artwork and not forced.artwork and missing.type == Figures.Effect.MAGIC_RING,
+			"damaged artwork and forced vector mode both use the existing procedural effect")
+	profile.skill_visuals.assign(saved_visuals)

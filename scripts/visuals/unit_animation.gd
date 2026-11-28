@@ -22,15 +22,22 @@ static func profile_for(id: StringName) -> Profile:
 	return _profiles[id]
 
 
-static func action_duration(action: StringName, profile: Profile = null, force_vector := false) -> float:
-	if profile and not force_vector and action != &"attack":
-		var clip := profile.artwork(action)
+static func artwork_for(profile: Profile, action: StringName, force_vector := false, skill: StringName = &"") -> Profile.Clip:
+	if not profile or force_vector:
+		return null
+	if skill != &"" and action == skill_action(skill):
+		var dedicated := profile.skill_body(skill)
+		if dedicated:
+			return dedicated
+	return profile.artwork(action)
+
+
+static func action_duration(action: StringName, profile: Profile = null, force_vector := false,
+		skill: StringName = &"") -> float:
+	if action != &"attack":
+		var clip := artwork_for(profile, action, force_vector, skill)
 		if clip:
-			var frames := clip.frames
-			var length := 0.0
-			for index in frames.get_frame_count(clip.animation):
-				length += frames.get_frame_duration(clip.animation, index)
-			return length / frames.get_animation_speed(clip.animation)
+			return clip.duration()
 	match action:
 		&"hit": return 0.28
 		&"die": return 0.63
@@ -70,8 +77,8 @@ static func _pose(profile: Profile, progress: float, hit: float, end: float) -> 
 
 
 static func frame_for(profile: Profile, action: StringName, elapsed: float, progress: float,
-		hit_ratio: float, end_ratio: float, force_vector := false) -> float:
-	var clip := profile.artwork(action) if not force_vector else null
+		hit_ratio: float, end_ratio: float, force_vector := false, skill: StringName = &"") -> float:
+	var clip := artwork_for(profile, action, force_vector, skill)
 	if clip:
 		return clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
 	if action == &"attack":
@@ -91,11 +98,11 @@ static func _template_frame(profile: Profile, progress: float, hit: float, end: 
 
 
 static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom: float,
-		action: StringName, elapsed: float, force_vector := false) -> Transform2D:
+		action: StringName, elapsed: float, force_vector := false, skill: StringName = &"") -> Transform2D:
 	var scale := zoom * profile.scale_factor
 	var base := Transform2D(Vector2(facing * scale, 0), Vector2(0, scale), foot)
 	base = base.translated_local(profile.foot_offset)
-	if not force_vector and profile.artwork(action):
+	if artwork_for(profile, action, force_vector, skill):
 		return base
 	var fraction := clampf(elapsed / action_duration(action), 0, 1)
 	match action:
@@ -110,8 +117,8 @@ static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom
 
 static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: int, action: StringName,
 		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, stride := 0.0,
-		force_vector := false) -> bool:
-	var clip := profile.artwork(action) if not force_vector else null
+		force_vector := false, skill: StringName = &"") -> bool:
+	var clip := artwork_for(profile, action, force_vector, skill)
 	if clip:
 		var index := clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
 		var texture := clip.frames.get_frame_texture(clip.animation, index)

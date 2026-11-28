@@ -1,4 +1,4 @@
-extends Control
+extends TextureRect
 ## Shared picture-book silhouettes. The same painter illustrates cards and troops.
 ## draw_figure expects the caller's canvas origin at the feet, facing right.
 
@@ -28,6 +28,7 @@ const MAGIC := Color("#f5e6a7")
 @export_range(0, 1) var side: int = 0:
 	set(value):
 		side = value
+		flip_h = side != 0
 		queue_redraw()
 
 @export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手", "魔剑士", "冰霜术士", "狮鹫", "火焰精灵", "大魔导师", "精灵女王", "圣殿骑士", "冰霜巨人", "飞龙", "天翼战士", "雷霆巨人", "凤凰", "星辉魔炮", "远古龙王", "星辉女王") var kind: int = 0:
@@ -36,12 +37,19 @@ const MAGIC := Color("#f5e6a7")
 		queue_redraw()
 
 
-func _ready() -> void:
+func _init() -> void:
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
 func _draw() -> void:
+	if texture:
+		return
 	var factor := minf(size.x / 68.0, size.y / 68.0)
 	if factor <= 0.0:
 		return

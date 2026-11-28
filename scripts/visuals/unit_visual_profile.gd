@@ -1,6 +1,7 @@
 extends Resource
 ## Appearance only. Replacing this resource never changes a unit's battle stats.
 const Clip = preload("res://scripts/visuals/unit_visual_clip.gd")
+const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 
 @export var unit_id: StringName
 @export var template: StringName = &"sword_slash"
@@ -18,6 +19,9 @@ const Clip = preload("res://scripts/visuals/unit_visual_clip.gd")
 ## Production files can be independently replaceable .tres clips. Keeping these
 ## references soft isolates a damaged artwork dependency to its own action.
 @export var clip_paths: Dictionary[StringName, String] = {}
+## Keys are skill_performed IDs. Each visual may supply either or both clips.
+@export var skill_visuals: Dictionary[StringName, SkillVisual] = {}
+@export var summon_portrait: Texture2D
 var _loaded_clips: Dictionary[String, Clip] = {}
 
 
@@ -41,4 +45,15 @@ func artwork(action: StringName) -> Clip:
 		var clip := _loaded_clips[path]
 		if clip and clip.action == action and clip.is_valid_for(action == &"attack"):
 			return clip
+	return null
+
+
+func skill_visual(skill: StringName) -> SkillVisual:
+	return skill_visuals.get(skill)
+
+
+func skill_body(skill: StringName) -> Clip:
+	var visual := skill_visual(skill)
+	if visual and visual.body_clip and visual.body_clip.is_valid_for(false):
+		return visual.body_clip
 	return null

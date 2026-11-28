@@ -61,6 +61,12 @@ func advance(delta: float, armies: Array[Array], ages: Array[int]) -> Array[Arro
 	return impacts
 
 
+func discard_shots_at(target: Unit) -> void:
+	for i in range(arrows.size() - 1, -1, -1):
+		if arrows[i].target == target:
+			arrows.remove_at(i)
+
+
 func _nearest(side: int, enemies: Array) -> Unit:
 	# Measure on the ground from the front face of the gate, including its width along Y.
 	var gate_x := 230.0 if side == 0 else 1690.0

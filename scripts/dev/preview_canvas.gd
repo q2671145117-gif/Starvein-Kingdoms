@@ -3,6 +3,7 @@ extends Control
 
 const Unit := preload("res://scripts/combat/unit.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const Figures := preload("res://scripts/combat/battle_figures.gd")
 
 var profile
 var kind := 0
@@ -14,6 +15,62 @@ var progress := 0.0
 var hit_ratio := 0.0
 var end_ratio := 1.0
 var force_vector := false
+var body_skill: StringName
+var effect: Figures.VisualEffect
+var sample_bounds := Rect2()
+
+
+func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: StringName, team: int,
+		vectors_only: bool) -> void:
+	effect = null
+	if skill.is_empty():
+		return
+	var facing := 1.0 if team == 0 else -1.0
+	var origin := Vector2.ZERO
+	var target := Vector2.ZERO
+	var extent := 0.0
+	var margin := Vector2(12, 12)
+	match skill:
+		&"barrier": extent = 34
+		&"rebirth": extent = 32
+		&"blessing", &"ward": extent = stats.support_radius
+		&"storm":
+			target.x = facing * stats.reach * 0.55
+			origin = target
+			extent = stats.storm_radius
+		&"cleave":
+			target.x = facing * stats.reach
+			origin = target
+			extent = stats.secondary_radius
+		&"chain":
+			# One real chain segment begins at a struck unit and ends at a neighbour.
+			origin.x = facing * stats.reach * 0.5
+			target = origin + Vector2(facing * stats.chain_radius * 0.8, -18)
+		&"piercing", &"siege": target.x = facing * stats.reach
+		&"breath":
+			target.x = facing * stats.breath_radius
+			extent = deg_to_rad(stats.breath_half_angle)
+			margin.y += sin(extent) * stats.breath_radius
+	if extent > 0 and skill != &"breath":
+		margin += Vector2(extent, extent * 0.55)
+	# Base coordinates are local to the visual feet, exactly as for a battle event.
+	effect = Figures.make_skill_effect(appearance, skill, team, origin, target, extent, facing, vectors_only, Vector2.ZERO)
+	var floor_height := Unit.AIR_HEIGHT if stats.layer == Unit.Stats.AIR else 0.0
+	sample_bounds = Rect2(-45, -82, 90, 92 + floor_height)
+	sample_bounds = sample_bounds.expand(origin - Figures.IMPACT_HEIGHT)
+	sample_bounds = sample_bounds.expand(target - margin - Figures.IMPACT_HEIGHT).expand(target + margin)
+	if effect.artwork:
+		_include_clip_bounds(effect.artwork, effect.artwork_transform)
+	var body := Animator.skill_action(skill)
+	var body_clip := Animator.artwork_for(appearance, body, vectors_only, skill)
+	if body_clip:
+		_include_clip_bounds(body_clip, Animator.actor_transform(appearance, Vector2.ZERO, facing, 1.0, body, 0.0, vectors_only, skill))
+
+
+func _include_clip_bounds(clip: Animator.Profile.Clip, transform: Transform2D) -> void:
+	for index in clip.frames.get_frame_count(clip.animation):
+		var dimensions := clip.frames.get_frame_texture(clip.animation, index).get_size()
+		sample_bounds = sample_bounds.merge(transform * Rect2(-dimensions * clip.foot_anchor, dimensions))
 
 
 func _draw() -> void:
@@ -23,6 +80,9 @@ func _draw() -> void:
 	var foot := Vector2(size.x * 0.5, size.y * 0.76)
 	var flight_height := Unit.AIR_HEIGHT if airborne else 0.0
 	var zoom := minf(size.y / (112.0 + flight_height), 6.8)
+	if effect:
+		zoom = minf(6.8, minf(size.x / (sample_bounds.size.x + 24), size.y / (sample_bounds.size.y + 24)))
+		foot = size * 0.5 - sample_bounds.get_center() * zoom + Vector2.DOWN * flight_height * zoom
 	var swing := 0.0
 	if airborne:
 		swing = sin(elapsed * 5.0)
@@ -30,9 +90,13 @@ func _draw() -> void:
 		swing = sin(elapsed * 12.0)
 	var stride := swing * 3.5
 	# Fixed ground reference makes it easy to check feet and compare both facings.
-	draw_line(Vector2(size.x * 0.31, foot.y), Vector2(size.x * 0.69, foot.y), Color("#92aba4"), 2.0)
+	draw_line(Vector2(maxf(0, foot.x - size.x * 0.19), foot.y),
+			Vector2(minf(size.x, foot.x + size.x * 0.19), foot.y), Color("#92aba4"), 2.0)
 	var facing := 1.0 if side == 0 else -1.0
 	var visual_foot := foot - Vector2(0.0, zoom * (flight_height + absf(swing) * 2.6))
-	draw_set_transform_matrix(Animator.actor_transform(profile, visual_foot, facing, zoom, action, elapsed, force_vector))
-	Animator.draw_actor(self, profile, kind, side, action, elapsed, progress, hit_ratio, end_ratio, stride, force_vector)
+	draw_set_transform_matrix(Animator.actor_transform(profile, visual_foot, facing, zoom, action, elapsed, force_vector, body_skill))
+	Animator.draw_actor(self, profile, kind, side, action, elapsed, progress, hit_ratio, end_ratio, stride, force_vector, body_skill)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if effect and effect.age < effect.duration:
+		var view := Transform2D(Vector2.RIGHT * zoom, Vector2.DOWN * zoom, foot - Vector2.DOWN * flight_height * zoom)
+		Figures.draw_skill_effect(self, effect, view)

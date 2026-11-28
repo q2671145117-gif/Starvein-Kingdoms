@@ -725,3 +725,44 @@ Godot 原生窗口对两局实际付费召唤、答题和攻城拍摄。蓝胜�
 修复开发预览以物理／魔法伤害类型推断技能姿势，导致圣殿骑士真实举盾施法无法选择的问题。F6 现可预览实战动作，旧有开发试演及额外挂入的素材继续可选并注明“测试用”。正式战场统一使用原攻击时钟和能力事件。对照检查了 27 份外观、27 套普攻时序、专属美术缺口及儿童识别动作。[F6 实现](../scripts/dev/unit_animation_preview.gd) · [动画手册](ANIMATION_SYSTEM.md#f6-动作与实战事件)
 
 Godot 4.7.2 下 30 个原有 headless 脚本全部退出 0。4B 基线重新实跑为 5,867 项通过、0 项失败。新增的 56 项预览断言与原测试合计 5,923 项通过、0 项失败。将最终预览测试放回未修复的 4B 版本可复现 15 项失败，交付版同一专项为 374 项通过、0 项失败。正式美术与真实触控大屏上的幼儿识别验证留待后续。[逐脚本实测](reviews/phase-5-legendary.md#完整回归)
+
+## 2026-11-28 · 正式美术前的技能规则与接入验收
+
+以 `61b6f78` 为基准。凤凰涅槃时清除仍瞄准旧生命的城防箭。已在当步到达的箭继续参与统一伤害结算，其他目标的箭和重生后新发的箭照常运行。自盾成功生效后才进入冷却并发出施法与特效事件。女王的真实治疗照常结算。
+
+按单位与技能 ID 独立选择身体剪辑和战场特效，并配置特效锚点、朝向和缩放。世界效果随模拟事件开始，专属身体动作等普通攻击完成前后摇，再从首帧播放。F6 可单独预览 10 个技能 ID、共 12 个单位与技能组合，保留原动作预览。兵牌与幼儿自动召唤目标可使用自定义头像。使用测试纹理验证缺图、损坏图集、红蓝方向、动作时序和真实伤害独立性。[配置及技能 ID](ANIMATION_SYSTEM.md#独立技能与兵牌头像)
+
+Godot 4.7.2 下，全部 30 个 headless 脚本退出 0，共 6,031 项通过、0 项失败，比 `61b6f78` 增加 108 项。导入、主场景和 F6 场景启动检查通过。头像与预览覆盖 1280×720 和 1920×1080。设备侧实体触控及正式素材实拍留待后续验收。
+
+| 脚本 | 通过 | 失败 | 退出码 |
+| --- | ---: | ---: | ---: |
+| `smoke.gd` | 23 | 0 | 0 |
+| `combat_smoke.gd` | 99 | 0 | 0 |
+| `roster_smoke.gd` | 106 | 0 | 0 |
+| `math_smoke.gd` | 181 | 0 | 0 |
+| `classroom_smoke.gd` | 88 | 0 | 0 |
+| `quiz_economy_sim.gd` | 4 | 0 | 0 |
+| `starwell_smoke.gd` | 67 | 0 | 0 |
+| `progression_smoke.gd` | 80 | 0 | 0 |
+| `era_dock_smoke.gd` | 255 | 0 | 0 |
+| `magic_transition_smoke.gd` | 34 | 0 | 0 |
+| `magic_units_smoke.gd` | 98 | 0 | 0 |
+| `legendary_units_smoke.gd` | 148 | 0 | 0 |
+| `knight_units_smoke.gd` | 55 | 0 | 0 |
+| `kingdom_framework_smoke.gd` | 45 | 0 | 0 |
+| `progression_balance_sim.gd` | — | — | 0 |
+| `knight_matchups_sim.gd` | — | — | 0 |
+| `legendary_matchups_sim.gd` | — | — | 0 |
+| `attack_timing_smoke.gd` | 135 | 0 | 0 |
+| `roster_timing_smoke.gd` | 788 | 0 | 0 |
+| `visual_profile_smoke.gd` | 50 | 0 | 0 |
+| `animation_preview_smoke.gd` | 444 | 0 | 0 |
+| `teacher_preset_smoke.gd` | 73 | 0 | 0 |
+| `preschool_touch_smoke.gd` | 42 | 0 | 0 |
+| `teaching_results_smoke.gd` | 197 | 0 | 0 |
+| `play_guide_smoke.gd` | 25 | 0 | 0 |
+| `ability_parity_smoke.gd` | 145 | 0 | 0 |
+| `ability_definition_smoke.gd` | 2584 | 0 | 0 |
+| `formation_cooperation_smoke.gd` | 215 | 0 | 0 |
+| `flank_steering_smoke.gd` | 33 | 0 | 0 |
+| `formation_contact_smoke.gd` | 17 | 0 | 0 |

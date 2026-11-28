@@ -5,6 +5,8 @@ const Viewer := preload("res://scripts/dev/unit_animation_preview.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const VisualClip := preload("res://scripts/visuals/unit_visual_clip.gd")
+const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
+const Figures := preload("res://scripts/combat/battle_figures.gd")
 
 
 func _run() -> void:
@@ -101,16 +103,116 @@ func _run() -> void:
 				and actions.get_item_text(artist_option).ends_with("（测试用）")
 				and "（测试用）" in preview.get_node("%Readout").text, "the configured SpriteFrames play and remain labeled as test-only")
 	preview.canvas.profile.clips.erase(authored)
+	await _test_skill_choices(preview)
+	await _test_skill_artwork(preview)
+	_choose(units, units.get_item_index(Stats.Kind.DRAGON_KING))
+	_choose(actions, _action_index(actions, &"breath"))
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		await process_frame
 		await process_frame
 		var bounds := preview.get_global_rect()
-		_check(bounds.encloses(preview.canvas.get_global_rect()) and bounds.encloses(impact.get_global_rect())
+		_check(preview.canvas.effect.type == Figures.Effect.BREATH and bounds.encloses(preview.canvas.get_global_rect())
+				and bounds.encloses(actions.get_global_rect()) and bounds.encloses(impact.get_global_rect())
 				and bounds.encloses(preview.get_node("%Readout").get_global_rect()),
-				"viewer, timeline and controls fit %s" % resolution)
+				"named skill viewer, timeline and controls fit %s" % resolution)
 	preview.free()
 	_finish()
+
+
+func _test_skill_choices(preview: Viewer) -> void:
+	var roster_events := {
+		&"sharpshooter": [&"piercing"], &"magic_swordsman": [&"cleave"],
+		&"archmage": [&"barrier", &"storm"], &"elf_queen": [&"blessing", &"ward"],
+		&"templar": [&"barrier"], &"thunder_giant": [&"chain"], &"phoenix": [&"rebirth"],
+		&"star_cannon": [&"siege"], &"dragon_king": [&"breath"], &"star_queen": [&"blessing"],
+	}
+	var units: OptionButton = preview.get_node("%Unit")
+	var actions: OptionButton = preview.get_node("%Action")
+	var teams: OptionButton = preview.get_node("%Team")
+	for i in units.item_count:
+		_choose(units, i)
+		var unit_id := preview.roster.unit_types[preview.kind].id
+		var expected: Array = roster_events.get(unit_id, [])
+		var shown: Array[StringName] = []
+		for j in actions.item_count:
+			var key: StringName = actions.get_item_metadata(j)
+			if not Viewer.ActionNames.has(key):
+				shown.append(key)
+		_check(shown.size() == expected.size() and shown.all(func(id): return id in expected),
+				"%s offers its own named skill events" % unit_id)
+		for skill: StringName in expected:
+			var index := _action_index(actions, skill)
+			if not _check(index >= 0, "%s can isolate event %s" % [unit_id, skill]):
+				continue
+			_choose(actions, index)
+			_choose(teams, 0)
+			preview._process(0.05)
+			await process_frame
+			var blue := preview.canvas.effect as Figures.VisualEffect
+			_check(preview.canvas.body_skill == skill and preview.canvas.action == Animator.skill_action(skill)
+					and blue != null and preview.get_node("%Impact").disabled, "%s samples the right body action and effect" % skill)
+			_choose(teams, 1)
+			await process_frame
+			var red := preview.canvas.effect as Figures.VisualEffect
+			_check(blue != null and red != null and blue.side == 0 and red.side == 1
+					and is_equal_approx(blue.start.x, -red.start.x) and is_equal_approx(blue.end.x, -red.end.x),
+					"%s previews the matching world geometry for both sides" % skill)
+	_check(preview.roster.units.is_empty() and preview.roster.match_time == 0, "viewing all skills leaves battle time and state untouched")
+
+
+func _test_skill_artwork(preview: Viewer) -> void:
+	var units: OptionButton = preview.get_node("%Unit")
+	var actions: OptionButton = preview.get_node("%Action")
+	var teams: OptionButton = preview.get_node("%Team")
+	var source: OptionButton = preview.get_node("%Source")
+	var progress: HSlider = preview.get_node("%Progress")
+	_choose(units, units.get_item_index(Stats.Kind.ARCHMAGE))
+	var profile := Animator.profile_for(&"archmage")
+	var previous := profile.skill_visual(&"storm")
+	var storm := SkillVisual.new()
+	storm.body_clip = _one_frame_clip(4)
+	storm.effect_clip = _one_frame_clip(1)
+	storm.anchor = SkillVisual.Anchor.CASTER
+	storm.direction = SkillVisual.Direction.CASTER_FACING
+	profile.skill_visuals[&"storm"] = storm
+	_choose(teams, 0)
+	_choose(actions, _action_index(actions, &"storm"))
+	await process_frame
+	_check(Animator.artwork_for(profile, preview.canvas.action, false, preview.canvas.body_skill) == storm.body_clip
+			and preview.canvas.effect.artwork == storm.effect_clip and is_equal_approx(preview.cycle, 1.0),
+			"storm animates its dedicated 0.25s body and 1s effect on the same preview clock")
+	_check(not preview.canvas.effect.start.is_zero_approx() and preview.canvas.effect.artwork_transform.origin.is_zero_approx(),
+			"caster-anchored art stays at the caster while the sample storm lands on a remote target")
+	progress.value = 0.75
+	_choose(teams, 1)
+	await process_frame
+	_check(preview.canvas.action == &"idle" and preview.canvas.body_skill == &"" and preview.canvas.effect.age == 0.75
+			and preview.canvas.effect.artwork_transform.x.x < 0, "longer effect keeps its time and mirrors after the body ends")
+	_choose(source, 1)
+	_check(preview.canvas.force_vector and not preview.canvas.effect.artwork and is_equal_approx(preview.cycle, 0.65),
+			"forcing vector art also switches the world effect and its clock")
+	_choose(source, 0)
+	_choose(actions, _action_index(actions, &"barrier"))
+	_check(preview.canvas.effect.artwork != storm.effect_clip
+			and Animator.artwork_for(profile, preview.canvas.action, false, preview.canvas.body_skill) != storm.body_clip,
+			"a second spell of this same unit does not borrow the first spell's art")
+	_choose(actions, _action_index(actions, &"cast"))
+	_check(preview.canvas.body_skill == &"" and preview.canvas.effect == null,
+			"the original generic cast workbench remains available without a skill effect")
+	if previous:
+		profile.skill_visuals[&"storm"] = previous
+	else:
+		profile.skill_visuals.erase(&"storm")
+
+
+func _one_frame_clip(fps: float) -> VisualClip:
+	var clip := VisualClip.new()
+	clip.frames = SpriteFrames.new()
+	clip.frames.add_animation(clip.animation)
+	clip.frames.set_animation_speed(clip.animation, fps)
+	clip.frames.add_frame(clip.animation, GradientTexture2D.new())
+	return clip
 
 
 func _choose(picker: OptionButton, index: int) -> void:

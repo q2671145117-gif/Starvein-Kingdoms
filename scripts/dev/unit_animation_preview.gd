@@ -9,6 +9,13 @@ const ActionNames := {
 	&"idle": "待机", &"walk": "移动", &"attack": "普通攻击", &"hit": "受击",
 	&"die": "退场", &"cast": "施法", &"skill": "特殊技能", &"charge": "冲锋", &"fly": "飞行",
 }
+# Positive resolved combat parameters identify the events dispatched by this unit.
+const SkillFields := {
+	&"piercing": &"piercing_interval", &"cleave": &"cleave_after", &"storm": &"storm_cooldown",
+	&"barrier": &"barrier_cooldown", &"blessing": &"blessing_cooldown", &"ward": &"ward_cooldown",
+	&"chain": &"chain_cooldown", &"rebirth": &"rebirth_ratio", &"siege": &"siege_charge_cooldown",
+	&"breath": &"breath_cooldown",
+}
 
 @onready var roster := Simulation.new()
 @onready var canvas := %Canvas
@@ -19,6 +26,8 @@ var playing := true
 var playback_speed := 1.0
 var elapsed := 0.0
 var cycle := 1.0
+var unit_skills: Array[StringName] = []
+var body_duration := 1.0
 
 
 func _ready() -> void:
@@ -36,6 +45,7 @@ func _ready() -> void:
 	%Team.add_item("红方")
 	%Team.item_selected.connect(func(index: int):
 		side = index
+		_prepare_sample()
 		_refresh()
 	)
 	%Action.item_selected.connect(func(index: int): _select_action(%Action.get_item_metadata(index)))
@@ -59,6 +69,10 @@ func _select_unit(index: int) -> void:
 	kind = index
 	var stats := roster.unit_types[kind]
 	var profile = Animator.profile_for(stats.id)
+	unit_skills.clear()
+	for skill: StringName in SkillFields:
+		if stats.get(SkillFields[skill]) > 0:
+			unit_skills.append(skill)
 	%Action.clear()
 	for key: StringName in ActionNames:
 		var live_action := _supports(stats, key)
@@ -66,6 +80,10 @@ func _select_unit(index: int) -> void:
 			continue
 		%Action.add_item(ActionNames[key] if live_action else "%s（测试用）" % ActionNames[key])
 		%Action.set_item_metadata(%Action.item_count - 1, key)
+	for skill in unit_skills:
+		# These are the same stable IDs an artist enters in the visual resource.
+		%Action.add_item(skill)
+		%Action.set_item_metadata(%Action.item_count - 1, skill)
 	var chosen := 0
 	for i in %Action.item_count:
 		if %Action.get_item_metadata(i) == action:
@@ -80,14 +98,13 @@ func _supports(stats: Stats, key: StringName) -> bool:
 		&"idle", &"walk": return stats.layer != Stats.AIR
 		# Ordinary spell attacks and heals use "attack". Only skill_performed
 		# events select a separate body action through Animator.skill_action().
-		&"cast":
-			return (stats.barrier_cooldown > 0 or stats.storm_cooldown > 0 or stats.blessing_cooldown > 0
-					or stats.ward_cooldown > 0 or stats.rebirth_ratio > 0)
+		&"cast", &"skill":
+			for skill in unit_skills:
+				if Animator.skill_action(skill) == key:
+					return true
+			return false
 		&"fly": return stats.layer == Stats.AIR
 		&"charge": return stats.charge_distance > 0
-		&"skill":
-			return (stats.piercing_interval > 0 or stats.cleave_after > 0 or stats.chain_cooldown > 0
-					or stats.siege_charge_cooldown > 0 or stats.breath_cooldown > 0)
 		_: return true
 
 
@@ -106,14 +123,21 @@ func _select_action(key: StringName) -> void:
 
 
 func _reset_clock() -> void:
-	var stats := roster.unit_types[kind]
-	var profile = Animator.profile_for(stats.id)
-	if action == &"attack":
-		cycle = roster.normal_attack_cycle(stats)
-	else:
-		cycle = Animator.action_duration(action, profile, %Source.selected == 1)
+	_prepare_sample()
 	elapsed = 0.0
 	_refresh()
+
+
+func _prepare_sample() -> void:
+	var stats := roster.unit_types[kind]
+	var profile := Animator.profile_for(stats.id)
+	var skill := action if action in unit_skills else &""
+	var body := action if skill.is_empty() else Animator.skill_action(skill)
+	var force_vector: bool = %Source.selected == 1
+	body_duration = (roster.normal_attack_cycle(stats) if action == &"attack"
+			else Animator.action_duration(body, profile, force_vector, skill))
+	canvas.prepare_effect(profile, stats, skill, side, force_vector)
+	cycle = maxf(body_duration, canvas.effect.duration) if canvas.effect else body_duration
 
 
 func _set_paused(paused: bool) -> void:
@@ -148,18 +172,27 @@ func _refresh() -> void:
 	canvas.kind = kind
 	canvas.side = side
 	canvas.airborne = stats.layer == Stats.AIR
-	var displayed_action := &"idle" if action == &"attack" and not timing else action
+	var skill := action if action in unit_skills else &""
+	var displayed_action := action if skill.is_empty() else Animator.skill_action(skill)
+	if not skill.is_empty() and elapsed >= body_duration:
+		displayed_action = &"fly" if stats.layer == Stats.AIR else &"idle"
+		skill = &""
+	elif action == &"attack" and not timing:
+		displayed_action = &"idle"
 	canvas.action = displayed_action
+	canvas.body_skill = skill
 	canvas.elapsed = elapsed
 	canvas.progress = progress
 	canvas.hit_ratio = hit
 	canvas.end_ratio = end
 	canvas.force_vector = force_vector
+	if canvas.effect:
+		canvas.effect.age = elapsed
 	canvas.queue_redraw()
 	%Progress.set_value_no_signal(progress)
 	%Impact.disabled = not timing or action != &"attack"
-	var source := "正式素材" if profile and not force_vector and profile.artwork(displayed_action) else "矢量绘制"
-	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector)
+	var source := "正式素材" if Animator.artwork_for(profile, displayed_action, force_vector, skill) else "矢量绘制"
+	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector, skill)
 	var action_label: String = %Action.get_item_text(%Action.selected)
 	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]
 	if action == &"attack" and timing:
@@ -167,4 +200,6 @@ func _refresh() -> void:
 		readout += "     %s  %.2f / %.2f 秒     命中 %.2f 秒（%.0f%%）" % [phase, elapsed, cycle, hit * cycle, hit * 100.0]
 	elif action == &"attack":
 		readout += "     即时结算"
+	elif canvas.effect:
+		readout += "     FX: %s" % ("SpriteFrames" if canvas.effect.artwork else "Vector")
 	%Readout.text = readout

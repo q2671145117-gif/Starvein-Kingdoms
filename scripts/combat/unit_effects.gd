@@ -87,11 +87,12 @@ func clear_burn() -> void:
 	_burn_source = null
 
 
-func shield(amount: float, duration: float) -> void:
+func shield(amount: float, duration: float) -> bool:
 	if shield_left > 0.000001 and shield_hp > amount:
-		return
+		return false
 	shield_hp = amount
 	shield_left = duration
+	return true
 
 
 func protect(reduction: float, duration: float) -> void:
