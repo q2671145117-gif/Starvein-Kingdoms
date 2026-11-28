@@ -1,6 +1,7 @@
 extends "res://tests/smoke.gd"
 ## Comparison protocol. Run unmodified on each revision using Godot 4.7.2 Standard.
 ## -- --metrics-only runs behavioral measurements; -- --timing-only runs the isolated timer.
+const CoverCases := preload("res://tests/fixtures/formation_cover_cases.gd")
 const M := BattleModel
 const K := M.Stats.Kind
 const U := M.Unit
@@ -17,6 +18,7 @@ func _run() -> void:
 	if "--metrics-only" not in args:
 		_benchmark()
 	if "--timing-only" not in args:
+		CoverCases.run(_check)
 		for side in 2:
 			_archers(side)
 			_support(side)

@@ -35,6 +35,7 @@ const RED := 1
 const DRAW := 2
 ## Original default kept for callers that reference the published constant.
 const ANSWER_REVEAL_SECONDS := Rules.DEFAULT_ANSWER_REVEAL
+const MAX_COVER_WAIT := 1.5
 const PREPARATION_EDGE := 405.0
 const DANGER_DISTANCE := 330.0
 const RECRUIT_IDLE_SECONDS := 12.0
@@ -665,13 +666,25 @@ func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Ve
 	if patient:
 		return unit.intended_step(patient.position, unit.stats.reach * 0.74, 0.0, delta, rules.movement_scale)
 	var forward := 1 if unit.side == BLUE else -1
-	var front: Unit = null
+	var nearest: Unit
+	var nearest_distance := INF
+	var front: Unit
 	for ally: Unit in allies:
-		if ally.stats.role != Stats.Role.HEALER and (not front or forward * (ally.position.x - front.position.x) > 0):
+		if ally.stats.role == Stats.Role.HEALER or not unit.stats.can_target(ally.stats.layer):
+			continue
+		var distance := unit.position.distance_squared_to(ally.position)
+		if distance < nearest_distance:
+			nearest = ally
+			nearest_distance = distance
+		if distance <= unit.stats.reach ** 2 and (not front or forward * (ally.position.x - front.position.x) > 0):
 			front = ally
+	var companion := front if front else nearest
 	var goal := unit.position
-	if front:
-		goal = front.position - Vector2(forward * unit.stats.escort_gap, 0)
+	if companion:
+		goal = companion.position - Vector2(forward * unit.stats.escort_gap, 0)
+		# A healthy screen can catch up. A wounded patient still gets the original pursuit.
+		if forward * (goal.x - unit.position.x) < 0:
+			goal.x = unit.position.x
 	return unit.intended_step(goal, Unit.BODY_DIAMETER * 0.6, 0.0, delta, rules.movement_scale)
 
 
@@ -683,30 +696,59 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 		if companion:
 			var forward := 1 if unit.side == BLUE else -1
 			var escort := companion.position - Vector2(forward * unit.stats.escort_gap * 0.75, 0)
-			return unit.intended_step(escort, 10.0, 0.0, delta, rules.movement_scale)
+			if companion.hp < companion.stats.max_hp or forward * (escort.x - unit.position.x) > 10.0:
+				return unit.intended_step(escort, 10.0, 0.0, delta, rules.movement_scale)
+			# A healthy companion behind the queen can catch up under the same bounded wait.
 	var stop_distance := unit.stats.reach - 2.0
 	var timing := unit.stats.attack_timing
 	if timing and timing.anticipate_retreat and target and target.voluntary_velocity.dot(goal - unit.position) > 0.0:
 		# Close to body contact against a retreating target. Movement still aims at its actual position.
 		stop_distance = minf(stop_distance, Unit.BODY_DIAMETER)
-	var next := unit.intended_step(goal, stop_distance, unit.stats.retreat_range if target else 0.0, delta, rules.movement_scale)
-	if unit.stats.role != Stats.Role.RANGED or (timing and not timing.move_during_swing and unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]):
+	var hostile := target != null and target.stats.damage > 0 and target.stats.can_target(unit.stats.layer)
+	var retreat := unit.stats.retreat_range if hostile else 0.0
+	var next := unit.intended_step(goal, stop_distance, retreat, delta, rules.movement_scale)
+	var long_siege := unit.stats.role == Stats.Role.SIEGE and unit.stats.reach > Unit.BODY_DIAMETER * 2
+	if unit.stats.role != Stats.Role.RANGED and not long_siege:
 		return next
-	# March behind a nearby shield. Stop holding formation if the escort is across the field.
-	var guard: Unit = null
-	var shortest := pow(unit.stats.reach * 1.6, 2.0)
+	if timing and not timing.move_during_swing and unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]:
+		return next
+	return _march_with_cover(unit, target, hostile, allies, next, delta)
+
+
+func _march_with_cover(unit: Unit, target: Unit, hostile: bool, allies: Array, next: Vector2, delta: float) -> Vector2:
+	var forward := 1 if unit.side == BLUE else -1
+	var guard: Unit
+	var shortest := (unit.stats.reach * 1.6) ** 2
 	for ally: Unit in allies:
-		var queen_front := unit.stats.support_radius > 0 and Magic.is_frontliner(ally, unit)
-		if ally.stats.role == Stats.Role.GUARD or queen_front:
-			var distance := unit.position.distance_squared_to(ally.position)
-			if distance < shortest:
-				guard = ally
-				shortest = distance
-	if guard:
-		var forward := 1 if unit.side == BLUE else -1
-		var cover_x := guard.position.x - forward * unit.stats.escort_gap
-		if forward * (next.x - cover_x) > 0:
-			next.x = move_toward(unit.position.x, cover_x, unit.stats.speed * rules.movement_scale * unit.effects.frost_speed * delta)
+		if (ally.stats.layer & unit.stats.layer) == 0:
+			continue
+		var is_shield := ally.stats.role == Stats.Role.GUARD
+		if not is_shield and (forward * (ally.position.x - unit.position.x) <= 0 or not Magic.is_frontliner(ally, unit)):
+			continue
+		var distance := unit.position.distance_squared_to(ally.position)
+		if distance < shortest:
+			guard = ally
+			shortest = distance
+	if not guard:
+		unit.cover_wait = 0.0
+		return next
+	var gap := maxf(unit.stats.escort_gap, Unit.BODY_DIAMETER)
+	var cover_x := guard.position.x - forward * gap
+	if forward * (next.x - cover_x) <= 0.0:
+		unit.cover_wait = 0.0
+		return next
+	var room := forward * (cover_x - unit.position.x)
+	if room > 0:
+		next.x = cover_x
+	elif hostile and unit.position.distance_squared_to(target.position) <= maxf(unit.stats.retreat_range, target.stats.reach) ** 2:
+		# Preserve genuine combat retreat, including a shield screening a threatened archer.
+		var budget := unit.stats.speed * rules.movement_scale * unit.effects.frost_speed * delta
+		next.x = move_toward(unit.position.x, cover_x, budget)
+		next = unit.position.move_toward(next, budget)
+	elif forward * (next.x - unit.position.x) > 0.0:
+		unit.cover_wait += delta
+		if unit.cover_wait <= MAX_COVER_WAIT:
+			next.x = unit.position.x
 	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
 
 
