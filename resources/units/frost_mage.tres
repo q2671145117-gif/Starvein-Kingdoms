@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/frost_on_hit.gd" id="frost_on_hit"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,15 @@ hit_ratio = 0.26
 follow_through_end_ratio = 0.56
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_frost_on_hit"]
+script = ExtResource("frost_on_hit")
+frost_duration = 3.0
+frost_speed_factor = 0.75
+frost_interval_factor = 1.2
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_frost_on_hit")]
 attack_timing = SubResource("NormalAttack")
 id = &"frost_mage"
 display_name = "冰霜术士"
@@ -28,6 +36,3 @@ target_mask = 3
 display_order = 2
 retreat_range = 108.0
 escort_gap = 68.0
-frost_duration = 3.0
-frost_speed_factor = 0.75
-frost_interval_factor = 1.2

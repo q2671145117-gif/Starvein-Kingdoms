@@ -120,6 +120,8 @@ func _init(settings: Rules = preload("res://resources/combat/battle_rules.tres")
 			rules.ai_level = computer_level
 		if difficulty >= 0:
 			rules.math_level = difficulty
+	for kind in unit_types.size():
+		unit_types[kind] = unit_types[kind].resolved_profile()
 	solo = single_player
 	reset()
 

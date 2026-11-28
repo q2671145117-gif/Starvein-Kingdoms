@@ -45,7 +45,7 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	serial = number
 	side = team
 	kind = unit_kind
-	stats = profile
+	stats = profile.resolved_profile()
 	position = spawn
 	hp = stats.max_hp
 	blessings_remaining = stats.blessing_charges

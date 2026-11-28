@@ -1,3 +1,4 @@
+class_name StarveinUnitStats
 extends Resource
 ## One kingdom-neutral roster entry. Target layers are shared by direct and splash hits.
 
@@ -32,6 +33,8 @@ const AIR := 2
 @export_range(0.1, 10.0) var interval: float = 1.0
 ## Empty profiles resolve a normal attack immediately when ready.
 @export var attack_timing: AttackTiming
+## Static, reusable skill definitions applied once when the roster is built.
+@export var abilities: Array[StarveinAbilityDefinition] = []
 @export_range(1, 120) var population_cost := 1
 @export_range(1, 10) var cost: int = 2
 @export_range(0.1, 120.0, 0.1) var summon_cooldown: float = 5.0
@@ -71,9 +74,9 @@ const AIR := 2
 @export_range(0, 20) var secondary_limit := 0
 
 @export_group("Frost and burn")
-@export_range(0.0, 60.0) var frost_duration := 0.0
-@export_range(0.05, 1.0) var frost_speed_factor := 1.0
-@export_range(1.0, 5.0) var frost_interval_factor := 1.0
+@export_storage var frost_duration := 0.0
+@export_storage var frost_speed_factor := 1.0
+@export_storage var frost_interval_factor := 1.0
 @export_range(0.0, 60.0) var burn_duration := 0.0
 @export_range(0.1, 60.0) var burn_interval := 1.0
 @export_range(0.0, 100.0) var burn_damage := 0.0
@@ -121,6 +124,39 @@ const AIR := 2
 @export_range(0.0, 100.0) var breath_damage := 0.0
 @export_range(0.0, 100.0) var blessing_shield := 0.0
 @export_range(0.0, 60.0) var blessing_shield_duration := 0.0
+
+
+func ability_errors() -> PackedStringArray:
+	var errors := PackedStringArray()
+	var seen := {}
+	for definition in abilities:
+		var prefix := "%s (%s)" % [id, resource_path]
+		if definition == null:
+			errors.append("%s: empty ability slot" % prefix)
+			continue
+		var key := definition.ability_id()
+		if key == &"" or seen.has(key):
+			errors.append("%s: missing or duplicate ability id '%s'" % [prefix, key])
+		seen[key] = true
+		for error in definition.configuration_errors(self):
+			errors.append("%s/%s: %s" % [prefix, key, error])
+	return errors
+
+
+## The roster, AI, renderer and legacy callers all read the same effective parameters.
+## No mutable combat state or changes to the authored Resource are involved.
+func resolved_profile() -> StarveinUnitStats:
+	if abilities.is_empty():
+		return self
+	var profile := duplicate(false) as StarveinUnitStats
+	profile.abilities = []
+	var errors := ability_errors()
+	if not errors.is_empty():
+		push_error("\n".join(errors))
+		return profile
+	for definition in abilities:
+		definition.apply_to(profile)
+	return profile
 
 
 func can_target(other_layer: int) -> bool:
