@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_siege()
 	_test_equal_budgets()
 	_test_crowd()
+	_test_castle_clearance()
 	_test_computer_lineups()
 	_test_computer_roster_access()
 	_test_computer_counters()
@@ -201,7 +202,17 @@ func _test_crowd() -> void:
 	var formation := model.units.duplicate()
 	var removals := {}
 	var combat_rewards := [0, 0]
-	model.unit_removed.connect(func(unit: Sim.Unit): removals[unit.serial] = removals.get(unit.serial, 0) + 1)
+	var rewardable_deaths := [0, 0]
+	var breached := [false, false]
+	var castles := model.castle_hp
+	model.unit_removed.connect(func(unit: Sim.Unit):
+		removals[unit.serial] = removals.get(unit.serial, 0) + 1
+		if castles.min() > 0:
+			rewardable_deaths[1 - unit.side] += 1)
+	model.attack_impact.connect(func(unit: Sim.Unit, _seq, hit):
+		var gate := 1 - unit.side
+		if hit and unit.attack_castle_side == gate and castles[gate] == 0:
+			breached[gate] = true)
 	model.experience_gained.connect(func(side, _amount, source):
 		if source == &"combat":
 			combat_rewards[side] += 1)
@@ -216,48 +227,127 @@ func _test_crowd() -> void:
 	_check(min_gap >= Sim.Unit.BODY_DIAMETER * 0.85, "crowded formations maintain distinct body positions")
 	_check(actions[0] >= 50 and actions[1] >= 50 and model.units.size() < 40,
 		"both sides reach combat and resolve losses in a dense mixed formation")
-	# In this fixed formation blue defenders kill the last red archer; no survivor can
-	# break a castle. Keep the original 150-second observation budget, checking the
-	# final damage step before watching the empty field and buying reinforcements.
+	# Keep the full observation window. Either a verified gate impact ends the match,
+	# or both mobile armies disappear while both castles remain in play.
 	var deadline := model.match_time + 150.0
 	for frame in 150 * 60:
 		if model.units.is_empty() or model.winner != -1:
 			break
-		var last: Sim.Unit = model.units[0]
-		var before_hp := last.hp
-		var before_defense := model.defense_damage[Sim.BLUE]
+		var last: Sim.Unit = model.units[0] if model.units.size() == 1 else null
+		var remaining := last.hp if last else 0.0
+		var defenders := model.defense_damage[1 - last.side] if last else 0.0
+		model.step(TICK)
+		if last and model.units.is_empty() and model.winner == -1:
+			_check(remaining > 0 and is_equal_approx(model.defense_damage[1 - last.side] - defenders, remaining),
+					"castle archers settle the isolated last attacker's remaining hit points")
+	var living := [0, 0]
+	var accounted := true
+	for unit: Sim.Unit in formation:
+		if unit.hp > 0:
+			living[unit.side] += 1
+			accounted = accounted and model.units.has(unit) and not removals.has(unit.serial)
+		else:
+			accounted = accounted and not model.units.has(unit) and removals.get(unit.serial) == 1
+			accounted = accounted and not unit.is_attacking() and unit.attack_target == null and unit.attack_castle_side == -1
+	_check(accounted and removals.size() + model.units.size() == 80 and combat_rewards == rewardable_deaths,
+			"all eighty originals are accounted for, with one removal and opposing combat credit per eligible death")
+	_check(living == [model.population_used(Sim.BLUE), model.population_used(Sim.RED)],
+			"only surviving original units occupy population")
+	print("80-unit crowd: castle HP %s, surviving troops %s, winner %d, combat credits %s" % [castles, living, model.winner, combat_rewards])
+	if model.winner == -1:
+		if not _check(model.units.is_empty() and castles.min() > 0 and combat_rewards == [40, 40],
+				"unsettled crowd cleared both armies, credited all eighty and left both castles standing"):
+			return
+		_wait_and_reinforce(model, deadline - model.match_time)
+		return
+	var expected := Sim.DRAW if castles.max() == 0 else (Sim.BLUE if castles[Sim.RED] == 0 else Sim.RED)
+	_check(castles.min() == 0 and model.winner == expected
+			and breached == [castles[Sim.BLUE] == 0, castles[Sim.RED] == 0],
+			"each fallen gate received a real opposing impact and the surviving castle determines the result")
+	_check(model.defense.arrows.is_empty() and formation.all(func(u: Sim.Unit):
+		return not u.is_attacking() and u.attack_target == null and u.attack_castle_side == -1),
+		"settlement cancels all pending arrows and attacks")
+	var settled := [model.match_time, castles.duplicate(), model.experience.duplicate(), model.crystals.duplicate(),
+			model.defense_damage.duplicate(), actions.duplicate(), removals.duplicate(), combat_rewards.duplicate(), model.winner]
+	model.step(150.0)
+	_check(settled == [model.match_time, model.castle_hp, model.experience, model.crystals,
+			model.defense_damage, actions, removals, combat_rewards, model.winner], "the settled crowd cannot produce ghost actions or rewards")
+
+
+func _test_castle_clearance() -> void:
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 0
+	rules.initial_crystals = 1 # Each side spends its last crystal on the initial swordsman.
+	var model := Sim.new(rules)
+	var fighters: Array[Sim.Unit] = []
+	var deaths := [0, 0]
+	var credits := [0, 0]
+	model.unit_removed.connect(func(u: Sim.Unit): deaths[u.side] += 1)
+	model.experience_gained.connect(func(side, _amount, source):
+		if source == &"combat":
+			credits[side] += 1)
+	for side in 2:
+		if not _check(model.summon(side, Kind.SWORDSMAN), "original swordsman is paid for on side %d" % side):
+			return
+		var u := model.units.back() as Sim.Unit
+		fighters.append(u)
+		u.position = Vector2(1580 if side == Sim.BLUE else 340, 590)
+		u.hp = 1.0 # Wounded in opposing defender range. Real arrows must do the remaining damage.
+	for tick in 400:
 		model.step(TICK)
 		if model.units.is_empty():
-			_check(last.side == Sim.RED and last.kind == Kind.ARCHER and before_hp > 0
-				and is_equal_approx(model.defense_damage[Sim.BLUE] - before_defense, before_hp),
-				"blue castle arrows settle the last red archer's remaining health")
-	if not _check(model.units.is_empty() and model.winner == -1 and model.castle_hp == [140, 300],
-			"an empty field with both castles standing keeps this match active"):
+			break
+	if not _check(model.units.is_empty() and model.winner == -1 and model.castle_hp == [300, 300]
+			and model.defense_damage == [1.0, 1.0], "both castles survive and their archers settle both remaining hit points"):
 		return
-	_check(formation.all(func(u: Sim.Unit):
+	_check(fighters.all(func(u: Sim.Unit):
 		return u.hp == 0 and not u.is_attacking() and u.attack_target == null and u.attack_castle_side == -1),
-		"all original units are dead and hold no pending attack or castle target")
-	_check(removals.size() == 80 and formation.all(func(u: Sim.Unit): return removals.get(u.serial) == 1)
-		and combat_rewards == [40, 40], "all eighty deaths settle exactly once for the opposing side")
-	_check(model.population_used(Sim.BLUE) == 0 and model.population_used(Sim.RED) == 0,
-		"both kingdoms regain all mobile population after the defenders clear the field")
+		"each old body is dead and holds no pending attack")
+	_check(deaths == [1, 1] and credits == [1, 1] and model.population_used(0) == 0 and model.population_used(1) == 0,
+			"each real defender kill grants the opponent credit once and releases its population")
+	_check(model.crystals == [0, 0], "neither side receives crystals for a defending kill")
+	_wait_and_reinforce(model, 150.0)
 
+
+func _wait_and_reinforce(model: Sim, seconds: float) -> void:
+	var castles := model.castle_hp.duplicate()
+	var damage := model.defense_damage.duplicate()
+	var expected_crystals := model.crystals.duplicate()
+	var expected_xp := model.experience.duplicate()
+	var growth := floori((model._growth_elapsed + seconds + 0.000001) / model.rules.growth_interval) * model.rules.growth_experience
+	for side in 2:
+		expected_xp[side] += growth
+	var expected_payouts := [0, 0]
+	var payouts := [0, 0]
+	# A previously captured spring legitimately keeps paying its owner on an empty field.
+	if model.well and model.well.owner != Sim.Starwell.NEUTRAL:
+		var owner := model.well.owner
+		var cycles := floori((model.well.income_elapsed + seconds + 0.000001) / model.well.income_seconds)
+		expected_payouts[owner] = cycles
+		expected_crystals[owner] += cycles * model.well.income
+		expected_xp[owner] += cycles * model.rules.spring_income_experience
+	model.spring_produced.connect(func(side, _amount, _xp): payouts[side] += 1)
+	var events: Array[StringName] = []
+	model.attack_impact.connect(func(_u, _seq, _hit): events.append(&"impact"))
+	model.attacked.connect(func(_s, _k, _a, _b): events.append(&"attack"))
+	model.unit_removed.connect(func(_u): events.append(&"removal"))
+	model.experience_gained.connect(func(_s, _n, source):
+		if source not in [&"growth", &"spring"]:
+			events.append(source))
+	var deadline := model.match_time + seconds
+	model.step(seconds)
+	_check(is_equal_approx(model.match_time, deadline) and model.winner == -1 and model.units.is_empty()
+			and model.population_used(0) == 0 and model.population_used(1) == 0, "an empty field stays open for both kingdoms")
+	_check(model.castle_hp == castles and model.defense_damage == damage and model.crystals == expected_crystals
+			and model.experience == expected_xp and payouts == expected_payouts and model.defense.arrows.is_empty()
+			and events.is_empty(), "only scheduled growth and owned-spring income continue, with no orphan attack or duplicate kill reward")
+
+	var exchanges := {}
 	var impacts: Array[Sim.Unit] = []
-	model.attack_impact.connect(func(u: Sim.Unit, _sequence, _hit): impacts.append(u))
-	var actions_at_clear := actions.duplicate()
-	var damage_at_clear := model.defense_damage.duplicate()
-	model.step(deadline - model.match_time)
-	_check(is_equal_approx(model.match_time, deadline) and model.winner == -1 and model.units.is_empty(),
-		"the clock advances through the original observation window while waiting for recruitment")
-	_check(model.castle_hp == [140, 300] and model.defense_damage == damage_at_clear
-		and model.defense.arrows.is_empty() and impacts.is_empty() and actions == actions_at_clear,
-		"no orphan projectile, attack release or damage after the last death")
-	_check(combat_rewards == [40, 40] and removals.values().all(func(count): return count == 1),
-		"waiting on an empty field never settles an old defeat twice")
-	_test_crowd_reinforcements(model, impacts)
-
-
-func _test_crowd_reinforcements(model: Sim, impacts: Array[Sim.Unit]) -> void:
+	model.attack_impact.connect(func(u: Sim.Unit, _seq, hit):
+		impacts.append(u)
+		if hit and u.attack_target:
+			exchanges[u.serial] = u.attack_target.get_ref().serial)
 	var recruits: Array[Sim.Unit] = []
 	for side in 2:
 		var balance := model.crystals[side]
@@ -282,7 +372,8 @@ func _test_crowd_reinforcements(model: Sim, impacts: Array[Sim.Unit]) -> void:
 		if recruits.all(func(u: Sim.Unit): return u.hp < u.stats.max_hp):
 			break
 	_check(recruits.all(func(u: Sim.Unit): return impacts.has(u) and u.hp < u.stats.max_hp)
-		and impacts.all(func(u: Sim.Unit): return u in recruits) and model.castle_hp == [140, 300]
+		and exchanges.get(recruits[0].serial) == recruits[1].serial and exchanges.get(recruits[1].serial) == recruits[0].serial
+		and impacts.all(func(u: Sim.Unit): return u in recruits) and model.castle_hp == castles
 		and model.winner == -1, "only the new units exchange effective attacks in the same ongoing match")
 
 

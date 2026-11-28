@@ -1,16 +1,20 @@
 extends "res://tests/smoke.gd"
 ## Golden 60 Hz trace from 97b682f, Godot 4.7.2 Standard. The fixture stores one SHA-256
 ## per step in scenario order. Compare native Variant bytes, including unrounded floats.
+## Check current combat under the original movement, then run the actual stage 4B
+## formations against the same inputs and report the first differing step per scene.
 ## -- --parity-record=/tmp/file writes digests only, never rewrites the checked-in fixture.
 ## -- --parity-detail=mixed:12 prints the named step's complete state and ordered events.
 
 const M := preload("res://scripts/combat/simulation.gd")
+const OriginalMovement := preload("res://tests/fixtures/ability_parity_movement_7495f1a.gd")
 const K := M.Stats.Kind
 const U := M.Unit
 const DT := 1.0 / 60.0
 const FROST_STEPS := 540
 const MIXED_STEPS := 660
 const FIXTURE := "res://tests/fixtures/ability_parity_97b682f.bin"
+const FIXTURE_SHA256 := "9bdc89be303c81548be0dab29f9c66229115e2ad76361044de5f14ba221af101"
 const COVERAGE_SEED := 972682
 
 var golden := PackedByteArray()
@@ -20,7 +24,8 @@ var detail := ""
 var events: Array = []
 var observed := {}
 var offset := 0
-var first_difference := false
+var differences := {"frost": 0, "mixed": 0}
+var original_movement := true
 
 
 func _run() -> void:
@@ -29,29 +34,40 @@ func _run() -> void:
 			record_path = arg.trim_prefix("--parity-record=")
 		if arg.begins_with("--parity-detail="):
 			detail = arg.trim_prefix("--parity-detail=")
-	if record_path.is_empty():
-		golden = FileAccess.get_file_as_bytes(FIXTURE)
-		if not _check(golden.size() == 32 * (FROST_STEPS + MIXED_STEPS), "complete 97b682f parity fixture"):
-			_finish()
-			return
-	else:
+	golden = FileAccess.get_file_as_bytes(FIXTURE)
+	if not _check(golden.size() == 32 * (FROST_STEPS + MIXED_STEPS) and FileAccess.get_sha256(FIXTURE) == FIXTURE_SHA256,
+			"the historical 97b682f trace has its original length and SHA-256"):
+		_finish()
+		return
+	if not record_path.is_empty():
 		record_path = record_path.simplify_path()
 		var project_path := ProjectSettings.globalize_path("res://").replace("\\", "/").trim_suffix("/") + "/"
 		if not _check(record_path.is_absolute_path() and not record_path.contains("://") and
 				not record_path.to_lower().begins_with(project_path.to_lower()), "record diagnostics outside the project"):
 			_finish()
 			return
-	seed(COVERAGE_SEED)
-	_frost_trace()
-	seed(COVERAGE_SEED)
-	_mixed_trace()
+	_run_replay(true)
 	if not record_path.is_empty():
 		var output := FileAccess.open(record_path, FileAccess.WRITE)
 		if _check(output != null, "can write external parity recording"):
 			output.store_buffer(produced)
 			output.close()
-	_check(offset == 32 * (FROST_STEPS + MIXED_STEPS), "every fixed physics step is accounted for")
+	_run_replay(false)
 	_finish()
+
+
+func _run_replay(use_original_movement: bool) -> void:
+	original_movement = use_original_movement
+	offset = 0
+	differences = {"frost": 0, "mixed": 0}
+	produced.clear()
+	seed(COVERAGE_SEED)
+	_frost_trace(OriginalMovement.new() if original_movement else M.new())
+	seed(COVERAGE_SEED)
+	_mixed_trace(OriginalMovement.new() if original_movement else M.new())
+	_check(offset == 32 * (FROST_STEPS + MIXED_STEPS), "every fixed physics step is accounted for")
+	print("Parity movement=%s; differing steps frost=%d/%d mixed=%d/%d" % [
+		"7495f1a" if original_movement else "production", differences.frost, FROST_STEPS, differences.mixed, MIXED_STEPS])
 
 
 func _serial(ref: WeakRef) -> int:
@@ -120,14 +136,16 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(bytes)
 	var sum := digest.finish()
-	if not record_path.is_empty():
+	if original_movement and not record_path.is_empty():
 		produced.append_array(sum)
-	elif not first_difference and sum != golden.slice(offset, offset + 32):
-		first_difference = true
-		_check(false, "%s step %d expected %s actual %s; use --parity-detail=%s:%d on both revisions" % [
-			scenario, tick, golden.slice(offset,offset+32).hex_encode(), sum.hex_encode(), scenario, tick])
+	var expected := golden.slice(offset, offset + 32)
+	if sum != expected:
+		if differences[scenario] == 0:
+			print("First difference movement=%s %s step %d expected %s actual %s; use --parity-detail=%s:%d" % [
+				"7495f1a" if original_movement else "production", scenario, tick, expected.hex_encode(), sum.hex_encode(), scenario, tick])
+		differences[scenario] += 1
 	if detail == "%s:%d" % [scenario, tick]:
-		print("PARITY ", detail, " hash=", sum.hex_encode(), " state=", var_to_str(state))
+		print("PARITY ", detail, " movement=", "7495f1a" if original_movement else "production", " hash=", sum.hex_encode(), " state=", var_to_str(state))
 	offset += 32
 	events.clear()
 
@@ -139,8 +157,7 @@ func _spawn_fixture(m: M, side: int, kind: int, x: float, y: float) -> U:
 	return u
 
 
-func _frost_trace() -> void:
-	var m := M.new()
+func _frost_trace(m: M) -> void:
 	var giants: Array[U] = []
 	observed.clear()
 	_listen(m)
@@ -192,11 +209,11 @@ func _frost_trace() -> void:
 	_check(seen_casters.size() == 4, "both independent mages on both sides land a real ordinary attack")
 	_check(refreshed and expired and moved_while_chilled and paused_with_frost, "recorded frost refresh, expiry, slowed motion, pause and resume")
 	_check(m.winner == M.BLUE and m.castle_hp[1] == 0, "recorded restart, victory and frozen post-settlement steps")
-	_check(not first_difference, "every frost/lifecycle step matches the pre-migration battle")
+	if original_movement:
+		_check(differences.frost == 0, "every frost/lifecycle step with the original movement matches the pre-migration battle")
 
 
-func _mixed_trace() -> void:
-	var m := M.new()
+func _mixed_trace(m: M) -> void:
 	observed.clear()
 	_listen(m)
 	m.crystals.assign([150, 150])
@@ -227,5 +244,5 @@ func _mixed_trace() -> void:
 	var required := ["death", "heal", "skill/storm", "skill/barrier", "skill/blessing", "skill/ward", "skill/chain", "skill/breath", "skill/piercing"]
 	for key in required:
 		_check(observed.has(key), "mixed trace contains " + key)
-	_check(not first_difference, "every mixed-army step matches the pre-migration battle")
-	print("Parity compared %d frost/lifecycle steps and %d full-roster steps." % [FROST_STEPS, MIXED_STEPS])
+	if original_movement:
+		_check(differences.mixed == 0, "every mixed-army step with the original movement matches the pre-migration battle")
