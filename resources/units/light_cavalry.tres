@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/charge.gd" id="charge"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,15 @@ hit_ratio = 0.18
 follow_through_end_ratio = 0.48
 move_during_swing = true
 
+[sub_resource type="Resource" id="ability_charge"]
+script = ExtResource("charge")
+charge_distance = 140.0
+charge_multiplier = 1.5
+charge_cooldown = 6.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_charge")]
 attack_timing = SubResource("NormalAttack")
 id = &"light_cavalry"
 display_name = "轻骑兵"
@@ -23,6 +31,3 @@ interval = 1.2
 summon_cooldown = 7.0
 cost = 3
 tags = 2
-charge_distance = 140.0
-charge_multiplier = 1.5
-charge_cooldown = 6.0

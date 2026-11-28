@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/protection_aura.gd" id="protection_aura"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,14 @@ hit_ratio = 0.24
 follow_through_end_ratio = 0.52
 anticipate_retreat = true
 
+[sub_resource type="Resource" id="ability_protection_aura"]
+script = ExtResource("protection_aura")
+aura_radius = 145.0
+aura_reduction = 0.1
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_protection_aura")]
 attack_timing = SubResource("NormalAttack")
 id = &"captain"
 display_name = "皇家骑士长"
@@ -24,5 +31,3 @@ summon_cooldown = 30.0
 cost = 8
 tags = 20
 physical_reduction = 0.2
-aura_radius = 145.0
-aura_reduction = 0.1

@@ -43,7 +43,7 @@ const AIR := 2
 ## -1 uses the class value in the battle rules.
 @export_range(-1, 100) var defeat_experience := -1
 @export_storage var splash: float = 0.0
-@export_range(0, 100) var heal_amount: int = 0
+@export_storage var heal_amount: int = 0
 @export_range(0, 5) var castle_multiplier: float = 1.0
 ## Desired minimum distance to an approaching foe, and space behind a friendly guard.
 @export_range(0, 300) var retreat_range: float = 0.0
@@ -53,13 +53,13 @@ const AIR := 2
 @export_flags("Large", "Cavalry", "Heavy armor", "Siege", "Hero") var counter_tags := 0
 @export_range(1.0, 5.0) var counter_multiplier := 1.0
 @export_range(0.0, 1.0) var armor_penetration := 0.0
-@export_range(0.0, 600.0) var charge_distance := 0.0
-@export_range(1.0, 5.0) var charge_multiplier := 1.0
-@export_range(0.0, 60.0) var charge_cooldown := 0.0
+@export_storage var charge_distance := 0.0
+@export_storage var charge_multiplier := 1.0
+@export_storage var charge_cooldown := 0.0
 
 @export_group("Allied physical protection")
-@export_range(0.0, 500.0) var aura_radius := 0.0
-@export_range(0.0, 1.0) var aura_reduction := 0.0
+@export_storage var aura_radius := 0.0
+@export_storage var aura_reduction := 0.0
 
 @export_group("Periodic piercing projectile")
 @export_range(0.0, 60.0) var piercing_interval := 0.0
