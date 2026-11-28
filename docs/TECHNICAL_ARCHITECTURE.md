@@ -10,6 +10,12 @@
 
 战场保留原物理步和信号顺序。主动能力、普通攻击、附加伤害以及伤亡/治疗仍由模型的既有函数结算。表现层按单位 ID 取独立外观，由 `attack_impact`、`skill_performed`、`magic_cast` 等信号播放动作与特效。空数组兼容旧数据；没有独立技能的兵种可继续使用基础规则。[配置与更换美术](ABILITY_AUTHORING.md) · [逐席能力](ABILITY_INVENTORY.md) · [批次及回退](ABILITY_MODULARIZATION.md)
 
+## 阶段 4B 候选的掩护与验证
+
+每个物理子步先按阵营筛选前排，再为每名单位求一次主动位移。后排只读取同层掩护、上一步主动速度、交战或受击状态。安静行军的等待上限为 1.5 秒；接敌后可在本步位移预算内回到已配置的掩护间距。位置误差小于等于一步行程时允许停步。快速单位沿用同层邻域绕行，伤害与治疗继续在移动和实体分离结束后判定。[行军](../scripts/combat/simulation.gd) · [侧向绕行](../scripts/combat/local_formation.gd)
+
+能力等价测试在同一套生产能力实现上运行两次。第一轮通过仅用于测试的历史移动夹具逐步核对原始 SHA-256；第二轮使用候选移动，核对真实能力触发、暂停、死亡与结算，输出全状态首次差异。复核军团站位可运行下方三个 formation/flank 脚本。原版、旧候选和本候选的固定条件见验收记录。[历史移动夹具](../tests/fixtures/ability_parity_movement_7495f1a.gd) · [混战复核](reviews/phase-4b-cover.md)
+
 ## 场景与资源
 
 | 入口或组件 | 职责 |
@@ -189,6 +195,9 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/play_guide_smoke.gd
 & $godot --headless --path . --script res://tests/ability_parity_smoke.gd
 & $godot --headless --path . --script res://tests/ability_definition_smoke.gd
+& $godot --headless --path . --script res://tests/formation_cooperation_smoke.gd
+& $godot --headless --path . --script res://tests/flank_steering_smoke.gd
+& $godot --headless --path . --script res://tests/formation_contact_smoke.gd
 ```
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。

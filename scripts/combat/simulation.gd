@@ -728,40 +728,65 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, screens: Array, delta
 func _march_with_cover(unit: Unit, target: Unit, hostile: bool, screens: Array, next: Vector2, delta: float) -> Vector2:
 	var forward := 1 if unit.side == BLUE else -1
 	var guard: Unit
-	var shortest := (unit.stats.reach * 1.6) ** 2
 	var position := unit.position
-	var reach := unit.stats.reach
-	var layer := unit.stats.layer
+	var screen_radius := unit.stats.reach * 1.6
+	var shortest := screen_radius * screen_radius
 	for ally: Unit in screens:
-		var offset := ally.position - position
-		var distance := offset.length_squared()
-		if distance >= shortest or (ally.stats.layer & layer) == 0:
+		if ally.stats.layer != unit.stats.layer:
 			continue
-		if ally.stats.role != Stats.Role.GUARD and (forward * offset.x <= 0.0 or ally.stats.reach >= reach):
+		var distance := position.distance_squared_to(ally.position)
+		if distance >= shortest:
 			continue
-		guard = ally
+		# A passing melee body is not a screen. A shorter-reach fighter already
+		# holding combat can screen the rear; queens also escort a marching frontline.
+		if ally.stats.role != Stats.Role.GUARD:
+			if unit.stats.support_radius <= 0.0 and ally.effects.engaged_left <= 0.0:
+				continue
+			if not Magic.is_frontliner(ally, unit):
+				continue
 		shortest = distance
+		guard = ally
 	if not guard:
 		unit.cover_wait = 0.0
 		return next
-	var gap := maxf(unit.stats.escort_gap, Unit.BODY_DIAMETER)
-	var cover_x := guard.position.x - forward * gap
+	var cover_x := guard.position.x - forward * unit.stats.escort_gap
 	if forward * (next.x - cover_x) <= 0.0:
 		unit.cover_wait = 0.0
 		return next
-	var room := forward * (cover_x - unit.position.x)
-	if room > 0:
-		next.x = cover_x
-	elif hostile and unit.position.distance_squared_to(target.position) <= maxf(unit.stats.retreat_range, target.stats.reach) ** 2:
-		# Preserve genuine combat retreat, including a shield screening a threatened archer.
+	if hostile and _front_in_contact(unit, guard, target, forward, screen_radius):
+		unit.cover_wait = 0.0
 		var budget := unit.stats.speed * rules.movement_scale * unit.effects.frost_speed * delta
-		next.x = move_toward(unit.position.x, cover_x, budget)
-		next = unit.position.move_toward(next, budget)
-	elif forward * (next.x - unit.position.x) > 0.0:
+		var overrun := forward * (position.x - cover_x)
+		if overrun >= 0.0 and overrun <= budget:
+			# Within a single movement step of the slot: hold progress without
+			# backing up for a sub-step correction. A genuine retreat still applies.
+			if forward * (next.x - position.x) > 0.0:
+				next.x = position.x
+		else:
+			next.x = move_toward(position.x, cover_x, budget)
+			next = position.move_toward(next, budget)
+	elif forward * (cover_x - position.x) > 0.0:
+		next.x = cover_x
+	elif forward * (next.x - position.x) > 0.0:
 		unit.cover_wait += delta
 		if unit.cover_wait <= MAX_COVER_WAIT:
-			next.x = unit.position.x
+			next.x = position.x
 	return next.clamp(Unit.FIELD_MIN, Unit.FIELD_MAX)
+
+
+## Only used for positioning. Attack acquisition and impact still test the actual target.
+func _front_in_contact(unit: Unit, guard: Unit, target: Unit, forward: int, screen_radius: float) -> bool:
+	var distance := unit.position.distance_squared_to(target.position)
+	var reach := maxf(unit.stats.reach, target.stats.reach)
+	if distance <= reach * reach or guard.effects.engaged_left > 0.0 or unit.effects.threat_left > 0.0:
+		return true
+	# A shield advancing into a local encounter can cover this march. A parked
+	# shield in quiet terrain gets only the ordinary bounded wait.
+	if forward * guard.voluntary_velocity.x <= 0.0:
+		return false
+	var approach_speed := target.stats.speed * rules.movement_scale * target.effects.frost_speed
+	var lookout := maxf(screen_radius, target.stats.reach) + approach_speed * MAX_COVER_WAIT
+	return minf(distance, guard.position.distance_squared_to(target.position)) <= lookout * lookout
 
 
 func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> float:
