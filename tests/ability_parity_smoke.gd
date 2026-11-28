@@ -34,9 +34,13 @@ func _run() -> void:
 		if not _check(golden.size() == 32 * (FROST_STEPS + MIXED_STEPS), "complete 97b682f parity fixture"):
 			_finish()
 			return
-	elif not _check(record_path.simplify_path().begins_with("/tmp/"), "goldens may only be generated to an external /tmp path"):
-		_finish()
-		return
+	else:
+		record_path = record_path.simplify_path()
+		var project_path := ProjectSettings.globalize_path("res://").replace("\\", "/").trim_suffix("/") + "/"
+		if not _check(record_path.is_absolute_path() and not record_path.contains("://") and
+				not record_path.to_lower().begins_with(project_path.to_lower()), "record diagnostics outside the project"):
+			_finish()
+			return
 	seed(COVERAGE_SEED)
 	_frost_trace()
 	seed(COVERAGE_SEED)
