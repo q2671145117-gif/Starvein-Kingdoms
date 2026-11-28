@@ -446,9 +446,14 @@ func _tick(delta: float) -> void:
 		return
 
 	var teams: Array[Array] = [[], []]
+	# Eligibility is shared by every backliner and is stable throughout movement.
+	var screens: Array[Array] = [[], []]
 	var hits: Dictionary[Unit, float] = {}
 	for unit in units:
 		teams[unit.side].append(unit)
+		var role := unit.stats.role
+		if role == Stats.Role.GUARD or role == Stats.Role.MELEE or role == Stats.Role.SIEGE:
+			screens[unit.side].append(unit)
 		var burn := unit.effects.advance(delta)
 		if burn > 0:
 			hits[unit] = burn
@@ -464,7 +469,7 @@ func _tick(delta: float) -> void:
 		else:
 			var target := _nearest_enemy(unit, teams[1 - unit.side])
 			targets.append(target)
-			var next := _combat_step(unit, target, allies, delta)
+			var next := _combat_step(unit, target, allies, screens[unit.side], delta)
 			if LocalFormation.can_overtake(unit):
 				next = LocalFormation.steer(unit, next, target, units, local_cells, delta)
 			next_positions.append(next)
@@ -693,7 +698,7 @@ func _support_step(unit: Unit, patient: Unit, allies: Array, delta: float) -> Ve
 	return unit.intended_step(goal, Unit.BODY_DIAMETER * 0.6, 0.0, delta, rules.movement_scale)
 
 
-func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vector2:
+func _combat_step(unit: Unit, target: Unit, allies: Array, screens: Array, delta: float) -> Vector2:
 	var goal := target.position if target else _castle_edge(1 - unit.side, unit.position.y)
 	# The queen travels with the nearest wounded ally or frontline while no foe is in casting range.
 	if unit.stats.support_radius > 0 and (not target or unit.position.distance_to(goal) > unit.stats.reach):
@@ -717,23 +722,25 @@ func _combat_step(unit: Unit, target: Unit, allies: Array, delta: float) -> Vect
 		return next
 	if timing and not timing.move_during_swing and unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]:
 		return next
-	return _march_with_cover(unit, target, hostile, allies, next, delta)
+	return _march_with_cover(unit, target, hostile, screens, next, delta)
 
 
-func _march_with_cover(unit: Unit, target: Unit, hostile: bool, allies: Array, next: Vector2, delta: float) -> Vector2:
+func _march_with_cover(unit: Unit, target: Unit, hostile: bool, screens: Array, next: Vector2, delta: float) -> Vector2:
 	var forward := 1 if unit.side == BLUE else -1
 	var guard: Unit
 	var shortest := (unit.stats.reach * 1.6) ** 2
-	for ally: Unit in allies:
-		if (ally.stats.layer & unit.stats.layer) == 0:
+	var position := unit.position
+	var reach := unit.stats.reach
+	var layer := unit.stats.layer
+	for ally: Unit in screens:
+		var offset := ally.position - position
+		var distance := offset.length_squared()
+		if distance >= shortest or (ally.stats.layer & layer) == 0:
 			continue
-		var is_shield := ally.stats.role == Stats.Role.GUARD
-		if not is_shield and (forward * (ally.position.x - unit.position.x) <= 0 or not Magic.is_frontliner(ally, unit)):
+		if ally.stats.role != Stats.Role.GUARD and (forward * offset.x <= 0.0 or ally.stats.reach >= reach):
 			continue
-		var distance := unit.position.distance_squared_to(ally.position)
-		if distance < shortest:
-			guard = ally
-			shortest = distance
+		guard = ally
+		shortest = distance
 	if not guard:
 		unit.cover_wait = 0.0
 		return next
