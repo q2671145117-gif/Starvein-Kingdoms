@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/forest_blessing.gd" id="forest_blessing"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,18 @@ hit_ratio = 0.25
 follow_through_end_ratio = 0.55
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_forest_blessing"]
+script = ExtResource("forest_blessing")
+blessing_charges = 6
+blessing_cooldown = 7.5
+blessing_heal = 26.0
+blessing_threshold = 0.8
+blessing_shield = 20.0
+blessing_shield_duration = 4.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_forest_blessing")]
 attack_timing = SubResource("NormalAttack")
 id = &"star_queen"
 display_name = "星辉女王"
@@ -31,9 +42,3 @@ escort_gap = 95.0
 support_radius = 145.0
 support_min_allies = 1
 support_limit = 3
-blessing_threshold = 0.8
-blessing_charges = 6
-blessing_cooldown = 7.5
-blessing_heal = 26.0
-blessing_shield = 20.0
-blessing_shield_duration = 4.0

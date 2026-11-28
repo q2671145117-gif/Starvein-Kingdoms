@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/siege_charge.gd" id="siege_charge"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,14 @@ hit_ratio = 0.34
 follow_through_end_ratio = 0.68
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_siege_charge"]
+script = ExtResource("siege_charge")
+siege_charge_cooldown = 8.0
+siege_charge_damage = 16.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_siege_charge")]
 attack_timing = SubResource("NormalAttack")
 id = &"star_cannon"
 display_name = "星辉魔炮"
@@ -25,6 +32,4 @@ summon_cooldown = 14.0
 role = 4
 tags = 8
 castle_multiplier = 1.75
-siege_charge_damage = 16.0
-siege_charge_cooldown = 8.0
 siege_guard_radius = 100.0

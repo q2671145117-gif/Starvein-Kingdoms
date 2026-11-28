@@ -62,9 +62,9 @@ const AIR := 2
 @export_storage var aura_reduction := 0.0
 
 @export_group("Periodic piercing projectile")
-@export_range(0.0, 60.0) var piercing_interval := 0.0
-@export_range(0, 10) var piercing_targets := 0
-@export_range(0.0, 100.0) var piercing_damage := 0.0
+@export_storage var piercing_interval := 0.0
+@export_storage var piercing_targets := 0
+@export_storage var piercing_damage := 0.0
 
 @export_group("Magic secondary hits")
 ## Zero enables secondary damage on each hit; a positive count charges a cleave.
@@ -85,28 +85,28 @@ const AIR := 2
 @export_storage var burn_damage := 0.0
 
 @export_group("Arcane storm and barrier")
-@export_range(0.0, 120.0) var storm_cooldown := 0.0
-@export_range(0.0, 500.0) var storm_radius := 0.0
-@export_range(0.0, 100.0) var storm_damage := 0.0
-@export_range(0, 20) var storm_min_targets := 0
-@export_range(0, 20) var storm_limit := 0
-@export_range(0.0, 120.0) var barrier_cooldown := 0.0
-@export_range(0.0, 60.0) var barrier_duration := 0.0
-@export_range(0.0, 500.0) var barrier_hp := 0.0
-@export_range(0.0, 1.0) var barrier_threshold := 0.0
+@export_storage var storm_cooldown := 0.0
+@export_storage var storm_radius := 0.0
+@export_storage var storm_damage := 0.0
+@export_storage var storm_min_targets := 0
+@export_storage var storm_limit := 0
+@export_storage var barrier_cooldown := 0.0
+@export_storage var barrier_duration := 0.0
+@export_storage var barrier_hp := 0.0
+@export_storage var barrier_threshold := 0.0
 
 @export_group("Blessing and ward")
 @export_range(0.0, 500.0) var support_radius := 0.0
 @export_range(0, 20) var support_min_allies := 0
 @export_range(0, 20) var support_limit := 0
 ## A negative count preserves the original Magic-age cooldown-only blessing.
-@export_range(-1, 32) var blessing_charges: int = -1
-@export_range(0.0, 120.0) var blessing_cooldown := 0.0
-@export_range(0.0, 100.0) var blessing_heal := 0.0
-@export_range(0.0, 1.0) var blessing_threshold := 0.0
-@export_range(0.0, 120.0) var ward_cooldown := 0.0
-@export_range(0.0, 60.0) var ward_duration := 0.0
-@export_range(0.0, 1.0) var ward_reduction := 0.0
+@export_storage var blessing_charges: int = -1
+@export_storage var blessing_cooldown := 0.0
+@export_storage var blessing_heal := 0.0
+@export_storage var blessing_threshold := 0.0
+@export_storage var ward_cooldown := 0.0
+@export_storage var ward_duration := 0.0
+@export_storage var ward_reduction := 0.0
 
 @export_group("Legendary targeting and skills")
 @export_range(0.0, 500.0) var backline_priority_radius := 0.0
@@ -118,15 +118,15 @@ const AIR := 2
 ## One damage value for each subsequent hop, in order.
 @export_storage var chain_damage := PackedFloat32Array()
 @export_range(0.0, 1.0) var rebirth_ratio := 0.0
-@export_range(0.0, 120.0) var siege_charge_cooldown := 0.0
-@export_range(0.0, 100.0) var siege_charge_damage := 0.0
-@export_range(0.0, 120.0) var breath_cooldown := 0.0
-@export_range(0.0, 500.0) var breath_radius := 0.0
-@export_range(0.0, 90.0) var breath_half_angle := 0.0
-@export_range(0, 20) var breath_limit := 0
-@export_range(0.0, 100.0) var breath_damage := 0.0
-@export_range(0.0, 100.0) var blessing_shield := 0.0
-@export_range(0.0, 60.0) var blessing_shield_duration := 0.0
+@export_storage var siege_charge_cooldown := 0.0
+@export_storage var siege_charge_damage := 0.0
+@export_storage var breath_cooldown := 0.0
+@export_storage var breath_radius := 0.0
+@export_storage var breath_half_angle := 0.0
+@export_storage var breath_limit := 0
+@export_storage var breath_damage := 0.0
+@export_storage var blessing_shield := 0.0
+@export_storage var blessing_shield_duration := 0.0
 
 
 func ability_errors() -> PackedStringArray:

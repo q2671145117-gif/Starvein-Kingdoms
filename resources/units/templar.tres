@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/barrier.gd" id="barrier"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,16 @@ hit_ratio = 0.2
 follow_through_end_ratio = 0.52
 anticipate_retreat = true
 
+[sub_resource type="Resource" id="ability_barrier"]
+script = ExtResource("barrier")
+barrier_cooldown = 12.0
+barrier_duration = 3.0
+barrier_hp = 16.0
+barrier_threshold = 0.5
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_barrier")]
 attack_timing = SubResource("NormalAttack")
 id = &"templar"
 display_name = "圣殿骑士"
@@ -23,7 +32,3 @@ reach = 53.0
 speed = 111.0
 summon_cooldown = 5.0
 role = 1
-barrier_threshold = 0.5
-barrier_hp = 16.0
-barrier_duration = 3.0
-barrier_cooldown = 12.0

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/dragon_breath.gd" id="dragon_breath"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -10,8 +11,17 @@ follow_through_end_ratio = 0.6
 target_rule = 1
 move_during_swing = true
 
+[sub_resource type="Resource" id="ability_dragon_breath"]
+script = ExtResource("dragon_breath")
+breath_cooldown = 10.0
+breath_radius = 140.0
+breath_half_angle = 35.0
+breath_limit = 4
+breath_damage = 26.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_dragon_breath")]
 attack_timing = SubResource("NormalAttack")
 id = &"dragon_king"
 display_name = "远古龙王"
@@ -30,8 +40,3 @@ tags = 17
 damage_type = 1
 acquisition_radius = 280.0
 castle_multiplier = 1.35
-breath_cooldown = 10.0
-breath_radius = 140.0
-breath_half_angle = 35.0
-breath_limit = 4
-breath_damage = 26.0

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/barrier.gd" id="barrier"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/arcane_storm.gd" id="arcane_storm"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +11,24 @@ hit_ratio = 0.3
 follow_through_end_ratio = 0.6
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_barrier"]
+script = ExtResource("barrier")
+barrier_cooldown = 20.0
+barrier_duration = 6.0
+barrier_hp = 60.0
+barrier_threshold = 0.5
+
+[sub_resource type="Resource" id="ability_arcane_storm"]
+script = ExtResource("arcane_storm")
+storm_cooldown = 14.0
+storm_radius = 85.0
+storm_damage = 32.0
+storm_min_targets = 3
+storm_limit = 6
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_barrier"), SubResource("ability_arcane_storm")]
 attack_timing = SubResource("NormalAttack")
 id = &"archmage"
 display_name = "大魔导师"
@@ -28,12 +46,3 @@ tags = 16
 target_mask = 3
 retreat_range = 108.0
 escort_gap = 68.0
-storm_cooldown = 14.0
-storm_radius = 85.0
-storm_damage = 32.0
-storm_min_targets = 3
-storm_limit = 6
-barrier_cooldown = 20.0
-barrier_duration = 6.0
-barrier_hp = 60.0
-barrier_threshold = 0.5

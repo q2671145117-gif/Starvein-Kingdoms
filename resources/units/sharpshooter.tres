@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/piercing_arrow.gd" id="piercing_arrow"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,15 @@ hit_ratio = 0.26
 follow_through_end_ratio = 0.55
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_piercing_arrow"]
+script = ExtResource("piercing_arrow")
+piercing_interval = 8.0
+piercing_targets = 3
+piercing_damage = 18.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_piercing_arrow")]
 attack_timing = SubResource("NormalAttack")
 id = &"sharpshooter"
 display_name = "神射手"
@@ -26,6 +34,3 @@ tags = 16
 target_mask = 3
 retreat_range = 155.0
 escort_gap = 83.0
-piercing_interval = 8.0
-piercing_targets = 3
-piercing_damage = 18.0
