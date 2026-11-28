@@ -61,9 +61,10 @@ func _select_unit(index: int) -> void:
 	var profile = Animator.profile_for(stats.id)
 	%Action.clear()
 	for key: StringName in ActionNames:
-		if not _supports(stats, key) and not (profile and profile.artwork(key)):
+		var live_action := _supports(stats, key)
+		if not live_action and not _has_preview_option(stats, key) and not (profile and profile.artwork(key)):
 			continue
-		%Action.add_item(ActionNames[key])
+		%Action.add_item(ActionNames[key] if live_action else "%s（测试用）" % ActionNames[key])
 		%Action.set_item_metadata(%Action.item_count - 1, key)
 	var chosen := 0
 	for i in %Action.item_count:
@@ -76,15 +77,27 @@ func _select_unit(index: int) -> void:
 
 func _supports(stats: Stats, key: StringName) -> bool:
 	match key:
-		&"cast": return stats.damage_type == Stats.Damage.MAGIC or stats.heal_amount > 0
+		&"idle", &"walk": return stats.layer != Stats.AIR
+		# Ordinary spell attacks and heals use "attack". Only skill_performed
+		# events select a separate body action through Animator.skill_action().
+		&"cast":
+			return (stats.barrier_cooldown > 0 or stats.storm_cooldown > 0 or stats.blessing_cooldown > 0
+					or stats.ward_cooldown > 0 or stats.rebirth_ratio > 0)
 		&"fly": return stats.layer == Stats.AIR
 		&"charge": return stats.charge_distance > 0
 		&"skill":
-			return (stats.piercing_interval > 0 or stats.secondary_damage > 0 or stats.chain_cooldown > 0
-					or stats.storm_cooldown > 0
-					or stats.barrier_cooldown > 0 or stats.blessing_cooldown > 0 or stats.ward_cooldown > 0
-					or stats.siege_charge_cooldown > 0 or stats.breath_cooldown > 0 or stats.rebirth_ratio > 0)
+			return (stats.piercing_interval > 0 or stats.cleave_after > 0 or stats.chain_cooldown > 0
+					or stats.siege_charge_cooldown > 0 or stats.breath_cooldown > 0)
 		_: return true
+
+
+func _has_preview_option(stats: Stats, key: StringName) -> bool:
+	# Keep the existing art workbench poses even when combat uses a different slot.
+	match key:
+		&"idle", &"walk": return true
+		&"cast": return stats.damage_type == Stats.Damage.MAGIC or stats.heal_amount > 0
+		&"skill": return stats.secondary_damage > 0 or _supports(stats, &"cast")
+		_: return false
 
 
 func _select_action(key: StringName) -> void:
@@ -147,7 +160,8 @@ func _refresh() -> void:
 	%Impact.disabled = not timing or action != &"attack"
 	var source := "正式素材" if profile and not force_vector and profile.artwork(displayed_action) else "矢量绘制"
 	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector)
-	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, ActionNames[action], floori(frame) + 1, progress * 100.0]
+	var action_label: String = %Action.get_item_text(%Action.selected)
+	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]
 	if action == &"attack" and timing:
 		var phase := "前摇" if progress < hit else ("后摇" if progress < end else "恢复")
 		readout += "     %s  %.2f / %.2f 秒     命中 %.2f 秒（%.0f%%）" % [phase, elapsed, cycle, hit * cycle, hit * 100.0]

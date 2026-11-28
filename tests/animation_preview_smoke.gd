@@ -4,6 +4,7 @@ const PreviewScene := preload("res://scenes/dev/unit_animation_preview.tscn")
 const Viewer := preload("res://scripts/dev/unit_animation_preview.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
+const VisualClip := preload("res://scripts/visuals/unit_visual_clip.gd")
 
 
 func _run() -> void:
@@ -26,6 +27,14 @@ func _run() -> void:
 		seen[stats.id] = true
 		_check(units.get_item_text(i) == stats.display_name and preview.canvas.profile.unit_id == stats.id,
 				"picker loads the battle visual profile for %s" % stats.id)
+		var casts := stats.id in [&"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen"]
+		var skills: bool = stats.id in [&"sharpshooter", &"magic_swordsman", &"thunder_giant", &"star_cannon", &"dragon_king"]
+		var extra_cast := stats.id in [&"mage", &"priest", &"magic_swordsman", &"frost_mage", &"fire_spirit", &"thunder_giant", &"dragon_king"]
+		var extra_skill := stats.id in [&"fire_spirit", &"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen"]
+		_check(_action_matches(actions, &"cast", casts, extra_cast or preview.canvas.profile.artwork(&"cast") != null),
+				"%s offers and labels its live and test-only spell poses correctly" % stats.id)
+		_check(_action_matches(actions, &"skill", skills, extra_skill or preview.canvas.profile.artwork(&"skill") != null),
+				"%s offers and labels its live and test-only special attacks correctly" % stats.id)
 		for key in [&"idle", &"walk", &"attack", &"hit", &"die"]:
 			if not _check(_action_index(actions, key) >= 0, "%s can preview %s" % [stats.id, key]):
 				continue
@@ -75,6 +84,23 @@ func _run() -> void:
 	_choose(actions, _action_index(actions, &"attack"))
 	_check(is_equal_approx(preview.cycle, preview.roster.unit_types[Stats.Kind.PRIEST].interval),
 			"preview inherits the healer interval exception")
+	# An artist can still inspect a clip even if the shipped unit has no such event.
+	_choose(units, units.get_item_index(Stats.Kind.SWORDSMAN))
+	var authored := VisualClip.new()
+	authored.action = &"cast"
+	authored.animation = &"cast"
+	authored.frames = SpriteFrames.new()
+	authored.frames.add_animation(&"cast")
+	authored.frames.add_frame(&"cast", GradientTexture2D.new())
+	preview.canvas.profile.clips.push_front(authored)
+	preview._select_unit(Stats.Kind.SWORDSMAN)
+	var artist_option := _action_index(actions, &"cast")
+	if _check(artist_option >= 0, "an explicitly authored extra action stays available for isolated inspection"):
+		_choose(actions, artist_option)
+		_check(preview.canvas.profile.artwork(preview.canvas.action) == authored
+				and actions.get_item_text(artist_option).ends_with("（测试用）")
+				and "（测试用）" in preview.get_node("%Readout").text, "the configured SpriteFrames play and remain labeled as test-only")
+	preview.canvas.profile.clips.erase(authored)
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		await process_frame
@@ -97,3 +123,11 @@ func _action_index(picker: OptionButton, key: StringName) -> int:
 		if picker.get_item_metadata(index) == key:
 			return index
 	return -1
+
+
+func _action_matches(picker: OptionButton, key: StringName, live: bool, extra: bool) -> bool:
+	var index := _action_index(picker, key)
+	if not live and not extra:
+		return index < 0
+	var label: String = Viewer.ActionNames[key] if live else "%s（测试用）" % Viewer.ActionNames[key]
+	return index >= 0 and picker.get_item_text(index) == label

@@ -20,6 +20,10 @@
 
 后续复测沿用同一口径。掩护率取 120 人固定开局前 6 秒的站位样本，增援落空率取整场普通攻击和治疗的有效与落空释放。满员模型性能取前 84 个物理步、6 次运行的单步 P95 中位数，另在目标 Windows 一体机测绘制帧率。[采样方法与历史数据](reviews/phase-4b-cover.md)
 
+## 阶段五美术接入检查
+
+27 份单位外观按动作读取 SpriteFrames，角色身体一次选择一个动作。F6 根据实战技能事件开放对应姿态，保留开发试演入口并标出“测试用”。战场的链段、扇面、施法圈及实际回血反馈仍分别由模型事件驱动的绘制器处理。龙息的路径事件包含扇形几何，雷链路径包含每一跳两端。逐席观察、投射物跨代试验及可替换范围见[阶段五审查](reviews/phase-5-legendary.md)。[预览](../scripts/dev/unit_animation_preview.gd) · [动作选择](../scripts/visuals/unit_animation.gd#L44) · [世界特效](../scripts/combat/battle_figures.gd#L127)
+
 ## 场景与资源
 
 | 入口或组件 | 职责 |
@@ -37,7 +41,7 @@
 | `resources/units/`、`resources/combat/` | 27 个作战单位资源及双方共用的经济、经验、城防参数。 |
 | `tests/classroom_smoke.gd` | 检查可配置备战、战斗倍率、自动召唤及储备、冷却、锁定、提醒、暂停和重开。 |
 | `tests/progression_smoke.gd` | 验证经验来源、两档过渡门槛、锁定与解锁、AI、触控及教师配置。 |
-| `scripts/combat/legendary_abilities.gd` | 连锁技能按上一次命中点跳转，锥形龙息按几何范围截取实际敌军。表现订阅同一批命中点。 |
+| `scripts/combat/legendary_abilities.gd` | 连锁技能按上一次命中点跳转，锥形龙息按几何范围截取实际敌军。雷链接收逐跳端点，龙息表现接收起点、方向、长度和半角。 |
 | `tests/legendary_units_smoke.gd` | 校验 27 种单位的人机购买、传奇技能、英雄限制和电脑战术选择。 |
 | `tests/legendary_matchups_sim.gd` | 复用镜像阵型的等预算野战，对照兵种组合并测量三时代持续增援的模型耗时。 |
 | `tests/magic_units_smoke.gd` | 验证魔法时代六种新增单位、地空命中、时限状态与英雄技能。 |
