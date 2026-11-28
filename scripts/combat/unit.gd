@@ -31,6 +31,10 @@ var hurt_flash := 0.0
 var skill_left := 0.0
 var charge_left := 0.0
 var charge_run := 0.0
+## Planned X before body separation, duration of lost progress, and committed passing side.
+var flank_expected_x := NAN
+var flank_blocked_time := 0.0
+var flank_side := 0
 ## Time already spent yielding to cover on this approach.
 var cover_wait := 0.0
 var reborn := false
@@ -162,6 +166,9 @@ func try_rebirth(attack_scale: float) -> bool:
 	if hp > 0.0 or reborn or stats.rebirth_ratio <= 0.0:
 		return false
 	reborn = true
+	flank_expected_x = NAN
+	flank_blocked_time = 0.0
+	flank_side = 0
 	cover_wait = 0.0
 	hp = maxi(1, roundi(stats.max_hp * stats.rebirth_ratio))
 	effects = Effects.new()

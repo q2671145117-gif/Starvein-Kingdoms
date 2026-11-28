@@ -21,6 +21,7 @@ signal age_advanced(side: int, from_age: int, to_age: int)
 signal reminder_requested(side: int, text: String)
 
 const Unit = preload("res://scripts/combat/unit.gd")
+const LocalFormation := preload("res://scripts/combat/local_formation.gd")
 const Legendary := preload("res://scripts/combat/legendary_abilities.gd")
 const Magic := preload("res://scripts/combat/magic_abilities.gd")
 const Abilities := preload("res://scripts/combat/combat_abilities.gd")
@@ -453,6 +454,7 @@ func _tick(delta: float) -> void:
 			hits[unit] = burn
 	var targets: Array[Unit] = []
 	var next_positions := PackedVector2Array()
+	var local_cells := {}
 	for unit in units:
 		var allies := teams[unit.side]
 		if unit.stats.role == Stats.Role.HEALER:
@@ -462,7 +464,10 @@ func _tick(delta: float) -> void:
 		else:
 			var target := _nearest_enemy(unit, teams[1 - unit.side])
 			targets.append(target)
-			next_positions.append(_combat_step(unit, target, allies, delta))
+			var next := _combat_step(unit, target, allies, delta)
+			if LocalFormation.can_overtake(unit):
+				next = LocalFormation.steer(unit, next, target, units, local_cells, delta)
+			next_positions.append(next)
 	for i in units.size():
 		units[i].voluntary_velocity = (next_positions[i] - units[i].position) / delta
 		units[i].move_to(next_positions[i])
