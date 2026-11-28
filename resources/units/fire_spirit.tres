@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/secondary_hit.gd" id="secondary_hit"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/burn_on_hit.gd" id="burn_on_hit"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +11,21 @@ hit_ratio = 0.22
 follow_through_end_ratio = 0.5
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_secondary_hit"]
+script = ExtResource("secondary_hit")
+secondary_radius = 45.0
+secondary_damage = 7.0
+secondary_limit = 3
+
+[sub_resource type="Resource" id="ability_burn_on_hit"]
+script = ExtResource("burn_on_hit")
+burn_duration = 3.0
+burn_interval = 1.0
+burn_damage = 3.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_secondary_hit"), SubResource("ability_burn_on_hit")]
 attack_timing = SubResource("NormalAttack")
 id = &"fire_spirit"
 display_name = "火焰精灵"
@@ -26,9 +41,3 @@ cost = 4
 damage_type = 1
 retreat_range = 90.0
 escort_gap = 68.0
-secondary_radius = 45.0
-secondary_damage = 7.0
-secondary_limit = 3
-burn_duration = 3.0
-burn_interval = 1.0
-burn_damage = 3.0

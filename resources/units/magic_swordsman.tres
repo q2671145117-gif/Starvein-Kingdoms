@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/secondary_hit.gd" id="secondary_hit"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,16 @@ hit_ratio = 0.24
 follow_through_end_ratio = 0.55
 anticipate_retreat = true
 
+[sub_resource type="Resource" id="ability_secondary_hit"]
+script = ExtResource("secondary_hit")
+cleave_after = 3
+secondary_radius = 45.0
+secondary_damage = 12.0
+secondary_limit = 3
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_secondary_hit")]
 attack_timing = SubResource("NormalAttack")
 id = &"magic_swordsman"
 display_name = "魔剑士"
@@ -24,7 +33,3 @@ summon_cooldown = 6.0
 minimum_age = 1
 cost = 1
 damage_type = 1
-cleave_after = 3
-secondary_radius = 45.0
-secondary_damage = 12.0
-secondary_limit = 3

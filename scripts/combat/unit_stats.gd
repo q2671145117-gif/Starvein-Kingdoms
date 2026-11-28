@@ -42,7 +42,7 @@ const AIR := 2
 @export var experience_class: ExperienceClass = ExperienceClass.ORDINARY
 ## -1 uses the class value in the battle rules.
 @export_range(-1, 100) var defeat_experience := -1
-@export_range(0, 200) var splash: float = 0.0
+@export_storage var splash: float = 0.0
 @export_range(0, 100) var heal_amount: int = 0
 @export_range(0, 5) var castle_multiplier: float = 1.0
 ## Desired minimum distance to an approaching foe, and space behind a friendly guard.
@@ -68,18 +68,21 @@ const AIR := 2
 
 @export_group("Magic secondary hits")
 ## Zero enables secondary damage on each hit; a positive count charges a cleave.
-@export_range(0, 20) var cleave_after := 0
-@export_range(0.0, 500.0) var secondary_radius := 0.0
-@export_range(0.0, 100.0) var secondary_damage := 0.0
-@export_range(0, 20) var secondary_limit := 0
+@export_storage var cleave_after := 0
+@export_storage var secondary_radius := 0.0
+@export_storage var secondary_damage := 0.0
+@export_storage var secondary_limit := 0
 
 @export_group("Frost and burn")
 @export_storage var frost_duration := 0.0
 @export_storage var frost_speed_factor := 1.0
 @export_storage var frost_interval_factor := 1.0
-@export_range(0.0, 60.0) var burn_duration := 0.0
-@export_range(0.1, 60.0) var burn_interval := 1.0
-@export_range(0.0, 100.0) var burn_damage := 0.0
+## A newly attached burn can trigger independently of secondary hits. Legacy flat
+## burn-only resources retain their original dispatch gate.
+@export_storage var independent_burn := false
+@export_storage var burn_duration := 0.0
+@export_storage var burn_interval := 1.0
+@export_storage var burn_damage := 0.0
 
 @export_group("Arcane storm and barrier")
 @export_range(0.0, 120.0) var storm_cooldown := 0.0
@@ -110,10 +113,10 @@ const AIR := 2
 @export_range(0.0, 500.0) var siege_guard_radius := 0.0
 @export var prefer_air := false
 @export_range(1.0, 3.0) var air_multiplier := 1.0
-@export_range(0.0, 120.0) var chain_cooldown := 0.0
-@export_range(0.0, 500.0) var chain_radius := 0.0
+@export_storage var chain_cooldown := 0.0
+@export_storage var chain_radius := 0.0
 ## One damage value for each subsequent hop, in order.
-@export var chain_damage := PackedFloat32Array()
+@export_storage var chain_damage := PackedFloat32Array()
 @export_range(0.0, 1.0) var rebirth_ratio := 0.0
 @export_range(0.0, 120.0) var siege_charge_cooldown := 0.0
 @export_range(0.0, 100.0) var siege_charge_damage := 0.0

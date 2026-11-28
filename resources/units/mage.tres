@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/area_hit.gd" id="area_hit"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,13 @@ hit_ratio = 0.28
 follow_through_end_ratio = 0.58
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_area_hit"]
+script = ExtResource("area_hit")
+splash = 94.0
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_area_hit")]
 attack_timing = SubResource("NormalAttack")
 id = &"mage"
 display_name = "魔法师"
@@ -25,6 +31,5 @@ summon_cooldown = 8.0
 minimum_age = 1
 cost = 2
 damage_type = 1
-splash = 94.0
 retreat_range = 108.0
 escort_gap = 68.0

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/chain_lightning.gd" id="chain_lightning"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -9,8 +10,15 @@ hit_ratio = 0.28
 follow_through_end_ratio = 0.6
 target_rule = 1
 
+[sub_resource type="Resource" id="ability_chain_lightning"]
+script = ExtResource("chain_lightning")
+chain_cooldown = 6.0
+chain_radius = 85.0
+chain_damage = PackedFloat32Array(9, 6)
+
 [resource]
 script = ExtResource("Stats")
+abilities = [SubResource("ability_chain_lightning")]
 attack_timing = SubResource("NormalAttack")
 id = &"thunder_giant"
 display_name = "雷霆巨人"
@@ -29,6 +37,3 @@ tags = 1
 experience_class = 1
 retreat_range = 80.0
 escort_gap = 58.0
-chain_cooldown = 6.0
-chain_radius = 85.0
-chain_damage = PackedFloat32Array(9, 6)

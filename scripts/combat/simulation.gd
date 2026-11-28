@@ -793,7 +793,7 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 				_record_hit(hits, other, unit.stats, multiplier)
 	if target and not unit.stats.chain_damage.is_empty():
 		Legendary.chain(unit, target, teams[1 - unit.side], hits, spell_path, skill_performed)
-	if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0:
+	if unit.stats.secondary_limit > 0 or unit.stats.frost_duration > 0 or unit.stats.independent_burn:
 		Magic.on_attack(unit, target, teams[1 - unit.side], hits, magic_cast, skill_performed)
 	if not unit.stats.attack_timing:
 		unit.cooldown = normal_attack_cycle(unit.stats)
