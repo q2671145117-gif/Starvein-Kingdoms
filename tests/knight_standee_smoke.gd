@@ -212,8 +212,13 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 	var expected_scale := 1.22
 	var blue := projection * CastleLayout.bounds(BattleModel.BLUE)
 	var red := projection * CastleLayout.bounds(BattleModel.RED)
+	# Compare projected edges at their native precision. Subtracting the right
+	# edge from 1280 loses precision relative to the small left margin.
+	var left_margin := blue.position.x - playable.position.x
+	var right_margin := playable.end.x - red.end.x
 	_check(blue.size.is_equal_approx(red.size) and playable.encloses(blue) and playable.encloses(red)
-			and is_equal_approx(blue.position.x - playable.position.x, playable.end.x - red.end.x),
+			and is_equal_approx(red.end.x, playable.end.x - left_margin)
+			and roundi(left_margin) == roundi(right_margin),
 			"both forts and their outer towers fit inside the visible meadow, symmetrically at %s" % resolution)
 	for side in 2:
 		var facing := 1.0 if side == BattleModel.BLUE else -1.0
