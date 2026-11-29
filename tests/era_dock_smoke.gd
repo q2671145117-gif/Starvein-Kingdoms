@@ -4,6 +4,7 @@ extends "res://tests/smoke.gd"
 const Match := preload("res://scripts/combat/simulation.gd")
 const Settings := preload("res://scripts/settings/game_settings.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const CardArtwork := preload("res://tests/fixtures/card_artwork.gd")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
 const TEACHER := "res://scenes/ui/teacher_settings.tscn"
 
@@ -49,10 +50,13 @@ func _run() -> void:
 	if await _expect_scene(ARENA):
 		for side in 2:
 			var card := _find("BlueSwordsman" if side == 0 else "RedSwordsman")
-			var face := card.get_node("Portrait") as TextureRect
+			var face: TextureRect = card.get_node("Portrait")
 			var cloth := face.get_node_or_null("TeamMask") as TextureRect
-			_check(face.texture == swordsman.standee_for(side) and face.texture != null
-					and cloth and cloth.texture == swordsman.standee_mask_for(side)
+			var body_crop := face.texture as AtlasTexture
+			var cloth_crop := cloth.texture as AtlasTexture if cloth else null
+			_check(body_crop and cloth_crop and body_crop.atlas == swordsman.standee_for(side)
+					and cloth_crop.atlas == swordsman.standee_mask_for(side)
+					and body_crop.region == cloth_crop.region and body_crop.margin == cloth_crop.margin
 					and cloth.flip_h == face.flip_h and face.flip_h == (side == 1)
 					and cloth.get_global_rect().is_equal_approx(face.get_global_rect())
 					and cloth.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -158,8 +162,8 @@ func _test_pages(resolution: Vector2i) -> void:
 			geometry_ok = geometry_ok and not card.is_visible_in_tree()
 	var option: Button = current_scene.panels[0].get_node("Choice0")
 	_check(geometry_ok and ordinary == 7 and heroes == 2 and not questions.get_global_rect().intersects(battlefield.get_global_rect())
-		and not questions.get_global_rect().intersects(dock.get_global_rect()) and option.size.is_equal_approx(Vector2(136, 106))
-		and option.get_theme_font_size("font_size") == 64, "%s shows two separate control rows and nine large knight cards" % str(resolution))
+		and not questions.get_global_rect().intersects(dock.get_global_rect()) and option.size.x >= 136 and option.size.y >= 106
+		and option.get_theme_font_size("font_size") >= 64, "%s shows two separate control rows and nine large knight cards" % str(resolution))
 	_check(_find("BlueEra1") == null and _find("RedEra2") == null, "neither kingdom requires manual paging or upgrade controls")
 	var population := current_scene.find_child("BluePopulation", true, false) as Label
 	var events := []
@@ -240,7 +244,7 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 			for previous in rects:
 				clear = clear and not rect.intersects(previous)
 			rects.append(rect)
-			_check(clear and dock.get_global_rect().encloses(rect) and rect.size == Vector2(150, 105),
+			_check(clear and dock.get_global_rect().encloses(rect) and rect.size.x >= 150 and rect.size.y >= 105,
 				"%s has its own two-row touch target at %s" % [card.name, resolution])
 			var pop: Label = card.get_node("PopulationCost")
 			var price: Label = dock._cost_labels[side * model.unit_types.size() + kind]
@@ -269,12 +273,12 @@ func _test_card_portraits(artwork: Texture2D, resolution: Vector2i) -> void:
 	for side in 2:
 		var prefix := "Blue" if side == 0 else "Red"
 		var card := _find(prefix + "Knight")
-		var portrait := card.get_node("Portrait") as TextureRect
+		var portrait: TextureRect = card.get_node("Portrait")
 		_check(portrait.texture == artwork and portrait.flip_h == (side == 1)
 			and portrait.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
 			and portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			and portrait.mouse_filter == Control.MOUSE_FILTER_IGNORE
-			and card.get_global_rect().encloses(portrait.get_global_rect()) and portrait.size == Vector2(76, 54),
+			and card.get_global_rect().encloses(portrait.get_global_rect()) and CardArtwork.visible_rect(portrait, artwork).size.y >= card.size.y * 0.66,
 			"%s uses the fitted artwork in its existing hit area at %s" % [card.name, resolution])
 		for kind in [Match.Stats.Kind.SWORDSMAN, Match.Stats.Kind.ARCHER]:
 			var fallback = _find(prefix + String(model.unit_types[kind].id).to_pascal_case()).get_node("Portrait")

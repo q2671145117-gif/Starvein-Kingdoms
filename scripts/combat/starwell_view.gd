@@ -9,6 +9,9 @@ const GOLD := Color("#f0bd5e")
 const INK := Color("#455161")
 const PAPER := Color("#fff4d8")
 const REWARD_LIFETIME := 2.0
+# Reserve the meadow at the spring for the armies. Only the text panel and its
+# reward move together; the capture ring and takeover arc stay on the basin.
+const PLAQUE_OFFSET := Vector2(0, -124)
 
 var _model: Simulation
 var _reward_time := -INF
@@ -88,6 +91,7 @@ func _draw() -> void:
 func _draw_progress(well: Simulation.Starwell) -> void:
 	var owner_ink := _side_color(well.owner)
 	var plaque := Rect2(-109, -163, 218, 79)
+	draw_set_transform(PLAQUE_OFFSET)
 	draw_rect(plaque, Color("#354657ee"))
 	draw_rect(Rect2(plaque.position, Vector2(5, plaque.size.y)), owner_ink)
 	var state := "中立"
@@ -116,6 +120,7 @@ func _draw_progress(well: Simulation.Starwell) -> void:
 	draw_rect(track, Color("#576b7c"))
 	if progress > 0.0:
 		draw_rect(Rect2(track.position, Vector2(track.size.x * progress, track.size.y)), bar_color)
+	draw_set_transform(Vector2.ZERO)
 	# When a challenger pauses existing income, its separate ring shows the takeover.
 	if well.owner >= 0 and well.challenger >= 0 and well.capture_elapsed > 0.0:
 		var angle := TAU * clampf(well.capture_elapsed / well.capture_seconds, 0.0, 1.0)
@@ -153,7 +158,7 @@ func _draw_basin(ink: Color, seconds: float) -> void:
 
 func _draw_reward(fraction: float) -> void:
 	var alpha := 1.0 - smoothstep(0.55, 1.0, fraction)
-	var baseline := Vector2(-165, -176 - 18 * fraction)
+	var baseline := PLAQUE_OFFSET + Vector2(-165, -176 - 18 * fraction)
 	var rewards := PackedStringArray()
 	if _reward_amount > 0:
 		rewards.append("星晶 +%d" % _reward_amount)

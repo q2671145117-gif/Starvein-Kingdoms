@@ -40,7 +40,7 @@ func _ready() -> void:
 	for side in 2:
 		var notice := Label.new()
 		notice.name = "BlueXPGain" if side == 0 else "RedXPGain"
-		notice.position = Vector2(247 if side == 0 else 1588, 4)
+		notice.position = Vector2(456 if side == 0 else 1352, 74)
 		notice.size = Vector2(134, 36)
 		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

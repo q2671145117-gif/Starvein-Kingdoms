@@ -17,6 +17,8 @@ const TEAM_EDGE := [Color("#aacada"), Color("#e9b8a2")]
 const CARD_STEP := 155
 const CARD_WIDTH := 150
 const CARD_HEIGHT := 105
+const CARD_PORTRAIT_ZOOM := 1.6
+const PORTRAIT_BOX := Rect2(3, 2, 99, 78)
 const GOLD := Color("#b99037")
 const SIDE_NAMES := ["蓝方", "红方"]
 
@@ -83,14 +85,14 @@ class CardState extends Control:
 		preschool = true
 		state_symbol = Symbol.new()
 		state_symbol.name = "StateSymbol"
-		state_symbol.position = Vector2(7, 76)
-		state_symbol.size = Vector2(28, 28)
+		state_symbol.position = Vector2(103, 54)
+		state_symbol.size = Vector2(22, 22)
 		add_child(state_symbol)
 		auto_symbol = Symbol.new()
 		auto_symbol.name = "AutoSymbol"
 		auto_symbol.symbol = &"auto"
-		auto_symbol.position = Vector2(66, 76)
-		auto_symbol.size = Vector2(27, 27)
+		auto_symbol.position = Vector2(91, 82)
+		auto_symbol.size = Vector2(18, 18)
 		add_child(auto_symbol)
 
 	func update_state(padlock: bool, required_era: String, time_left: float, duration: float, auto: bool, pulse: float, face: StringName) -> void:
@@ -111,30 +113,26 @@ class CardState extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var center := size * 0.5
-		var area := Rect2(Vector2(3, 3), size - Vector2(6, 6))
+		var area := Rect2(101, 51, 46, 28)
+		var center := area.get_center()
 		if locked:
-			draw_rect(area, Color("#47516070"))
-			draw_circle(center, 20, Color("#414a5e"))
-			draw_arc(center - Vector2(0, 3), 6, PI, TAU, 18, Color.WHITE, 3, true)
-			draw_rect(Rect2(center - Vector2(9, 2), Vector2(18, 13)), Color("#f7df9d"))
+			draw_circle(center, 12, Color("#414a5e"))
+			draw_arc(center - Vector2(0, 1), 4, PI, TAU, 14, Color.WHITE, 2, true)
+			draw_rect(Rect2(center - Vector2(6, 1), Vector2(12, 8)), Color("#f7df9d"))
 			if not requirement.is_empty():
-				draw_rect(Rect2(4, size.y - 30, size.x - 8, 26), Color("#414a5e"))
-				draw_string(get_theme_default_font(), Vector2(4, size.y - 10), requirement,
-					HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 18, Color("#ffedb7"))
-		elif seconds > 0 and preschool:
-			# Keep the clock and its seconds beside the portrait and the price.
-			var picture := Rect2(5, 29, 73, 47)
-			var height := picture.size.y * fill
-			draw_rect(Rect2(picture.position.x, picture.end.y - height, picture.size.x, height), Color("#394b5e55"))
-			draw_string(get_theme_default_font(), Vector2(35, 98), str(seconds), HORIZONTAL_ALIGNMENT_LEFT, 30, 22, INK)
+				draw_string(get_theme_default_font(), Vector2(area.position.x, area.end.y), requirement,
+						HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 13, INK)
 		elif seconds > 0:
-			var height := area.size.y * fill
-			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color("#28364c8a"))
-			draw_circle(center, 23, Color("#34405be6"), true, -1, true)
+			# The timer stays on the information rail; the actor and its price stay exposed.
+			var remaining_height := area.size.y * fill
+			draw_rect(Rect2(area.position.x, area.end.y - remaining_height, area.size.x, remaining_height), Color("#59738f28"))
+			draw_rect(Rect2(area.position.x + 2, area.end.y - 2, (area.size.x - 4) * fill, 2), Color("#638da8"))
+			if not preschool:
+				draw_arc(Vector2(114, 65), 8, 0, TAU, 24, Color("#46677f"), 2.2, true)
+				draw_polyline(PackedVector2Array([Vector2(114, 59), Vector2(114, 65), Vector2(118, 67)]), Color("#46677f"), 2, true)
 			var font := get_theme_default_font()
-			var baseline := center.y + (font.get_ascent(35) - font.get_descent(35)) * 0.5
-			draw_string(font, Vector2(0, baseline), str(seconds), HORIZONTAL_ALIGNMENT_CENTER, size.x, 35, Color.WHITE)
+			var baseline := center.y + (font.get_ascent(18) - font.get_descent(18)) * 0.5
+			draw_string(font, Vector2(125, baseline), str(seconds), HORIZONTAL_ALIGNMENT_CENTER, 21, 18, INK)
 		if glow > 0.0 or looping:
 			if glow > 0.0:
 				rim.border_color = Color("#edb934").lerp(Color("#ffdf77"), glow)
@@ -145,10 +143,10 @@ class CardState extends Control:
 				rim.shadow_size = 0
 			draw_style_box(rim, Rect2(Vector2.ZERO, size))
 		if looping and not preschool:
-			var badge := Vector2(14, 39)
-			draw_circle(badge, 12, Color("#197554"), true, -1, true)
-			draw_arc(badge, 6.5, -PI * 0.42, PI * 1.20, 22, Color.WHITE, 2, true)
-			draw_colored_polygon(PackedVector2Array([badge + Vector2(-8,-7), badge + Vector2(-8,0), badge + Vector2(-2,-4)]), Color.WHITE)
+			var badge := Vector2(100, 91)
+			draw_circle(badge, 9, Color("#197554"), true, -1, true)
+			draw_arc(badge, 5, -PI * 0.42, PI * 1.20, 18, Color.WHITE, 1.8, true)
+			draw_colored_polygon(PackedVector2Array([badge + Vector2(-6,-5), badge + Vector2(-6,0), badge + Vector2(-1,-3)]), Color.WHITE)
 
 
 var _model
@@ -173,11 +171,17 @@ var _last_stock := [-1, -1]
 var _counts := PackedInt32Array()
 var _state_labels: Array[Label] = []
 var _changed_age_until := [0.0, 0.0]
+var _card_font := FontVariation.new()
 
 
 func bind(model) -> void:
 	_model = model
 	if _cards.is_empty():
+		# Compact line boxes let prices, population and two-line status labels
+		# occupy distinct rows while retaining their full glyph sizes.
+		_card_font.base_font = get_theme_default_font()
+		_card_font.spacing_top = -3
+		_card_font.spacing_bottom = -3
 		var slots: int = 2 * _model.unit_types.size()
 		_cards.resize(slots)
 		_states.resize(slots)
@@ -332,25 +336,37 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	var portrait := Portrait.new()
 	portrait.name = "Portrait"
 	portrait.side = side
+	portrait.card_zoom = CARD_PORTRAIT_ZOOM
+	_place(card, portrait, PORTRAIT_BOX)
 	_set_portrait(portrait, kind)
-	_place(card, portrait, Rect2(4, 27, 76, 54))
-	var title := _label(card, Rect2(1, 0, CARD_WIDTH - 2, 32), _model.unit_types[kind].display_name, 24, INK)
+	var title := _label(card, Rect2(4, 80, 86, 23), profile.display_name, 17, INK)
+	title.name = "UnitName"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(card, CrystalIcon.new(), Rect2(83, 28, 22, 24))
-	var price := _label(card, Rect2(110, 25, 35, 31), str(profile.cost), 25, Color.WHITE)
+	var crystal := CrystalIcon.new()
+	crystal.name = "CrystalIcon"
+	_place(card, crystal, Rect2(103, 6, 18, 22))
+	var price := _label(card, Rect2(122, 3, 25, 26), str(profile.cost), 21, Color.WHITE)
+	price.add_theme_font_override("font", _card_font)
+	price.name = "CrystalCost"
 	_cost_labels[slot] = price
 	var population_icon := PopulationIcon.new()
-	_place(card, population_icon, Rect2(82, 54, 25, 26))
-	population_icon.scale = Vector2(0.84, 0.84)
-	var population := _label(card, Rect2(110, 49, 35, 31), str(profile.population_cost), 22, TEAM_INK[side])
+	population_icon.name = "PopulationIcon"
+	_place(card, population_icon, Rect2(104, 32, 25, 26))
+	population_icon.scale = Vector2(0.69, 0.69)
+	var population := _label(card, Rect2(122, 29, 25, 21), str(profile.population_cost), 18, TEAM_INK[side])
+	population.add_theme_font_override("font", _card_font)
+	population.size.y = 21
 	population.name = "PopulationCost"
 	population.accessibility_name = "人口"
-	# A long spear or a hoof can reach the bottom of a fitted portrait.
-	var band_top := portrait.get_rect().end.y if portrait.texture else 78.0
-	var band := _panel(card, Rect2(5, band_top, CARD_WIDTH - 10, 101 - band_top), TEAM_PALE[side], TEAM_PALE[side], 9)
-	var label_top := 75.0 - band_top
-	_state_labels[slot] = _label(band, Rect2(4, label_top, 89, 28), "", 17, TEAM_INK[side])
-	var count := _label(band, Rect2(93, label_top, 43, 28), "", 18, TEAM_INK[side])
+	var status := _label(card, Rect2(106, 50, 37, 31), "", 15, TEAM_INK[side])
+	status.add_theme_font_override("font", _card_font)
+	status.name = "CardStatus"
+	status.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_constant_override("line_spacing", -3)
+	_state_labels[slot] = status
+	var count := _label(card, Rect2(109, 81, 36, 24), "", 16, MUTED)
+	count.name = "UnitCount"
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_labels[slot] = count
 	var state := CardState.new()
@@ -373,7 +389,9 @@ func _set_portrait(portrait: Portrait, kind: int) -> void:
 		portrait.set_artwork(profile.summon_portrait)
 	else:
 		var tint := profile.blue_tint if portrait.side == 0 else profile.red_tint
-		portrait.set_artwork(profile.standee_for(portrait.side), profile.standee_mask_for(portrait.side), tint)
+		var body := profile.standee_for(portrait.side)
+		var bounds := profile.visible_bounds(body) if portrait.card_zoom > 0 else Rect2()
+		portrait.set_artwork(body, profile.standee_mask_for(portrait.side), tint, bounds)
 
 
 func _style_card(card: Button, side: int, hero := false) -> void:
@@ -509,8 +527,9 @@ func refresh() -> void:
 			elif not affordable:
 				status = "星晶不足"
 			_state_labels[slot].text = status
+			_state_labels[slot].visible = not _model.rules.is_preschool() and unlocked and (deployed or left <= 0.0)
 			_state_labels[slot].modulate = Color("#b47938") if status == "人口不足" else Color.WHITE
-			_count_labels[slot].text = "× %d" % _counts[slot]
+			_count_labels[slot].text = "×%d" % _counts[slot]
 			var pulse := clampf((_changed_age_until[side] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
 			if not locked and not blocked and affordable and _model.reminder_left[side] > 0:
 				pulse = maxf(pulse, 0.55 + 0.4 * sin(float(_model.match_time) * 4.0))

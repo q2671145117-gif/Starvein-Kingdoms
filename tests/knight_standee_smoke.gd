@@ -2,6 +2,7 @@ extends "res://tests/smoke.gd"
 ## Real knight-era pictures, their optional clip overrides and the live summoning scene.
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Figures := preload("res://scripts/combat/battle_figures.gd")
+const CardArtwork := preload("res://tests/fixtures/card_artwork.gd")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
 const IDS: Array[StringName] = [&"swordsman", &"knight", &"spearman", &"archer", &"light_cavalry",
 	&"crossbowman", &"catapult", &"captain", &"sharpshooter"]
@@ -98,6 +99,10 @@ func _test_source(id: StringName, blue: Texture2D, red: Texture2D) -> void:
 	var other := red.get_image()
 	if not _check(base != null and other != null and base.get_size() == other.get_size(), "%s team silhouettes use the same canvas" % id):
 		return
+	# The headless texture backend can return the same Image on later reads.
+	# Resampling here must not change what the subsequent live crop and HUD see.
+	base = base.duplicate()
+	other = other.duplicate()
 	_check(base.has_mipmaps() and other.has_mipmaps(), "%s has prefiltered versions for both small battlefield bodies and cards" % id)
 	var projected_width := float(base.get_height()) * source.get_width() / source.get_height()
 	var projected_height := float(base.get_width()) * source.get_height() / source.get_width()
@@ -168,31 +173,56 @@ func _test_arena() -> void:
 		var figures: Figures = current_scene.get_node("BattleView/Figures")
 		_check(figures.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 				"battlefield samples the filtered artwork at %s" % resolution)
-		var field := figures.get_global_transform_with_canvas()
 		for stats in current_scene.model.unit_types:
-			var art := Animator.profile_for(stats.id)
-			var correction := figures.body_height_scale(art)
-			if stats.minimum_age == BattleModel.Rules.Age.KNIGHT:
-				_check(is_equal_approx(field.x.length(), field.y.length() * correction),
-						"%s keeps equal on-screen pixel scales in the real field at %s" % [stats.id, resolution])
-				for side in 2:
-					var bar := Figures.health_bar_rect(art, side, stats.is_hero(), 0, correction)
-					var clear_gap := art.standee_top(side) * field.x.length() - bar.end.y * field.y.length()
-					_check(is_equal_approx(clear_gap, 6.0 * field.x.length()),
-							"%s team %d projected bar clears its full illustration at %s" % [stats.id, side, resolution])
-			else:
-				_check(is_equal_approx(correction, 1.0), "%s retains its established field transform" % stats.id)
+			_check_battle_size(figures, stats, resolution)
 		for id in IDS:
 			var art := Animator.profile_for(id)
 			for side in 2:
 				var button := _card(id, side)
-				var face := button.get_node("Portrait") as TextureRect
-				_check(face.texture == art.standee_for(side) and face.texture != null and face.flip_h == (side == 1)
+				var face: TextureRect = button.get_node("Portrait")
+				var visible_ink := CardArtwork.visible_rect(face, art.standee_for(side))
+				_check(visible_ink.has_area() and face.flip_h == (side == 1)
 						and face.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and face.mouse_filter == Control.MOUSE_FILTER_IGNORE
 						and button.is_visible_in_tree() and button.get_global_rect().encloses(face.get_global_rect()),
 						"%s team %d fits the real summon card at %s" % [id, side, resolution])
+				_check_card_picture(button, face, visible_ink, side, id)
 			if resolution.x == 1280:
 				await _duel(id)
+
+
+func _check_battle_size(figures: Figures, stats: BattleModel.Stats, resolution: Vector2i) -> void:
+	var art := Animator.profile_for(stats.id)
+	var projection := root.get_final_transform() * figures.get_global_transform_with_canvas()
+	var zoom := Figures.battle_zoom(stats)
+	var broad := BattleModel.Stats.Tag.LARGE | BattleModel.Stats.Tag.CAVALRY | BattleModel.Stats.Tag.SIEGE
+	var large := (stats.tags & broad) != 0 or stats.layer == BattleModel.Stats.AIR
+	var scale_range := Vector2(1.25, 1.4) if large else Vector2(1.4, 1.6)
+	for side in 2:
+		var foot := Vector2(550 if side == 0 else 1370, 610)
+		var facing := 1.0 if side == 0 else -1.0
+		var body := projection * figures.battle_body_transform(art, foot, facing, zoom, &"idle", 0.0)
+		var relative_width := body.x.length() / (projection.x.length() * art.scale_factor)
+		var expected_foot := foot + art.foot_offset * Vector2(facing, figures.body_height_scale()) * (art.scale_factor * zoom)
+		_check(relative_width >= scale_range.x and relative_width <= scale_range.y
+				and is_equal_approx(body.x.length(), body.y.length()) and signf(body.x.x) == facing
+				and body.origin.is_equal_approx(projection * expected_foot),
+				"%s team %d at %s retains its foot and aspect at the intended on-screen size" % [stats.id, side, resolution])
+		if art.standee_for(side):
+			var bar := Figures.health_bar_rect(art, side, stats.is_hero(), 0, figures.body_height_scale(), zoom)
+			var gap := art.standee_top(side) * zoom * projection.x.length() - bar.end.y * projection.y.length()
+			_check(is_equal_approx(gap, 6.0 * projection.x.length()),
+					"%s team %d health bar clears the enlarged illustration at %s" % [stats.id, side, resolution])
+
+
+func _check_card_picture(card: Button, picture: TextureRect, visible_ink: Rect2, side: int, id: StringName) -> void:
+	var rect := picture.get_global_transform() * visible_ink
+	var clear := card.get_global_rect().encloses(rect) and picture.get_global_rect().grow(0.01).encloses(rect)
+	for label_name in ["UnitName", "CrystalCost", "PopulationCost", "UnitCount", "CardStatus"]:
+		var label: Label = card.get_node(label_name)
+		clear = clear and label.is_visible_in_tree() and not label.text.is_empty()
+		clear = clear and card.get_global_rect().encloses(label.get_global_rect()) and not rect.intersects(label.get_global_rect())
+	_check(clear and maxf(visible_ink.size.x, visible_ink.size.y) >= card.size.y * 0.66,
+			"%s team %d has prominent artwork with separate price, population and unit count" % [id, side])
 
 
 func _card(id: StringName, side: int) -> Button:

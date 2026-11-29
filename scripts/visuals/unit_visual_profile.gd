@@ -37,7 +37,7 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 @export_range(1.0, 512.0, 1.0, "or_greater") var standee_height := 60.0
 var _loaded_clips: Dictionary[String, Clip] = {}
 var _loaded_textures: Dictionary[String, Texture2D] = {}
-var _ink_tops: Dictionary[Texture2D, float] = {}
+var _ink_bounds: Dictionary[Texture2D, Rect2] = {}
 
 
 func _standee_asset(texture: Texture2D, path: String) -> Texture2D:
@@ -78,19 +78,23 @@ func standee_rect() -> Rect2:
 	return Rect2(-standee_foot_anchor * size, size)
 
 
-## Ignore transparent padding above the head when placing the HUD. Reading
-## the CPU image happens once per texture, never once per soldier or frame.
+## The HUD and summon cards share a single alpha scan per source texture.
+func visible_bounds(body: Texture2D) -> Rect2:
+	if not body:
+		return Rect2()
+	if not _ink_bounds.has(body):
+		var image := body.get_image()
+		var bounds := Rect2(image.get_used_rect()) if image and not image.is_empty() else Rect2()
+		_ink_bounds[body] = bounds if bounds.has_area() else Rect2(Vector2.ZERO, body.get_size())
+	return _ink_bounds[body]
+
+
 func standee_top(side: int) -> float:
 	var body := standee_for(side)
 	if not body:
 		return 0
-	if not _ink_tops.has(body):
-		var image := body.get_image()
-		var y := 0.0
-		if image and not image.is_empty():
-			y = float(image.get_used_rect().position.y) / image.get_height()
-		_ink_tops[body] = y
-	return (foot_offset.y + (_ink_tops[body] - standee_foot_anchor.y) * standee_height) * scale_factor
+	var top := visible_bounds(body).position.y / body.get_height()
+	return (foot_offset.y + (top - standee_foot_anchor.y) * standee_height) * scale_factor
 
 
 func has_valid_poses() -> bool:

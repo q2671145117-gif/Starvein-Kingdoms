@@ -9,6 +9,8 @@ const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
+const FOOT_TROOP_ZOOM := 1.45
+const LARGE_TROOP_ZOOM := 1.30
 
 enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE }
 
@@ -57,7 +59,6 @@ func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
 		_model.skill_effect.disconnect(_on_skill_effect)
-		_model.defeated.disconnect(_on_defeated)
 		_model.skill_performed.disconnect(_on_skill)
 		_model.unit_removed.disconnect(_on_removed)
 		_model.health_restored.disconnect(_on_health_restored)
@@ -65,7 +66,6 @@ func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
 		_model.skill_effect.connect(_on_skill_effect)
-		_model.defeated.connect(_on_defeated)
 		_model.skill_performed.connect(_on_skill)
 		_model.unit_removed.connect(_on_removed)
 		_model.health_restored.connect(_on_health_restored)
@@ -138,11 +138,13 @@ func _start_skill(unit: Unit, state: ActorState, skill: StringName) -> void:
 func _on_removed(unit: Unit) -> void:
 	_actors.erase(unit)
 	_departing[unit] = _clock
+	var at := unit.visual_position() - _impact_offset(unit.stats)
+	_effects.append(VisualEffect.new(Effect.DEPARTURE, unit.side, at, at, 0.63))
 	queue_redraw()
 
 
 func _on_health_restored(patient: Unit, _amount: float) -> void:
-	var at := patient.visual_position() - IMPACT_HEIGHT
+	var at := patient.visual_position() - _impact_offset(patient.stats)
 	_effects.append(VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55))
 	queue_redraw()
 
@@ -168,19 +170,32 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 			type = Effect.SLAM
 			seconds = 0.38
 		_: type = Effect.SLASH
-	var profile := Animator.profile_for(_model.unit_types[kind].id)
+	var stats := _model.unit_types[kind]
+	var profile := Animator.profile_for(stats.id)
 	var facing := signf(target.x - origin.x)
-	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, body_height_scale(profile)) * profile.scale_factor
-	var effect := VisualEffect.new(type, side, anchor, target - IMPACT_HEIGHT, seconds)
+	if facing == 0.0:
+		facing = 1.0 if side == Simulation.BLUE else -1.0
+	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, body_height_scale()) * (profile.scale_factor * battle_zoom(stats))
+	var contact := target if type == Effect.SLAM else _impact_at(target, 1 - side, IMPACT_HEIGHT)
+	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
 	effect.tint = profile.effect_color
-	effect.radius = maxf(12, maxf(_model.unit_types[kind].splash, _model.unit_types[kind].secondary_radius))
+	effect.radius = maxf(12, maxf(stats.splash, stats.secondary_radius))
 	_effects.append(effect)
 	queue_redraw()
 
 
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
-	_effects.append(make_skill_effect(profile, skill, unit.side, origin, target, extent, unit.facing, false, unit.visual_position()))
+	var effect := make_skill_effect(profile, skill, unit.side, origin, target, extent, unit.facing, false, unit.visual_position())
+	if effect.type != Effect.MAGIC_RING:
+		var offset := _impact_offset(unit.stats)
+		# Chain segments may start at a previous victim. A breath cone ends in empty space.
+		effect.start = origin - offset if origin == unit.visual_position() else _impact_at(origin, 1 - unit.side, offset)
+		if effect.type == Effect.BREATH:
+			effect.end = target - offset
+		else:
+			effect.end = _impact_at(target, 1 - unit.side, IMPACT_HEIGHT)
+	_effects.append(effect)
 	queue_redraw()
 
 
@@ -214,9 +229,17 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 	return effect
 
 
-func _on_defeated(side: int, at: Vector2) -> void:
-	_effects.append(VisualEffect.new(Effect.DEPARTURE, side, at - IMPACT_HEIGHT, at - IMPACT_HEIGHT, 0.63))
-	queue_redraw()
+func _impact_offset(stats: Unit.Stats) -> Vector2:
+	return IMPACT_HEIGHT * battle_zoom(stats) * body_height_scale()
+
+
+## The signal supplies the resolved impact position. Only align the marker to the
+## pictured body at that exact position; castle and ground impacts keep their offset.
+func _impact_at(at: Vector2, side: int, fallback_offset: Vector2) -> Vector2:
+	for unit in _model.units:
+		if unit.side == side and unit.visual_position() == at:
+			return at - _impact_offset(unit.stats)
+	return at - fallback_offset
 
 
 func _draw() -> void:
@@ -226,8 +249,7 @@ func _draw() -> void:
 		if _departing.has(unit):
 			var profile := Animator.profile_for(unit.stats.id)
 			var elapsed := _clock - _departing[unit]
-			var body := Animator.actor_transform(profile, unit.visual_position(), unit.facing, 1, &"die", elapsed)
-			draw_set_transform_matrix(body.scaled_local(Vector2(1, body_height_scale(profile))))
+			draw_set_transform_matrix(battle_body_transform(profile, unit.visual_position(), unit.facing, battle_zoom(unit.stats), &"die", elapsed))
 			Animator.draw_actor(self, profile, unit.kind, unit.side, &"die", elapsed, 0, 0.3, 0.65)
 		else:
 			_draw_unit(unit)
@@ -266,13 +288,15 @@ func _draw_unit(unit: Unit) -> void:
 	var foot: Vector2 = unit.position
 	var state := _state_for(unit)
 	var profile := Animator.profile_for(unit.stats.id)
+	var zoom := battle_zoom(unit.stats)
+	var y_scale := body_height_scale()
 	var swing := 0.0
 	if unit.moving:
 		swing = sin(_clock * 12.0 + float(unit.serial) * 2.4)
 	if unit.stats.layer == Unit.Stats.AIR:
 		swing = sin(_clock * 5.0 + unit.serial)
-	var bob := 0.0 if profile.standee_for(unit.side) and unit.stats.layer == Unit.Stats.GROUND else absf(swing) * 2.6
-	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
+	var bob := 0.0 if profile.standee_for(unit.side) and unit.stats.layer == Unit.Stats.GROUND else absf(swing) * 2.6 * zoom * y_scale
+	draw_set_transform(foot, 0, Vector2(zoom, 0.30 * zoom * y_scale))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	foot = unit.visual_position()
 	var elapsed := _clock - state.since
@@ -280,13 +304,12 @@ func _draw_unit(unit: Unit) -> void:
 	var hit := timing.hit_ratio if timing else 0.3
 	var end := timing.follow_through_end_ratio if timing else 0.65
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
-	var y_scale := body_height_scale(profile)
-	var body := Animator.actor_transform(profile, foot - Vector2(0, bob), facing, 1, state.action, elapsed, false, state.skill)
-	draw_set_transform_matrix(body.scaled_local(Vector2(1, y_scale)))
+	var body_foot := foot - Vector2(0, bob)
+	draw_set_transform_matrix(battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill))
 	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5, false, state.skill, unit.hurt_flash)
-	draw_set_transform(foot)
+	draw_set_transform(body_foot, 0, Vector2(zoom, zoom * y_scale))
 	var effects := unit.effects
-	var center := Vector2(0,-28 - bob)
+	var center := Vector2(0,-28)
 	if effects.shield_hp > 0:
 		draw_circle(center, 32.0, Color("#94d9f12b"))
 		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
@@ -299,34 +322,47 @@ func _draw_unit(unit: Unit) -> void:
 		for i in 2:
 			var phase := fposmod(_clock + i * 0.5, 1.0)
 			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
+	if unit.hurt_flash > 0:
+		var hit_center := Vector2(-unit.facing * 10, -33)
+		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
+	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
-	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale)
+	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale, zoom)
 	if unit.stats.is_hero():
-		_draw_spark(self, Vector2(-28, bar.get_center().y), 6, Figure.GOLD)
+		_draw_spark(self, Vector2(bar.position.x - 6, bar.get_center().y), 6, Figure.GOLD)
 		draw_rect(bar.grow(2.8), Figure.GOLD)
 	draw_rect(bar.grow(1.2), Figure.INK)
 	draw_rect(bar, Color("#3d3f48"))
 	if ratio > 0.0:
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Figure.team_color(unit.side).lightened(0.32))
-	if unit.hurt_flash > 0:
-		var hit_center := Vector2(-unit.facing * 10, -33 - bob)
-		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
 
 
-## The battlefield projects ground coordinates into a shallower view. Apply the
-## inverse aspect change to artwork at its planted foot, including during a fade.
-func body_height_scale(profile: Animator.Profile) -> float:
-	if not profile.standee_for(0):
-		return 1.0
+## Broader mounted, flying, siege and giant silhouettes need less magnification.
+static func battle_zoom(stats: Unit.Stats) -> float:
+	var broad := Unit.Stats.Tag.LARGE | Unit.Stats.Tag.CAVALRY | Unit.Stats.Tag.SIEGE
+	return LARGE_TROOP_ZOOM if (stats.tags & broad) != 0 or stats.layer == Unit.Stats.AIR else FOOT_TROOP_ZOOM
+
+
+## Measure the real parent projection independently of the zoom at the foot.
+func body_height_scale(_profile: Animator.Profile = null) -> float:
 	var projection := get_global_transform()
 	return projection.x.length() / maxf(projection.y.length(), 0.001)
 
 
-static func health_bar_rect(profile: Animator.Profile, side: int, hero: bool, bob: float, y_scale := 1.0) -> Rect2:
+func battle_body_transform(profile: Animator.Profile, foot: Vector2, facing: float, zoom: float,
+		action: StringName, elapsed: float, skill: StringName = &"") -> Transform2D:
+	var projected := Transform2D(Vector2.RIGHT, Vector2.DOWN * body_height_scale(), foot)
+	return projected * Animator.actor_transform(profile, Vector2.ZERO, facing, zoom, action, elapsed, false, skill)
+
+
+static func health_bar_rect(profile: Animator.Profile, side: int, hero: bool, bob: float, y_scale := 1.0, zoom := 1.0) -> Rect2:
 	var bar := Rect2(-22, -72, 44, 7) if hero else Rect2(-16, -68, 32, 5)
+	var top := bar.end.y + 6.0
 	if profile.standee_for(side):
-		bar.position.y = (profile.standee_top(side) - 6.0) * y_scale - bar.size.y
-	bar.position.y -= bob
+		top = profile.standee_top(side)
+	bar.position.x *= zoom
+	bar.size.x *= zoom
+	bar.position.y = (top * zoom - 6.0) * y_scale - bar.size.y - bob
 	return bar
 
 
@@ -378,7 +414,7 @@ func _draw_effect(effect: VisualEffect) -> void:
 			draw_arc(effect.end, 8.0 + 12.0 * t, 0, TAU, 24, mint, 2, true)
 		Effect.SLAM:
 			var radius := lerpf(6.0, maxf(25.0, effect.radius), t)
-			draw_set_transform(effect.end + IMPACT_HEIGHT, 0, Vector2(1, 0.46))
+			draw_set_transform(effect.end, 0, Vector2(1, 0.46))
 			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(Color("#f8d78f"), 1.0 - t), 4, true)
 			draw_set_transform(Vector2.ZERO)
 			for i in 3:

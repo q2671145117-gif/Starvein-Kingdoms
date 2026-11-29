@@ -7,28 +7,24 @@ const Rules := preload("res://scripts/combat/battle_rules.gd")
 
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
-	settings.solo = false
 	settings.voice_enabled = false
 	settings.starting_crystals = 10
-	settings.battle_rules.assist_preset = Rules.AssistPreset.PRESCHOOL
 	settings.battle_rules.preschool_auto_default = false
-	for resolution: Vector2i in [Vector2i(1280,720), Vector2i(1920,1080)]:
-		root.size = resolution
-		change_scene_to_file(ARENA)
-		if await _expect_scene(ARENA):
-			current_scene.set_physics_process(false)
-			_check_controls(resolution)
-			await _check_device_stream()
-			_check_fingers()
-			_check_card_states()
-	settings.battle_rules.assist_preset = Rules.AssistPreset.STANDARD
-	change_scene_to_file(ARENA)
-	if await _expect_scene(ARENA):
-		var dock := current_scene.get_node("SummonDock")
-		var card: Button = dock.card_for(0, Stats.Kind.SWORDSMAN)
-		_check(card.get_node_or_null("Status/StateSymbol") == null
-			and dock._state_labels[Stats.Kind.SWORDSMAN].is_visible_in_tree(),
-			"the standard bench retains its original written status")
+	for preset in [Rules.AssistPreset.PRESCHOOL, Rules.AssistPreset.STANDARD]:
+		settings.battle_rules.assist_preset = preset
+		for solo in [false, true]:
+			settings.solo = solo
+			for resolution: Vector2i in [Vector2i(1280,720), Vector2i(1920,1080)]:
+				root.size = resolution
+				change_scene_to_file(ARENA)
+				if not await _expect_scene(ARENA):
+					continue
+				current_scene.set_physics_process(false)
+				_check_controls(resolution)
+				if preset == Rules.AssistPreset.PRESCHOOL and not solo:
+					await _check_device_stream()
+					_check_fingers()
+					_check_card_states()
 	_finish()
 
 
@@ -72,23 +68,30 @@ func _check_controls(resolution: Vector2i) -> void:
 	var battle := current_scene.get_node("BattleView") as Control
 	var bounds := current_scene.get_global_rect() as Rect2
 	var scale := float(resolution.x) / 1920
+	var toolbar: Rect2 = current_scene.get_node("Toolbar").get_global_rect()
+	var questions: Rect2 = current_scene.get_node("Questions").get_global_rect()
+	var visible_height := minf(battle.get_global_rect().end.y, questions.position.y) - maxf(toolbar.end.y, battle.get_global_rect().position.y)
+	_check(visible_height >= bounds.size.y * 0.60 and questions.end.y <= dock.get_global_rect().position.y
+			and not questions.intersects(battle.get_global_rect()), "%s dedicates at least 60%% of the screen to the visible battlefield" % resolution)
+	var header_ok := true
+	for name_of_control in ["PauseButton", "BackButton", "RestartButton", "BlueHP", "RedHP", "BlueAge", "RedAge",
+			"BlueExperience", "RedExperience", "BlueHealth", "RedHealth", "BlueXPBar", "RedXPBar"]:
+		var control: Control = current_scene.get_node(name_of_control)
+		header_ok = header_ok and control.is_visible_in_tree() and toolbar.encloses(control.get_global_rect())
+	_check(header_ok, "castle status, age, experience and match controls fit inside the top bar")
 	var card_rects: Array[Rect2] = []
+	var preschool: bool = current_scene.model.rules.is_preschool()
 	for side in 2:
 		var panel: Control = current_scene.panels[side]
-		var voice: Button = panel.get_node("ReadButton")
-		var answers_ok := true
-		var previous := Rect2()
-		for i in 3:
-			var button: Button = panel.get_node("Choice%d" % i)
-			var region := button.get_global_rect()
-			answers_ok = answers_ok and bounds.encloses(region) and not battle.get_global_rect().intersects(region)
-			answers_ok = answers_ok and region.size.x >= 136 and region.size.y >= 106 and button.get_theme_font_size("font_size") == 64
-			answers_ok = answers_ok and (i == 0 or region.position.x - previous.end.x >= 10) and not voice.get_global_rect().intersects(region)
-			previous = region
-		_check(answers_ok and panel.get_node("Visual").size.x >= 460 and panel.get_node("Visual").get_theme_font_size("font_size") == 64
-			and voice.size.y * scale >= 40 and bounds.encloses(voice.get_global_rect())
-			and not voice.get_global_rect().intersects(panel.get_node("Visual").get_global_rect()),
-			"%s side %d keeps large answers, equation and a separate enlarged listening area" % [resolution, side])
+		var human: bool = current_scene.model.is_human(side)
+		_check(panel.is_visible_in_tree() == human, "each child owns one permanent question panel")
+		if human:
+			_check_answers(panel, bounds, battle.get_global_rect(), scale)
+		var prefix := "Blue" if side == 0 else "Red"
+		for id in ["AutoTarget", "AutoToggle"]:
+			var control := _button_named(prefix + id)
+			_check(control.is_visible_in_tree() and control.disabled != human and dock.get_global_rect().encloses(control.get_global_rect()),
+					"%s stays reachable by its owner" % control.name)
 		var valid := true
 		var visible_count := 0
 		for kind in current_scene.model.unit_types.size():
@@ -101,11 +104,34 @@ func _check_controls(resolution: Vector2i) -> void:
 			valid = valid and not region.intersects(panel.get_global_rect()) and not region.intersects(battle.get_global_rect())
 			for other in card_rects:
 				valid = valid and not region.intersects(other)
-			var state: Control = card.get_node("Status/StateSymbol")
-			var auto: Control = card.get_node("Status/AutoSymbol")
-			valid = valid and region.encloses(state.get_global_rect()) and region.encloses(auto.get_global_rect()) and not state.get_global_rect().intersects(auto.get_global_rect())
+			if preschool:
+				var state: Control = card.get_node("Status/StateSymbol")
+				var auto: Control = card.get_node("Status/AutoSymbol")
+				valid = valid and region.encloses(state.get_global_rect()) and region.encloses(auto.get_global_rect()) and not state.get_global_rect().intersects(auto.get_global_rect())
+			else:
+				valid = valid and card.get_node_or_null("Status/StateSymbol") == null and card.get_node("CardStatus").is_visible_in_tree()
 			card_rects.append(region)
-		_check(valid and visible_count == 9, "%s side %d has nine large independent card targets with separate icon positions" % [resolution, side])
+		_check(valid and visible_count == 9, "%s side %d has nine independent card targets with its preset's status indicators" % [resolution, side])
+
+
+func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: float) -> void:
+	var voice: Button = panel.get_node("ReadButton")
+	var visual: Label = panel.get_node("Visual")
+	var panel_rect := panel.get_global_rect()
+	var valid := screen.encloses(panel_rect) and not panel_rect.intersects(battlefield)
+	var previous := Rect2()
+	for i in 3:
+		var button: Button = panel.get_node("Choice%d" % i)
+		var region := button.get_global_rect()
+		valid = valid and button.is_visible_in_tree() and panel_rect.encloses(region)
+		valid = valid and region.size.x >= 136 and region.size.y >= 106 and button.get_theme_font_size("font_size") >= 64
+		valid = valid and (i == 0 or region.position.x - previous.end.x >= 10)
+		valid = valid and not voice.get_global_rect().intersects(region) and not visual.get_global_rect().intersects(region)
+		previous = region
+	_check(valid and visual.size.x >= 460 and visual.get_theme_font_size("font_size") >= 64
+			and voice.size.y * scale >= 40 and panel_rect.encloses(voice.get_global_rect())
+			and not voice.get_global_rect().intersects(visual.get_global_rect()),
+			"three large choices, an equation and a separate listening target fit %s" % panel.name)
 
 
 func _device_touch(finger: int, button: Button, down: bool) -> void:

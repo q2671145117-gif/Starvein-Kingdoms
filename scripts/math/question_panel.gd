@@ -6,7 +6,9 @@ signal read_requested(side: int, text: String)
 
 @export_enum("Blue", "Red") var side := 0
 
-const DESIGN_SIZE := Vector2(936, 155)
+const DESIGN_SIZE := Vector2(952, 128)
+const FEEDBACK_RIGHT := 514.0
+const HINT_FEEDBACK_RIGHT := 242.0
 const INK := Color("#304054")
 const MUTED := Color("#475769")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
@@ -55,37 +57,30 @@ var _touch_attempts: Dictionary[int, Array] = {}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", _box(TEAM_PAPER[side], TEAM_EDGE[side], 14))
-	var title := _label("TeamLabel", Rect2(16, 1, 155, 39), 24, TEAM_INK[side])
+	var title := _label("TeamLabel", Rect2(14, 0, 155, 28), 19, TEAM_INK[side])
 	title.text = "蓝方星晶问答" if side == 0 else "红方星晶问答"
-	_prompt = _label("Prompt", Rect2(180, 1, 607, 39), 26, INK)
-	_visual = _label("Visual", Rect2(16, 32, 460, 84), 64, INK)
+	_prompt = _label("Prompt", Rect2(175, 0, 339, 29), 20, INK)
+	_visual = _label("Visual", Rect2(62, 16, 460, 88), 64, INK)
 	_visual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_feedback = _label("Feedback", Rect2(12, 116, 468, 36), 22, MUTED)
+	_feedback = _label("Feedback", Rect2(8, 98, FEEDBACK_RIGHT - 8, 30), 20, MUTED)
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_dots = HintDots.new()
 	_hint_dots.name = "HintDots"
 	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
 	_hint_dots.hide()
-	_place(_hint_dots, Rect2(254, 118, 212, 32))
-	_reader = _button("ReadButton", "听题", Rect2(826, 3, 94, 38), 22)
+	_place(_hint_dots, Rect2(250, 98, 264, 30))
+	_reader = _button("ReadButton", "听题", Rect2(2, 34, 60, 60), 22)
 	_reader.pressed.connect(_read)
 	for i in 3:
-		var choice := _button("Choice%d" % i, "", Rect2(484 + 150 * i, 42, 136, 106), 64)
+		var choice := _button("Choice%d" % i, "", Rect2(522 + 146 * i, 11, 136, 106), 64)
 		choice.pressed.connect(_choose.bind(i))
 		_choices.append(choice)
 
 
-## Set once when a battle opens. The equation and the answer hit regions keep their original sizes.
+## Set once when a battle opens to make the listening control recognizable by its icon.
 func configure_preschool(enabled: bool) -> void:
 	if not enabled:
 		return
-	_set_bounds(_visual, Rect2(16, 1, 460, 84))
-	_set_bounds(_prompt, Rect2(618, 0, 310, 40))
-	var title := get_node("TeamLabel") as Label
-	_set_bounds(title, Rect2(484, 1, 128, 39))
-	title.add_theme_font_size_override("font_size", 19)
-	_set_bounds(_feedback, Rect2(116, 111, 364, 38))
-	_set_bounds(_reader, Rect2(12, 95, 96, 60))
 	_reader.text = ""
 	_reader.accessibility_name = "听题"
 	var speaker := SpeakerMark.new()
@@ -108,11 +103,11 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_reader.disabled = not voice
 	_reader.tooltip_text = ""
 	_prompt.text = question.prompt
-	_fit_line(_prompt, 26, 18)
+	_fit_line(_prompt, 20, 16)
 	_visual.text = question.visual
 	_fit_line(_visual, 64, 40)
 	_hint_dots.hide()
-	_feedback.anchor_right = 480.0 / DESIGN_SIZE.x
+	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
 	_feedback.accessibility_description = ""
 	_set_feedback("", MUTED)
 	for i in _choices.size():
@@ -134,7 +129,7 @@ func wrong(remaining: float) -> void:
 		_hint_dots.groups.assign(_question.hint_groups)
 		_hint_dots.show()
 		_hint_dots.queue_redraw()
-		_feedback.anchor_right = 244.0 / DESIGN_SIZE.x
+		_feedback.anchor_right = HINT_FEEDBACK_RIGHT / DESIGN_SIZE.x
 		_feedback.accessibility_description = _question.hint
 	_update_lock(_blocked, remaining)
 
@@ -144,7 +139,7 @@ func reveal_answer() -> void:
 	_retrying = false
 	_revealing = true
 	_hint_dots.hide()
-	_feedback.anchor_right = 480.0 / DESIGN_SIZE.x
+	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
 	_feedback.accessibility_description = ""
 	_update_lock(_blocked, 0.0)
 	var correct := _choices[_question.answers.find(_question.correct)]
@@ -271,7 +266,7 @@ func voice_unavailable() -> void:
 func _set_feedback(value: String, ink: Color) -> void:
 	_feedback.text = value
 	_feedback.add_theme_color_override("font_color", ink)
-	_fit_line(_feedback, 22, 18)
+	_fit_line(_feedback, 20, 18)
 
 
 func _fit_line(label: Label, preferred: int, minimum: int) -> void:

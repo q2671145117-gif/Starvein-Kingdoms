@@ -110,7 +110,7 @@ func refresh(delta: float) -> void:
 func _draw() -> void:
 	if not _model or step == Step.DONE:
 		return
-	var panel := Rect2(28 if _side == Sim.BLUE else size.x - 350, 132, 322, 67)
+	var panel := Rect2(28 if _side == Sim.BLUE else size.x - 350, 78, 322, 67)
 	draw_style_box(_paper, panel)
 	var center := panel.position + Vector2(49, 33)
 	var motion := 0.5 - 0.5 * cos(TAU * _elapsed / 2.4)

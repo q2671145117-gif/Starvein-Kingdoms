@@ -24,8 +24,10 @@ const SKIN := Color("#f2c297")
 const GOLD := Color("#e8c178")
 const STEEL := Color("#c6d5d3")
 const MAGIC := Color("#f5e6a7")
+const BASE_CARD_PORTRAIT := Vector2(76, 54)
 
 var _team_overlay: TextureRect
+var card_zoom := 0.0
 
 @export_range(0, 1) var side: int = 0:
 	set(value):
@@ -49,8 +51,26 @@ func _init() -> void:
 
 
 ## Native TextureRects fit and mirror the artwork and its cloth mask identically.
-func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE) -> void:
+func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE, standee_bounds := Rect2()) -> void:
 	texture = body
+	if body and card_zoom > 0 and standee_bounds.has_area():
+		# Frame the equipment as well as the face; any padding outside the PNG
+		# is a transparent atlas margin. Red and blue use the same source axes.
+		var base_scale := minf(BASE_CARD_PORTRAIT.x / standee_bounds.size.x, BASE_CARD_PORTRAIT.y / standee_bounds.size.y)
+		var frame_size := (size / (base_scale * card_zoom)).ceil()
+		var focus := Vector2(0.5, 0.12)
+		match kind:
+			Stats.Kind.CATAPULT: focus.x = 0.0 # Keep the loaded cup and both wheels.
+			Stats.Kind.CROSSBOWMAN: focus.x = 1.0 # Keep the bow arms and bolt tip.
+			Stats.Kind.SPEARMAN, Stats.Kind.LIGHT_CAVALRY: focus.y = 0.0
+		if frame_size.x >= standee_bounds.size.x: focus.x = 0.5
+		if frame_size.y >= standee_bounds.size.y: focus.y = 0.5
+		var frame := Rect2((standee_bounds.position + (standee_bounds.size - frame_size) * focus).floor(), frame_size)
+		var region := frame.intersection(Rect2(Vector2.ZERO, body.get_size()))
+		var margin := Rect2(region.position - frame.position, frame.size - region.size)
+		texture = _framed_texture(body, region, margin)
+		if mask:
+			mask = _framed_texture(mask, region, margin)
 	if mask and not _team_overlay:
 		_team_overlay = TextureRect.new()
 		_team_overlay.name = "TeamMask"
@@ -64,6 +84,15 @@ func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE) -
 		_team_overlay.visible = mask != null
 		_team_overlay.flip_h = flip_h
 		_team_overlay.self_modulate = tint
+
+
+func _framed_texture(source: Texture2D, region: Rect2, margin: Rect2) -> AtlasTexture:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = source
+	atlas.region = region
+	atlas.margin = margin
+	atlas.filter_clip = true
+	return atlas
 
 
 func _ready() -> void:

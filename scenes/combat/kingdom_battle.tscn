@@ -140,9 +140,8 @@ script = ExtResource("Scene")
 
 [node name="BattleView" type="Control" parent="."]
 anchor_right = 1.0
-offset_top = -38.0
-offset_bottom = 751.0
-scale = Vector2(1, 0.93)
+offset_top = -58.0
+offset_bottom = 730.0
 clip_contents = true
 mouse_filter = 2
 
@@ -166,12 +165,13 @@ script = ExtResource("Figures")
 offset_left = 0.0
 offset_top = -4.0
 offset_right = 1920.0
-offset_bottom = 121.0
+offset_bottom = 72.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Paper")
 
 [node name="BlueShield" type="Polygon2D" parent="."]
-position = Vector2(77, 55)
+scale = Vector2(0.72, 0.72)
+position = Vector2(36, 35)
 color = Color(0.1882, 0.4039, 0.5137, 1)
 polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
 
@@ -180,42 +180,43 @@ color = Color(1.0, 0.9529, 0.8118, 1)
 polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
 
 [node name="BlueTitle" type="Label" parent="."]
-offset_left = 128.0
-offset_top = 1.0
-offset_right = 338.0
-offset_bottom = 42.0
+offset_left = 68.0
+offset_top = 8.0
+offset_right = 178.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.1882, 0.4039, 0.5137, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 text = "蓝方城堡"
 vertical_alignment = 1
 
 [node name="BlueHP" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 322.0
-offset_top = 2.0
-offset_right = 552.0
-offset_bottom = 42.0
+offset_left = 180.0
+offset_top = 8.0
+offset_right = 283.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 text = ""
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="BlueHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
-offset_left = 128.0
-offset_top = 42.0
-offset_right = 552.0
-offset_bottom = 54.0
+offset_left = 68.0
+offset_top = 48.0
+offset_right = 283.0
+offset_bottom = 58.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
 theme_override_styles/fill = SubResource("Blue")
 
 [node name="RedShield" type="Polygon2D" parent="."]
-position = Vector2(1418, 55)
+scale = Vector2(0.72, 0.72)
+position = Vector2(1346, 35)
 color = Color(0.6392, 0.2667, 0.2784, 1)
 polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
 
@@ -224,35 +225,35 @@ color = Color(1.0, 0.9529, 0.8118, 1)
 polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
 
 [node name="RedTitle" type="Label" parent="."]
-offset_left = 1470.0
-offset_top = 1.0
-offset_right = 1724.0
-offset_bottom = 42.0
+offset_left = 1378.0
+offset_top = 8.0
+offset_right = 1488.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.6392, 0.2667, 0.2784, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 text = "红方城堡"
 vertical_alignment = 1
 
 [node name="RedHP" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 1708.0
-offset_top = 2.0
-offset_right = 1894.0
-offset_bottom = 42.0
+offset_left = 1490.0
+offset_top = 8.0
+offset_right = 1593.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.2902, 0.349, 0.3765, 1)
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 text = ""
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="RedHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
-offset_left = 1470.0
-offset_top = 42.0
-offset_right = 1894.0
-offset_bottom = 54.0
+offset_left = 1378.0
+offset_top = 48.0
+offset_right = 1593.0
+offset_bottom = 58.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
@@ -260,33 +261,33 @@ theme_override_styles/fill = SubResource("Red")
 
 [node name="BlueAge" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 128.0
-offset_top = 58.0
-offset_right = 308.0
-offset_bottom = 101.0
+offset_left = 306.0
+offset_top = 8.0
+offset_right = 440.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.357, 0.247, 0.115, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 23
 vertical_alignment = 1
 
 [node name="BlueExperience" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 303.0
-offset_top = 56.0
-offset_right = 552.0
-offset_bottom = 101.0
+offset_left = 438.0
+offset_top = 8.0
+offset_right = 590.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.381, 0.269, 0.116, 1)
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="BlueXPBar" type="ProgressBar" parent="."]
 unique_name_in_owner = true
-offset_left = 128.0
-offset_top = 102.0
-offset_right = 552.0
-offset_bottom = 112.0
+offset_left = 306.0
+offset_top = 48.0
+offset_right = 590.0
+offset_bottom = 58.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
@@ -294,33 +295,33 @@ theme_override_styles/fill = SubResource("Gold")
 
 [node name="RedAge" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 1470.0
-offset_top = 58.0
-offset_right = 1650.0
-offset_bottom = 101.0
+offset_left = 1616.0
+offset_top = 8.0
+offset_right = 1750.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.357, 0.247, 0.115, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 23
 vertical_alignment = 1
 
 [node name="RedExperience" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 1645.0
-offset_top = 56.0
-offset_right = 1894.0
-offset_bottom = 101.0
+offset_left = 1748.0
+offset_top = 8.0
+offset_right = 1900.0
+offset_bottom = 45.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.381, 0.269, 0.116, 1)
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="RedXPBar" type="ProgressBar" parent="."]
 unique_name_in_owner = true
-offset_left = 1470.0
-offset_top = 102.0
-offset_right = 1894.0
-offset_bottom = 112.0
+offset_left = 1616.0
+offset_top = 48.0
+offset_right = 1900.0
+offset_bottom = 58.0
 mouse_filter = 2
 show_percentage = false
 theme_override_styles/background = SubResource("Track")
@@ -328,16 +329,16 @@ theme_override_styles/fill = SubResource("Gold")
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 610.0
-offset_top = 24.0
-offset_right = 790.0
-offset_bottom = 94.0
+offset_left = 690.0
+offset_top = 6.0
+offset_right = 854.0
+offset_bottom = 66.0
 script = ExtResource("Command")
 command = 2
 mouse_default_cursor_shape = 2
 text = "返回"
 alignment = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("Button")
 theme_override_styles/hover = SubResource("Hover")
 theme_override_styles/pressed = SubResource("Down")
@@ -351,16 +352,16 @@ theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
 
 [node name="PauseButton" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 868.0
-offset_top = 24.0
-offset_right = 1048.0
-offset_bottom = 94.0
+offset_left = 878.0
+offset_top = 6.0
+offset_right = 1042.0
+offset_bottom = 66.0
 script = ExtResource("Command")
 command = 0
 mouse_default_cursor_shape = 2
 text = "暂停"
 alignment = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("Button")
 theme_override_styles/hover = SubResource("Hover")
 theme_override_styles/pressed = SubResource("Down")
@@ -374,16 +375,16 @@ theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
 
 [node name="RestartButton" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 1126.0
-offset_top = 24.0
-offset_right = 1306.0
-offset_bottom = 94.0
+offset_left = 1066.0
+offset_top = 6.0
+offset_right = 1230.0
+offset_bottom = 66.0
 script = ExtResource("Command")
 command = 1
 mouse_default_cursor_shape = 2
 text = "重开"
 alignment = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("Button")
 theme_override_styles/hover = SubResource("Hover")
 theme_override_styles/pressed = SubResource("Down")
@@ -398,48 +399,48 @@ theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
 [node name="BottomSurface" type="ColorRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 697.0
+offset_top = 730.0
 color = Color(0.97, 0.95, 0.89, 1)
 mouse_filter = 2
 
 [node name="SummonDock" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 857.0
+offset_top = 860.0
 script = ExtResource("Dock")
 
 [node name="BlueNotice" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 26.0
-offset_top = 124.0
-offset_right = 426.0
-offset_bottom = 173.0
+offset_left = 16.0
+offset_top = 77.0
+offset_right = 425.0
+offset_bottom = 119.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.16, 0.29, 0.45, 1)
-theme_override_font_sizes/font_size = 29
+theme_override_font_sizes/font_size = 25
 vertical_alignment = 1
 horizontal_alignment = 1
 
 [node name="RedNotice" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 1494.0
-offset_top = 124.0
-offset_right = 1894.0
-offset_bottom = 173.0
+offset_left = 1495.0
+offset_top = 77.0
+offset_right = 1904.0
+offset_bottom = 119.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.49, 0.20, 0.24, 1)
-theme_override_font_sizes/font_size = 29
+theme_override_font_sizes/font_size = 25
 vertical_alignment = 1
 horizontal_alignment = 1
 
 [node name="StatusPanel" type="Panel" parent="."]
 unique_name_in_owner = true
-offset_left = 686.0
-offset_top = 173.0
-offset_right = 1234.0
-offset_bottom = 281.0
+offset_left = 818.0
+offset_top = 82.0
+offset_right = 1102.0
+offset_bottom = 142.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Notice")
 visible = false
@@ -448,22 +449,22 @@ visible = false
 unique_name_in_owner = true
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 548.0
-offset_bottom = 108.0
+offset_right = 284.0
+offset_bottom = 60.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.2078, 0.2902, 0.3294, 1)
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 34
 text = ""
 vertical_alignment = 1
 horizontal_alignment = 1
 
 [node name="Questions" type="HBoxContainer" parent="."]
 anchor_right = 1.0
-offset_left = 16.0
-offset_top = 702.0
-offset_right = -16.0
-offset_bottom = 857.0
-theme_override_constants/separation = 16
+offset_left = 4.0
+offset_top = 732.0
+offset_right = -4.0
+offset_bottom = 860.0
+theme_override_constants/separation = 8
 mouse_filter = 2
 
 [node name="BlueQuestion" type="Panel" parent="Questions"]

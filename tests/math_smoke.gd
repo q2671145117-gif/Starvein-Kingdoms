@@ -543,7 +543,7 @@ func _test_read_request(question: Dictionary) -> void:
 	# Exercise the native Listen button independently of installed system voices.
 	var panel := QuestionPanel.new()
 	current_scene.add_child(panel)
-	panel.size = Vector2(936, 155)
+	panel.size = QuestionPanel.DESIGN_SIZE
 	var requests: Array[String] = []
 	panel.read_requested.connect(func(_side, words): requests.append(words))
 	panel.present(question, false, true)
