@@ -27,6 +27,10 @@ func _run() -> void:
 	var invalid := AtlasTexture.new()
 	invalid.atlas = artwork
 	invalid.region = Rect2(96, 0, 64, 64)
+	var sword_path := swordsman.standee_texture_path
+	var archer_path := archer.standee_texture_path
+	swordsman.standee_texture_path = ""
+	archer.standee_texture_path = ""
 	knight.summon_portrait = artwork
 	archer.summon_portrait = invalid
 	swordsman.summon_portrait = null
@@ -39,6 +43,21 @@ func _run() -> void:
 	knight.summon_portrait = originals[0]
 	archer.summon_portrait = originals[1]
 	swordsman.summon_portrait = originals[2]
+	swordsman.standee_texture_path = sword_path
+	archer.standee_texture_path = archer_path
+	change_scene_to_file(ARENA)
+	if await _expect_scene(ARENA):
+		for side in 2:
+			var card := _find("BlueSwordsman" if side == 0 else "RedSwordsman")
+			var face := card.get_node("Portrait") as TextureRect
+			var cloth := face.get_node_or_null("TeamMask") as TextureRect
+			_check(face.texture == swordsman.standee_for(side) and face.texture != null
+					and cloth and cloth.texture == swordsman.standee_mask_for(side)
+					and cloth.flip_h == face.flip_h and face.flip_h == (side == 1)
+					and cloth.get_global_rect().is_equal_approx(face.get_global_rect())
+					and cloth.mouse_filter == Control.MOUSE_FILTER_IGNORE
+					and cloth.self_modulate.is_equal_approx(swordsman.blue_tint if side == 0 else swordsman.red_tint),
+					"both summoning cards fit and mirror the actual swordsman and cloth mask together")
 	_finish()
 
 

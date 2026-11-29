@@ -345,9 +345,12 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	var population := _label(card, Rect2(110, 49, 35, 31), str(profile.population_cost), 22, TEAM_INK[side])
 	population.name = "PopulationCost"
 	population.accessibility_name = "人口"
-	var band := _panel(card, Rect2(5, 78, CARD_WIDTH - 10, 23), TEAM_PALE[side], TEAM_PALE[side], 9)
-	_state_labels[slot] = _label(band, Rect2(4, -3, 89, 28), "", 17, TEAM_INK[side])
-	var count := _label(band, Rect2(93, -3, 43, 28), "", 18, TEAM_INK[side])
+	# A long spear or a hoof can reach the bottom of a fitted portrait.
+	var band_top := portrait.get_rect().end.y if portrait.texture else 78.0
+	var band := _panel(card, Rect2(5, band_top, CARD_WIDTH - 10, 101 - band_top), TEAM_PALE[side], TEAM_PALE[side], 9)
+	var label_top := 75.0 - band_top
+	_state_labels[slot] = _label(band, Rect2(4, label_top, 89, 28), "", 17, TEAM_INK[side])
+	var count := _label(band, Rect2(93, label_top, 43, 28), "", 18, TEAM_INK[side])
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_labels[slot] = count
 	var state := CardState.new()
@@ -363,10 +366,14 @@ func _set_portrait(portrait: Portrait, kind: int) -> void:
 	portrait.kind = kind
 	portrait.visible = kind >= 0
 	if kind < 0:
-		portrait.texture = null
+		portrait.set_artwork(null)
 		return
-	var artwork := Animator.profile_for(_model.unit_types[kind].id).summon_portrait
-	portrait.texture = artwork if ArtClip.usable_texture(artwork) else null
+	var profile := Animator.profile_for(_model.unit_types[kind].id)
+	if ArtClip.usable_texture(profile.summon_portrait):
+		portrait.set_artwork(profile.summon_portrait)
+	else:
+		var tint := profile.blue_tint if portrait.side == 0 else profile.red_tint
+		portrait.set_artwork(profile.standee_for(portrait.side), profile.standee_mask_for(portrait.side), tint)
 
 
 func _style_card(card: Button, side: int, hero := false) -> void:

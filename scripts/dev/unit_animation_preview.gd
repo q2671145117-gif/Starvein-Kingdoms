@@ -191,7 +191,11 @@ func _refresh() -> void:
 	canvas.queue_redraw()
 	%Progress.set_value_no_signal(progress)
 	%Impact.disabled = not timing or action != &"attack"
-	var source := "正式素材" if Animator.artwork_for(profile, displayed_action, force_vector, skill) else "矢量绘制"
+	var source := "矢量绘制"
+	if Animator.artwork_for(profile, displayed_action, force_vector, skill):
+		source = "正式素材"
+	elif not force_vector and profile.standee_for(side):
+		source = "静态原图"
 	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector, skill)
 	var action_label: String = %Action.get_item_text(%Action.selected)
 	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]

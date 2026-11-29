@@ -16,7 +16,7 @@
 
 能力等价测试在同一套生产能力实现上运行两次。第一轮通过仅用于测试的历史移动夹具逐步核对原始 SHA-256；第二轮使用正式军团移动，核对真实能力触发、暂停、死亡与结算，输出全状态首次差异。复核军团站位可运行下方三个 formation/flank 脚本。原版、旧候选和本候选的固定条件见验收记录。[历史移动夹具](../tests/fixtures/ability_parity_movement_7495f1a.gd) · [混战复核](reviews/phase-4b-cover.md)
 
-项目方已接受 `db27fd0` 的协同行为和固定对阵结果。回归基准为文末 30 个 headless 脚本正常退出、5,867 项断言通过、0 项失败。能力回放隔离用例继续逐步核对阶段四原始记录，覆盖冰霜与生命周期 540 步、全名册 660 步。[回放测试](../tests/ability_parity_smoke.gd)
+项目方已接受 `db27fd0` 的协同行为和固定对阵结果。阶段 4B 验收时，30 个 headless 脚本正常退出，5,867 项断言通过、0 项失败。能力回放隔离用例继续逐步核对阶段四原始记录，覆盖冰霜与生命周期 540 步、全名册 660 步。[回放测试](../tests/ability_parity_smoke.gd)
 
 后续复测沿用同一口径。掩护率取 120 人固定开局前 6 秒的站位样本，增援落空率取整场普通攻击和治疗的有效与落空释放。满员模型性能取前 84 个物理步、6 次运行的单步 P95 中位数，另在目标 Windows 一体机测绘制帧率。[采样方法与历史数据](reviews/phase-4b-cover.md)
 
@@ -196,6 +196,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/attack_timing_smoke.gd
 & $godot --headless --path . --script res://tests/roster_timing_smoke.gd
 & $godot --headless --path . --script res://tests/visual_profile_smoke.gd
+& $godot --headless --path . --script res://tests/knight_standee_smoke.gd
 & $godot --headless --path . --script res://tests/animation_preview_smoke.gd
 & $godot --headless --path . --script res://tests/teacher_preset_smoke.gd
 & $godot --headless --path . --script res://tests/preschool_touch_smoke.gd
@@ -207,5 +208,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/flank_steering_smoke.gd
 & $godot --headless --path . --script res://tests/formation_contact_smoke.gd
 ```
+
+骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)
 
 集成测试会输出通过数、失败数和退出码。排查失败时同时检查引擎日志中的脚本解析或资源加载错误。

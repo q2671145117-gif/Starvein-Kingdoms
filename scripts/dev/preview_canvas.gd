@@ -5,7 +5,7 @@ const Unit := preload("res://scripts/combat/unit.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Figures := preload("res://scripts/combat/battle_figures.gd")
 
-var profile
+var profile: Animator.Profile
 var kind := 0
 var side := 0
 var airborne := false
@@ -18,6 +18,10 @@ var force_vector := false
 var body_skill: StringName
 var effect: Figures.VisualEffect
 var sample_bounds := Rect2()
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: StringName, team: int,
@@ -80,9 +84,23 @@ func _draw() -> void:
 	var foot := Vector2(size.x * 0.5, size.y * 0.76)
 	var flight_height := Unit.AIR_HEIGHT if airborne else 0.0
 	var zoom := minf(size.y / (112.0 + flight_height), 6.8)
+	var facing := 1.0 if side == 0 else -1.0
+	var static_body := Animator.uses_standee(profile, action, force_vector, body_skill)
+	var bounds := sample_bounds
+	if static_body:
+		var transform := Animator.actor_transform(profile, Vector2.ZERO, facing, 1.0, action, elapsed, force_vector, body_skill)
+		var illustration := transform * profile.standee_rect()
+		if effect:
+			bounds = bounds.merge(illustration)
+		else:
+			# Keep the ground reference fixed, including for an off-centre spear or siege arm.
+			var half_width := maxf(absf(illustration.position.x), absf(illustration.end.x))
+			zoom = minf(zoom, (size.x * 0.47) / maxf(half_width, 1.0))
+			zoom = minf(zoom, foot.y * 0.94 / maxf(flight_height - illustration.position.y, 1.0))
+			zoom = minf(zoom, (size.y - foot.y) * 0.94 / maxf(illustration.end.y - flight_height, 1.0))
 	if effect:
-		zoom = minf(6.8, minf(size.x / (sample_bounds.size.x + 24), size.y / (sample_bounds.size.y + 24)))
-		foot = size * 0.5 - sample_bounds.get_center() * zoom + Vector2.DOWN * flight_height * zoom
+		zoom = minf(6.8, minf(size.x / (bounds.size.x + 24), size.y / (bounds.size.y + 24)))
+		foot = size * 0.5 - bounds.get_center() * zoom + Vector2.DOWN * flight_height * zoom
 	var swing := 0.0
 	if airborne:
 		swing = sin(elapsed * 5.0)
@@ -92,8 +110,8 @@ func _draw() -> void:
 	# Fixed ground reference makes it easy to check feet and compare both facings.
 	draw_line(Vector2(maxf(0, foot.x - size.x * 0.19), foot.y),
 			Vector2(minf(size.x, foot.x + size.x * 0.19), foot.y), Color("#92aba4"), 2.0)
-	var facing := 1.0 if side == 0 else -1.0
-	var visual_foot := foot - Vector2(0.0, zoom * (flight_height + absf(swing) * 2.6))
+	var lift := 0.0 if static_body else absf(swing) * 2.6
+	var visual_foot := foot - Vector2(0.0, zoom * (flight_height + lift))
 	draw_set_transform_matrix(Animator.actor_transform(profile, visual_foot, facing, zoom, action, elapsed, force_vector, body_skill))
 	Animator.draw_actor(self, profile, kind, side, action, elapsed, progress, hit_ratio, end_ratio, stride, force_vector, body_skill)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

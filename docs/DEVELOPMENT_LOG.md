@@ -812,3 +812,73 @@ Godot `4.7.2.stable.official.ed1daf0bf` 从空缓存导入，主入口及 F6 预
 | `formation_cooperation_smoke.gd` | 215 | 0 | 0 |
 | `flank_steering_smoke.gd` | 33 | 0 | 0 |
 | `formation_contact_smoke.gd` | 17 | 0 | 0 |
+
+## 2026-11-29 · 骑士时代静态人设图接入（部分完成）
+
+基线为 `5e140bd`。剑士沿用仓库已有的 14 帧原画，待机取第 1 格，普通攻击仍在 0.30 秒进入第 11 格。受击与离场现在延用同一角色图做闪烁、淡出，左右兵牌共用其衣料遮罩。实战截图记录了两侧付费召唤的剑士在星脉泉附近交手，双方前锋均已受伤。[静态图配置与换色方法](ANIMATION_SYSTEM.md#骑士时代静态原图)
+
+| 单位 | 游戏 ID | 本轮素材与校准情况 |
+| --- | --- | --- |
+| 剑士 | `swordsman` | 使用已有待机原画、攻击图集和遮罩。已核对左右朝向、脚点、血条和剑尖。 |
+| 盾骑士、弓箭手、长枪兵 | `knight`、`archer`、`spearman` | 可见聊天预览，工作区缺少原始图片文件，保留现有表现。 |
+| 轻骑兵、重弩手、投石车 | `light_cavalry`、`crossbowman`、`catapult` | 待原图和马蹄、车轮、装备边界校准。 |
+| 皇家骑士长、神射手 | `captain`、`sharpshooter` | 待原图及阵营区域校准。 |
+
+Godot 4.7.2 在 1920×1080 原生窗口运行本地双人对局。两侧剑士真实召唤后交战，双方均有命中并扣血。另一次对局跟踪剑士直到阵亡，人口在死亡步释放，角色原地淡出约 0.63 秒，第 38 个物理步移出绘制队列。淡出途中暂停 120 个物理步，暂停前后画面逐像素一致，继续后淡出完成。该实景检查 59 项通过。
+
+完整回归共运行技术架构列出的 30 个 headless 脚本，退出码均为 0。其中 27 个脚本报告 6077 项断言通过、0 项失败，另 3 个仅输出模拟数据。较基线 6056 项增加 21 项。外观测试 86 项、动作预览 451 项、双排兵牌 258 项、全兵种攻击时序 788 项均通过。
+
+已导出 Windows x86-64 Release 剑士部分试玩包并校验 ZIP。导出 PCK 的 13 项加载及召唤检查覆盖战场、F6 预览、静态原图、遮罩和攻击命中帧。在 Wine 10 下用导出的 EXE 从中文主菜单进入本地双人，两侧各点剑士后均为 3 星晶、1/60 人口。虚拟显示报告 SDR 白电平读取警告，游戏无脚本或资源加载错误。实体 Windows 触控机与其余八张定稿图的实机视觉验收待办。
+
+## 2026-11-29 · 骑士时代九种单位定稿接入
+
+已收到并解包 `骑士时代.7z`。包内八张透明 PNG 分别对应盾骑士、弓箭手、长枪兵、轻骑兵、重弩手、投石车、皇家骑士长和神射手。原图按单位 ID 归档，蓝方使用原配色等比缩图，红方逐处处理队服、徽记或系绳，两版保留相同的透明轮廓。剑士继续使用上一轮的 14 帧攻击素材及第 1 格待机图。各兵种的尺寸、支点与换色位置见[静态图对照表](ANIMATION_SYSTEM.md#骑士时代静态原图)。
+
+修正了实际战场父节点纵向缩放导致的角色压扁，身体围绕脚底、马蹄或车轮支点绘制。受击短闪、原地淡出及血条都跟随该支点。投石从左侧石斗出手，弩箭、弓箭等使用逐兵种校准的起点。召唤栏底部状态条让出图片边缘。战斗时钟和伤害结算继续由原模拟层控制。
+
+蓝红对照检查中，八张蓝版运行图均可由归档原图等比缩放逐像素复现。各兵种的蓝红版本透明通道逐字节相同。1920×1080 实战首轮截图暴露了缩小后重甲和重弩细线的锯齿，现已为这八种立绘的两个阵营版本启用预滤缩图。在相同位置、相同生命值的同一战斗帧重新取样，两处轮廓内部的高频亮度变化分别下降约 61% 和 66%，盾缘与弩臂仍清晰可辨。
+
+在 1920×1080 的本地双人实战采集中，临时为两侧提供充足的测试预算，每方实际支付 33 星晶各召齐九种单位，18 名单位同场。分别跟踪九种单位在两方受击、离场及释放人口，原地淡出约 0.63 秒。全景和三组近景的两轮原生窗口验证分别为 228 项和 61 项通过。近景是 2560×1440 实战帧的原像素裁区。[九种单位同场](reviews/knight-age-standees/knight-age-battle-all-nine.png) · [近战与长枪](reviews/knight-age-standees/knight-age-battle-frontline.png) · [骑兵与远程](reviews/knight-age-standees/knight-age-battle-cavalry-and-ranged.png) · [英雄与投石车](reviews/knight-age-standees/knight-age-battle-heroes-and-catapult.png)
+
+Godot 4.7.2 Standard 已导出 Windows x86-64 Release 试玩包 `Starvein-Kingdoms-Knight-Art-Windows-x86_64.zip`。ZIP 完整性检查通过，SHA-256 为 `a9f36184bd3a10453094e3f4ce1f798826224ff4528ad9e0059df77e6e7f5618`。导出资源包的 165 项检查通过，包含 16 张新纹理的缩小采样层、双侧九种兵牌、实际召唤扣费及 F6。通过 Wine 10 在 1280×720 运行包内 EXE，从主菜单进入本地双人，两侧分别召出盾骑士与弓箭手，均余 0 星晶、占 2/60 人口；返回主菜单并正常退出。虚拟显示器报告一条 SDR 白电平读取警告。实体 Windows 大屏上的触控感受与队色在教室观看距离下的辨识度待现场验证。
+
+最终版本运行技术架构中的 31 个 headless 脚本，全部退出 0。28 个脚本共 6572 项断言通过、0 项失败，其余 3 个仅输出对阵与成长统计。新增骑士原画专项为 495/495，覆盖 1280×720 和 1920×1080 两种窗口。
+
+<details>
+<summary>本次 headless 回归逐项结果</summary>
+
+| 脚本 | 通过 | 失败 | 退出码 |
+| --- | ---: | ---: | ---: |
+| `smoke` | 23 | 0 | 0 |
+| `combat_smoke` | 99 | 0 | 0 |
+| `roster_smoke` | 106 | 0 | 0 |
+| `math_smoke` | 181 | 0 | 0 |
+| `classroom_smoke` | 88 | 0 | 0 |
+| `quiz_economy_sim` | 4 | 0 | 0 |
+| `starwell_smoke` | 67 | 0 | 0 |
+| `progression_smoke` | 80 | 0 | 0 |
+| `era_dock_smoke` | 258 | 0 | 0 |
+| `magic_transition_smoke` | 34 | 0 | 0 |
+| `magic_units_smoke` | 98 | 0 | 0 |
+| `legendary_units_smoke` | 148 | 0 | 0 |
+| `knight_units_smoke` | 55 | 0 | 0 |
+| `kingdom_framework_smoke` | 45 | 0 | 0 |
+| `progression_balance_sim` | — | — | 0 |
+| `knight_matchups_sim` | — | — | 0 |
+| `legendary_matchups_sim` | — | — | 0 |
+| `attack_timing_smoke` | 135 | 0 | 0 |
+| `roster_timing_smoke` | 788 | 0 | 0 |
+| `visual_profile_smoke` | 86 | 0 | 0 |
+| `knight_standee_smoke` | 495 | 0 | 0 |
+| `animation_preview_smoke` | 451 | 0 | 0 |
+| `teacher_preset_smoke` | 73 | 0 | 0 |
+| `preschool_touch_smoke` | 42 | 0 | 0 |
+| `teaching_results_smoke` | 197 | 0 | 0 |
+| `play_guide_smoke` | 25 | 0 | 0 |
+| `ability_parity_smoke` | 145 | 0 | 0 |
+| `ability_definition_smoke` | 2584 | 0 | 0 |
+| `formation_cooperation_smoke` | 215 | 0 | 0 |
+| `flank_steering_smoke` | 33 | 0 | 0 |
+| `formation_contact_smoke` | 17 | 0 | 0 |
+
+</details>

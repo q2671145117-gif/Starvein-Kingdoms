@@ -22,7 +22,75 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 ## Keys are skill_performed IDs. Each visual may supply either or both clips.
 @export var skill_visuals: Dictionary[StringName, SkillVisual] = {}
 @export var summon_portrait: Texture2D
+## Right-facing body artwork for actions without a SpriteFrames clip.
+@export_group("Static body")
+@export var standee_texture: Texture2D
+@export var standee_red_texture: Texture2D
+@export var standee_team_mask: Texture2D
+## Soft references also accept imported PNGs or standalone AtlasTextures.
+## A missing optional file then leaves the rest of the profile loadable.
+@export_file var standee_texture_path := ""
+@export_file var standee_red_texture_path := ""
+@export_file var standee_team_mask_path := ""
+@export var standee_foot_anchor := Vector2(0.5, 1.0)
+## Logical height of the entire texture, before the profile's scale_factor.
+@export_range(1.0, 512.0, 1.0, "or_greater") var standee_height := 60.0
 var _loaded_clips: Dictionary[String, Clip] = {}
+var _loaded_textures: Dictionary[String, Texture2D] = {}
+var _ink_tops: Dictionary[Texture2D, float] = {}
+
+
+func _standee_asset(texture: Texture2D, path: String) -> Texture2D:
+	if Clip.usable_texture(texture):
+		return texture
+	if path.is_empty():
+		return null
+	if not _loaded_textures.has(path):
+		var asset := load(path) as Texture2D if ResourceLoader.exists(path) else null
+		_loaded_textures[path] = asset if Clip.usable_texture(asset) else null
+	return _loaded_textures[path]
+
+
+func standee_for(side: int) -> Texture2D:
+	var base := _standee_asset(standee_texture, standee_texture_path)
+	if not base or standee_height <= 0:
+		return null
+	if side == 1:
+		var red := _standee_asset(standee_red_texture, standee_red_texture_path)
+		if red and red.get_size() == base.get_size():
+			return red
+	return base
+
+
+func standee_mask_for(side: int) -> Texture2D:
+	var body := standee_for(side)
+	if not body or (side == 1 and body == _standee_asset(standee_red_texture, standee_red_texture_path)):
+		return null
+	var mask := _standee_asset(standee_team_mask, standee_team_mask_path)
+	return mask if mask and mask.get_size() == body.get_size() else null
+
+
+func standee_rect() -> Rect2:
+	var base := standee_for(0)
+	if not base:
+		return Rect2()
+	var size := base.get_size() * (standee_height / base.get_height())
+	return Rect2(-standee_foot_anchor * size, size)
+
+
+## Ignore transparent padding above the head when placing the HUD. Reading
+## the CPU image happens once per texture, never once per soldier or frame.
+func standee_top(side: int) -> float:
+	var body := standee_for(side)
+	if not body:
+		return 0
+	if not _ink_tops.has(body):
+		var image := body.get_image()
+		var y := 0.0
+		if image and not image.is_empty():
+			y = float(image.get_used_rect().position.y) / image.get_height()
+		_ink_tops[body] = y
+	return (foot_offset.y + (_ink_tops[body] - standee_foot_anchor.y) * standee_height) * scale_factor
 
 
 func has_valid_poses() -> bool:

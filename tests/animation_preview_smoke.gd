@@ -82,7 +82,11 @@ func _run() -> void:
 				"swordsman %s shows the single imported rest pose" % action)
 	for action: StringName in [&"hit", &"die"]:
 		_choose(actions, _action_index(actions, action))
-		_check("矢量绘制" in readout.text, "swordsman %s retains the vector fallback" % action)
+		_check("静态原图" in readout.text and "第 1 帧" in readout.text,
+				"swordsman %s uses the existing rest image without inventing frames" % action)
+		_choose(source, 1)
+		_check("矢量绘制" in readout.text, "swordsman %s retains the forced vector fallback" % action)
+		_choose(source, 0)
 	_choose(actions, _action_index(actions, &"attack"))
 	var engine_speed := Engine.time_scale
 	_choose(speed, 0)

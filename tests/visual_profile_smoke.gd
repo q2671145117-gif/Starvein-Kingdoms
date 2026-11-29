@@ -93,6 +93,8 @@ func _run() -> void:
 	_check(probe.sources == [true, false, false, false],
 			"CanvasItem uses the valid sprite, damaged/missing-action fallback and forced vector path")
 	probe.free()
+	await _test_standee()
+	_test_departure_depth()
 	_test_swordsman_artwork()
 	_test_directions(profile)
 	_test_skill_artwork()
@@ -100,6 +102,70 @@ func _run() -> void:
 	_test_healing_feedback(false)
 	_test_healing_feedback(true)
 	_finish()
+
+
+func _test_standee() -> void:
+	var profile := Profile.new()
+	var base := _picture()
+	var red := _picture()
+	var mask := _picture()
+	profile.standee_texture = base
+	profile.standee_team_mask = mask
+	profile.standee_height = 40
+	profile.standee_foot_anchor = Vector2(0.25, 0.75)
+	_check(profile.standee_for(1) == base and profile.standee_mask_for(0) == mask and profile.standee_mask_for(1) == mask,
+			"one illustration supports aligned, optional team masks on both sides")
+	profile.standee_red_texture = red
+	_check(profile.standee_for(1) == red and profile.standee_mask_for(1) == null and profile.standee_mask_for(0) == mask,
+			"a dedicated red version has priority over its recoloring mask")
+	profile.standee_red_texture = GradientTexture2D.new()
+	_check(profile.standee_for(1) == base and profile.standee_mask_for(1) == mask,
+			"a mismatched red canvas safely falls back to the matching base and mask")
+	profile.standee_team_mask = AtlasTexture.new()
+	_check(not profile.standee_mask_for(0) and profile.standee_rect() == Rect2(-20, -30, 80, 40),
+			"bad optional mask leaves the proportional size and normalized foot unchanged")
+	profile.clips.append(_clip(&"attack", 4, 2, base))
+	var probe := DrawProbe.new()
+	probe.profile = profile
+	root.add_child(probe)
+	await process_frame
+	await process_frame
+	_check(probe.sources == [true, true, true, false] and Animator.uses_standee(profile, &"idle")
+			and not Animator.uses_standee(profile, &"attack") and not Animator.uses_standee(profile, &"walk", true),
+			"live canvas prefers the attack clip, falls back to static art and respects forced-vector mode")
+	probe.free()
+	var foot := Vector2(540, 650)
+	var mirrored := Transform2D(Vector2.LEFT, Vector2.DOWN, foot)
+	for action: StringName in [&"walk", &"charge", &"hit", &"die"]:
+		_check(Animator.actor_transform(profile, foot, -1, 1, action, 0.17).is_equal_approx(mirrored),
+				"static %s keeps its anchored foot and silhouette while facing left" % action)
+	_check(Animator.standee_tint(&"attack", 0.0, 1.0) != Color.WHITE
+			and Animator.standee_tint(&"attack", 0.0, 0.0) == Color.WHITE,
+			"taking a hit in an attack windup changes tint without changing the action")
+	var duration := Animator.action_duration(&"die")
+	_check(Animator.standee_tint(&"die", 0.0).a == 1.0 and is_equal_approx(Animator.standee_tint(&"die", duration / 2).a, 0.5)
+			and Animator.standee_tint(&"die", duration).a == 0.0, "departure fades steadily on the presentation clock")
+	profile.standee_texture = null
+	profile.standee_texture_path = "res://resources/visuals/missing_static_art.png"
+	_check(not profile.standee_for(0) and not Animator.uses_standee(profile, &"idle") and profile.artwork(&"attack") != null,
+			"a lost optional illustration preserves valid sibling clips and the procedural fallback")
+	_check(Figures.health_bar_rect(profile, 0, false, 0) == Rect2(-16, -68, 32, 5),
+			"units without static art keep their established health bar")
+
+
+func _test_departure_depth() -> void:
+	var model := BattleModel.new()
+	var profile := model.unit_types[S.Kind.KNIGHT]
+	var front := U.new(1, 0, S.Kind.KNIGHT, profile, Vector2(630, 620))
+	var back := U.new(2, 1, S.Kind.KNIGHT, profile, Vector2(630, 597))
+	var flyer := U.new(3, 1, S.Kind.GRIFFIN, model.unit_types[S.Kind.GRIFFIN], Vector2(630, 570))
+	model.units.assign([flyer, front])
+	var figures := Figures.new()
+	figures.bind(model)
+	model.unit_removed.emit(back)
+	_check(figures._drawing_order() == [back, front, flyer] and model.units == [flyer, front],
+			"fading units remain sorted by layer and foot depth without altering simulation order")
+	figures.free()
 
 
 func _test_external_clip() -> void:
@@ -145,9 +211,15 @@ func _test_swordsman_artwork() -> void:
 				and rest.frames.get_frame_texture(action, 0) == attack.frames.get_frame_texture(&"attack", 0)
 				and rest.mask_for(0, tile_size) == attack.mask_for(0, tile_size),
 				"sword %s reuses the first attack cell with its matching team color" % action)
-	_check(profile.artwork(&"hit") == null and profile.artwork(&"die") == null
-			and Animator.artwork_for(profile, &"attack", true) == null,
-			"sword hit, departure and forced-vector attack remain available as procedural poses")
+	_check(Animator.uses_standee(profile, &"hit") and Animator.uses_standee(profile, &"die")
+			and not Animator.uses_standee(profile, &"attack") and Animator.artwork_for(profile, &"attack", true) == null,
+			"sword hit and departure use the same first-frame illustration; attack still uses its dedicated clip")
+	var body := profile.standee_for(0)
+	_check(body == attack.frames.get_frame_texture(&"attack", 0) and profile.standee_mask_for(1) == attack.mask_for(0, tile_size)
+			and profile.standee_rect() == Rect2(-anchor, tile_size), "shipped static body, mask and feet match the first attack frame")
+	var ink_top := body.get_image().get_used_rect().position.y - anchor.y
+	_check(is_equal_approx(Figures.health_bar_rect(profile, 0, false, 0).end.y, ink_top - 6.0),
+			"swordsman's bar clears the visible head rather than the transparent top of its cell")
 	var timing := BattleModel.new().unit_types[S.Kind.SWORDSMAN].attack_timing
 	var hit := timing.hit_ratio
 	var recover := timing.follow_through_end_ratio

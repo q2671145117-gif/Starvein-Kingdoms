@@ -25,10 +25,14 @@ const GOLD := Color("#e8c178")
 const STEEL := Color("#c6d5d3")
 const MAGIC := Color("#f5e6a7")
 
+var _team_overlay: TextureRect
+
 @export_range(0, 1) var side: int = 0:
 	set(value):
 		side = value
 		flip_h = side != 0
+		if _team_overlay:
+			_team_overlay.flip_h = flip_h
 		queue_redraw()
 
 @export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手", "魔剑士", "冰霜术士", "狮鹫", "火焰精灵", "大魔导师", "精灵女王", "圣殿骑士", "冰霜巨人", "飞龙", "天翼战士", "雷霆巨人", "凤凰", "星辉魔炮", "远古龙王", "星辉女王") var kind: int = 0:
@@ -38,9 +42,28 @@ const MAGIC := Color("#f5e6a7")
 
 
 func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Native TextureRects fit and mirror the artwork and its cloth mask identically.
+func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE) -> void:
+	texture = body
+	if mask and not _team_overlay:
+		_team_overlay = TextureRect.new()
+		_team_overlay.name = "TeamMask"
+		_team_overlay.expand_mode = expand_mode
+		_team_overlay.stretch_mode = stretch_mode
+		_team_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_team_overlay)
+		_team_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if _team_overlay:
+		_team_overlay.texture = mask
+		_team_overlay.visible = mask != null
+		_team_overlay.flip_h = flip_h
+		_team_overlay.self_modulate = tint
 
 
 func _ready() -> void:

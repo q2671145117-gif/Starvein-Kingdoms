@@ -14,3 +14,7 @@ clip_paths = Dictionary[StringName, String]({
 &"idle": "res://resources/visuals/clips/swordsman/idle.tres",
 &"walk": "res://resources/visuals/clips/swordsman/walk.tres"
 })
+standee_texture_path = "res://resources/visuals/clips/swordsman/rest_texture.tres"
+standee_team_mask_path = "res://resources/visuals/clips/swordsman/rest_mask.tres"
+standee_foot_anchor = Vector2(0.5, 0.833333333333)
+standee_height = 96.0

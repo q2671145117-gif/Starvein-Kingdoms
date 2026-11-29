@@ -32,6 +32,10 @@ static func artwork_for(profile: Profile, action: StringName, force_vector := fa
 	return profile.artwork(action)
 
 
+static func uses_standee(profile: Profile, action: StringName, force_vector := false, skill: StringName = &"") -> bool:
+	return not force_vector and profile.standee_for(0) != null and not artwork_for(profile, action, false, skill)
+
+
 static func action_duration(action: StringName, profile: Profile = null, force_vector := false,
 		skill: StringName = &"") -> float:
 	if action != &"attack":
@@ -81,6 +85,8 @@ static func frame_for(profile: Profile, action: StringName, elapsed: float, prog
 	var clip := artwork_for(profile, action, force_vector, skill)
 	if clip:
 		return clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
+	if not force_vector and profile.standee_for(0):
+		return 0.0
 	if action == &"attack":
 		return _pose(profile, progress, hit_ratio, end_ratio)
 	if action in [&"skill", &"cast"]:
@@ -102,7 +108,7 @@ static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom
 	var scale := zoom * profile.scale_factor
 	var base := Transform2D(Vector2(facing * scale, 0), Vector2(0, scale), foot)
 	base = base.translated_local(profile.foot_offset)
-	if artwork_for(profile, action, force_vector, skill):
+	if artwork_for(profile, action, force_vector, skill) or (not force_vector and profile.standee_for(0)):
 		return base
 	var fraction := clampf(elapsed / action_duration(action), 0, 1)
 	match action:
@@ -117,16 +123,29 @@ static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom
 
 static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: int, action: StringName,
 		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, stride := 0.0,
-		force_vector := false, skill: StringName = &"") -> bool:
+		force_vector := false, skill: StringName = &"", hurt_flash := -1.0) -> bool:
 	var clip := artwork_for(profile, action, force_vector, skill)
+	var texture: Texture2D
+	var mask: Texture2D
+	var rect := Rect2()
+	var tint := Color.WHITE
 	if clip:
 		var index := clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
-		var texture := clip.frames.get_frame_texture(clip.animation, index)
-		var rect := Rect2(-texture.get_size() * clip.foot_anchor, texture.get_size())
-		canvas.draw_texture_rect(texture, rect, false)
-		var mask := clip.mask_for(index, rect.size)
+		texture = clip.frames.get_frame_texture(clip.animation, index)
+		rect = Rect2(-texture.get_size() * clip.foot_anchor, texture.get_size())
+		mask = clip.mask_for(index, rect.size)
+		if hurt_flash > 0 and profile.standee_for(side):
+			tint = standee_tint(&"", elapsed, hurt_flash)
+	elif not force_vector:
+		texture = profile.standee_for(side)
+		if texture:
+			rect = profile.standee_rect()
+			mask = profile.standee_mask_for(side)
+			tint = standee_tint(action, elapsed, hurt_flash)
+	if texture:
+		canvas.draw_texture_rect(texture, rect, false, tint)
 		if mask:
-			canvas.draw_texture_rect(mask, rect, false, profile.blue_tint if side == 0 else profile.red_tint)
+			canvas.draw_texture_rect(mask, rect, false, tint * (profile.blue_tint if side == 0 else profile.red_tint))
 		return true
 	if action == &"attack":
 		var frame := _template_frame(profile, progress, hit_ratio, end_ratio)
@@ -138,3 +157,14 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 	else:
 		Figure.draw_figure(canvas, side, kind, stride)
 	return false
+
+
+## The model's brief hit flash also reaches the body during a locked attack.
+## Alpha/tint only; the static illustration keeps its silhouette and foot point.
+static func standee_tint(action: StringName, elapsed: float, hurt_flash := -1.0) -> Color:
+	if action == &"die":
+		return Color(1, 1, 1, 1.0 - clampf(elapsed / action_duration(action), 0, 1))
+	var flash := hurt_flash
+	if hurt_flash < 0 and action == &"hit":
+		flash = 1.0 - elapsed / action_duration(action)
+	return Color.WHITE.lerp(Color(1.0, 0.87, 0.69, 0.73), clampf(flash, 0.0, 1.0))

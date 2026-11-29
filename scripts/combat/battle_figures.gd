@@ -48,6 +48,11 @@ var _clock := 0.0
 var _effects: Array[VisualEffect] = []
 
 
+func _init() -> void:
+	# Detailed painted equipment is usually drawn smaller than its imported PNG.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
@@ -165,7 +170,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		_: type = Effect.SLASH
 	var profile := Animator.profile_for(_model.unit_types[kind].id)
 	var facing := signf(target.x - origin.x)
-	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, 1) * profile.scale_factor
+	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, body_height_scale(profile)) * profile.scale_factor
 	var effect := VisualEffect.new(type, side, anchor, target - IMPACT_HEIGHT, seconds)
 	effect.tint = profile.effect_color
 	effect.radius = maxf(12, maxf(_model.unit_types[kind].splash, _model.unit_types[kind].secondary_radius))
@@ -217,19 +222,26 @@ func _on_defeated(side: int, at: Vector2) -> void:
 func _draw() -> void:
 	if not is_instance_valid(_model):
 		return
-	# Sort a copy to leave simulation order and hit resolution untouched.
-	var ordered: Array[Unit] = _model.units.duplicate()
-	ordered.sort_custom(_by_depth)
-	for unit in ordered:
-		_draw_unit(unit)
-	for unit: Unit in _departing:
-		var profile := Animator.profile_for(unit.stats.id)
-		var elapsed := _clock - _departing[unit]
-		draw_set_transform_matrix(Animator.actor_transform(profile, unit.visual_position(), unit.facing, 1, &"die", elapsed))
-		Animator.draw_actor(self, profile, unit.kind, unit.side, &"die", elapsed, 0, 0.3, 0.65)
+	for unit in _drawing_order():
+		if _departing.has(unit):
+			var profile := Animator.profile_for(unit.stats.id)
+			var elapsed := _clock - _departing[unit]
+			var body := Animator.actor_transform(profile, unit.visual_position(), unit.facing, 1, &"die", elapsed)
+			draw_set_transform_matrix(body.scaled_local(Vector2(1, body_height_scale(profile))))
+			Animator.draw_actor(self, profile, unit.kind, unit.side, &"die", elapsed, 0, 0.3, 0.65)
+		else:
+			_draw_unit(unit)
 	draw_set_transform(Vector2.ZERO)
 	for effect in _effects:
 		_draw_effect(effect)
+
+
+func _drawing_order() -> Array[Unit]:
+	# A fading rear soldier stays behind the front row. Never reorder the model.
+	var ordered: Array[Unit] = _model.units.duplicate()
+	ordered.append_array(_departing.keys())
+	ordered.sort_custom(_by_depth)
+	return ordered
 
 
 func _by_depth(a: Unit, b: Unit) -> bool:
@@ -252,24 +264,26 @@ static func sword_pose_for(unit: Unit) -> float:
 
 func _draw_unit(unit: Unit) -> void:
 	var foot: Vector2 = unit.position
+	var state := _state_for(unit)
+	var profile := Animator.profile_for(unit.stats.id)
 	var swing := 0.0
 	if unit.moving:
 		swing = sin(_clock * 12.0 + float(unit.serial) * 2.4)
 	if unit.stats.layer == Unit.Stats.AIR:
 		swing = sin(_clock * 5.0 + unit.serial)
-	var bob := absf(swing) * 2.6
+	var bob := 0.0 if profile.standee_for(unit.side) and unit.stats.layer == Unit.Stats.GROUND else absf(swing) * 2.6
 	draw_set_transform(foot, 0, Vector2(1.0, 0.30))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	foot = unit.visual_position()
-	var state := _state_for(unit)
-	var profile := Animator.profile_for(unit.stats.id)
 	var elapsed := _clock - state.since
 	var timing := unit.stats.attack_timing
 	var hit := timing.hit_ratio if timing else 0.3
 	var end := timing.follow_through_end_ratio if timing else 0.65
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
-	draw_set_transform_matrix(Animator.actor_transform(profile, foot - Vector2(0, bob), facing, 1, state.action, elapsed, false, state.skill))
-	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5, false, state.skill)
+	var y_scale := body_height_scale(profile)
+	var body := Animator.actor_transform(profile, foot - Vector2(0, bob), facing, 1, state.action, elapsed, false, state.skill)
+	draw_set_transform_matrix(body.scaled_local(Vector2(1, y_scale)))
+	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5, false, state.skill, unit.hurt_flash)
 	draw_set_transform(foot)
 	var effects := unit.effects
 	var center := Vector2(0,-28 - bob)
@@ -286,9 +300,8 @@ func _draw_unit(unit: Unit) -> void:
 			var phase := fposmod(_clock + i * 0.5, 1.0)
 			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
-	var bar := Rect2(-16, -68 - bob, 32, 5)
+	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale)
 	if unit.stats.is_hero():
-		bar = Rect2(-22, -72 - bob, 44, 7)
 		_draw_spark(self, Vector2(-28, bar.get_center().y), 6, Figure.GOLD)
 		draw_rect(bar.grow(2.8), Figure.GOLD)
 	draw_rect(bar.grow(1.2), Figure.INK)
@@ -298,6 +311,23 @@ func _draw_unit(unit: Unit) -> void:
 	if unit.hurt_flash > 0:
 		var hit_center := Vector2(-unit.facing * 10, -33 - bob)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
+
+
+## The battlefield projects ground coordinates into a shallower view. Apply the
+## inverse aspect change to artwork at its planted foot, including during a fade.
+func body_height_scale(profile: Animator.Profile) -> float:
+	if not profile.standee_for(0):
+		return 1.0
+	var projection := get_global_transform()
+	return projection.x.length() / maxf(projection.y.length(), 0.001)
+
+
+static func health_bar_rect(profile: Animator.Profile, side: int, hero: bool, bob: float, y_scale := 1.0) -> Rect2:
+	var bar := Rect2(-22, -72, 44, 7) if hero else Rect2(-16, -68, 32, 5)
+	if profile.standee_for(side):
+		bar.position.y = (profile.standee_top(side) - 6.0) * y_scale - bar.size.y
+	bar.position.y -= bob
+	return bar
 
 
 static func _draw_spark(canvas: CanvasItem, at: Vector2, radius: float, ink: Color) -> void:
