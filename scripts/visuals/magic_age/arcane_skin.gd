@@ -1,6 +1,7 @@
 extends RefCounted
 ## Skin only painted cloth. The full staff, crystals and grip travel rigidly
 ## together. The two painted boot plates step underneath the hem.
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Rig := preload("res://scripts/visuals/magic_age/arcane_ink.gd")
 const CONTACT := 16
 const END := 34
@@ -137,20 +138,21 @@ static func _drape(r: Rig,q: Pose,p: Vector2) -> Vector2:
 		delta += q.free_hand*_weight(p,r.second_hand,Vector2(63,77))
 	return p+delta
 
-static func _mesh(r: Rig,state: Vector2i,q: Pose) -> ArrayMesh:
-	var key := state.x*64+state.y+(1024 if r.hero else 0)
+static func _mesh(r: Rig,state: Vector2i,q: Pose, crowd := false) -> ArrayMesh:
+	var key := state.x*64+state.y+(1024 if r.hero else 0)+(2048 if crowd else 0)
 	if poses.has(key): return poses[key]
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for y in GRID.y:
-		for x in GRID.x:
-			var uv := Vector2(x,y)/Vector2(GRID-Vector2i.ONE)
+	var grid := Vector2i(15,20) if crowd else GRID
+	for y in grid.y:
+		for x in grid.x:
+			var uv := Vector2(x,y)/Vector2(grid-Vector2i.ONE)
 			uvs.append(uv)
 			pts.append(_drape(r,q,r.canvas*uv))
 			if x>0 and y>0:
-				var i := x+y*GRID.x
-				indices.append_array(PackedInt32Array([i-GRID.x-1,i,i-1,i-GRID.x-1,i-GRID.x,i]))
+				var i := x+y*grid.x
+				indices.append_array(PackedInt32Array([i-grid.x-1,i,i-1,i-grid.x-1,i-grid.x,i]))
 	var buffers := []
 	buffers.resize(Mesh.ARRAY_MAX)
 	buffers[Mesh.ARRAY_VERTEX] = pts
@@ -195,7 +197,7 @@ static func draw(r: Rig,canvas: CanvasItem,profile: Resource,action: StringName,
 	if state.x==1:
 		for item in [[r.far_boot,q.far_foot],[r.near_boot,q.near_foot]]:
 			canvas.draw_mesh(_plate(r),item[0],fit*Transform2D(0,Vector2(item[1])),tint)
-	canvas.draw_mesh(_mesh(r,state,q),r.walking_robe if state.x==1 else r.robe,fit,tint)
+	canvas.draw_mesh(_mesh(r,state,q,CrowdDetail.is_active(canvas)),r.walking_robe if state.x==1 else r.robe,fit,tint)
 	var staff := fit*staff_pose(r,q)
 	canvas.draw_mesh(_plate(r),r.staff,staff,tint)
 	if action==&"attack" and progress<hit:

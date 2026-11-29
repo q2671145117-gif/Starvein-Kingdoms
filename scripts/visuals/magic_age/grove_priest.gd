@@ -1,6 +1,7 @@
 extends RefCounted
 ## Two hands guide the same flowering staff around a point between the wrists.
 ## The green anemone on a patient is subscribed exclusively to positive model restoration.
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Art := preload("res://resources/visuals/magic_age/grove_priest.tres")
 const GroveSkin := preload("res://scripts/visuals/magic_age/grove_skin.gd")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
@@ -56,7 +57,7 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 	var pose := _joints(state)
 	var staff := _branch(pose)
 	var fit := C.fit(profile,Art.size)
-	canvas.draw_mesh(GroveSkin.priest(Art,state,pose,staff),Art.body,fit,tint)
+	canvas.draw_mesh(GroveSkin.priest(Art,state,pose,staff,CrowdDetail.is_active(canvas)),Art.body,fit,tint)
 	C.plate(canvas,Art.articulated,fit*staff,Art.size,tint)
 	if action == &"attack" and p < hit:
 		var glow := sin(PI*clampf(p/hit,0,1))

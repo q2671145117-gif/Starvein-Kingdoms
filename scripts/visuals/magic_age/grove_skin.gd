@@ -4,20 +4,26 @@ extends RefCounted
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
 const COLS := 35
 const ROWS := 39
-static var _uv := PackedVector2Array()
-static var _faces := PackedInt32Array()
+static var _grids := {}
 static var _priest_meshes: Dictionary[int, ArrayMesh] = {}
 static var _queen_meshes: Dictionary[int, ArrayMesh] = {}
 
-static func _prepare_grid() -> void:
-	if not _uv.is_empty():
-		return
-	for row in ROWS:
-		for col in COLS:
-			_uv.append(Vector2(float(col)/(COLS-1), float(row)/(ROWS-1)))
+static func _grid(crowd: bool) -> Dictionary:
+	if _grids.has(crowd):
+		return _grids[crowd]
+	var cols := 19 if crowd else COLS
+	var rows := 20 if crowd else ROWS
+	var uv := PackedVector2Array()
+	var faces := PackedInt32Array()
+	for row in rows:
+		for col in cols:
+			uv.append(Vector2(float(col)/(cols-1), float(row)/(rows-1)))
 			if row and col:
-				var index := row * COLS + col
-				_faces.append_array(PackedInt32Array([index-COLS-1,index,index-1,index-COLS-1,index-COLS,index]))
+				var i := row*cols+col
+				faces.append_array(PackedInt32Array([i-cols-1,i,i-1,i-cols-1,i-cols,i]))
+	var grid := {"uv":uv,"indices":faces}
+	_grids[crowd]=grid
+	return grid
 
 
 static func cache_key(state: Vector2i) -> int:
@@ -36,11 +42,12 @@ static func foot(phase: float, half_stride: float, lift: float) -> Vector2:
 	return Vector2(lerpf(-half_stride,half_stride,smoothstep(0,1,swing)),-lift*sin(PI*swing))
 
 
-static func priest(art: Resource, state: Vector2i, pose: Vector4, staff: Transform2D) -> ArrayMesh:
-	var key := cache_key(state)
+static func priest(art: Resource, state: Vector2i, pose: Vector4, staff: Transform2D, crowd := false) -> ArrayMesh:
+	var key := cache_key(state)+(1024 if crowd else 0)
 	if _priest_meshes.has(key):
 		return _priest_meshes[key]
-	_prepare_grid()
+	var grid := _grid(crowd)
+	var _uv: PackedVector2Array = grid.uv
 	var verts := PackedVector2Array()
 	verts.resize(_uv.size())
 	var head := limb(art.pivots[&"neck"],pose.y,Vector2(0,pose.z))
@@ -65,16 +72,17 @@ static func priest(art: Resource, state: Vector2i, pose: Vector4, staff: Transfo
 			d += left_foot.lerp(right_foot,smoothstep(142,209,p.x))*legs
 			d.x += 3.0 * skirt * sin(TAU*phase-0.40) * (1.0-legs)
 		verts[i] = p + d
-	var mesh := _bake(verts)
+	var mesh := _bake(verts,grid)
 	_priest_meshes[key] = mesh
 	return mesh
 
 
-static func queen(art: Resource, state: Vector2i, pose: Vector4, raised: Transform2D, open: Transform2D) -> ArrayMesh:
-	var key := cache_key(state)
+static func queen(art: Resource, state: Vector2i, pose: Vector4, raised: Transform2D, open: Transform2D, crowd := false) -> ArrayMesh:
+	var key := cache_key(state)+(1024 if crowd else 0)
 	if _queen_meshes.has(key):
 		return _queen_meshes[key]
-	_prepare_grid()
+	var grid := _grid(crowd)
+	var _uv: PackedVector2Array = grid.uv
 	var verts := PackedVector2Array()
 	verts.resize(_uv.size())
 	var head := limb(art.pivots[&"neck"],pose.z,Vector2(0,pose.w))
@@ -98,17 +106,17 @@ static func queen(art: Resource, state: Vector2i, pose: Vector4, raised: Transfo
 			d += Vector2(flap*8.0, -3.8*maxf(flap,0.0))*train*(1.0-smoothstep(180,290,p.x))
 			d -= Vector2(flap*6.5, 3.2*maxf(-flap,0.0))*train*smoothstep(330,445,p.x)
 		verts[i] = p+d
-	var mesh := _bake(verts)
+	var mesh := _bake(verts,grid)
 	_queen_meshes[key] = mesh
 	return mesh
 
 
-static func _bake(vertices: PackedVector2Array) -> ArrayMesh:
+static func _bake(vertices: PackedVector2Array,grid: Dictionary) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_TEX_UV] = _uv
-	arrays[Mesh.ARRAY_INDEX] = _faces
+	arrays[Mesh.ARRAY_TEX_UV] = grid.uv
+	arrays[Mesh.ARRAY_INDEX] = grid.indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh

@@ -53,6 +53,8 @@
 
 八种外观各引用自己的动作脚本。各学派分别保存本色原画网格、武器和效果纹理，按真实姿态和局部武器锚点取样。艺术家可以单独替换一个技能的 SpriteFrames。已登记的施法姿势由 `draw_named_actor` 接收技能名与独立播放时间；同一步发动两种技能时，两种效果立即出现在模型通知的位置，身体在当前普通攻击收势后依次演出。F6 的独立效果层承载预览缩放与位移，技能贴图可在自己的局部坐标内绘制。 [动作读取接口](../scripts/visuals/unit_animation.gd) · [预览画布](../scripts/dev/preview_canvas.gd)
 
+正式战场绘制队列中的角色数达到 96 时，八种新角色改用内部顶点较少的身体贴图网格。人数低于 80 时恢复普通精度，退场中仍然可见的角色计入队列。两档独立缓存同一动作的姿态，完整使用同一张正式纹理、相同攻击采样和武器锚点。F6、兵牌及普通小规模交战保留原画精度。精度选择只作用于绘制该场战斗的画布。[密阵显示配置](../scripts/visuals/magic_age/crowd_detail.gd) · [帧时和双人输入测量](reviews/phase-6e-2/performance.md)
+
 普通攻击、附加状态和净治疗具有不同的取样来源。只在魔剑士发出实际 `cleave` 时显示范围剑气。冰霜受击点由 `attacked` 决定，持续结霜使用敌人身上已接受的减速计时。燃烧、庇护与屏障读取各自剩余时间。恢复花瓣跟随 `health_restored` 的实际病人，目标死亡或涅槃即结束。该信号合并同一步同一人的净恢复量，画面不会为每个可能的治疗者再增加一份目标特效。 [战场表现](../scripts/combat/battle_figures.gd) · [反馈回归](../tests/magic_feedback_smoke.gd)
 
 ## 无极剑仙的飞剑与结算
@@ -262,6 +264,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/knight_polearm_art_smoke.gd
 & $godot --headless --path . --script res://tests/magic_painted_timing_smoke.gd
 & $godot --headless --path . --script res://tests/magic_feedback_smoke.gd
+& $godot --headless --path . --script res://tests/magic_crowd_mesh_smoke.gd
 & $godot --headless --path . --script res://tests/magic_terra_motion_smoke.gd
 & $godot --headless --path . --script res://tests/magic_arcane_motion_smoke.gd
 & $godot --headless --path . --script res://tests/magic_wings_motion_smoke.gd

@@ -2,6 +2,7 @@ extends Node2D
 ## Presentation layer. Battle rules and damage timing belong to the model.
 ## All visual clocks advance only when the controller calls advance_visuals().
 
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Simulation := preload("res://scripts/combat/simulation.gd")
 const Unit := preload("res://scripts/combat/unit.gd")
 const Figure := preload("res://scripts/combat/unit_portrait.gd")
@@ -478,6 +479,7 @@ func _draw() -> void:
 		if effect.ground_burst.is_finite():
 			_draw_ground_burst(effect)
 	var ordered := _drawing_order()
+	CrowdDetail.update(self, ordered.size())
 	# Draw all ground contact marks below all bodies, including aerial shadows.
 	for unit in ordered:
 		if not _departing.has(unit):

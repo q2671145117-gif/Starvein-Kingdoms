@@ -1,6 +1,51 @@
-step	blue_token	red_token	blue_crystals	red_crystals	active_casts
-1	3	4	4	4	2
-7	3	4	4	4	2
-15	3	5	4	5	2
-29	6	5	5	5	2
-108	6	5	5	5	2
+run	step	blue_token	red_token	blue_crystals	red_crystals	active_casts
+base1	1	3	4	4	4	2
+base1	7	3	4	4	4	2
+base1	15	3	5	4	5	2
+base1	29	6	5	5	5	2
+base1	108	6	5	5	5	2
+base2	1	3	4	4	4	2
+base2	7	3	4	4	4	2
+base2	15	3	5	4	5	2
+base2	29	6	5	5	5	2
+base2	108	6	5	5	5	2
+high1	1	3	4	4	4	2
+high1	7	3	4	4	4	2
+high1	15	3	5	4	5	2
+high1	29	6	5	5	5	2
+high1	108	6	5	5	5	2
+high2	1	3	4	4	4	2
+high2	7	3	4	4	4	2
+high2	15	3	5	4	5	2
+high2	29	6	5	5	5	2
+high2	108	6	5	5	5	2
+medium1	1	3	4	4	4	2
+medium1	7	3	4	4	4	2
+medium1	15	3	5	4	5	2
+medium1	29	6	5	5	5	2
+medium1	108	6	5	5	5	2
+low1	1	3	4	4	4	2
+low1	7	3	4	4	4	2
+low1	15	3	5	4	5	2
+low1	29	6	5	5	5	2
+low1	108	6	5	5	5	2
+crowd-high1	1	3	4	4	4	2
+crowd-high1	7	3	4	4	4	2
+crowd-high1	15	3	5	4	5	2
+crowd-high1	29	6	5	5	5	2
+crowd-high1	108	6	5	5	5	2
+crowd-high2	1	3	4	4	4	2
+crowd-high2	7	3	4	4	4	2
+crowd-high2	15	3	5	4	5	2
+crowd-high2	29	6	5	5	5	2
+crowd-high2	108	6	5	5	5	2
+crowd-medium1	1	3	4	4	4	2
+crowd-medium1	7	3	4	4	4	2
+crowd-medium1	15	3	5	4	5	2
+crowd-medium1	29	6	5	5	5	2
+crowd-medium1	108	6	5	5	5	2
+crowd-low1	1	3	4	4	4	2
+crowd-low1	7	3	4	4	4	2
+crowd-low1	15	3	5	4	5	2
+crowd-low1	29	6	5	5	5	2
+crowd-low1	108	6	5	5	5	2

@@ -1,5 +1,6 @@
 extends RefCounted
 ## Source texel space; immutable sampled poses can be reused across both teams.
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Rig := preload("res://scripts/visuals/magic_age/terra_rig.gd")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
 const Clip := preload("res://scripts/combat/attack_clip.gd")
@@ -140,26 +141,28 @@ static func _panel(data: Dictionary, rig: Rig, layer: int, bounds: Rect2, cols: 
 			data.layer.append(layer)
 
 
-static func topology(rig: Rig) -> Dictionary:
-	if _topologies.has(rig.id):
-		return _topologies[rig.id]
+static func topology(rig: Rig,crowd := false) -> Dictionary:
+	var key := String(rig.id)+("/crowd" if crowd else "")
+	if _topologies.has(key):
+		return _topologies[key]
 	var data := {"rest":PackedVector2Array(),"uv":PackedVector2Array(),"tris":PackedInt32Array(),
 			"layer":PackedByteArray(),"ink":PackedVector4Array(),"kit":PackedVector4Array()}
-	_panel(data,rig,0,Rect2(Vector2.ZERO,rig.size),28,28)
+	var grid := 17 if crowd else 28
+	_panel(data,rig,0,Rect2(Vector2.ZERO,rig.size),grid,grid)
 	if rig.id==&"golem":
 		_panel(data,rig,1,Rect2(0,160,180,250),8,10)
 		_panel(data,rig,2,Rect2(348,204,172,206),9,12)
 	else:
 		_panel(data,rig,1,Rect2(118,238,400,83),2,2)
-	_topologies[rig.id]=data
+	_topologies[key]=data
 	return data
 
 
-static func mesh_for(rig: Rig, action: StringName, tick: int) -> ArrayMesh:
-	var key := String(rig.id)+"/"+String(action)+"/"+str(tick)
+static func mesh_for(rig: Rig, action: StringName, tick: int,crowd := false) -> ArrayMesh:
+	var key := String(rig.id)+"/"+String(action)+"/"+str(tick)+("/crowd" if crowd else "")
 	if _poses.has(key):
 		return _poses[key]
-	var data := topology(rig)
+	var data := topology(rig,crowd)
 	var b := bones(rig,action,float(tick)/STEPS[action])
 	var vertices := PackedVector2Array()
 	var rest: PackedVector2Array = data.rest
@@ -221,7 +224,7 @@ static func render(canvas: CanvasItem, rig: Rig, profile: Resource, side: int, a
 	var tick := _tick(action,t,p,hit,end)
 	var phase: float = float(tick)/STEPS[action]
 	var matrix := C.fit(profile,rig.size)
-	canvas.draw_mesh(mesh_for(rig,action,tick),rig.atlas,matrix,tint)
+	canvas.draw_mesh(mesh_for(rig,action,tick,CrowdDetail.is_active(canvas)),rig.atlas,matrix,tint)
 	if rig.id==&"golem" and action==&"die":
 		_fragments(canvas,rig,matrix,phase,tint.a)
 	if action in [&"attack",&"idle"]:

@@ -1,18 +1,19 @@
 # 魔法时代动作与战斗判定回归
 
-Godot 4.7.2 Standard（`ed1daf0bf`）在全新导入的 Linux 工程副本中启动了正式主场景。**53 个 headless 入口均退出 0，9,466 项断言通过，0 项失败，未检出脚本或引擎错误。** 四个纯模拟入口只输出对局数据和退出码。每个入口的实测结果见[逐项记录](headless-results.tsv)。
+Godot 4.7.2 Standard（`ed1daf0bf`）在全新导入的 Linux 工程副本中启动了正式主场景。**54 个 headless 入口均退出 0，9,502 项断言通过，0 项失败，未检出脚本或引擎错误。** 四个纯模拟入口只输出对局数据和退出码。每个入口的实测结果见[逐项记录](headless-results.tsv)。
 
 | 范围 | 入口数 | 通过 | 失败 |
 | --- | ---: | ---: | ---: |
 | 已验收的骑士时代基准 `63be9d2` | 47 | 8,999 | 0 |
 | 原有入口在本批版本运行 | 47 | 9,015 | 0 |
-| 本批新增入口 | 6 | 451 | 0 |
+| 本批新增入口 | 7 | 487 | 0 |
 
 `pilot_presentation_smoke` 逐项核对 19 种正式动作的 ID、蓝红定稿及绘制入口。新增的 8 种魔法兵各增加 2 项检查。其余 46 个原有入口的计数与基准一致。
 
 | 新增入口 | 通过 |
 | --- | ---: |
 | `magic_arcane_motion_smoke.gd` | 51 |
+| `magic_crowd_mesh_smoke.gd` | 36 |
 | `magic_feedback_smoke.gd` | 74 |
 | `magic_grove_motion_smoke.gd` | 35 |
 | `magic_painted_timing_smoke.gd` | 208 |
@@ -46,3 +47,7 @@ Godot 4.7.2 Standard（`ed1daf0bf`）在全新导入的 Linux 工程副本中启
 另在 1920×1080 常规双人对战场景逐种放置蓝、红单位，按脚下投影位置直接读取真实 framebuffer。16 次取样均捕获队伍专属颜色，最低 32 个像素。这个结果涵盖有专属红图的狮鹫以及靠脚下队标辨别阵营的七种单位。[脚下队标数据](team-marks.tsv)
 
 **复现**。工程首次导入后，按[技术架构](../../TECHNICAL_ARCHITECTURE.md)运行 headless 入口。以有显示驱动的 Godot 运行本批 [team_marks.gd](team_marks.gd) 并设置 `SV_REVIEW_OUT` 输出目录，可复查脚下标记。对[动作板](../phase-6e-1/pose_boards.gd)设定 `SV_POSE_UNITS=magic_swordsman,golem,frost_mage,griffin,priest,fire_spirit,archmage,elf_queen` 后绘制的 `SV_IDENTITY_RAW` 透明样本运行 `python team_registration.py <透明样本目录> <结果.tsv>` 可复查镜像和材质。
+
+## 满人口战场的绘制精度
+
+与本批首个候选 `ad74364` 的 53 个入口、9,466 项通过断言对照，密阵优化保留全部既有入口。本轮另外运行了密阵网格切换与原始精细绘制的隔离检查。1920×1080 满人口的完整帧时间、渲染调用与教学区输入验证见[渲染性能记录](performance.md)。

@@ -1,6 +1,7 @@
 extends RefCounted
 ## The queen's raised hand controls her painted leaf-seed. The other palm, long sleeves,
 ## hair and train have separate weights. No staff is added to the court portrait.
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Art := preload("res://resources/visuals/magic_age/grove_queen.tres")
 const GroveSkin := preload("res://scripts/visuals/magic_age/grove_skin.gd")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
@@ -84,7 +85,7 @@ static func _render(canvas: CanvasItem, profile: Resource, side: int, state: Vec
 	var pose := _joints(state)
 	var raised := _wrist(pose)
 	var opened := GroveSkin.limb(Art.pivots[&"open_shoulder"],pose.y,Vector2(0,pose.w))
-	canvas.draw_mesh(GroveSkin.queen(Art,state,pose,raised,opened),Art.body,fit,tint)
+	canvas.draw_mesh(GroveSkin.queen(Art,state,pose,raised,opened,CrowdDetail.is_active(canvas)),Art.body,fit,tint)
 	var drift := _seed_drift(state)
 	var seed_tint := tint
 	if state.x == 1:

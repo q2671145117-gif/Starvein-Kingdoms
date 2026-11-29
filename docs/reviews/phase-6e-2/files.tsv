@@ -114,6 +114,13 @@ A	docs/reviews/phase-6e-2/archmage.mp4	Godot 对局实录
 A	docs/reviews/phase-6e-2/art-review.md	审片索引、专项说明、实测数据或补图需求
 A	docs/reviews/phase-6e-2/capture-verification.tsv	原生采样、事件、性能或测试记录
 A	docs/reviews/phase-6e-2/capture.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/compare_crowd_art.py	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/crowd-120.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/crowd-art-poses.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/crowd-art-review.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/crowd-art-summary.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/crowd.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/crowd_art_samples.gd	原生游戏采集、姿态校验或审片打包工具
 A	docs/reviews/phase-6e-2/elf_queen-blessing-f6.webp	实战帧、动作姿态或技能预览截图
 A	docs/reviews/phase-6e-2/elf_queen-events.tsv	原生采样、事件、性能或测试记录
 A	docs/reviews/phase-6e-2/elf_queen-frames.webp	实战帧、动作姿态或技能预览截图
@@ -213,6 +220,8 @@ A	scripts/visuals/magic_age/arcane_ink.gd	魔法时代角色的局部动作、�
 A	scripts/visuals/magic_age/arcane_ink.gd.uid	Godot 脚本标识
 A	scripts/visuals/magic_age/arcane_skin.gd	魔法时代角色的局部动作、贴图采样及技能表现
 A	scripts/visuals/magic_age/arcane_skin.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/crowd_detail.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/crowd_detail.gd.uid	Godot 脚本标识
 A	scripts/visuals/magic_age/grove_art.gd	魔法时代角色的局部动作、贴图采样及技能表现
 A	scripts/visuals/magic_age/grove_art.gd.uid	Godot 脚本标识
 A	scripts/visuals/magic_age/grove_priest.gd	魔法时代角色的局部动作、贴图采样及技能表现
@@ -240,6 +249,8 @@ A	scripts/visuals/magic_age/wing_rig.gd.uid	Godot 脚本标识
 M	scripts/visuals/unit_animation.gd	支持每个已配置技能的原画动作
 A	tests/magic_arcane_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
 A	tests/magic_arcane_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_crowd_mesh_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_crowd_mesh_smoke.gd.uid	Godot 脚本标识
 A	tests/magic_feedback_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
 A	tests/magic_feedback_smoke.gd.uid	Godot 脚本标识
 A	tests/magic_grove_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证

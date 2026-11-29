@@ -1,6 +1,7 @@
 extends RefCounted
 ## Three registered paint planes. The attachment is continuous across the
 ## moving wing and body; the free wrist changes angle before the outer tips.
+const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Rig = preload("res://scripts/visuals/magic_age/wing_rig.gd")
 const PINION := preload("res://assets/art/effects/magic_wings/pinion.png")
 const EMBER := preload("res://assets/art/effects/magic_wings/ember.png")
@@ -8,7 +9,7 @@ const CONTACT := 12
 const RECOVER := 29
 const LOOP := 32
 static var _meshes := {}
-static var _surfaces := {}
+static var _surfaces: Array[Dictionary] = [{}, {}]
 
 static func sample(rig: Rig, action: StringName, elapsed: float, p: float, hit: float, end: float) -> int:
 	match action:
@@ -144,8 +145,9 @@ static func contact(rig: Rig, profile: Resource, action: StringName, frame: int)
 	return rect.position + body_point(rig,rig.contact_point,_pose(rig,action,frame))*rect.size/rig.canvas_size
 
 
-static func _surface(rig: Rig) -> Dictionary:
-	if _surfaces.has(rig): return _surfaces[rig]
+static func _surface(rig: Rig, crowd := false) -> Dictionary:
+	var surfaces := _surfaces[int(crowd)]
+	if surfaces.has(rig): return surfaces[rig]
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -159,8 +161,9 @@ static func _surface(rig: Rig) -> Dictionary:
 		elif plane==1:
 			low.y = 142 if rig.ground_dragon else 0
 			hi = Vector2(300,345) if rig.ground_dragon else Vector2(253,262)
-		var nx := ceili((hi.x-low.x)/15)
-		var ny := ceili((hi.y-low.y)/15)
+		var pitch := 26 if crowd else 15
+		var nx := ceili((hi.x-low.x)/pitch)
+		var ny := ceili((hi.y-low.y)/pitch)
 		var start := pts.size()
 		for y in ny+1:
 			for x in nx+1:
@@ -171,14 +174,14 @@ static func _surface(rig: Rig) -> Dictionary:
 				if x == 0 or y == 0: continue
 				var i := start+y*(nx+1)+x
 				indices.append_array(PackedInt32Array([i-nx-2,i,i-1,i-nx-2,i-nx-1,i]))
-	_surfaces[rig] = {"points":pts,"uv":uv,"indices":indices,"planes":planes}
-	return _surfaces[rig]
+	surfaces[rig] = {"points":pts,"uv":uv,"indices":indices,"planes":planes}
+	return surfaces[rig]
 
 
-static func pose_mesh(rig: Rig, action: StringName, frame: int) -> ArrayMesh:
-	var key := "%d:%s:%d" % [int(rig.ground_dragon),action,frame]
+static func pose_mesh(rig: Rig, action: StringName, frame: int,crowd := false) -> ArrayMesh:
+	var key := "%d:%s:%d" % [int(rig.ground_dragon)+2*int(crowd),action,frame]
 	if _meshes.has(key): return _meshes[key]
-	var topology := _surface(rig)
+	var topology := _surface(rig,crowd)
 	var k := _pose(rig,action,frame)
 	var pts: PackedVector2Array = topology.points
 	var vertices := PackedVector2Array()
@@ -204,7 +207,7 @@ static func paint(rig: Rig, canvas: CanvasItem, profile: Resource, side: int, ac
 	if not tex or not profile.standee_for(side): return false
 	var rect: Rect2 = profile.standee_rect()
 	var f := sample(rig,action,elapsed,p,hit,end)
-	canvas.draw_mesh(pose_mesh(rig,action,f),tex,Transform2D(0,rect.size/rig.canvas_size,0,rect.position),tint)
+	canvas.draw_mesh(pose_mesh(rig,action,f,CrowdDetail.is_active(canvas)),tex,Transform2D(0,rect.size/rig.canvas_size,0,rect.position),tint)
 	if rig.ground_dragon and action == &"attack" and f >= 5 and f < CONTACT:
 		var charge := smoothstep(5,CONTACT,f)
 		var mouth := contact(rig,profile,action,f)
