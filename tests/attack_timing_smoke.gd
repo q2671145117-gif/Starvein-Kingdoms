@@ -23,7 +23,7 @@ func _run() -> void:
 	_test_attack_deaths()
 	_test_match_lifecycle()
 	_test_castle_target()
-	_test_spring_settlement()
+	_test_fatal_impact_on_growth_tick()
 	_test_roster_actions()
 	_finish()
 
@@ -31,7 +31,6 @@ func _run() -> void:
 func _battle(preparation := 0.0) -> Sim:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = preparation
-	rules.spring_enabled = false
 	rules.castle_defense_enabled = false
 	return Sim.new(rules)
 
@@ -395,39 +394,22 @@ func _test_castle_target() -> void:
 		"a new enemy inside reach cannot intercept the swing locked to the gate")
 
 
-func _test_spring_settlement() -> void:
+func _test_fatal_impact_on_growth_tick() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0
-	rules.growth_experience = 0
 	rules.castle_defense_enabled = false
 	var m := Sim.new(rules)
-	var center := Sim.Starwell.CENTER.x
-	var defender := _dummy(m, Sim.BLUE, center)
-	defender.hp = 8
-	m.step(3)
-	_place(m, Sim.RED, K.SWORDSMAN, center + 40)
-	m.step(18 * DT) # Start and seventeen windup steps.
-	_check(m.well.owner == Sim.BLUE and m.well.contested and defender.hp == 8,
-		"a live occupant still contests the spring through the last step before impact")
-	m.step(DT)
-	_check(defender.hp == 0 and not m.well.contested and m.well.challenger == Sim.RED,
-		"the actual sword hit removes the occupant before that same tick polls the spring")
-
-	m.reset()
-	_dummy(m, Sim.BLUE, center)
-	m.step(3)
-	m.units.clear() # Owned, empty spring continues its existing payout cycle.
 	m.castle_hp[Sim.BLUE] = 8
 	_place(m, Sim.RED, K.SWORDSMAN, 250)
 	m.step(18 * DT)
 	_check(m.winner == -1 and m.castle_hp[Sim.BLUE] == 8, "the gate survives the entire windup")
-	m.well.income_elapsed = rules.spring_income_seconds - 0.01
+	m._growth_elapsed = rules.growth_interval - 0.01
 	var balance := m.crystals.duplicate()
 	var xp := m.experience.duplicate()
 	m.step(DT)
 	m.step(20)
 	_check(m.winner == Sim.RED and m.castle_hp[Sim.BLUE] == 0 and m.crystals == balance and m.experience == xp,
-		"victory on the actual hit step suppresses the due spring payout, even after more time passes")
+		"victory on the actual hit step suppresses the due development payout, even after more time passes")
 
 
 func _test_roster_actions() -> void:

@@ -188,7 +188,6 @@ func _test_computer() -> void:
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
 		rules.castle_health = 1000
-		rules.spring_enabled = false
 		rules.ai_level = difficulty
 		var m := Sim.new(rules, true)
 		var spent := [0]
@@ -326,7 +325,6 @@ func _check_layout(blue: Control, red: Control, solo: bool) -> void:
 func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.evolution_enabled = false
-	settings.spring_enabled = false
 	settings.castle_defense_enabled = false # Isolate the quiz settlement test with a single recruit.
 	settings.starting_crystals = 2 # Below the three-crystal cavalry cost.
 	settings.correct_answer_reward = 3

@@ -30,7 +30,6 @@ func _run() -> void:
 func _battle(defenders := false) -> Sim:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0
-	rules.spring_enabled = false
 	rules.castle_defense_enabled = defenders
 	rules.reminders_enabled = false
 	return Sim.new(rules)

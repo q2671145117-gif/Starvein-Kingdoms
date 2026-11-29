@@ -317,30 +317,20 @@ func _wait_and_reinforce(model: Sim, seconds: float) -> void:
 	var growth := floori((model._growth_elapsed + seconds + 0.000001) / model.rules.growth_interval) * model.rules.growth_experience
 	for side in 2:
 		expected_xp[side] += growth
-	var expected_payouts := [0, 0]
-	var payouts := [0, 0]
-	# A previously captured spring legitimately keeps paying its owner on an empty field.
-	if model.well and model.well.owner != Sim.Starwell.NEUTRAL:
-		var owner := model.well.owner
-		var cycles := floori((model.well.income_elapsed + seconds + 0.000001) / model.well.income_seconds)
-		expected_payouts[owner] = cycles
-		expected_crystals[owner] += cycles * model.well.income
-		expected_xp[owner] += cycles * model.rules.spring_income_experience
-	model.spring_produced.connect(func(side, _amount, _xp): payouts[side] += 1)
 	var events: Array[StringName] = []
 	model.attack_impact.connect(func(_u, _seq, _hit): events.append(&"impact"))
 	model.attacked.connect(func(_s, _k, _a, _b): events.append(&"attack"))
 	model.unit_removed.connect(func(_u): events.append(&"removal"))
 	model.experience_gained.connect(func(_s, _n, source):
-		if source not in [&"growth", &"spring"]:
+		if source != &"growth":
 			events.append(source))
 	var deadline := model.match_time + seconds
 	model.step(seconds)
 	_check(is_equal_approx(model.match_time, deadline) and model.winner == -1 and model.units.is_empty()
 			and model.population_used(0) == 0 and model.population_used(1) == 0, "an empty field stays open for both kingdoms")
 	_check(model.castle_hp == castles and model.defense_damage == damage and model.crystals == expected_crystals
-			and model.experience == expected_xp and payouts == expected_payouts and model.defense.arrows.is_empty()
-			and events.is_empty(), "only scheduled growth and owned-spring income continue, with no orphan attack or duplicate kill reward")
+			and model.experience == expected_xp and model.defense.arrows.is_empty()
+			and events.is_empty(), "only scheduled development XP continues, with no orphan attack or duplicate kill reward")
 
 	var exchanges := {}
 	var impacts: Array[Sim.Unit] = []
@@ -381,7 +371,6 @@ func _test_computer_lineups() -> void:
 	var roster := {}
 	for difficulty in 3:
 		var rules := Sim.Rules.new()
-		rules.spring_enabled = false
 		rules.evolution_enabled = false
 		rules.castle_health = 3000
 		rules.ai_level = difficulty

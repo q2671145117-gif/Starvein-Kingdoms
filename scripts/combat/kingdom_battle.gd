@@ -13,7 +13,7 @@ signal age_sound_requested(side: int, age: int)
 
 const XP_CAPTIONS := {
 	&"math": "学习", &"learning_bonus": "积累", &"study": "学习", &"summon": "召唤",
-	&"combat": "击败", &"spring": "泉", &"recapture": "夺回", &"growth": "成长",
+	&"combat": "击败", &"growth": "成长",
 }
 var _xp_notices: Array[Label] = []
 var _xp_batch_start := [-INF, -INF]
@@ -61,7 +61,6 @@ func _ready() -> void:
 		panel.read_requested.connect(_read_question)
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
-	$BattleView/Starwell.bind(model)
 	$SummonDock.bind(model)
 	$SummonDock.summon_requested.connect(_summon)
 	%PauseButton.pressed.connect(_toggle_pause)
@@ -193,7 +192,6 @@ func _restart() -> void:
 	_xp_batch_start.fill(-INF)
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/CastleEras.reset_effects()
-	$BattleView/Starwell.reset_feedback()
 	_flash.fill(0.0)
 	$BattleView/Figures.reset_visuals()
 	$SummonDock.reset_feedback()
@@ -242,7 +240,6 @@ func _refresh(delta: float) -> void:
 			_next_question(panel.side)
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
 	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled)
-	$BattleView/Starwell.refresh()
 	if model.defense:
 		$BattleView/CastleDefense.queue_redraw()
 	$SummonDock.refresh()

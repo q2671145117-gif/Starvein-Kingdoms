@@ -20,7 +20,6 @@ func _run() -> void:
 func _match() -> Sim:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0
-	rules.spring_enabled = false
 	rules.castle_defense_enabled = false
 	rules.reminders_enabled = false
 	var model := Sim.new(rules)

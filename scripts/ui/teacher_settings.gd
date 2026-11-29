@@ -48,7 +48,6 @@ func _fill_form(values: Dictionary) -> void:
 	%Stock.select(values.starting_crystals)
 	%Hints.button_pressed = values.hints_enabled
 	%Voice.button_pressed = values.voice_enabled
-	%Starwell.button_pressed = values.spring_enabled
 	%Evolution.button_pressed = values.evolution_enabled
 	%Defense.button_pressed = values.castle_defense_enabled
 	%AutoDefault.button_pressed = values.auto_summon_default
@@ -97,7 +96,6 @@ func _form_values() -> Dictionary:
 		"correct_answer_reward": %Income.get_selected_id(),
 		"hints_enabled": %Hints.button_pressed,
 		"voice_enabled": %Voice.button_pressed,
-		"spring_enabled": %Starwell.button_pressed,
 		"evolution_enabled": %Evolution.button_pressed,
 		"auto_summon_default": %AutoDefault.button_pressed,
 		"guide_enabled": %Guide.button_pressed,

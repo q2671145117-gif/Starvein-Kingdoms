@@ -10,7 +10,6 @@ const WIDE_TAGS := Stats.Tag.LARGE | Stats.Tag.CAVALRY | Stats.Tag.SIEGE
 @export_range(0.5, 3.0, 0.0001) var wide_unit_scale := 1.0
 @export_range(1.0, 3.0, 0.01) var health_bar_width_scale_limit := 1.45
 @export_range(1.0, 1.25, 0.01) var castle_scale := 1.0
-@export_range(0.75, 1.5, 0.01) var starwell_scale := 1.0
 
 
 func troop_scale(stats: Stats) -> float:

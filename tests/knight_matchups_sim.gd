@@ -53,7 +53,6 @@ func _run() -> void:
 func _form(group_a: Array, group_b: Array, swapped: bool, defense: bool) -> Sim:
 	var rules := Sim.Rules.new()
 	rules.ordinary_summon_experience = 0
-	rules.spring_enabled = false
 	rules.castle_defense_enabled = defense
 	rules.preparation_seconds = 120.0
 	var model := Sim.new(rules)

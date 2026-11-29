@@ -121,33 +121,18 @@ offset_bottom = 676.0
 unique_name_in_owner = true
 accessibility_name = "星晶获取速度"
 
-[node name="StarwellLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 688.0
-offset_right = 345.0
-offset_bottom = 754.0
-text = "中央星脉泉"
-
-[node name="Starwell" type="CheckButton" parent="."]
-offset_left = 370.0
-offset_top = 688.0
-offset_right = 660.0
-offset_bottom = 754.0
-unique_name_in_owner = true
-accessibility_name = "中央星脉泉"
-
 [node name="EvolutionLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 766.0
+offset_top = 688.0
 offset_right = 345.0
-offset_bottom = 832.0
+offset_bottom = 754.0
 text = "时代进化"
 
 [node name="Evolution" type="CheckButton" parent="."]
 offset_left = 370.0
-offset_top = 766.0
+offset_top = 688.0
 offset_right = 660.0
-offset_bottom = 832.0
+offset_bottom = 754.0
 unique_name_in_owner = true
 accessibility_name = "时代进化"
 

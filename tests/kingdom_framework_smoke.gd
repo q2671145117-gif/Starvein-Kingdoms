@@ -9,7 +9,6 @@ func _run() -> void:
 	_learning()
 	_military()
 	_growth()
-	_recapture()
 	_defenders()
 	_finish()
 
@@ -104,46 +103,9 @@ func _dummy(m: Sim, side: int, kind: int, at: Vector2) -> Sim.Unit:
 	return unit
 
 
-func _recapture() -> void:
-	var r := Sim.Rules.new()
-	r.preparation_seconds = 0
-	r.growth_experience = 0
-	r.spring_income_seconds = 90
-	var m := Sim.new(r)
-	var center := Sim.Starwell.CENTER
-	var blue := _dummy(m, 0, K.SWORDSMAN, center)
-	var red := _dummy(m, 1, K.SWORDSMAN, center + Vector2(250, 0))
-	m.step(3)
-	_check(m.experience == [5, 0], "neutral to owner gives first claim only")
-	for cycle in 2:
-		blue.position = center - Vector2(250, 0)
-		red.position = center
-		m.step(3)
-		_check(m.experience[1] == (5 if cycle == 0 else 7), "red first claim and next paid recapture are distinct")
-		blue.position = center
-		red.position = center + Vector2(250, 0)
-		m.step(3)
-		_check(m.well.owner == Sim.BLUE and m.experience[0] == 7, "a rapid recapture succeeds but cannot farm XP")
-	m.paused = true
-	m.step(40)
-	m.paused = false
-	red.position = center
-	blue.position = center - Vector2(250, 0)
-	m.step(3)
-	_check(m.well.owner == Sim.RED and m.experience[1] == 7, "red's own cooldown does not elapse while paused")
-	m.step(30)
-	blue.position = center
-	red.position = center + Vector2(250, 0)
-	m.step(3)
-	_check(m.experience == [9, 7] and m.crystals == [4, 4], "later genuine recapture awards only XP")
-	m.reset()
-	_check(m.well.owner == -1 and m._recapture_ready_at == [0.0, 0.0], "recapture claims and both cooldowns clear on restart")
-
-
 func _defenders() -> void:
 	var r := Sim.Rules.new()
 	r.growth_experience = 0
-	r.spring_enabled = false
 	var m := Sim.new(r)
 	_check(m.units.is_empty() and m.defense._timers.size() == 4 and m.experience == [0, 0],
 		"two independent defensive posts on each side cost no population, crystals or XP")

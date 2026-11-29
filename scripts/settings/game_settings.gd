@@ -6,7 +6,7 @@ const FILE := "user://teacher_settings.cfg"
 const PROFILES := {Rules.AssistPreset.STANDARD: "teacher", Rules.AssistPreset.PRESCHOOL: "preschool"}
 const RULE_FIELDS := {
 	"math_level": "math_level", "ai_level": "ai_level", "starting_crystals": "initial_crystals",
-	"correct_answer_reward": "correct_answer_reward", "spring_enabled": "spring_enabled",
+	"correct_answer_reward": "correct_answer_reward",
 	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
 	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
 	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
@@ -27,9 +27,6 @@ var starting_crystals: int:
 var correct_answer_reward: int:
 	get: return battle_rules.correct_answer_reward
 	set(value): battle_rules.correct_answer_reward = value
-var spring_enabled: bool:
-	get: return battle_rules.spring_enabled
-	set(value): battle_rules.spring_enabled = value
 var evolution_enabled: bool:
 	get: return battle_rules.evolution_enabled
 	set(value): battle_rules.evolution_enabled = value
@@ -158,6 +155,9 @@ func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> E
 		for key: String in defaults:
 			values[key] = _validate(key, current[key], defaults[key])
 			config.set_value(PROFILES[mode], key, values[key])
+		# Remove the retired objective switch from existing classroom profiles.
+		if config.has_section_key(PROFILES[mode], "spring_enabled"):
+			config.erase_section_key(PROFILES[mode], "spring_enabled")
 		profiles[mode] = values
 	config.set_value("teacher", "assist_preset", preset)
 	config.set_value("teacher", "regular_assist_preset", regular)

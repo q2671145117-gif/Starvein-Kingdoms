@@ -21,7 +21,7 @@ const BASIC := [Kind.KNIGHT, Kind.ARCHER, Kind.SPEARMAN, Kind.LIGHT_CAVALRY, Kin
 	Kind.CATAPULT, Kind.SWORDSMAN, Kind.CAPTAIN, Kind.ARCHER, Kind.SHARPSHOOTER]
 
 const SOURCE_GROUPS := [
-	[&"math", &"learning_bonus", &"study"], [&"summon", &"combat"], [&"spring", &"recapture"], [&"growth"],
+	[&"math", &"learning_bonus", &"study"], [&"summon", &"combat"], [&"growth"],
 ]
 var failures := 0
 
@@ -86,7 +86,7 @@ func _run() -> void:
 		% [BASE_SEED, QUIZ_RUNS, QUIZ_SECONDS, MATCH_RUNS, OBSERVATION_SECONDS])
 	print("Quiz-only control (time XP disabled): mean crystals and XP/min, accuracy, ages from kickoff incl. prep.")
 	for p in NAMES.size():
-		var runs := _group(p, QUIZ_RUNS, false, false)
+		var runs := _group(p, QUIZ_RUNS, false)
 		_quiz_summary(p, runs)
 	var growth := Sim.new(DEFAULT_RULES.duplicate(true))
 	growth.step(growth.rules.preparation_seconds + 250)
@@ -98,25 +98,24 @@ func _run() -> void:
 	print("Duels: focal profile vs 6s-80%; balanced colors, manual rotating unlocked roster, same seeds and recruitment order across paired conditions.")
 	print("Full matches: age times from formal combat start, median [min,max] of reached. Duration includes setup. Income excludes starting crystals.")
 	for p in NAMES.size():
-		_match_summary(NAMES[p], _group(p, MATCH_RUNS, true, true))
+		_match_summary(NAMES[p], _group(p, MATCH_RUNS, true))
 	print("Early deployment: identical 6s-80% profiles; focal starts recruitment at 0s; opponent at 0s or 12s after preparation, both answer from 0s.")
 	for other_delay in [0.0, DEFAULT_RULES.preparation_seconds + LATE_RECRUIT_SECONDS]:
-		for spring in [false, true]:
-			_match_summary("early(delay=%.0f,well=%s)" % [other_delay, spring],
-				_group(Profile.OCCASIONAL, MATCH_RUNS, true, spring, other_delay))
+		_match_summary("early(delay=%.0f)" % other_delay,
+			_group(Profile.OCCASIONAL, MATCH_RUNS, true, other_delay))
 	if failures:
 		printerr("Simulation consistency checks failed: ", failures)
 	quit(1 if failures else 0)
 
 
-func _group(profile: int, count: int, battle: bool, spring: bool, delay := 0.0) -> Array:
+func _group(profile: int, count: int, battle: bool, delay := 0.0) -> Array:
 	var runs := []
 	for i in count:
-		runs.append(_trial(profile, i, battle, spring, delay))
+		runs.append(_trial(profile, i, battle, delay))
 	return runs
 
 
-func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) -> Dictionary:
+func _trial(profile: int, trial: int, battle: bool, delay: float) -> Dictionary:
 	# Two color assignments for each match seed. Rotate the preferred opening unit between seeds.
 	var replicate := floori(trial / 4.0) if battle else trial
 	var opening := floori(trial / 2.0) % 2 if battle else 0
@@ -124,7 +123,6 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 	var trial_seed := BASE_SEED + replicate * 1009
 	seed(trial_seed)
 	var rules := DEFAULT_RULES.duplicate(true) as Rules
-	rules.spring_enabled = spring
 	if not battle:
 		rules.growth_experience = 0
 	var m := Sim.new(rules)
@@ -146,8 +144,6 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 	var purchases := [0, 0]
 	var heroes := [0, 0]
 	var spent := [0, 0]
-	var well_crystals := [0, 0]
-	m.spring_produced.connect(func(side: int, amount: int, _xp: int): well_crystals[side] += amount)
 	var roster := m.units
 	m.recruited.connect(func(side: int):
 		var recruit := roster.back() as Sim.Unit
@@ -201,11 +197,11 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 		var accounted := 0
 		for source in sources[side]:
 			accounted += int(sources[side][source])
-		var income: int = learners[side].math_crystals + well_crystals[side]
+		var income: int = learners[side].math_crystals
 		if accounted != m.experience[side] or learners[side].attempts < 0 or m.crystals[side] != rules.initial_crystals + income - spent[side]:
 			failures += 1
 	return {"seconds": m.match_time, "xp": m.experience[focal], "sources": sources[focal],
-		"crystals": learners[focal].math_crystals + well_crystals[focal], "math_income": learners[focal].math_crystals,
+		"crystals": learners[focal].math_crystals,
 		"ordinary": purchases[focal] - heroes[focal], "heroes": heroes[focal], "def_damage": m.defense_damage[focal],
 		"xp_diff": m.experience[focal] - m.experience[other], "prep_xp": prep_xp,
 		"prep_magic": prep_xp >= rules.magic_experience, "prep_duration": rules.preparation_seconds if battle else 0.0,
@@ -256,9 +252,9 @@ func _match_summary(label: String, runs: Array) -> void:
 				source_total += int(r.sources.get(key, 0))
 			peak = maxi(peak, r.peak)
 		shares.append("%.1f" % (100.0 * source_total / maxf(1.0, xp)))
-	print(("%s time=%.1f crystal/min=%.2f(math=%.2f) XP/min=%.2f share(learn/army/well/growth)=%s magic=%s legend=%s " +
+	print(("%s time=%.1f crystal/min=%.2f XP/min=%.2f share(learn/army/growth)=%s magic=%s legend=%s " +
 		"prepXP=%.1f earlyII=%d troops=%.2f heroes=%.2f defense=%.1f xpDiff=%+.1f peak=%d gap=%.1f%% wins=%d/%d preLegend=%d/%d leader45wins=%d/%d censored=%d") % [
-		label, seconds / runs.size(), 60 * _sum(runs, "crystals") / seconds, 60 * _sum(runs, "math_income") / seconds,
+		label, seconds / runs.size(), 60 * _sum(runs, "crystals") / seconds,
 		60.0 * xp / seconds, "/".join(shares), _age_time(runs, 0), _age_time(runs, 1), _sum(runs,"prep_xp") / runs.size(),
 		int(_sum(runs, "prep_magic")), _sum(runs,"ordinary") / runs.size(), _sum(runs,"heroes") / runs.size(),
 		_sum(runs,"def_damage") / runs.size(), _sum(runs,"xp_diff") / runs.size(),

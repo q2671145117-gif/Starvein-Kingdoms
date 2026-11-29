@@ -81,17 +81,6 @@ const MAX_ANSWER_REVEAL := 5.0
 @export var ai_study_seconds := Vector3(14.0, 10.0, 7.0)
 @export var ai_study_experience := Vector3i(1, 2, 2)
 
-@export_group("Starwell")
-@export var spring_enabled := true
-@export_range(24.0, 360.0, 1.0) var spring_radius := 190.0
-@export_range(0.1, 120.0, 0.1) var spring_capture_seconds := 3.0
-@export_range(0.1, 600.0, 0.1) var spring_income_seconds := 10.0
-@export_range(0, 100) var spring_income := 1
-@export_range(0, 100) var spring_income_experience := 3
-@export_range(0, 100) var spring_first_capture_experience := 5
-@export_range(0, 100) var spring_recapture_experience := 2
-@export_range(0.0, 600.0) var spring_recapture_cooldown := 30.0
-
 
 func experience_for_age(age: Age) -> int:
 	match age:

@@ -124,7 +124,6 @@ func _place_unit(model: Sim, side: int, kind: int, at: Vector2) -> Sim.Unit:
 func _test_defeats() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0.0
-	rules.spring_enabled = false
 	var model := Sim.new(rules)
 	var events: Array[Array] = []
 	model.experience_gained.connect(func(side, amount, source): events.append([side, amount, source]))
@@ -192,15 +191,15 @@ func _test_teacher_file() -> void:
 	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
 	var path := file.get_path_absolute()
 	var config := ConfigFile.new()
-	config.set_value("teacher", "spring_enabled", false)
+	config.set_value("teacher", "starting_crystals", 6)
 	config.save(path)
 	var settings := Settings.new()
 	settings.load_settings(path)
-	_check(settings.evolution_enabled and not settings.spring_enabled, "older settings enable evolution by default and preserve the spring toggle")
+	_check(settings.evolution_enabled and settings.starting_crystals == 6, "older settings enable evolution by default and preserve stock")
 	_check(settings.save_settings({"evolution_enabled": false}, path) == OK, "teacher can save classic mode")
 	settings.evolution_enabled = true
 	settings.load_settings(path)
-	_check(not settings.make_match_rules().evolution_enabled and not settings.spring_enabled, "classic mode and spring settings persist independently")
+	_check(not settings.make_match_rules().evolution_enabled and settings.starting_crystals == 6, "classic mode and starting stock persist independently")
 	settings.free()
 
 

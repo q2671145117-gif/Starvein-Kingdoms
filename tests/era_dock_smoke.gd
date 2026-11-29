@@ -144,10 +144,6 @@ func _test_pages(resolution: Vector2i) -> void:
 	var dock: Control = current_scene.get_node("SummonDock")
 	var questions: Control = current_scene.get_node("Questions")
 	var battlefield: Control = current_scene.get_node("BattleView")
-	var spring_view := current_scene.get_node("BattleView/Starwell") as Node2D
-	var ring_bottom := spring_view.to_global(Vector2.DOWN * model.well.radius)
-	_check(battlefield.get_global_rect().has_point(ring_bottom) and ring_bottom.y < questions.global_position.y,
-		"the entire default starwell ring fits above the quiz at %s" % str(resolution))
 	var geometry_ok := true
 	var ordinary := 0
 	var heroes := 0

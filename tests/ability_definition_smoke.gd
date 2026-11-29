@@ -56,7 +56,6 @@ func _model() -> M:
 	var r := M.Rules.new()
 	r.preparation_seconds = 0
 	r.castle_defense_enabled = false
-	r.spring_enabled = false
 	return M.new(r)
 
 

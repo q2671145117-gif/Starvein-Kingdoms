@@ -17,7 +17,6 @@ signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, h
 signal magic_cast(side: int, effect: StringName, at: Vector2, radius: float)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
-signal spring_produced(side: int, amount: int, experience: int)
 signal experience_gained(side: int, amount: int, source: StringName)
 signal age_advanced(side: int, from_age: int, to_age: int)
 ## Optional Chinese narration can subscribe to this event.
@@ -34,7 +33,6 @@ const Bank = preload("res://scripts/math/question_bank.gd")
 const Computer = preload("res://scripts/combat/computer_opponent.gd")
 const SwordFlight := preload("res://scripts/combat/wuji_sword_flight.gd")
 const Defense = preload("res://scripts/combat/castle_defense.gd")
-const Starwell = preload("res://scripts/combat/starwell.gd")
 const BLUE := 0
 const RED := 1
 const DRAW := 2
@@ -81,7 +79,6 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/wuji_sword_immortal.tres"),
 ]
 var units: Array[Unit] = []
-var well: Starwell
 var sword_flight := SwordFlight.new()
 var defense: Defense
 ## Actual hit points removed by the defenders, after mitigation and overkill.
@@ -90,7 +87,6 @@ var first_correct_count: Array[int] = []
 var _questions_attempted: Array[int] = []
 var _corrected_count: Array[int] = []
 var _growth_elapsed := 0.0
-var _recapture_ready_at: Array[float] = []
 var crystals: Array[int] = []
 var experience: Array[int] = []
 var ages: Array[int] = []
@@ -109,7 +105,6 @@ var _banks: Array[Bank] = []
 var _answer_reveal_until: Array[float] = []
 var _next_token := 0 # Never reused, including after a restart.
 var _computer: Computer
-var _spring_first_claimed: Array[bool] = []
 var _next_serial := 0
 var _spawn_count: Array[int] = []
 var _summon_ready_at: Array[PackedFloat64Array] = []
@@ -143,9 +138,6 @@ func reset() -> void:
 	_questions_attempted.assign([0, 0])
 	_corrected_count.assign([0, 0])
 	_growth_elapsed = 0.0
-	_recapture_ready_at.assign([0.0, 0.0])
-	well = Starwell.new(rules) if rules.spring_enabled else null
-	_spring_first_claimed.assign([false, false])
 	var initial := mini(rules.initial_crystals, rules.crystal_limit)
 	crystals.assign([initial, initial])
 	experience.assign([0, 0])
@@ -448,7 +440,7 @@ func _tick(delta: float) -> void:
 	if units.is_empty() and sword_flight.shots.is_empty():
 		if defense:
 			defense.advance(delta, [[], []], ages)
-		_advance_field_income(delta)
+		_advance_growth(delta)
 		return
 
 	var teams: Array[Array] = [[], []]
@@ -599,7 +591,7 @@ func _tick(delta: float) -> void:
 			winner = BLUE if castle_hp[RED] == 0 else RED
 		_cancel_attacks()
 	else:
-		_advance_field_income(delta)
+		_advance_growth(delta)
 
 
 # Price is checked at purchase: the CPU may intentionally save for its next hero.
@@ -609,34 +601,13 @@ func _computer_candidate(kind: int) -> bool:
 	return population_fits(RED, kind) and not hero_alive(RED, kind)
 
 
-func _advance_field_income(delta: float) -> void:
+func _advance_growth(delta: float) -> void:
 	_growth_elapsed += delta
 	var interval := maxf(0.1, rules.growth_interval)
 	if _growth_elapsed + 0.000001 >= interval:
 		_growth_elapsed = maxf(0.0, _growth_elapsed - interval)
 		for side in 2:
 			_gain_experience(side, rules.growth_experience, &"growth")
-	_advance_well(delta)
-
-
-func _advance_well(delta: float) -> void:
-	if not well:
-		return
-	var previous_owner := well.owner
-	var payout := well.advance(delta, units)
-	var side := well.owner
-	if side != Starwell.NEUTRAL and side != previous_owner:
-		if not _spring_first_claimed[side]:
-			_spring_first_claimed[side] = true
-			_gain_experience(side, rules.spring_first_capture_experience, &"spring")
-		elif previous_owner != Starwell.NEUTRAL and match_time + 0.000001 >= _recapture_ready_at[side]:
-			_recapture_ready_at[side] = match_time + maxf(0.0, rules.spring_recapture_cooldown)
-			_gain_experience(side, rules.spring_recapture_experience, &"recapture")
-	if payout:
-		crystals[side] += well.income
-		var award := maxi(0, rules.spring_income_experience)
-		_gain_experience(side, award, &"spring")
-		spring_produced.emit(side, well.income, award)
 
 
 func _castle_edge(side: int, y: float) -> Vector2:

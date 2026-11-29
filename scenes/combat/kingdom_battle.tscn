@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://scripts/combat/kingdom_landscape.gd" id="Valley"]
 [ext_resource type="Script" path="res://scripts/combat/kingdom_eras.gd" id="Eras"]
 [ext_resource type="Script" path="res://scripts/combat/castle_defense_view.gd" id="Defense"]
-[ext_resource type="Script" path="res://scripts/combat/starwell_view.gd" id="Starwell"]
 [ext_resource type="Script" path="res://scripts/combat/battle_figures.gd" id="Figures"]
 [ext_resource type="Script" path="res://scripts/combat/summon_dock.gd" id="Dock"]
 [ext_resource type="Script" path="res://scripts/combat/battle_command.gd" id="Command"]
@@ -153,10 +152,6 @@ script = ExtResource("Eras")
 
 [node name="CastleDefense" type="Node2D" parent="BattleView"]
 script = ExtResource("Defense")
-
-[node name="Starwell" type="Node2D" parent="BattleView"]
-visible = false
-script = ExtResource("Starwell")
 
 [node name="Figures" type="Node2D" parent="BattleView"]
 script = ExtResource("Figures")

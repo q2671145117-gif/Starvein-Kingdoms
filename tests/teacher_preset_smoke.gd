@@ -131,7 +131,7 @@ func _test_teacher_page() -> void:
 		await process_frame
 		var canvas := (current_scene as Control).get_global_rect()
 		var controls: Array[Rect2] = []
-		for id in ["Math", "AI", "Stock", "Income", "Hints", "Voice", "Starwell", "Evolution", "Preparation",
+		for id in ["Math", "AI", "Stock", "Income", "Hints", "Voice", "Evolution", "Preparation",
 				"Defense", "Preschool", "AutoDefault", "WrongLock", "Reveal", "Guide", "TeachingStats", "Save", "Cancel", "Defaults"]:
 			var bounds := (current_scene.get_node("%" + id) as Control).get_global_rect()
 			_check(canvas.encloses(bounds) and bounds.size.y >= 60 and not controls.any(func(rect: Rect2):
