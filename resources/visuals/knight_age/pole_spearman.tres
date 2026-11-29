@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/pole_rig.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/units/spearman/animation/pole_blue.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/units/spearman/animation/pole_red.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/swordsman/sword_contact.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+cavalry = false
+canvas_size = Vector2(520, 363)
+blue_atlas = ExtResource("2")
+red_atlas = ExtResource("3")
+main_grip = Vector2(135, 240)
+supporting_grip = Vector2(283, 191)
+lance_tip = Vector2(511, 91)
+stroke_poses = PackedVector3Array(0,0,0, -4,1,-1.8, -11,3,-3.6, -14,5,-1.5, 27,5,13.5, 34,5,15, 14,2,8, 0,0,0)
+strike_light = ExtResource("4")
+legs = Array[PackedVector2Array]([PackedVector2Array(145,279, 117,309, 104,333, 103,350), PackedVector2Array(244,281, 247,309, 253,333, 264,348)])
+stride_offsets = PackedFloat32Array(0, 0.5)

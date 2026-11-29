@@ -26,6 +26,8 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 ## Optional stateless painter for an approved flat illustration. The script only
 ## receives sampled visual data. A future authored clip can replace a single action.
 @export var pilot_motion: Script
+## Foot-local envelope of moving equipment for the F6 workbench only.
+@export var motion_preview_bounds := Rect2()
 ## World distance per full left/right gait cycle. Zero selects action time in seconds.
 @export_range(0.0, 300.0, 1.0) var gait_cycle_distance := 0.0
 ## Right-facing body artwork for actions without a SpriteFrames clip.
@@ -136,6 +138,13 @@ func standee_rect() -> Rect2:
 	var anchor := standee_foot_anchor if primary else backup_standee_foot_anchor
 	var size := base.get_size() * (height / base.get_height())
 	return Rect2(-anchor * size, size)
+
+
+func preview_body_rect() -> Rect2:
+	var bounds := standee_rect()
+	if active_motion() and motion_preview_bounds.has_area():
+		bounds = bounds.merge(motion_preview_bounds)
+	return bounds
 
 
 ## The HUD and summon cards share a single alpha scan per source texture.

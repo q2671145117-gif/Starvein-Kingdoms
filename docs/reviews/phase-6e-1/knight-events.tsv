@@ -1,0 +1,10 @@
+step	time_s	event	unit_hp_by_serial	red_castle_hp	run_px	charge_cooldown
+140	2.3333	start-1	knight:1000=100.000,swordsman:1001=30.000	300	0.00	0.00
+158	2.6333	impact-1-true	knight:1000=100.000,swordsman:1001=30.000	300	0.00	0.00
+158	2.6333	post-damage-1001	knight:1000=100.000,swordsman:1001=25.000	300	0.00	0.00
+160	2.6667	post-damage-1000	knight:1000=94.000,swordsman:1001=25.000	300	0.00	0.00
+220	3.6667	post-damage-1000	knight:1000=88.000,swordsman:1001=25.000	300	0.00	0.00
+230	3.8333	start-2	knight:1000=88.000,swordsman:1001=25.000	300	0.00	0.00
+248	4.1333	impact-2-true	knight:1000=88.000,swordsman:1001=25.000	300	0.00	0.00
+248	4.1333	post-damage-1001	knight:1000=88.000,swordsman:1001=20.000	300	0.00	0.00
+248	4.1333	end	knight:1000=88.000,swordsman:1001=20.000	300	0.00	0.00

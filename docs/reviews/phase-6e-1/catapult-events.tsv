@@ -1,0 +1,5 @@
+step	time_s	event	unit_hp_by_serial	red_castle_hp	run_px	charge_cooldown
+127	2.1167	start-1	catapult:1000=60.000	300	0.00	0.00
+204	3.4000	impact-1-true	catapult:1000=60.000	270	0.00	0.00
+204	3.4000	post-damage-gate	catapult:1000=60.000	270	0.00	0.00
+294	4.9000	end	catapult:1000=60.000	270	0.00	0.00

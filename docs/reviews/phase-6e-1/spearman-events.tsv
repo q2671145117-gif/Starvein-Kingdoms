@@ -1,0 +1,9 @@
+step	time_s	event	unit_hp_by_serial	red_castle_hp	run_px	charge_cooldown
+156	2.6000	start-1	spearman:1000=55.000,golem:1001=160.000	300	0.00	0.00
+175	2.9167	impact-1-true	spearman:1000=55.000,golem:1001=160.000	300	0.00	0.00
+175	2.9167	post-damage-1001	spearman:1000=55.000,golem:1001=146.500	300	0.00	0.00
+223	3.7167	post-damage-1000	spearman:1000=37.000,golem:1001=146.500	300	0.00	0.00
+239	3.9833	start-2	spearman:1000=37.000,golem:1001=146.500	300	0.00	0.00
+258	4.3000	impact-2-true	spearman:1000=37.000,golem:1001=146.500	300	0.00	0.00
+258	4.3000	post-damage-1001	spearman:1000=37.000,golem:1001=133.000	300	0.00	0.00
+265	4.4167	end	spearman:1000=37.000,golem:1001=133.000	300	0.00	0.00

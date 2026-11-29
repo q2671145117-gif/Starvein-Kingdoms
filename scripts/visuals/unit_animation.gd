@@ -34,6 +34,20 @@ static func artwork_for(profile: Profile, action: StringName, force_vector := fa
 	return profile.artwork(action)
 
 
+## Coordinates in the right-facing painting. The caller applies the same foot
+## anchor and team transform as the body. A missing rig uses the profile anchor.
+static func weapon_point(profile: Profile, elapsed: float, progress: float, hit: float, end: float) -> Vector2:
+	var motion := profile.active_motion()
+	if motion:
+		if motion.has_method(&"weapon_point"):
+			return motion.weapon_point(profile, &"attack", elapsed, progress, hit, end)
+		if motion.has_method(&"release_anchor"):
+			return motion.release_anchor(profile)
+		if motion.has_method(&"staff_anchor"):
+			return motion.staff_anchor(profile, &"attack", elapsed, progress, hit, end)
+	return profile.weapon_anchor
+
+
 static func uses_standee(profile: Profile, action: StringName, force_vector := false, skill: StringName = &"") -> bool:
 	return not force_vector and profile.standee_for(0) != null and not artwork_for(profile, action, false, skill)
 

@@ -32,6 +32,8 @@ class VisualEffect:
 	var artwork_transform := Transform2D.IDENTITY
 	var casting_unit: Unit
 	var motion: Script
+	var skill_key: StringName
+	var charged_contact := false
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -265,9 +267,9 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var body := _unit_attachment(source) if source else _attachment_transform(stats, Basin.ground(origin), facing)
 	var weapon_point := profile.weapon_anchor
 	var motion := profile.active_motion()
-	if motion and motion.has_method(&"staff_anchor") and source:
+	if motion and stats.attack_timing:
 		var timing := stats.attack_timing
-		weapon_point = motion.staff_anchor(profile, &"attack", 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+		weapon_point = Animator.weapon_point(profile, 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
 	var anchor := body * weapon_point
 	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var victim := _at_position(target, 1 - side)
@@ -275,6 +277,10 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		_state_for(victim).painted_contact_until = _clock + Animator.action_duration(&"hit")
 	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
 	effect.motion = motion
+	# A successful charge has just consumed its stored distance and started its
+	# own cooldown before the model emits attacked. A later ordinary thrust has not.
+	effect.charged_contact = (source != null and stats.charge_cooldown > 0.0
+			and is_equal_approx(source.charge_left, stats.charge_cooldown))
 	effect.tint = profile.effect_color
 	var area_radius := maxf(stats.splash, stats.secondary_radius)
 	effect.radius = maxf(12, area_radius)
@@ -333,7 +339,8 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 			start = _target_contact(target, 1 - unit.side, true)
 			end = start
 		&"piercing", &"siege":
-			start = body * profile.weapon_anchor
+			var timing := unit.stats.attack_timing
+			start = body * Animator.weapon_point(profile, 0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
 			end = _target_contact(target, 1 - unit.side)
 		&"chain":
 			# Both endpoints of a lightning jump are victims of an already resolved hit.
@@ -383,6 +390,11 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 		effect = VisualEffect.new(type, side, origin - path_lift, target - path_lift,
 				0.3 if type == Effect.PIERCING else 0.35)
 	effect.radius = extent
+	effect.skill_key = skill
+	if not force_vector and profile:
+		var motion := profile.active_motion()
+		if motion and motion.has_method(&"draw_skill_effect"):
+			effect.motion = motion
 	match skill:
 		&"rebirth": effect.tint = Color("#ffcc74")
 		&"storm": effect.tint = Color("#ac8cff")
@@ -447,6 +459,7 @@ func _draw() -> void:
 		if not _departing.has(unit):
 			_draw_shadow(unit)
 	draw_set_transform(Vector2.ZERO)
+	_draw_protection_marks()
 	for unit in ordered:
 		if _departing.has(unit):
 			var profile := Animator.profile_for(unit.stats.id)
@@ -464,6 +477,39 @@ func _draw() -> void:
 	for effect in _effects:
 		if effect.type != Effect.SWORD_ARRAY:
 			_draw_effect(effect)
+
+
+## The captain protects nearby allies from physical hits. Draw the insignia at
+## the beneficiary's feet and keep only the strongest applicable source.
+func _draw_protection_marks() -> void:
+	var bearers: Array[Unit] = []
+	for unit in _model.units:
+		if unit.stats.aura_reduction > 0.0 and unit.hp > 0.0:
+			bearers.append(unit)
+	if bearers.is_empty():
+		return
+	var quality := _accent_quality()
+	for ally in _model.units:
+		var source := protection_source(ally, bearers, _model.rules.physical_reduction_cap)
+		if source:
+			var motion := Animator.profile_for(source.stats.id).active_motion()
+			if motion and motion.has_method(&"draw_protection"):
+				motion.draw_protection(self, _ground_foot(ally), _clock, ally.side, quality)
+	draw_set_transform(Vector2.ZERO)
+
+
+static func protection_source(ally: Unit, bearers: Array[Unit], cap: float) -> Unit:
+	if ally.hp <= 0.0 or ally.stats.physical_reduction >= cap:
+		return null
+	var strongest: Unit
+	for source in bearers:
+		if source == ally or source.side != ally.side or source.hp <= 0.0 or source.stats.aura_reduction <= 0.0:
+			continue
+		if strongest and strongest.stats.aura_reduction >= source.stats.aura_reduction:
+			continue
+		if source.position.distance_squared_to(ally.position) <= source.stats.aura_radius ** 2:
+			strongest = source
+	return strongest
 
 
 func _drawing_order() -> Array[Unit]:
@@ -519,12 +565,13 @@ func _draw_unit(unit: Unit) -> void:
 	var timing := unit.stats.attack_timing
 	var hit := timing.hit_ratio if timing else 0.3
 	var end := timing.follow_through_end_ratio if timing else 0.65
-	if state.action == &"walk" and state.gait_distance > 0:
+	if state.action in [&"walk", &"charge"] and state.gait_distance > 0:
 		elapsed = state.gait_cycles
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
 	var body_foot := foot - Vector2(0, bob)
 	draw_set_transform_matrix(battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill))
-	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5, false, state.skill, unit.hurt_flash)
+	var stride := state.gait_cycles if timing and timing.move_during_swing and state.gait_distance > 0 else swing * 3.5
+	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, stride, false, state.skill, unit.hurt_flash)
 	var attachment := _attachment_transform(unit.stats, body_foot, facing)
 	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
@@ -550,11 +597,14 @@ func _draw_unit(unit: Unit) -> void:
 		var hit_center := center + Vector2(-10, -6)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
 	if unit.attack_phase == Unit.AttackPhase.WINDUP and profile.pilot_motion and profile.pilot_motion.has_method(&"draw_approach"):
+		var motion := profile.active_motion()
 		var destination := _windup_destination(unit)
-		if destination.is_finite():
-			var grip: Vector2 = profile.pilot_motion.staff_anchor(profile, &"attack", elapsed, unit.attack_progress(), hit, end)
+		if motion and destination.is_finite():
+			var grip := Animator.weapon_point(profile, elapsed, unit.attack_progress(), hit, end)
+			if motion.has_method(&"shot_origin"):
+				grip = motion.shot_origin(profile)
 			draw_set_transform(Vector2.ZERO)
-			profile.pilot_motion.draw_approach(self, attachment * grip, destination, unit.attack_progress() / hit, _accent_quality())
+			motion.draw_approach(self, attachment * grip, destination, unit.attack_progress() / hit, _accent_quality())
 	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
 	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale, zoom)
@@ -664,9 +714,12 @@ func _draw_ground_burst(effect: VisualEffect) -> void:
 
 func _draw_effect(effect: VisualEffect) -> void:
 	if effect.type in [Effect.SWORD_GUARD, Effect.MAGIC_RING, Effect.CHAIN, Effect.BREATH, Effect.SIEGE, Effect.PIERCING]:
-		draw_skill_effect(self, effect)
+		draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
 		return
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
+	if effect.charged_contact and effect.motion and effect.motion.has_method(&"draw_charged_impact"):
+		effect.motion.draw_charged_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
+		return
 	if effect.motion and effect.motion.has_method(&"draw_impact"):
 		effect.motion.draw_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
 		return
@@ -735,6 +788,11 @@ static func draw_skill_effect(canvas: CanvasItem, effect: VisualEffect, view := 
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	canvas.draw_set_transform_matrix(view)
+	if effect.motion and effect.motion.has_method(&"draw_skill_effect"):
+		effect.motion.draw_skill_effect(canvas, effect.skill_key, effect.start, effect.end,
+				effect.radius, effect.age, effect.duration, effect.side, quality)
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	match effect.type:
 		Effect.SWORD_GUARD:

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/machine_paint.gd" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/chassis.png" id="chassis"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/chassis_red.png" id="chassis_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/banner.png" id="banner"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/banner_red.png" id="banner_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/spokes.png" id="spokes"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/lever.png" id="lever"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/loaded_stone.png" id="loaded_stone"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/boulder.png" id="boulder"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/rope.png" id="rope"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/chip_0.png" id="chip0"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/chip_1.png" id="chip1"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/chip_2.png" id="chip2"]
+
+[resource]
+script = ExtResource("Art")
+source_size = Vector2(520, 416)
+plates = Dictionary[StringName, Texture2D]({
+&"chip0": ExtResource("chip0"),
+&"chip1": ExtResource("chip1"),
+&"chip2": ExtResource("chip2"),
+&"chassis": ExtResource("chassis"),
+&"chassis_red": ExtResource("chassis_red"),
+&"banner": ExtResource("banner"),
+&"banner_red": ExtResource("banner_red"),
+&"spokes": ExtResource("spokes"),
+&"lever": ExtResource("lever"),
+&"loaded_stone": ExtResource("loaded_stone"),
+&"boulder": ExtResource("boulder"),
+&"rope": ExtResource("rope")
+})
+joints = Dictionary[StringName, Vector2]({
+&"axle": Vector2(264, 169),
+&"stone": Vector2(84, 60),
+&"rope_top": Vector2(147, 166),
+&"winch": Vector2(117, 224),
+&"rear_wheel": Vector2(63.5, 344.2),
+&"lead_wheel": Vector2(284, 346.5),
+&"flag": Vector2(360, 40)
+})

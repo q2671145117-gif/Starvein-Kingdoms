@@ -1,0 +1,25 @@
+extends "res://scripts/visuals/knight_age/pole_motion.gd"
+
+const DESIGN := preload("res://resources/visuals/knight_age/pole_spearman.tres")
+
+
+static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, end: float, stride := 0.0) -> int:
+	return sample_frame(action, elapsed, progress, hit, end, stride)
+
+
+static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action: StringName,
+		elapsed: float, progress: float, hit: float, end: float, stride: float, tint: Color) -> bool:
+	return paint(DESIGN, canvas, profile, side, action, elapsed, progress, hit, end, stride, tint)
+
+
+static func release_anchor(profile: Resource) -> Vector2:
+	return registered_tip(DESIGN, profile, &"attack", CONTACT)
+
+
+static func weapon_point(profile: Resource, action: StringName, elapsed: float, progress: float, hit: float, end: float) -> Vector2:
+	return registered_tip(DESIGN, profile, action, sample_frame(action, elapsed, progress, hit, end))
+
+
+static func draw_impact(canvas: CanvasItem, start: Vector2, end: Vector2, age: float,
+		duration: float, radius: float, depth_scale := 1.0, quality := 1) -> void:
+	impact(DESIGN, canvas, start, end, age, duration, radius, depth_scale, quality)

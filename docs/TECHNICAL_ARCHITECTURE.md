@@ -43,6 +43,12 @@
 
 每个战斗个体仅保存动作时间、实际行军相位与短时反馈状态；纹理与已经采样的姿态网格按角色共享。行军相位累加本步沿自主移动方向的净位移，并限制在该步自主移动预算内。完整左右脚循环距离取自外观资源，剑士 56 世界像素、魔法师 71。沿朝向后撤时反向采样，挤压造成的额外位移不会让步态快进。命中采样直接读取模拟的普攻进度、有效释放或飞剑落点。死亡身体进入既有淡出列表，人口由原移除事件释放。战场的 `Figures.effect_quality` 控制装饰纹理层数。即使处于低档，每一柄真实在途的剑仍然显示。[表现层](../scripts/combat/battle_figures.gd) · [制作及分档说明](ART_ANIMATION_PILOTS_6E.md)
 
+## 6E-1 骑士时代动作接入
+
+战场及 F6 继续通过 `UnitAnimation` 采样。动作配置描述实际绘画中的肩、手、弓弦、车轴、马蹄和武器锚点，模型仍在物理步自行结算。`weapon_point` 使用本单位的局部握持或释放位置，落空时不会创建命中特效。待机、行军、骑乘、受击、退场都读取各单位自己的外观配置；骑乘攻击允许马蹄读取行距相位，同时枪杆读取模拟攻击进度。单独的技能帧图优先于纹理绘制器。F6 可使用原画之外的动作取景边界。[表现入口](../scripts/visuals/unit_animation.gd) · [战场绘制](../scripts/combat/battle_figures.gd) · [动作配置](../resources/visuals/knight_age)
+
+皇家骑士长的护卫纹样按存活同侧来源、距离和物理减伤上限筛选，画在受保护友军的脚边。同一名受益者只取最强来源，不给队长显示自身的光环。神射手的独立视觉取自 `skill_effect(piercing)` 的实际路径。原图局部和透明特效用于所有八位单位，已导入的红方纹理随既有朝向矩阵镜像。运行时实测、回归及缺图需求见[本批审片资料](reviews/phase-6e-1/README.md)。
+
 ## 无极剑仙的飞剑与结算
 
 - 三个制作资源分别记录御剑术的飞行速度和剑意上限、阵的轮次和伤害、护体的生命阈值和吸收量。单位在部署时创建独立的剑意、施法进度、技能冷却和护盾触发记录。[剑仙数据](../resources/units/wuji_sword_immortal.tres) · [个体状态](../scripts/combat/wuji_sword_state.gd)
@@ -242,6 +248,12 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/swordsman_painted_motion_smoke.gd
 & $godot --headless --path . --script res://tests/mage_art_smoke.gd
 & $godot --headless --path . --script res://tests/wuji_painted_motion_smoke.gd
+& $godot --headless --path . --script res://tests/guard_motion_smoke.gd
+& $godot --headless --path . --script res://tests/knight_bows_art_smoke.gd
+& $godot --headless --path . --script res://tests/knight_feedback_smoke.gd
+& $godot --headless --path . --script res://tests/knight_machine_motion_smoke.gd
+& $godot --headless --path . --script res://tests/knight_painted_timing_smoke.gd
+& $godot --headless --path . --script res://tests/knight_polearm_art_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

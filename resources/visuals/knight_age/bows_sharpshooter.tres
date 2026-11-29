@@ -1,0 +1,47 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/bows_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/body.png" id="body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/body_red.png" id="red_body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/arrow.png" id="arrow"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/bowstring.png" id="strand"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/royal_lily.png" id="impact"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/feather_wake.png" id="wake"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/goldstream.png" id="piercing_wake"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/walking_body.png" id="walking_body"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/walking_body_red.png" id="walking_red"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/animation/walking_legs.png" id="walking_legs"]
+
+[resource]
+script = ExtResource("Rig")
+body = ExtResource("body")
+walking_legs = ExtResource("walking_legs")
+walking_red = ExtResource("walking_red")
+walking_body = ExtResource("walking_body")
+red_body = ExtResource("red_body")
+arrow = ExtResource("arrow")
+strand = ExtResource("strand")
+impact = ExtResource("impact")
+wake = ExtResource("wake")
+piercing_wake = ExtResource("piercing_wake")
+canvas = Vector2(520, 466)
+nock = Vector2(221, 229)
+upper_notch = Vector2(350, 54)
+lower_notch = Vector2(352, 386)
+bow_grip = Vector2(423, 242)
+near_shoulder = Vector2(151, 248)
+crown = Vector2(247, 207)
+hips = Vector2(222, 338)
+hero = true
+rest_draw = 30.0
+stride_half = 42.12
+bow_lowering = 11.0
+far_hip = Vector2(178, 351)
+far_knee = Vector2(160, 397)
+far_ankle = Vector2(147, 443)
+near_hip = Vector2(258, 348)
+near_knee = Vector2(283, 399)
+near_ankle = Vector2(300, 440)

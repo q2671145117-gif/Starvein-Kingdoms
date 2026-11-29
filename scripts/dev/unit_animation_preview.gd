@@ -161,7 +161,7 @@ func _prepare_sample() -> void:
 	var force_vector: bool = %Source.selected == 1
 	body_duration = (roster.normal_attack_cycle(stats) if action == &"attack"
 			else Animator.action_duration(body, profile, force_vector, skill))
-	if body == &"walk" and not force_vector and profile.active_motion() and profile.gait_cycle_distance > 0.0:
+	if body in [&"walk", &"charge"] and not force_vector and profile.active_motion() and profile.gait_cycle_distance > 0.0:
 		body_duration = profile.gait_cycle_distance / maxf(0.001, stats.speed * roster.rules.movement_scale)
 	canvas.prepare_effect(profile, stats, &"" if %Source.selected == 3 else skill, side, force_vector)
 	cycle = maxf(body_duration, canvas.effect.duration) if canvas.effect else body_duration
@@ -214,8 +214,10 @@ func _refresh() -> void:
 		displayed_action = &"idle"
 	canvas.action = displayed_action
 	canvas.body_skill = skill
-	canvas.elapsed = (progress if displayed_action == &"walk" and not force_vector and profile.active_motion()
+	canvas.elapsed = (progress if displayed_action in [&"walk", &"charge"] and not force_vector and profile.active_motion()
 			and profile.gait_cycle_distance > 0.0 else elapsed)
+	canvas.mounted_stride = (fposmod(elapsed * stats.speed * roster.rules.movement_scale / profile.gait_cycle_distance, 1.0)
+			if timing and timing.move_during_swing and not force_vector and profile.gait_cycle_distance > 0 else -1.0)
 	canvas.progress = progress
 	canvas.hit_ratio = hit
 	canvas.end_ratio = end
@@ -245,6 +247,8 @@ func _refresh() -> void:
 		readout += "     即时结算"
 	elif canvas.effect:
 		var fx := "SpriteFrames" if canvas.effect.artwork else "Vector"
+		if canvas.effect.motion and not canvas.effect.artwork:
+			fx = "技能贴图"
 		if source == "原画动作" and action in [&"sword_array", &"sword_guard"]:
 			fx = "剑纹贴图"
 		readout += "     FX: %s" % fx

@@ -11,6 +11,7 @@ var side := 0
 var airborne := false
 var action: StringName = &"attack"
 var elapsed := 0.0
+var mounted_stride := -1.0
 var progress := 0.0
 var hit_ratio := 0.0
 var end_ratio := 1.0
@@ -54,7 +55,12 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 			# One real chain segment begins at a struck unit and ends at a neighbour.
 			origin.x = facing * stats.reach * 0.5
 			target = origin + Vector2(facing * stats.chain_radius * 0.8, -18)
-		&"piercing", &"siege": target.x = facing * stats.reach
+		&"piercing", &"siege":
+			target.x = facing * stats.reach
+			if not vectors_only and appearance.active_motion():
+				var timing := stats.attack_timing
+				var local := Animator.weapon_point(appearance, 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+				origin = Animator.actor_transform(appearance, Vector2.ZERO, facing, 1, &"skill", 0) * local + Figures.IMPACT_HEIGHT
 		&"breath":
 			target.x = facing * stats.breath_radius
 			extent = deg_to_rad(stats.breath_half_angle)
@@ -101,7 +107,7 @@ func _draw() -> void:
 	var bounds := sample_bounds
 	if static_body:
 		var transform := Animator.actor_transform(profile, Vector2.ZERO, facing, 1.0, action, elapsed, force_vector, body_skill)
-		var illustration := transform * profile.standee_rect()
+		var illustration := transform * profile.preview_body_rect()
 		if effect:
 			bounds = bounds.merge(illustration)
 		else:
@@ -118,7 +124,7 @@ func _draw() -> void:
 		swing = sin(elapsed * 5.0)
 	elif action in [&"walk", &"charge"]:
 		swing = sin(elapsed * 12.0)
-	var stride := swing * 3.5
+	var stride := mounted_stride if mounted_stride >= 0 else swing * 3.5
 	# Fixed ground reference makes it easy to check feet and compare both facings.
 	draw_line(Vector2(maxf(0, foot.x - size.x * 0.19), foot.y),
 			Vector2(minf(size.x, foot.x + size.x * 0.19), foot.y), Color("#92aba4"), 2.0)

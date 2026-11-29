@@ -1,0 +1,17 @@
+unit	state	mirrored_silhouette_iou	paired_opaque_pixels	blue_to_red_pixels	pct_pixels_over_24_RGB	median_max_RGB_delta
+archer	still	1.0	15441	1749	16.204	0.0
+archer	contact	1.0	15823	1893	18.252	0.0
+captain	still	1.0	14576	2450	18.277	0.0
+captain	contact	1.0	14843	2534	18.743	0.0
+catapult	still	1.0	12567	710	6.963	0.0
+catapult	contact	1.0	12201	698	7.172	0.0
+crossbowman	still	1.0	16058	1079	7.299	0.0
+crossbowman	contact	1.0	15791	1052	7.289	0.0
+knight	still	1.0	15871	2895	20.49	0.0
+knight	contact	1.0	14773	2844	21.749	0.0
+light_cavalry	still	1.0	15365	1608	12.581	0.0
+light_cavalry	contact	1.0	14646	1619	13.225	0.0
+sharpshooter	still	1.0	14335	1500	17.796	0.0
+sharpshooter	contact	1.0	14575	1552	19.533	0.0
+spearman	still	1.0	10556	1306	14.75	0.0
+spearman	contact	1.0	10347	1323	15.183	0.0

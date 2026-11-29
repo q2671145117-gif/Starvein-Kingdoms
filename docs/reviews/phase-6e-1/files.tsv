@@ -1,0 +1,245 @@
+git	path	用途
+A	art_sources/captain/phase6e1/README.md	原画遮挡补图或箭光母版，及生成与配准记录
+A	art_sources/captain/phase6e1/occlusion_plate.png	原画遮挡补图或箭光母版，及生成与配准记录
+A	art_sources/knight/phase6e1/README.md	原画遮挡补图或箭光母版，及生成与配准记录
+A	art_sources/knight/phase6e1/occlusion_plate.png	原画遮挡补图或箭光母版，及生成与配准记录
+A	art_sources/vfx/knight_bows/README.md	原画遮挡补图或箭光母版，及生成与配准记录
+A	art_sources/vfx/knight_bows/feather_archery_master.png	原画遮挡补图或箭光母版，及生成与配准记录
+A	assets/art/units/archer/animation/arrow.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/arrow.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/body.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/body.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/body_red.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/body_red.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/bowstring.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/bowstring.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/walking_body.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/walking_body.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/walking_body_red.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/walking_body_red.png.import	Godot 纹理导入设置
+A	assets/art/units/archer/animation/walking_legs.png	弓箭手的正式原画动作图层或专属效果
+A	assets/art/units/archer/animation/walking_legs.png.import	Godot 纹理导入设置
+A	assets/art/units/captain/guard/armour_blue.png	皇家骑士长的正式原画动作图层或专属效果
+A	assets/art/units/captain/guard/armour_blue.png.import	Godot 纹理导入设置
+A	assets/art/units/captain/guard/armour_red.png	皇家骑士长的正式原画动作图层或专属效果
+A	assets/art/units/captain/guard/armour_red.png.import	Godot 纹理导入设置
+A	assets/art/units/captain/guard/lily.png	皇家骑士长的正式原画动作图层或专属效果
+A	assets/art/units/captain/guard/lily.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/banner.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/banner.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/banner_red.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/banner_red.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/boulder.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/boulder.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/chassis.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/chassis.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/chassis_red.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/chassis_red.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/chip_0.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/chip_0.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/chip_1.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/chip_1.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/chip_2.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/chip_2.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/lever.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/lever.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/loaded_stone.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/loaded_stone.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/rope.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/rope.png.import	Godot 纹理导入设置
+A	assets/art/units/catapult/motion/spokes.png	投石车的正式原画动作图层或专属效果
+A	assets/art/units/catapult/motion/spokes.png.import	Godot 纹理导入设置
+A	assets/art/units/crossbowman/motion/bolt.png	重弩手的正式原画动作图层或专属效果
+A	assets/art/units/crossbowman/motion/bolt.png.import	Godot 纹理导入设置
+A	assets/art/units/crossbowman/motion/cord.png	重弩手的正式原画动作图层或专属效果
+A	assets/art/units/crossbowman/motion/cord.png.import	Godot 纹理导入设置
+A	assets/art/units/crossbowman/motion/rail_clamp.png	重弩手的正式原画动作图层或专属效果
+A	assets/art/units/crossbowman/motion/rail_clamp.png.import	Godot 纹理导入设置
+A	assets/art/units/crossbowman/motion/unloaded.png	重弩手的正式原画动作图层或专属效果
+A	assets/art/units/crossbowman/motion/unloaded.png.import	Godot 纹理导入设置
+A	assets/art/units/crossbowman/motion/unloaded_red.png	重弩手的正式原画动作图层或专属效果
+A	assets/art/units/crossbowman/motion/unloaded_red.png.import	Godot 纹理导入设置
+A	assets/art/units/knight/guard/armour_blue.png	盾骑士的正式原画动作图层或专属效果
+A	assets/art/units/knight/guard/armour_blue.png.import	Godot 纹理导入设置
+A	assets/art/units/knight/guard/armour_red.png	盾骑士的正式原画动作图层或专属效果
+A	assets/art/units/knight/guard/armour_red.png.import	Godot 纹理导入设置
+A	assets/art/units/light_cavalry/animation/pole_blue.png	轻骑兵的正式原画动作图层或专属效果
+A	assets/art/units/light_cavalry/animation/pole_blue.png.import	Godot 纹理导入设置
+A	assets/art/units/light_cavalry/animation/pole_red.png	轻骑兵的正式原画动作图层或专属效果
+A	assets/art/units/light_cavalry/animation/pole_red.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/arrow.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/arrow.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/body.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/body.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/body_red.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/body_red.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/bowstring.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/bowstring.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/walking_body.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/walking_body.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/walking_body_red.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/walking_body_red.png.import	Godot 纹理导入设置
+A	assets/art/units/sharpshooter/animation/walking_legs.png	神射手的正式原画动作图层或专属效果
+A	assets/art/units/sharpshooter/animation/walking_legs.png.import	Godot 纹理导入设置
+A	assets/art/units/spearman/animation/pole_blue.png	长枪兵的正式原画动作图层或专属效果
+A	assets/art/units/spearman/animation/pole_blue.png.import	Godot 纹理导入设置
+A	assets/art/units/spearman/animation/pole_red.png	长枪兵的正式原画动作图层或专属效果
+A	assets/art/units/spearman/animation/pole_red.png.import	Godot 纹理导入设置
+A	assets/art/vfx/knight_bows/feather_wake.png	弓箭接触与穿透的透明纹理
+A	assets/art/vfx/knight_bows/feather_wake.png.import	Godot 纹理导入设置
+A	assets/art/vfx/knight_bows/goldstream.png	弓箭接触与穿透的透明纹理
+A	assets/art/vfx/knight_bows/goldstream.png.import	Godot 纹理导入设置
+A	assets/art/vfx/knight_bows/grove_fletch.png	弓箭接触与穿透的透明纹理
+A	assets/art/vfx/knight_bows/grove_fletch.png.import	Godot 纹理导入设置
+A	assets/art/vfx/knight_bows/royal_lily.png	弓箭接触与穿透的透明纹理
+A	assets/art/vfx/knight_bows/royal_lily.png.import	Godot 纹理导入设置
+M	docs/ANIMATION_SYSTEM.md	记录本批实际实现、复验入口或验收结果
+M	docs/DEVELOPMENT_LOG.md	记录本批实际实现、复验入口或验收结果
+M	docs/GDD_V1.0.md	记录本批实际实现、复验入口或验收结果
+M	docs/TECHNICAL_ARCHITECTURE.md	记录本批实际实现、复验入口或验收结果
+A	docs/reviews/phase-6e-1/README.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/archer-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/archer-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/archer-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/archer-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/archer-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/archer.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/art-review.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/bows_rig_board.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/captain-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/captain-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/captain-full.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/captain-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/captain-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/captain-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/captain.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/capture.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/catapult-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/catapult-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/catapult-full.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/catapult-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/catapult-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/catapult-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/catapult.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/crossbowman-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/crossbowman-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/crossbowman-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/crossbowman-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/crossbowman-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/crossbowman.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/exits.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/files.tsv	本次逐文件修改清单
+A	docs/reviews/phase-6e-1/frame-times.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/guard-art.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/guard_rig_board.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/headless-results.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/knight-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/knight-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/knight-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/knight-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/knight-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/knight.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/light_cavalry-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/light_cavalry-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/light_cavalry-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/light_cavalry-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/light_cavalry.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/machine_rigs.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/package.py	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/package_exits.py	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/performance.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/polearm-art.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/polearm-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/polearm_rigs.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/pose-metrics.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/pose_boards.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/red-departures.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/red-departures.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/red-departures.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/sharpshooter-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/sharpshooter-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/sharpshooter-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/sharpshooter-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/sharpshooter-rig.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/sharpshooter.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/spearman-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/spearman-frames.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/spearman-keyframes.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/spearman-poses.webp	Godot 实战关键帧、全景或原生动作审片板
+A	docs/reviews/phase-6e-1/spearman.mp4	Godot 真实对局录像
+A	docs/reviews/phase-6e-1/stress.gd	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/team-registration.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/team_registration.py	可复现实战、原生审片或检测与打包工具
+A	docs/reviews/phase-6e-1/touch-events.tsv	实测事件、姿态、性能或逐脚本结果
+A	docs/reviews/phase-6e-1/verification.md	实战审片、专项报告、已知限制或补图提示
+A	docs/reviews/phase-6e-1/workshop-art.md	实战审片、专项报告、已知限制或补图提示
+A	resources/visuals/knight_age/bows_archer.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/bows_sharpshooter.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/guard_captain.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/guard_knight.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/machine_catapult.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/machine_crossbowman.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/pole_light_cavalry.tres	角色独立部件、关键姿态或机关配置
+A	resources/visuals/knight_age/pole_spearman.tres	角色独立部件、关键姿态或机关配置
+M	resources/visuals/units/archer.tres	把弓箭手接入战场和动作预览
+M	resources/visuals/units/captain.tres	把皇家骑士长接入战场和动作预览
+M	resources/visuals/units/catapult.tres	把投石车接入战场和动作预览
+M	resources/visuals/units/crossbowman.tres	把重弩手接入战场和动作预览
+M	resources/visuals/units/knight.tres	把盾骑士接入战场和动作预览
+M	resources/visuals/units/light_cavalry.tres	把轻骑兵接入战场和动作预览
+M	resources/visuals/units/sharpshooter.tres	把神射手接入战场和动作预览
+M	resources/visuals/units/spearman.tres	把长枪兵接入战场和动作预览
+M	scripts/combat/battle_figures.gd	从实战事件显示武器锚点、冲锋、穿透与护卫效果
+M	scripts/dev/preview_canvas.gd	F6 使用实际绘制器、武器锚点与预览范围
+M	scripts/dev/unit_animation_preview.gd	F6 使用实际绘制器、武器锚点与预览范围
+A	scripts/visuals/knight_age/bows_archer.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/bows_archer.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/bows_rig.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/bows_rig.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/bows_sharpshooter.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/bows_sharpshooter.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/bows_skin.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/bows_skin.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/guard_captain.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/guard_captain.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/guard_knight.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/guard_knight.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/guard_motion.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/guard_motion.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/guard_rig.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/guard_rig.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/machine_canvas.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/machine_canvas.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/machine_catapult.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/machine_catapult.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/machine_crossbowman.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/machine_crossbowman.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/machine_paint.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/machine_paint.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/pole_light_cavalry.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/pole_light_cavalry.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/pole_motion.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/pole_motion.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/pole_rig.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/pole_rig.gd.uid	Godot 脚本持久标识
+A	scripts/visuals/knight_age/pole_spearman.gd	骑士时代的局部贴图运动、锚点或技能表现
+A	scripts/visuals/knight_age/pole_spearman.gd.uid	Godot 脚本持久标识
+M	scripts/visuals/unit_animation.gd	接入角色武器端点和行进相位
+M	scripts/visuals/unit_visual_profile.gd	配置审片时的最大动作包围框
+A	tests/guard_motion_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/guard_motion_smoke.gd.uid	Godot 脚本持久标识
+A	tests/knight_bows_art_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/knight_bows_art_smoke.gd.uid	Godot 脚本持久标识
+A	tests/knight_feedback_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/knight_feedback_smoke.gd.uid	Godot 脚本持久标识
+A	tests/knight_machine_motion_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/knight_machine_motion_smoke.gd.uid	Godot 脚本持久标识
+A	tests/knight_painted_timing_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/knight_painted_timing_smoke.gd.uid	Godot 脚本持久标识
+A	tests/knight_polearm_art_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tests/knight_polearm_art_smoke.gd.uid	Godot 脚本持久标识
+M	tests/pilot_presentation_smoke.gd	角色动作、原画约束或战斗时序的自动化验证
+A	tools/art/separate_guard_swords.py	可复现的正式源图部件拆分与配准流程
+A	tools/art/separate_knight_bows.py	可复现的正式源图部件拆分与配准流程
+A	tools/art/split_knight_machines.py	可复现的正式源图部件拆分与配准流程
+A	tools/art/split_knight_polearms.py	可复现的正式源图部件拆分与配准流程

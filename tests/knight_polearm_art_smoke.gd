@@ -1,0 +1,60 @@
+extends "res://tests/smoke.gd"
+## Regress two actual rig defects caught in enlargement: moving saddle/tail
+## pixels with hooves, and sampling the contact key before the model releases.
+const Pikes := preload("res://scripts/visuals/knight_age/pole_spearman.gd")
+const Horses := preload("res://scripts/visuals/knight_age/pole_light_cavalry.gd")
+const Shared := preload("res://scripts/visuals/knight_age/pole_motion.gd")
+const Profiles := preload("res://scripts/visuals/unit_animation.gd")
+const Config = preload("res://scripts/visuals/knight_age/pole_rig.gd")
+
+
+func _run() -> void:
+	for id in [&"spearman", &"light_cavalry"]:
+		var skin: Script = Horses if id == &"light_cavalry" else Pikes
+		var rig: Config = skin.DESIGN
+		var profile := Profiles.profile_for(id)
+		var hit := 0.18 if rig.cavalry else 0.22
+		var dt := 1.0 / 60.0 / (1.5 if rig.cavalry else 1.375)
+		var release_step := ceili(hit / dt)
+		_check(profile.active_motion() == skin and skin.has_method(&"weapon_point"), "%s publishes the registered painter and current spear tip" % id)
+		_check(skin.frame_for(&"attack",0,(release_step-1)*dt,hit,0.48) < Shared.CONTACT and skin.frame_for(&"attack",0,release_step*dt,hit,0.48) == Shared.CONTACT, "%s samples thrust contact on simulation step %d" % [id,release_step])
+		var rest: Transform2D = Shared.weapon_pose(rig,&"attack",0)
+		var contact: Transform2D = Shared.weapon_pose(rig,&"attack",Shared.CONTACT)
+		_check(rest.is_equal_approx(Transform2D.IDENTITY) and Shared.weapon_pose(rig,&"attack",Shared.RECOVER).is_equal_approx(rest), "%s recovers the rest grip" % id)
+		var is_rigid := true
+		for frame in range(Shared.RECOVER+1):
+			var xf := Shared.weapon_pose(rig,&"attack",frame)
+			is_rigid = is_rigid and is_equal_approx(xf.determinant(),1.0) and is_equal_approx((xf*rig.main_grip).distance_to(xf*rig.lance_tip),rig.main_grip.distance_to(rig.lance_tip))
+		_check(is_rigid, "%s never stretches the weapon/holding hand throughout the stroke" % id)
+		var rect := profile.standee_rect()
+		var expected := rect.position + (contact*rig.lance_tip)*rect.size/rig.canvas_size
+		_check(skin.release_anchor(profile).is_equal_approx(expected) and skin.weapon_point(profile,&"attack",0,hit,hit,0.48).is_equal_approx(expected), "%s release anchor follows the painted blade tip" % id)
+		_check((contact*rig.lance_tip).x > rig.lance_tip.x + 20 and (contact*rig.lance_tip).y > rig.lance_tip.y + 40, "%s lowers and carries the original tip forward" % id)
+		for side in 2:
+			var image := (rig.red_atlas if side else rig.blue_atlas).get_image()
+			var original := profile.standee_for(side).get_image()
+			var size := Vector2i(rig.canvas_size)
+			_check(image.get_size()==Vector2i(size.x*2,size.y*(1+rig.legs.size()/2)), "%s side %d has the right number of registered painted islands" % [id,side])
+			var hand := Vector2i(rig.main_grip)
+			var tip := Vector2i(452,108) if rig.cavalry else Vector2i(451,108)
+			for point in [hand,tip]:
+				var expected_ink := original.get_pixelv(point)
+				var actual := image.get_pixelv(point+Vector2i(size.x,0))
+				_check(expected_ink.is_equal_approx(actual) and actual.a > 0.98, "%s side %d preserves actual opaque glove and steel paint at %s" % [id,side,point])
+			var cheek := Vector2i(191,123) if rig.cavalry else Vector2i(198,147)
+			_check(original.get_pixelv(cheek).is_equal_approx(image.get_pixelv(cheek)), "%s side %d retains the original face, including local team colours" % [id,side])
+			if rig.cavalry:
+				var tail := Vector2i(77,300)
+				var blue_tack := Vector2i(277,279)
+				for point in [tail,blue_tack]:
+					var isolated := image.get_pixelv(point+Vector2i(0,size.y))
+					_check(original.get_pixelv(point).is_equal_approx(image.get_pixelv(point)) and isolated.a==0, "tail and original armorial tack cannot be carried by hind-leg mask")
+		var orders: Array[float] = []
+		for i in rig.legs.size():
+			var v := Shared.sole_offset(rig,i,0.23)
+			orders.append(v.x)
+		_check(orders.min() + 18 < orders.max() and rig.legs.size() == (4 if rig.cavalry else 2), "%s legs separately support and swing" % id)
+		var a := Shared.mesh(rig,&"walk",3,true)
+		_check(a==Shared.mesh(rig,&"walk",3,true) and a!=Shared.mesh(rig,&"walk",19,true), "%s reuses poses across actors and teams" % id)
+	_check(Profiles.profile_for(&"light_cavalry").active_motion().has_method(&"draw_charged_impact") and not Profiles.profile_for(&"spearman").active_motion().has_method(&"draw_charged_impact"), "only actual mounted charge has the longer brass double accent")
+	_finish()

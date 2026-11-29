@@ -1,0 +1,8 @@
+step	time_s	event	unit_hp_by_serial	red_castle_hp	run_px	charge_cooldown
+99	1.6500	start-1	archer:1000=35.000,golem:1001=160.000	300	0.00	0.00
+125	2.0833	impact-1-true	archer:1000=35.000,golem:1001=160.000	300	0.00	0.00
+125	2.0833	post-damage-1001	archer:1000=35.000,golem:1001=150.000	300	0.00	0.00
+189	3.1500	start-2	archer:1000=35.000,golem:1001=150.000	300	0.00	0.00
+215	3.5833	impact-2-true	archer:1000=35.000,golem:1001=150.000	300	0.00	0.00
+215	3.5833	post-damage-1001	archer:1000=35.000,golem:1001=140.000	300	0.00	0.00
+215	3.5833	end	archer:1000=35.000,golem:1001=140.000	300	0.00	0.00

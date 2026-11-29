@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/guard_knight.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 40.0
 unit_id = &"knight"
 template = &"shield"
 amplitude = 0.9
@@ -16,6 +20,7 @@ backup_standee_height = 66.0
 weapon_anchor = Vector2(25.010, -24.768)
 effect_anchor = Vector2(25.010, -24.768)
 hit_anchor = Vector2(3.001, -25.408)
+motion_preview_bounds = Rect2(-45,-67,82,71)
 standee_texture_path = "res://assets/art/units/knight/formal.png"
 standee_red_texture_path = "res://assets/art/units/knight/formal_red.png"
 standee_foot_anchor = Vector2(0.495, 0.967)

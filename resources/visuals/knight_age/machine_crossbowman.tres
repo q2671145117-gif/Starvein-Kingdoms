@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/machine_paint.gd" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/unloaded.png" id="unloaded"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/unloaded_red.png" id="unloaded_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/bolt.png" id="bolt"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/cord.png" id="cord"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/rail_clamp.png" id="clamp"]
+
+[resource]
+script = ExtResource("Art")
+source_size = Vector2(520, 471)
+plates = Dictionary[StringName, Texture2D]({
+&"unloaded": ExtResource("unloaded"),
+&"unloaded_red": ExtResource("unloaded_red"),
+&"clamp": ExtResource("clamp"),
+&"bolt": ExtResource("bolt"),
+&"cord": ExtResource("cord")
+})
+joints = Dictionary[StringName, Vector2]({
+&"butt": Vector2(132, 235),
+&"trigger": Vector2(227, 223),
+&"upper_nock": Vector2(340, 143),
+&"lower_nock": Vector2(352, 304),
+&"nose": Vector2(511, 205),
+&"slack": Vector2(424, 208),
+&"belt": Vector2(166, 319),
+&"neck": Vector2(167, 178)
+})

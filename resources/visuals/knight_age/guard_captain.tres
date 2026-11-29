@@ -1,0 +1,27 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/guard_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/captain/guard/armour_blue.png" id="Blue"]
+[ext_resource type="Texture2D" path="res://assets/art/units/captain/guard/armour_red.png" id="Red"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/swordsman/sword_contact.png" id="Flash"]
+[ext_resource type="Texture2D" path="res://assets/art/units/captain/guard/lily.png" id="Crest"]
+
+[resource]
+script = ExtResource("Rig")
+id = &"captain"
+image_size = Vector2i(520, 477)
+blue_atlas = ExtResource("Blue")
+red_atlas = ExtResource("Red")
+contact = ExtResource("Flash")
+crest = ExtResource("Crest")
+hip = Vector2(278, 312)
+neck = Vector2(279, 172)
+shoulder = Vector2(188, 205)
+elbow = Vector2(157, 263)
+wrist = Vector2(146, 312)
+shield_grip = Vector2(362, 263)
+blade_tip = Vector2(512, 296)
+planted_span = 44.144594
+boot_lift = 23.0
+guard_poses = Array[Vector4]([Vector4(0,0,0,0), Vector4(4,13,-30,4), Vector4(10,14,-62,6), Vector4(2,-9,-25,4), Vector4(-10,-13,27,-3), Vector4(-7,-11,41,-5), Vector4(3,5,-8,1), Vector4(0,0,0,0)])
+weight_poses = Array[Vector4]([Vector4(0,0,0,0), Vector4(-4,1,-2,-4), Vector4(-8,3,-4,-5), Vector4(-2,0,-1,-3), Vector4(11,-1,3,4), Vector4(12,2,4,6), Vector4(2,1,1,2), Vector4(0,0,0,0)])

@@ -5,6 +5,11 @@ const Figures := preload("res://scripts/combat/battle_figures.gd")
 const U := BattleModel.Unit
 const K := BattleModel.Stats.Kind
 const DT := 1.0 / 60.0
+# Retain the approved pilots and only the eight Knight-age entries in this batch.
+const ANIMATED_ROSTER: Array[StringName] = [
+	&"archer", &"captain", &"catapult", &"crossbowman", &"knight", &"light_cavalry",
+	&"mage", &"sharpshooter", &"spearman", &"swordsman", &"wuji_sword_immortal",
+]
 
 
 func _run() -> void:
@@ -23,7 +28,8 @@ func _run() -> void:
 			_check(profile.standee_for(0) != null and profile.standee_for(1) != null,
 					"%s retains its original still in both kingdoms" % stats.id)
 			_check(profile.active_motion().has_method(&"draw_actor"), "%s painter loads" % stats.id)
-	_check(pilots.size() == 3 and pilots.has(&"mage") and pilots.has(&"swordsman") and pilots.has(&"wuji_sword_immortal"), "only the three submitted pilots opt in: %s" % [pilots])
+	_check(pilots.size() == ANIMATED_ROSTER.size() and ANIMATED_ROSTER.all(pilots.has),
+			"production motions match the approved pilots and the Knight-age review roster: %s" % [pilots])
 
 	for team in 2:
 		_test_contact(model, figures, team)

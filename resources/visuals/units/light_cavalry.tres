@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/pole_light_cavalry.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 67.0
 unit_id = &"light_cavalry"
 template = &"cavalry"
 amplitude = 1.1

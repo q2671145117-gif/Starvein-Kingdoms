@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/machine_catapult.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 98.0
+motion_preview_bounds = Rect2(-40, -85, 89, 88)
 unit_id = &"catapult"
 template = &"siege"
 amplitude = 1.0

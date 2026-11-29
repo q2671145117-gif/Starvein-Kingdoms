@@ -1,0 +1,5 @@
+step	time_s	event	unit_hp_by_serial	red_castle_hp	run_px	charge_cooldown
+98	1.6333	start-1	crossbowman:1000=45.000,golem:1001=160.000	300	0.00	0.00
+134	2.2333	impact-1-true	crossbowman:1000=45.000,golem:1001=160.000	300	0.00	0.00
+134	2.2333	post-damage-1001	crossbowman:1000=45.000,golem:1001=142.000	300	0.00	0.00
+224	3.7333	end	crossbowman:1000=45.000,golem:1001=142.000	300	0.00	0.00
