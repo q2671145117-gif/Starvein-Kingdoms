@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/pilots/swordsman_motion.gd" id="Pilot"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Pilot")
+gait_cycle_distance = 56.0
 unit_id = &"swordsman"
 template = &"sword_slash"
 amplitude = 1.0

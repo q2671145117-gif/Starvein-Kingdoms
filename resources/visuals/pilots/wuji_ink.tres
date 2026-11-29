@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/pilots/wuji_ink.gd" id="Ink"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/jade_sword.png" id="Blade"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/jade_rune.png" id="Crest"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_ribbon.png" id="RightCloud"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_scroll.png" id="LeftCloud"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png" id="Seal"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/seal_engraving.png" id="Band"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/intent_inlays.png" id="Inlays"]
+
+[resource]
+script = ExtResource("Ink")
+blade = ExtResource("Blade")
+crest = ExtResource("Crest")
+right_cloud = ExtResource("RightCloud")
+left_cloud = ExtResource("LeftCloud")
+cloud_seal = ExtResource("Seal")
+engraving = ExtResource("Band")
+charge_inlays = ExtResource("Inlays")
+blade_tip_uv = Vector2(0.9757, 0.2457)
+ordinary_width = 54.0
+formation_width = 42.0

@@ -15,7 +15,7 @@ const SHADOW := Color("#26253868")
 const GATE_EXIT_SECONDS := 0.38
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE }
 
 class VisualEffect:
 	var type: int
@@ -31,6 +31,7 @@ class VisualEffect:
 	var artwork: Animator.Profile.Clip
 	var artwork_transform := Transform2D.IDENTITY
 	var casting_unit: Unit
+	var motion: Script
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -47,13 +48,21 @@ class ActorState:
 	var skill_since := 0.0
 	var skill_until := 0.0
 	var pending_skills: Array[StringName] = []
+	var painted_contact_until := 0.0
+	var sword_guard_until := 0.0
 	var shadow_radius := 17.0
+	var last_position := Vector2.ZERO
+	var gait_distance := 0.0
+	var gait_cycles := 0.0
 
 
 var _actors: Dictionary[Unit, ActorState] = {}
 var _departing: Dictionary[Unit, float] = {}
 var _gate_offsets: Dictionary[Unit, Vector2] = {}
 var _gate_start: Dictionary[Unit, float] = {}
+## Accents only. Body, actual contact and every real sword remain visible at Low.
+@export_enum("Low", "Medium", "High") var effect_quality: int = 2
+
 var _model: Simulation
 var _clock := 0.0
 var _effects: Array[VisualEffect] = []
@@ -107,6 +116,19 @@ func advance_visuals(delta: float) -> void:
 			_gate_offsets.erase(unit)
 	for unit in _model.units:
 		var state := _state_for(unit)
+		if state.sword_guard_until > _clock and (unit.effects.shield_hp <= 0.0
+				or unit.effects.shield_left > state.sword_guard_until - _clock + delta * 1.5):
+			state.sword_guard_until = 0.0
+		if state.gait_distance > 0.0:
+			var velocity := unit.voluntary_velocity
+			if unit.moving and not velocity.is_zero_approx():
+				var travel := (unit.position - state.last_position).dot(velocity.normalized())
+				var cycle_step := clampf(travel, 0.0, velocity.length() * delta) / state.gait_distance
+				# Ranged units keep facing the threat while stepping backwards.
+				if velocity.x * unit.facing < 0:
+					cycle_step = -cycle_step
+				state.gait_cycles = fposmod(state.gait_cycles + cycle_step, 1.0)
+			state.last_position = unit.position
 		if not state.pending_skills.is_empty() and Animator.action_for(unit) != &"attack" and _clock >= state.skill_until:
 			_start_skill(unit, state, state.pending_skills.pop_front())
 		var action := Animator.action_for(unit, state.skill if _clock < state.skill_until else &"")
@@ -135,6 +157,8 @@ func _state_for(unit: Unit) -> ActorState:
 	if not _actors.has(unit):
 		var state := ActorState.new()
 		var profile := Animator.profile_for(unit.stats.id)
+		state.gait_distance = profile.gait_cycle_distance
+		state.last_position = unit.position
 		if profile.standee_for(unit.side):
 			var span := profile.standee_rect().size.x * profile.scale_factor
 			var fraction := 0.17 if unit.stats.layer == Unit.Stats.AIR else 0.24
@@ -198,7 +222,11 @@ func _on_removed(unit: Unit) -> void:
 	_actors.erase(unit)
 	_departing[unit] = _clock
 	var at := visual_hit_point(unit)
-	_effects.append(VisualEffect.new(Effect.DEPARTURE, unit.side, at, at, 0.63))
+	var profile := Animator.profile_for(unit.stats.id)
+	if unit.sword_art:
+		_effects.append(VisualEffect.new(Effect.SWORD_DEPARTURE, unit.side, at, at, 0.63))
+	elif not profile.active_motion():
+		_effects.append(VisualEffect.new(Effect.DEPARTURE, unit.side, at, at, 0.63))
 	queue_redraw()
 
 
@@ -235,24 +263,33 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var source := _at_position(origin, side, kind)
 	var facing := 1.0 if target.x > origin.x or (target.x == origin.x and side == Simulation.BLUE) else -1.0
 	var body := _unit_attachment(source) if source else _attachment_transform(stats, Basin.ground(origin), facing)
-	var anchor := body * profile.weapon_anchor
+	var weapon_point := profile.weapon_anchor
+	var motion := profile.active_motion()
+	if motion and motion.has_method(&"staff_anchor") and source:
+		var timing := stats.attack_timing
+		weapon_point = motion.staff_anchor(profile, &"attack", 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+	var anchor := body * weapon_point
 	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
+	var victim := _at_position(target, 1 - side)
+	if victim and motion:
+		_state_for(victim).painted_contact_until = _clock + Animator.action_duration(&"hit")
 	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
+	effect.motion = motion
 	effect.tint = profile.effect_color
 	var area_radius := maxf(stats.splash, stats.secondary_radius)
 	effect.radius = maxf(12, area_radius)
-	if area_radius > 0:
-		var victim := _at_position(target, 1 - side)
-		if victim:
-			effect.ground_burst = _ground_foot(victim)
-			effect.radius = area_radius
+	if area_radius > 0 and victim:
+		effect.ground_burst = _ground_foot(victim)
+		effect.radius = area_radius
 	_effects.append(effect)
 	queue_redraw()
 
 
 func _on_sword_landed(shot: Simulation.SwordFlight.Shot) -> void:
 	var point := _sword_destination(shot)
-	_effects.append(VisualEffect.new(Effect.BASH, shot.side, point, point, 0.19))
+	if shot.target:
+		_state_for(shot.target).painted_contact_until = _clock + Animator.action_duration(&"hit")
+	_effects.append(VisualEffect.new(Effect.SWORD_CONTACT, shot.side, point, point, 0.19))
 	queue_redraw()
 
 
@@ -278,7 +315,7 @@ func _draw_sword(shot: Simulation.SwordFlight.Shot) -> void:
 	var start := _sword_origin(shot)
 	var end := _sword_destination(shot)
 	var tip := start.lerp(end, shot.progress())
-	SwordView.draw_sword(self, tip, end - start, shot.side, shot.wave > 0)
+	SwordView.draw_sword(self, tip, end - start, shot.side, shot.wave > 0, _accent_quality())
 
 
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
@@ -317,6 +354,10 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 	var effect := make_skill_effect(profile, skill, unit.side, start, end, extent, facing, false, body.origin, Vector2.ZERO, caster_scale)
 	if skill in [&"sword_array", &"storm", &"cleave", &"ward", &"blessing", &"breath"]:
 		effect.ground_depth_scale = Basin.DEPTH_SCALE
+	if skill == &"sword_guard" and effect.type == Effect.SWORD_GUARD and not effect.artwork:
+		_state_for(unit).sword_guard_until = _clock + unit.effects.shield_left
+		# The live shield is attached to its bearer until consumed or expired.
+		return
 	if skill == &"sword_array":
 		effect.casting_unit = unit
 		effect.duration = unit.stats.volley_duration
@@ -330,12 +371,13 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 	var type := Effect.MAGIC_RING
 	match skill:
 		&"sword_array": type = Effect.SWORD_ARRAY
+		&"sword_guard": type = Effect.MAGIC_RING if force_vector else Effect.SWORD_GUARD
 		&"chain": type = Effect.CHAIN
 		&"breath": type = Effect.BREATH
 		&"siege": type = Effect.SIEGE
 		&"piercing": type = Effect.PIERCING
 	var effect: VisualEffect
-	if type in [Effect.MAGIC_RING, Effect.SWORD_ARRAY]:
+	if type in [Effect.MAGIC_RING, Effect.SWORD_ARRAY, Effect.SWORD_GUARD]:
 		effect = VisualEffect.new(type, side, origin, target, 0.65)
 	else:
 		effect = VisualEffect.new(type, side, origin - path_lift, target - path_lift,
@@ -396,7 +438,7 @@ func _draw() -> void:
 		return
 	for effect in _effects:
 		if effect.type == Effect.SWORD_ARRAY and effect.casting_unit.sword_art.casting:
-			draw_skill_effect(self, effect)
+			draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
 		if effect.ground_burst.is_finite():
 			_draw_ground_burst(effect)
 	var ordered := _drawing_order()
@@ -477,6 +519,8 @@ func _draw_unit(unit: Unit) -> void:
 	var timing := unit.stats.attack_timing
 	var hit := timing.hit_ratio if timing else 0.3
 	var end := timing.follow_through_end_ratio if timing else 0.65
+	if state.action == &"walk" and state.gait_distance > 0:
+		elapsed = state.gait_cycles
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
 	var body_foot := foot - Vector2(0, bob)
 	draw_set_transform_matrix(battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill))
@@ -487,7 +531,10 @@ func _draw_unit(unit: Unit) -> void:
 	var center := profile.hit_anchor
 	if unit.sword_art and unit.sword_art.intent > 0 and Animator.uses_standee(profile, state.action, false, state.skill):
 		SwordView.draw_intent(self, profile.standee_rect(), profile.standee_charge_blades, unit.sword_art.intent)
-	if effects.shield_hp > 0:
+	if unit.sword_art and effects.shield_hp > 0 and state.sword_guard_until > _clock:
+		var shield_phase := 1.0 - clampf(effects.shield_left / maxf(unit.stats.sword_shield_duration, 0.001), 0, 1)
+		SwordView.draw_guard(self, center, 32.0, shield_phase, unit.side)
+	elif effects.shield_hp > 0:
 		draw_circle(center, 32.0, Color("#94d9f12b"))
 		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
 	if effects.ward_left > 0:
@@ -499,9 +546,15 @@ func _draw_unit(unit: Unit) -> void:
 		for i in 2:
 			var phase := fposmod(_clock + i * 0.5, 1.0)
 			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
-	if unit.hurt_flash > 0:
+	if unit.hurt_flash > 0 and not profile.pilot_motion and _clock >= state.painted_contact_until:
 		var hit_center := center + Vector2(-10, -6)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
+	if unit.attack_phase == Unit.AttackPhase.WINDUP and profile.pilot_motion and profile.pilot_motion.has_method(&"draw_approach"):
+		var destination := _windup_destination(unit)
+		if destination.is_finite():
+			var grip: Vector2 = profile.pilot_motion.staff_anchor(profile, &"attack", elapsed, unit.attack_progress(), hit, end)
+			draw_set_transform(Vector2.ZERO)
+			profile.pilot_motion.draw_approach(self, attachment * grip, destination, unit.attack_progress() / hit, _accent_quality())
 	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
 	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale, zoom)
@@ -512,6 +565,25 @@ func _draw_unit(unit: Unit) -> void:
 	draw_rect(bar, Color("#3d3f48"))
 	if ratio > 0.0:
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Figure.team_color(unit.side).lightened(0.32))
+
+
+## This is the model's existing lock. A lost target only dissipates the travelling
+## glint. The impact texture is created separately by the real release event.
+func _windup_destination(unit: Unit) -> Vector2:
+	var target: Unit = unit.attack_target.get_ref() if unit.attack_target else null
+	if target and target.hp > 0:
+		return visual_hit_point(target)
+	if unit.attack_castle_side >= 0:
+		var side := unit.attack_castle_side
+		return CastleLayout.gate_impact(side, _model._castle_edge(side, unit.position.y), _model.ages[side])
+	return Vector2.INF
+
+
+func _accent_quality() -> int:
+	var active := _effects.size()
+	if active >= 36:
+		return 0
+	return mini(effect_quality, 1) if active >= 18 else effect_quality
 
 
 func _swing(unit: Unit) -> float:
@@ -580,6 +652,10 @@ func _draw_ground_burst(effect: VisualEffect) -> void:
 	# The radius expands on the plane below bodies. A separate small contact
 	# spark stays on the actual recipient's painted body.
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
+	if effect.motion and effect.motion.has_method(&"draw_ground"):
+		draw_set_transform(Vector2.ZERO)
+		effect.motion.draw_ground(self, effect.ground_burst, effect.radius, t, Basin.DEPTH_SCALE, _accent_quality())
+		return
 	var r := lerpf(5.0, effect.radius, t)
 	draw_set_transform(effect.ground_burst, 0.0, Vector2(1.0, Basin.DEPTH_SCALE))
 	draw_arc(Vector2.ZERO, r, 0, TAU, 40, Color(effect.tint, 0.72 * (1.0 - t)), 2, true)
@@ -587,13 +663,20 @@ func _draw_ground_burst(effect: VisualEffect) -> void:
 
 
 func _draw_effect(effect: VisualEffect) -> void:
-	if effect.type in [Effect.MAGIC_RING, Effect.CHAIN, Effect.BREATH, Effect.SIEGE, Effect.PIERCING]:
+	if effect.type in [Effect.SWORD_GUARD, Effect.MAGIC_RING, Effect.CHAIN, Effect.BREATH, Effect.SIEGE, Effect.PIERCING]:
 		draw_skill_effect(self, effect)
 		return
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
+	if effect.motion and effect.motion.has_method(&"draw_impact"):
+		effect.motion.draw_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
+		return
 	var tint := Figure.team_color(effect.side).lightened(0.4)
 	var contact_radius := 12.0 if effect.ground_burst.is_finite() else effect.radius
 	match effect.type:
+		Effect.SWORD_CONTACT:
+			SwordView.draw_impact(self, effect.end, t, effect.side, _accent_quality())
+		Effect.SWORD_DEPARTURE:
+			SwordView.draw_departure(self, effect.end, t, effect.side)
 		Effect.FROST, Effect.FIREBALL:
 			var ice := effect.type == Effect.FROST
 			var ink := Color("#b4f0ff") if ice else Color("#ffae60")
@@ -641,7 +724,7 @@ func _draw_effect(effect: VisualEffect) -> void:
 				_draw_spark(self, point, 1.0 + 4.5 * (1.0 - t), Color(SPARK if i % 2 == 0 else tint, 1.0 - t))
 
 
-static func draw_skill_effect(canvas: CanvasItem, effect: VisualEffect, view := Transform2D.IDENTITY) -> void:
+static func draw_skill_effect(canvas: CanvasItem, effect: VisualEffect, view := Transform2D.IDENTITY, quality := 2) -> void:
 	if effect.artwork:
 		var clip := effect.artwork
 		var frame := clip.frame_index(effect.age, 0.0, 0.0, 1.0, false)
@@ -654,9 +737,11 @@ static func draw_skill_effect(canvas: CanvasItem, effect: VisualEffect, view := 
 	canvas.draw_set_transform_matrix(view)
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	match effect.type:
+		Effect.SWORD_GUARD:
+			SwordView.draw_guard(canvas, effect.end, effect.radius, t, effect.side)
 		Effect.SWORD_ARRAY:
 			canvas.draw_set_transform_matrix(view.translated_local(effect.end).scaled_local(Vector2(1, effect.ground_depth_scale)))
-			SwordView.draw_array(canvas, Vector2.ZERO, effect.radius, t, effect.side)
+			SwordView.draw_array(canvas, Vector2.ZERO, effect.radius, t, effect.side, quality)
 		Effect.CHAIN:
 			var offset := (effect.end - effect.start).normalized().orthogonal() * 5.0
 			var points := PackedVector2Array([effect.start, effect.start.lerp(effect.end, 0.4) + offset,

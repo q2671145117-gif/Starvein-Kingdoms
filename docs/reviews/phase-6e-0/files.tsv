@@ -1,0 +1,101 @@
+git	path	用途
+A	art_sources/mage/phase6e_crescent_vfx.png	原创特效制作来源、母版或提示词
+A	art_sources/mage/phase6e_vfx.md	原创特效制作来源、母版或提示词
+A	art_sources/vfx/swordsman/README.md	原创特效制作来源、母版或提示词
+A	art_sources/vfx/swordsman/sword_contact_master.png	原创特效制作来源、母版或提示词
+A	assets/art/units/mage/pilot/garment.png	从法师原画分出的图层
+A	assets/art/units/mage/pilot/garment.png.import	Godot 透明纹理导入配置
+A	assets/art/units/mage/pilot/moonstaff.png	从法师原画分出的图层
+A	assets/art/units/mage/pilot/moonstaff.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_ribbon.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_ribbon.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_scroll.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_scroll.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/intent_inlays.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/intent_inlays.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/jade_rune.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/jade_rune.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/jade_sword.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/jade_sword.png.import	Godot 透明纹理导入配置
+A	assets/art/units/wuji_sword_immortal/pilot/seal_engraving.png	从剑仙原画提取的灵剑、阵纹或嵌色纹理
+A	assets/art/units/wuji_sword_immortal/pilot/seal_engraving.png.import	Godot 透明纹理导入配置
+A	assets/art/vfx/crescent_mage/impact_petals.png	正式战斗使用的透明特效纹理
+A	assets/art/vfx/crescent_mage/impact_petals.png.import	Godot 透明纹理导入配置
+A	assets/art/vfx/crescent_mage/lunar_wisp.png	正式战斗使用的透明特效纹理
+A	assets/art/vfx/crescent_mage/lunar_wisp.png.import	Godot 透明纹理导入配置
+A	assets/art/vfx/crescent_mage/moon_dart.png	正式战斗使用的透明特效纹理
+A	assets/art/vfx/crescent_mage/moon_dart.png.import	Godot 透明纹理导入配置
+A	assets/art/vfx/crescent_mage/prism.png	正式战斗使用的透明特效纹理
+A	assets/art/vfx/crescent_mage/prism.png.import	Godot 透明纹理导入配置
+A	assets/art/vfx/swordsman/sword_contact.png	正式战斗使用的透明特效纹理
+A	assets/art/vfx/swordsman/sword_contact.png.import	Godot 透明纹理导入配置
+M	docs/ANIMATION_SYSTEM.md	制作规范、设计、架构或开发记录
+A	docs/ART_ANIMATION_PILOTS_6E.md	制作规范、设计、架构或开发记录
+M	docs/DEVELOPMENT_LOG.md	制作规范、设计、架构或开发记录
+M	docs/GDD_V1.0.md	制作规范、设计、架构或开发记录
+M	docs/TECHNICAL_ARCHITECTURE.md	制作规范、设计、架构或开发记录
+A	docs/reviews/phase-6e-0/README.md	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/capture.gd	录像与关键帧复验工具
+A	docs/reviews/phase-6e-0/capture_swordsman_rig.gd	录像与关键帧复验工具
+A	docs/reviews/phase-6e-0/files.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/frame-times.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/headless-results.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/mage-events.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/mage-frames.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/mage-full.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/mage-keyframes.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/mage-rig.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/mage.mp4	Godot 实战录像
+A	docs/reviews/phase-6e-0/mage_rig.gd	录像与关键帧复验工具
+A	docs/reviews/phase-6e-0/package_capture.py	录像与关键帧复验工具
+A	docs/reviews/phase-6e-0/swordsman-events.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/swordsman-frames.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/swordsman-full.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/swordsman-keyframes.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/swordsman-rig.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/swordsman.mp4	Godot 实战录像
+A	docs/reviews/phase-6e-0/touch-events.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/verification.md	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/wuji-crowd-events.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/wuji-crowd.mp4	Godot 实战录像
+A	docs/reviews/phase-6e-0/wuji_sword_immortal-events.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/wuji_sword_immortal-frames.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/wuji_sword_immortal-full.webp	Godot 实战或单体关键姿态截图
+A	docs/reviews/phase-6e-0/wuji_sword_immortal-keyframes.tsv	审阅索引、测量或验证记录
+A	docs/reviews/phase-6e-0/wuji_sword_immortal.mp4	Godot 实战录像
+A	resources/visuals/pilots/crescent_mage_ink.tres	角色动作或美术参数
+A	resources/visuals/pilots/swordsman_cutout.tres	角色动作或美术参数
+A	resources/visuals/pilots/wuji_ink.tres	角色动作或美术参数
+M	resources/visuals/units/mage.tres	专属表现、步距或锚点接入
+M	resources/visuals/units/swordsman.tres	专属表现、步距或锚点接入
+M	resources/visuals/units/wuji_sword_immortal.tres	专属表现、步距或锚点接入
+M	scripts/combat/battle_figures.gd	订阅实战事件并按步距、施法和接触状态呈现
+M	scripts/dev/unit_animation_preview.gd	F6 新增正式原画对照及动作帧核查
+A	scripts/visuals/pilots/crescent_mage_ink.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/crescent_mage_ink.gd.uid	Godot 脚本标识
+A	scripts/visuals/pilots/mage_motion.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/mage_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/pilots/swordsman_cutout.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/swordsman_cutout.gd.uid	Godot 脚本标识
+A	scripts/visuals/pilots/swordsman_motion.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/swordsman_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/pilots/wuji_ink.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/wuji_ink.gd.uid	Godot 脚本标识
+A	scripts/visuals/pilots/wuji_motion.gd	动作采样、部件与纹理配置
+A	scripts/visuals/pilots/wuji_motion.gd.uid	Godot 脚本标识
+M	scripts/visuals/unit_animation.gd	共用动作采样与逐动作素材回退
+M	scripts/visuals/unit_visual_profile.gd	正式外观的专用动作入口
+M	scripts/visuals/wuji_sword_view.gd	真实飞剑在途、到达与剑阵的绘制
+M	tests/animation_preview_smoke.gd	动作、资源或模拟同步验证
+A	tests/mage_art_smoke.gd	动作、资源或模拟同步验证
+A	tests/mage_art_smoke.gd.uid	Godot 脚本标识
+A	tests/pilot_presentation_smoke.gd	动作、资源或模拟同步验证
+A	tests/pilot_presentation_smoke.gd.uid	Godot 脚本标识
+A	tests/swordsman_painted_motion_smoke.gd	动作、资源或模拟同步验证
+A	tests/swordsman_painted_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/wuji_painted_motion_smoke.gd	动作、资源或模拟同步验证
+A	tests/wuji_painted_motion_smoke.gd.uid	Godot 脚本标识
+A	tools/art/isolate_wuji_inks.py	从定稿复现运行图层
+A	tools/art/split_crescent_mage.py	从定稿复现运行图层

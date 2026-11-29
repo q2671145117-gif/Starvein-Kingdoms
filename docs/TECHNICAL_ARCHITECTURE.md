@@ -37,6 +37,12 @@
 正式静态立绘按稳定 ID 接入战场、兵牌与头像。各外观配置维护自己的尺寸和锚点，悬浮偏移只进入绘制和效果坐标。骑士、魔法各有九牌，传奇十牌排成两行五列，沿用 150×105 的触点大小。无极剑仙按传奇英雄的现有门禁付费入场。教师设置按稳定 ID 读写。 [正式静态资源](ART_BIBLE_PHASE_6B.md)
 
 
+## 6E-0 样板动作采样
+
+只有三份外观配置挂接 `pilot_motion`。战场与 F6 共用 `UnitAnimation.draw_actor`。正式素材优先模式选择可用的专属剪辑，再尝试当前正式立绘的动作脚本。脚本取不到匹配图像时仍可回到原立绘。F6 另有「静态定稿对照」和旧素材检查入口。兵牌继续读取静态立绘。[动作接入](ANIMATION_SYSTEM.md#6e-0-原画动作候选)
+
+每个战斗个体仅保存动作时间、实际行军相位与短时反馈状态；纹理与已经采样的姿态网格按角色共享。行军相位累加本步沿自主移动方向的净位移，并限制在该步自主移动预算内。完整左右脚循环距离取自外观资源，剑士 56 世界像素、魔法师 71。沿朝向后撤时反向采样，挤压造成的额外位移不会让步态快进。命中采样直接读取模拟的普攻进度、有效释放或飞剑落点。死亡身体进入既有淡出列表，人口由原移除事件释放。战场的 `Figures.effect_quality` 控制装饰纹理层数。即使处于低档，每一柄真实在途的剑仍然显示。[表现层](../scripts/combat/battle_figures.gd) · [制作及分档说明](ART_ANIMATION_PILOTS_6E.md)
+
 ## 无极剑仙的飞剑与结算
 
 - 三个制作资源分别记录御剑术的飞行速度和剑意上限、阵的轮次和伤害、护体的生命阈值和吸收量。单位在部署时创建独立的剑意、施法进度、技能冷却和护盾触发记录。[剑仙数据](../resources/units/wuji_sword_immortal.tres) · [个体状态](../scripts/combat/wuji_sword_state.gd)
@@ -232,6 +238,10 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/basin_layout_smoke.gd
 & $godot --headless --path . --script res://tests/castle_art_smoke.gd
 & $godot --headless --path . --script res://tests/basin_units_smoke.gd
+& $godot --headless --path . --script res://tests/pilot_presentation_smoke.gd
+& $godot --headless --path . --script res://tests/swordsman_painted_motion_smoke.gd
+& $godot --headless --path . --script res://tests/mage_art_smoke.gd
+& $godot --headless --path . --script res://tests/wuji_painted_motion_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

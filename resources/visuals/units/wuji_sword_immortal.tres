@@ -2,13 +2,16 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/pilots/wuji_motion.gd" id="Pilot"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Pilot")
 unit_id = &"wuji_sword_immortal"
 template = &"cast"
 effect_color = Color(0.52, 0.95, 0.86, 1)
-weapon_anchor = Vector2(11.318, -39.360)
-effect_anchor = Vector2(11.318, -39.360)
+weapon_anchor = Vector2(13.70, -36.10)
+effect_anchor = Vector2(13.70, -36.10)
 hit_anchor = Vector2(4.887, -40.560)
 standee_texture_path = "res://assets/art/units/wuji_sword_immortal/formal.png"
 standee_foot_anchor = Vector2(0.534, 0.967)

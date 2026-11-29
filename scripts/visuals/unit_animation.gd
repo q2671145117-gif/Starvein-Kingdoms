@@ -88,6 +88,9 @@ static func frame_for(profile: Profile, action: StringName, elapsed: float, prog
 	if clip:
 		return clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
 	if not force_vector and profile.standee_for(0):
+		var motion := profile.active_motion()
+		if motion and motion.has_method(&"frame_for"):
+			return motion.frame_for(action, elapsed, progress, hit_ratio, end_ratio, 0.0)
 		return 0.0
 	if action == &"attack":
 		return _pose(profile, progress, hit_ratio, end_ratio)
@@ -144,6 +147,9 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			rect = profile.standee_rect()
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
+			var motion := profile.active_motion()
+			if motion and motion.draw_actor(canvas, profile, side, action, elapsed, progress, hit_ratio, end_ratio, stride, tint):
+				return true
 	if texture:
 		canvas.draw_texture_rect(texture, rect, false, tint)
 		if mask:

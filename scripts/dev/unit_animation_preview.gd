@@ -29,6 +29,7 @@ var cycle := 1.0
 var unit_skills: Array[StringName] = []
 var body_duration := 1.0
 var _legacy_appearance: Animator.Profile
+var _original_painting: Animator.Profile
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	%Source.add_item("优先正式素材")
 	%Source.add_item("强制矢量绘制")
 	%Source.add_item("旧版素材")
+	%Source.add_item("静态定稿对照")
 	%Source.item_selected.connect(func(_index: int): _reset_clock())
 	%Pause.toggled.connect(_set_paused)
 	for speed: float in Speeds:
@@ -72,8 +74,16 @@ func _select_unit(index: int) -> void:
 	var stats := roster.unit_types[kind]
 	var profile := Animator.profile_for(stats.id)
 	_legacy_appearance = null
+	_original_painting = null
+	if profile.active_motion():
+		_original_painting = profile.duplicate() as Animator.Profile
+		_original_painting.pilot_motion = null
+		_original_painting.clips = []
+		_original_painting.clip_paths = {}
+	%Source.set_item_disabled(3, _original_painting == null)
 	if not profile.standee_preferred_actions.is_empty() and not profile.backup_standee_texture_path.is_empty():
 		_legacy_appearance = profile.duplicate() as Animator.Profile
+		_legacy_appearance.pilot_motion = null
 		_legacy_appearance.standee_texture = null
 		_legacy_appearance.standee_texture_path = ""
 	%Impact.text = "查看发射点" if stats.sword_speed > 0 else "查看命中点"
@@ -151,11 +161,15 @@ func _prepare_sample() -> void:
 	var force_vector: bool = %Source.selected == 1
 	body_duration = (roster.normal_attack_cycle(stats) if action == &"attack"
 			else Animator.action_duration(body, profile, force_vector, skill))
-	canvas.prepare_effect(profile, stats, skill, side, force_vector)
+	if body == &"walk" and not force_vector and profile.active_motion() and profile.gait_cycle_distance > 0.0:
+		body_duration = profile.gait_cycle_distance / maxf(0.001, stats.speed * roster.rules.movement_scale)
+	canvas.prepare_effect(profile, stats, &"" if %Source.selected == 3 else skill, side, force_vector)
 	cycle = maxf(body_duration, canvas.effect.duration) if canvas.effect else body_duration
 
 
 func _appearance(stats: Stats) -> Animator.Profile:
+	if %Source.selected == 3 and _original_painting:
+		return _original_painting
 	return _legacy_appearance if %Source.selected == 2 and _legacy_appearance else Animator.profile_for(stats.id)
 
 
@@ -200,7 +214,8 @@ func _refresh() -> void:
 		displayed_action = &"idle"
 	canvas.action = displayed_action
 	canvas.body_skill = skill
-	canvas.elapsed = elapsed
+	canvas.elapsed = (progress if displayed_action == &"walk" and not force_vector and profile.active_motion()
+			and profile.gait_cycle_distance > 0.0 else elapsed)
 	canvas.progress = progress
 	canvas.hit_ratio = hit
 	canvas.end_ratio = end
@@ -214,10 +229,12 @@ func _refresh() -> void:
 	if Animator.artwork_for(profile, displayed_action, force_vector, skill):
 		source = "旧版素材" if %Source.selected == 2 else "正式素材"
 	elif not force_vector and profile.standee_for(side):
-		source = "静态原图"
+		source = "原画动作" if profile.active_motion() else "静态原图"
 	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector, skill)
 	var action_label: String = %Action.get_item_text(%Action.selected)
 	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]
+	if source == "原画动作" and (displayed_action != &"attack" or not profile.pilot_motion.has_method(&"frame_for")):
+		readout = "%s  ·  %s  ·  %.0f%%" % [source, action_label, progress * 100.0]
 	if not stats.recruitable:
 		readout += "     战斗设计待定"
 	if action == &"attack" and timing:
@@ -227,5 +244,8 @@ func _refresh() -> void:
 	elif action == &"attack":
 		readout += "     即时结算"
 	elif canvas.effect:
-		readout += "     FX: %s" % ("SpriteFrames" if canvas.effect.artwork else "Vector")
+		var fx := "SpriteFrames" if canvas.effect.artwork else "Vector"
+		if source == "原画动作" and action in [&"sword_array", &"sword_guard"]:
+			fx = "剑纹贴图"
+		readout += "     FX: %s" % fx
 	%Readout.text = readout

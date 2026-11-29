@@ -54,9 +54,17 @@ func _run() -> void:
 	_choose(actions, _action_index(actions, &"attack"))
 	var stats := preview.roster.unit_types[preview.kind]
 	_check(is_equal_approx(preview.cycle, 1.0), "viewer reads the swordsman's actual attack period")
-	_check("静态原图" in readout.text and "第 1 帧" in readout.text,
-			"the default sword display uses the new formal standee")
-	var archive := source.item_count - 1
+	_check("原画动作" in readout.text and "第 1 帧" in readout.text and preview.canvas.profile.active_motion(),
+			"default uses the formal sword illustration with the pilot's initial pose")
+	_choose(source, 3)
+	_check("静态原图" in readout.text and not preview.canvas.profile.active_motion()
+			and preview.canvas.profile.standee_for(0) == Animator.profile_for(&"swordsman").standee_for(0),
+			"the same formal painting can be compared directly, without mesh deformation")
+	_choose(source, 0)
+	impact.pressed.emit()
+	_check("原画动作" in readout.text and "第 5 帧" in readout.text and "命中 0.30 秒" in readout.text,
+			"the formal sword swing reaches its fifth pose at real contact")
+	var archive := source.get_item_index(2)
 	if not _check(source.item_count >= 3, "the original sword artwork remains available as a separate preview source"):
 		preview.free()
 		_finish()

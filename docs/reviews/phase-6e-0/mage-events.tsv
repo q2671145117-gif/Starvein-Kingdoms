@@ -1,0 +1,10 @@
+physics_step	time_s	event	hero_hp_at_signal	locked_test_enemy_hp_at_signal	intent_at_signal	hero_x	enemy_x
+105	1.7500	start-1	30.00	160.00	0	817.9	987.2
+147	2.4500	impact-1-true	30.00	160.00	0	817.9	945.7
+147	2.4500	post-step-target-hp	30.00	146.00	0	817.9	945.7
+255	4.2500	start-2	30.00	146.00	0	783.3	852.9
+255	4.2500	hurt	22.00	146.00	0	783.3	852.9
+297	4.9500	impact-2-true	22.00	146.00	0	783.3	838.2
+297	4.9500	post-step-target-hp	22.00	132.00	0	783.3	838.2
+315	5.2500	hurt	14.00	132.00	0	783.3	838.2
+328	5.4667	removed	0.00	132.00	0	783.3	838.2

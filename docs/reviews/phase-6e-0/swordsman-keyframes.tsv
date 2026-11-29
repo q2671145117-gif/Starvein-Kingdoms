@@ -1,0 +1,10 @@
+label	step	subject_foot_x	subject_foot_y	enemy_foot_x	enemy_foot_y
+idle	22	742.0	555.2	1080.0	503.6
+advance	73	767.4	551.3	1064.2	506.0
+stride-b	86	792.9	547.4	1048.4	508.4
+windup	152	922.1	527.7	970.5	520.3
+charge	165	922.1	527.7	970.5	520.3
+hurt	168	922.1	527.7	970.5	520.3
+impact	170	922.1	527.7	970.5	520.3
+recovery	178	922.1	527.7	970.5	520.3
+departure	630	923.9	527.4	970.5	520.3

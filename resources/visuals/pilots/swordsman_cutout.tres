@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/pilots/swordsman_cutout.gd" id="Parts"]
+
+[resource]
+script = ExtResource("Parts")
+contact_texture_path = "res://assets/art/vfx/swordsman/sword_contact.png"
+cut_order = Array[StringName]([&"head", &"blade_arm", &"scarf", &"gauntlet", &"left_arm", &"back_thigh", &"front_thigh"])
+draw_order = Array[StringName]([&"scarf", &"back_thigh", &"front_thigh", &"blade_arm", &"torso", &"left_arm", &"gauntlet", &"head"])
+regions = Dictionary[StringName, PackedVector2Array]({
+&"head": PackedVector2Array(-10,-10,376,-10,376,115,360,181,332,219,311,230,290,236,268,237,246,234,222,226,204,220,198,223,189,219,180,220,175,224,167,225,165,221,151,224,143,219,126,227,-10,220),
+&"blade_arm": PackedVector2Array(520,-10,530,-10,530,502,365,502,352,376,314,376,310,349,314,342,297,336,286,330,279,324,279,308,288,296,299,289,306,281,314,272,313,257,374,184,374,108),
+&"scarf": PackedVector2Array(-10,215,131,216,158,229,152,244,146,249,142,255,139,265,135,271,141,278,132,282,121,286,115,295,105,317,100,374,-10,378),
+&"gauntlet": PackedVector2Array(-10,275,115,275,126,278,137,278,151,283,163,293,170,304,171,312,159,322,164,335,161,350,151,362,139,370,100,378,-10,378),
+&"left_arm": PackedVector2Array(-10,224,164,224,178,227,189,226,198,231,208,240,217,256,223,261,218,274,211,285,204,293,195,297,188,296,182,290,169,310,150,322,110,320,-10,319),
+&"back_thigh": PackedVector2Array(-10,370,145,377,164,384,185,393,204,398,214,398,221,389,236,394,242,395,241,406,233,415,229,501,-10,501),
+&"front_thigh": PackedVector2Array(235,395,248,394,276,387,283,379,291,371,300,371,305,366,309,357,524,351,524,502,225,502)
+})
+grip_degrees = PackedFloat32Array(0, -16, -32, -29, 43, 56, 19, 0)
+body_degrees = PackedFloat32Array(0, -1, -3, -2.5, 4, 4.4, 1, 0)
+weight_x = PackedFloat32Array(0, -1.3, -4, -3, 9, 8, 1, 0)
+free_arm_degrees = PackedFloat32Array(0, -6, -13, -15, 14, 16, 5, 0)
+scarf_degrees = PackedFloat32Array(0, 1, 3, 4, -4, -6, -2, 0)

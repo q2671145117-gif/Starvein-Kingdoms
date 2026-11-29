@@ -1,0 +1,25 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/pilots/crescent_mage_ink.gd" id="Ink"]
+[ext_resource type="Texture2D" path="res://assets/art/units/mage/pilot/garment.png" id="Garment"]
+[ext_resource type="Texture2D" path="res://assets/art/units/mage/pilot/moonstaff.png" id="Staff"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/crescent_mage/moon_dart.png" id="Dart"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/crescent_mage/impact_petals.png" id="Bloom"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/crescent_mage/lunar_wisp.png" id="Wisp"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/crescent_mage/prism.png" id="Prism"]
+
+[resource]
+script = ExtResource("Ink")
+canvas_size = Vector2(429, 520)
+garment = ExtResource("Garment")
+held_staff = ExtResource("Staff")
+staff_shoulder = Vector2(223, 300)
+holding_hand = Vector2(290, 290)
+crystal_center = Vector2(357, 88)
+neck = Vector2(191, 273)
+free_shoulder = Vector2(154, 298)
+comet = ExtResource("Dart")
+bloom = ExtResource("Bloom")
+crescent = ExtResource("Wisp")
+prism = ExtResource("Prism")
+comet_tip_uv = Vector2(0.94, 0.52)

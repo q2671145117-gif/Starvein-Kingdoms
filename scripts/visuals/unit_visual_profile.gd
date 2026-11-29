@@ -23,6 +23,11 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 ## Keys are skill_performed IDs. Each visual may supply either or both clips.
 @export var skill_visuals: Dictionary[StringName, SkillVisual] = {}
 @export var summon_portrait: Texture2D
+## Optional stateless painter for an approved flat illustration. The script only
+## receives sampled visual data. A future authored clip can replace a single action.
+@export var pilot_motion: Script
+## World distance per full left/right gait cycle. Zero selects action time in seconds.
+@export_range(0.0, 300.0, 1.0) var gait_cycle_distance := 0.0
 ## Right-facing body artwork for actions without a SpriteFrames clip.
 @export_group("Static body")
 @export var standee_texture: Texture2D
@@ -67,6 +72,11 @@ func _standee_asset(texture: Texture2D, path: String) -> Texture2D:
 		var asset := load(path) as Texture2D if ResourceLoader.exists(path) else null
 		_loaded_textures[path] = asset if Clip.usable_texture(asset) else null
 	return _loaded_textures[path]
+
+
+func active_motion() -> Script:
+	# An archived fallback texture has different anatomical landmarks.
+	return pilot_motion if pilot_motion and _primary_standee() else null
 
 
 func prefers_standee(action: StringName) -> bool:
