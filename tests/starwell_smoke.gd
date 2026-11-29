@@ -10,6 +10,8 @@ const BLUE_POINT := CENTER + Vector2(-100, 0)
 const RED_POINT := CENTER + Vector2(100, 0)
 const OUTSIDE := CENTER + Vector2(250, 0)
 const NEUTRAL := Sim.Starwell.NEUTRAL
+const WellView := preload("res://scripts/combat/starwell_view.gd")
+const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
 
 
 func _run() -> void:
@@ -18,6 +20,9 @@ func _run() -> void:
 	_test_death_and_match_state()
 	_test_computer()
 	_test_motion_and_balance()
+	_test_capture_edge()
+	if DisplayServer.get_name() != "headless":
+		await _test_basin_pixels()
 	await _test_settings_and_layout()
 	_finish()
 
@@ -263,6 +268,54 @@ func _test_motion_and_balance() -> void:
 	print("Starwell economy, 120 seconds: math 15 crystals and 60 XP each, continuous control +11 crystals and +38 XP")
 	for enabled_flag in [false, true]:
 		_test_staggered_duel(enabled_flag)
+
+
+func _test_capture_edge() -> void:
+	var model := Sim.new(_rules())
+	var scout := _stationary_unit(model, Sim.BLUE, CENTER + Vector2(190, 0))
+	model.well.advance(0.1, model.units)
+	var within := model.well.challenger == Sim.BLUE
+	scout.position.x += 1
+	model.well.advance(0.1, model.units)
+	_check(is_equal_approx(model.well.radius, 190.0) and within and model.well.challenger == NEUTRAL
+			and is_equal_approx(ViewScale.starwell_scale, 1.22),
+			"the larger spring still detects a soldier at 190 and excludes one at 191 logical pixels")
+
+
+func _test_basin_pixels() -> void:
+	# The authored stone rim is 96 px wide. From the crystal tip to its base
+	# the artwork is 70 px tall. Ignore its translucent shadow in this readback.
+	var model := Sim.new(_rules())
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(480, 520)
+	viewport.world_2d = World2D.new()
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var view := WellView.new()
+	viewport.add_child(view)
+	view.bind(model)
+	var center := Vector2i(240, 300)
+	view.position = center
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var frame := viewport.get_texture().get_image()
+	var box := Rect2i()
+	for y in range(center.y - 84, center.y + 20):
+		for x in range(center.x - 78, center.x + 79):
+			if frame.get_pixel(x, y).a >= 0.65:
+				var pixel := Rect2i(x, y, 1, 1)
+				box = box.merge(pixel) if box.has_area() else pixel
+	var ring_on_model_radius := true
+	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+		var edge: Vector2i = center + direction * 190
+		ring_on_model_radius = ring_on_model_radius and frame.get_pixelv(edge).a > 0.7
+		ring_on_model_radius = ring_on_model_radius and frame.get_pixelv(edge + direction * 5).a < 0.1
+	viewport.free()
+	var target := Vector2(96, 70) * 1.22
+	_check(absf(box.size.x - target.x) < 2.5 and absf(box.size.y - target.y) < 2.5,
+			"rasterized gem and rim measure %s pixels at 1.22 times their authored dimensions" % box.size)
+	_check(ring_on_model_radius, "the rendered capture ring matches the model at radius 190 on three unobstructed sides")
 
 
 func _test_staggered_duel(enabled_flag: bool) -> void:

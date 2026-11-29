@@ -2,6 +2,9 @@ extends "res://tests/smoke.gd"
 ## Real knight-era pictures, their optional clip overrides and the live summoning scene.
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Figures := preload("res://scripts/combat/battle_figures.gd")
+const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
+const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
+const CastleDefense := preload("res://scripts/combat/castle_defense_view.gd")
 const CardArtwork := preload("res://tests/fixtures/card_artwork.gd")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
 const IDS: Array[StringName] = [&"swordsman", &"knight", &"spearman", &"archer", &"light_cavalry",
@@ -161,7 +164,7 @@ func _test_arena() -> void:
 	settings.solo = false
 	settings.starting_crystals = 10
 	settings.preparation_seconds = 0
-	settings.castle_defense_enabled = false
+	settings.castle_defense_enabled = true
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.STANDARD
 	settings.battle_rules.standard_auto_default = false
 	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
@@ -171,8 +174,19 @@ func _test_arena() -> void:
 			return
 		current_scene.set_physics_process(false)
 		var figures: Figures = current_scene.get_node("BattleView/Figures")
+		var toolbar: Control = current_scene.get_node("Toolbar")
+		var dock: Control = current_scene.get_node("SummonDock")
+		var quiz: Control = current_scene.panels[0]
+		var example_card := _card(&"swordsman", 0)
+		_check(toolbar.get_global_rect().end.y == 72 and dock.global_position.y == 860
+				and quiz.global_position.y == 732 and quiz.size == Vector2(952, 128)
+				and quiz.get_node("Choice0").size.is_equal_approx(Vector2(136, 106))
+				and example_card.size == Vector2(150, 105),
+				"battle magnification leaves the accepted toolbar, quiz and two-row card dimensions intact at %s" % resolution)
 		_check(figures.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 				"battlefield samples the filtered artwork at %s" % resolution)
+		_check_castle_projection(figures, resolution)
+		current_scene._restart()
 		for stats in current_scene.model.unit_types:
 			_check_battle_size(figures, stats, resolution)
 		for id in IDS:
@@ -190,25 +204,99 @@ func _test_arena() -> void:
 				await _duel(id)
 
 
+func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
+	var model: BattleModel = current_scene.model
+	var guard: CastleDefense = current_scene.get_node("BattleView/CastleDefense")
+	var projection := root.get_final_transform() * guard.get_global_transform_with_canvas()
+	var playable := root.get_final_transform() * Rect2(0, 72, 1920, 658)
+	var expected_scale := 1.22
+	var blue := projection * CastleLayout.bounds(BattleModel.BLUE)
+	var red := projection * CastleLayout.bounds(BattleModel.RED)
+	_check(blue.size.is_equal_approx(red.size) and playable.encloses(blue) and playable.encloses(red)
+			and is_equal_approx(blue.position.x - playable.position.x, playable.end.x - red.end.x),
+			"both forts and their outer towers fit inside the visible meadow, symmetrically at %s" % resolution)
+	for side in 2:
+		var facing := 1.0 if side == BattleModel.BLUE else -1.0
+		var fort := CastleLayout.blueprint_transform(side)
+		var bounds := CastleLayout.bounds(side)
+		var flag := CastleLayout.flag_tip(side)
+		var badge := CastleLayout.tower_badge(side)
+		_check(fort.x.is_equal_approx(Vector2(facing * expected_scale, 0))
+				and fort.y.is_equal_approx(Vector2(0, expected_scale))
+				and bounds.has_point(flag) and bounds.has_point(badge) and flag.y < badge.y,
+				"castle %d enlarges both axes equally and keeps its pennant above its era badge at %s" % [side, resolution])
+		# The arch opens at local (210, 608), radius 33. The gate remains on the
+		# original model contact line even though the outer wall moved inward.
+		var gate_art := fort.translated_local(Vector2.LEFT * CastleLayout.wall_inset())
+		var near := model._castle_edge(side, 545.0)
+		var far := model._castle_edge(side, 650.0)
+		var from_gate := CastleLayout.gate_impact(side, near)
+		var to_gate := CastleLayout.gate_impact(side, far)
+		var door := gate_art * Rect2(178, 525, 64, 83)
+		_check(from_gate.x == near.x and to_gate.x == far.x and from_gate.y < to_gate.y
+				and door.has_point(from_gate) and door.has_point(to_gate),
+				"siege contacts at either depth strike inside the visible gate, side %d" % side)
+		for post in BattleModel.Defense.POSTS:
+			var kind := BattleModel.Stats.Kind.KNIGHT if post == 0 else BattleModel.Stats.Kind.GRIFFIN
+			var at := model._castle_edge(side, 602.0) + Vector2(facing * 126, 0)
+			var target := BattleModel.Unit.new(model.units.size(), 1 - side, kind, model.unit_types[kind], at)
+			model.units.append(target)
+			model.defense._fire(side, post, 0, target)
+			var arrow: BattleModel.Defense.Arrow = model.defense.arrows.back()
+			var feet := CastleLayout.project(side, BattleModel.Defense.post_position(side, post))
+			var launch := feet + Vector2(12 * facing, -23) * expected_scale
+			var flight := arrow.duration
+			var hp := target.hp
+			var begins_on_bow := guard.arrow_tip(arrow).is_equal_approx(launch)
+			target.position += Vector2(facing * 8, 5)
+			var contact := figures.visual_hit_point(target)
+			arrow.elapsed = flight * 0.5
+			var midpoint := guard.arrow_tip(arrow)
+			arrow.elapsed = flight
+			var arrives := guard.arrow_tip(arrow).is_equal_approx(contact)
+			_check(bounds.has_point(feet) and begins_on_bow and arrives and midpoint.y < (launch.y + contact.y) * 0.5
+					and contact.y < target.visual_position().y and arrow.duration == flight and target.hp == hp,
+					"side %d post %d draws from its painted bow to its moving ground or flying target on the existing arc" % [side, post])
+			model.attacked.emit(1 - side, kind, target.visual_position(), far)
+			_check(figures._effects.back().end.is_equal_approx(to_gate), "a live troop siege effect ends inside castle %d's arch" % side)
+
+
 func _check_battle_size(figures: Figures, stats: BattleModel.Stats, resolution: Vector2i) -> void:
 	var art := Animator.profile_for(stats.id)
 	var projection := root.get_final_transform() * figures.get_global_transform_with_canvas()
 	var zoom := Figures.battle_zoom(stats)
 	var broad := BattleModel.Stats.Tag.LARGE | BattleModel.Stats.Tag.CAVALRY | BattleModel.Stats.Tag.SIEGE
 	var large := (stats.tags & broad) != 0 or stats.layer == BattleModel.Stats.AIR
-	var scale_range := Vector2(1.25, 1.4) if large else Vector2(1.4, 1.6)
+	var expected_zoom := 1.30 * 1.22 if large else 1.45 * 1.35
+	if stats.id == &"knight":
+		expected_zoom = 1.45 * 1.30
+	_check(is_equal_approx(ViewScale.troop_scale(stats), expected_zoom),
+			"%s uses its configured infantry, shield or wide-unit scale" % stats.id)
 	for side in 2:
 		var foot := Vector2(550 if side == 0 else 1370, 610)
 		var facing := 1.0 if side == 0 else -1.0
 		var body := projection * figures.battle_body_transform(art, foot, facing, zoom, &"idle", 0.0)
 		var relative_width := body.x.length() / (projection.x.length() * art.scale_factor)
 		var expected_foot := foot + art.foot_offset * Vector2(facing, figures.body_height_scale()) * (art.scale_factor * zoom)
-		_check(relative_width >= scale_range.x and relative_width <= scale_range.y
+		_check(is_equal_approx(relative_width, expected_zoom)
 				and is_equal_approx(body.x.length(), body.y.length()) and signf(body.x.x) == facing
 				and body.origin.is_equal_approx(projection * expected_foot),
 				"%s team %d at %s retains its foot and aspect at the intended on-screen size" % [stats.id, side, resolution])
+		var bar := Figures.health_bar_rect(art, side, stats.is_hero(), 0, figures.body_height_scale(), zoom)
+		var old_width := 44.0 if stats.is_hero() else 32.0
+		_check(is_equal_approx(bar.size.x, old_width * 1.45) and is_zero_approx(bar.get_center().x),
+				"%s team %d keeps its health bar centered and narrow enough for a crowded formation" % [stats.id, side])
 		if art.standee_for(side):
-			var bar := Figures.health_bar_rect(art, side, stats.is_hero(), 0, figures.body_height_scale(), zoom)
+			var artwork_inside := true
+			var field: Rect2 = current_scene.get_node("BattleView").get_global_rect()
+			var toolbar: Rect2 = current_scene.get_node("Toolbar").get_global_rect()
+			var visible_field := Rect2(field.position.x, toolbar.end.y, field.size.x, field.end.y - toolbar.end.y)
+			var screen_field := root.get_final_transform() * visible_field
+			for x in [BattleModel.Unit.FIELD_MIN.x, BattleModel.Unit.FIELD_MAX.x]:
+				for y in [BattleModel.Unit.FIELD_MIN.y, BattleModel.Unit.FIELD_MAX.y]:
+					var edge := figures.battle_body_transform(art, Vector2(x, y), facing, zoom, &"idle", 0)
+					artwork_inside = artwork_inside and screen_field.encloses(projection * edge * art.standee_rect())
+			_check(artwork_inside, "%s team %d keeps its entire weapon and feet within the visible field at every boundary" % [stats.id, side])
 			var gap := art.standee_top(side) * zoom * projection.x.length() - bar.end.y * projection.y.length()
 			_check(is_equal_approx(gap, 6.0 * projection.x.length()),
 					"%s team %d health bar clears the enlarged illustration at %s" % [stats.id, side, resolution])

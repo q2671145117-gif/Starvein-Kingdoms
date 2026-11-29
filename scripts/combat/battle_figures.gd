@@ -6,11 +6,11 @@ const Simulation := preload("res://scripts/combat/simulation.gd")
 const Unit := preload("res://scripts/combat/unit.gd")
 const Figure := preload("res://scripts/combat/unit_portrait.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const VIEW_SCALE := preload("res://resources/visuals/battle_view_scale.tres")
+const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
-const FOOT_TROOP_ZOOM := 1.45
-const LARGE_TROOP_ZOOM := 1.30
 
 enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE }
 
@@ -138,13 +138,13 @@ func _start_skill(unit: Unit, state: ActorState, skill: StringName) -> void:
 func _on_removed(unit: Unit) -> void:
 	_actors.erase(unit)
 	_departing[unit] = _clock
-	var at := unit.visual_position() - _impact_offset(unit.stats)
+	var at := visual_hit_point(unit)
 	_effects.append(VisualEffect.new(Effect.DEPARTURE, unit.side, at, at, 0.63))
 	queue_redraw()
 
 
 func _on_health_restored(patient: Unit, _amount: float) -> void:
-	var at := patient.visual_position() - _impact_offset(patient.stats)
+	var at := visual_hit_point(patient)
 	_effects.append(VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55))
 	queue_redraw()
 
@@ -172,11 +172,11 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		_: type = Effect.SLASH
 	var stats := _model.unit_types[kind]
 	var profile := Animator.profile_for(stats.id)
-	var facing := signf(target.x - origin.x)
-	if facing == 0.0:
-		facing = 1.0 if side == Simulation.BLUE else -1.0
-	var anchor := origin + (profile.foot_offset + profile.weapon_anchor) * Vector2(facing, body_height_scale()) * (profile.scale_factor * battle_zoom(stats))
-	var contact := target if type == Effect.SLAM else _impact_at(target, 1 - side, IMPACT_HEIGHT)
+	var source := _at_position(origin, side, kind)
+	var facing := 1.0 if target.x > origin.x or (target.x == origin.x and side == Simulation.BLUE) else -1.0
+	var body := _unit_attachment(source) if source else _attachment_transform(stats, origin, facing)
+	var anchor := body * profile.weapon_anchor
+	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
 	effect.tint = profile.effect_color
 	effect.radius = maxf(12, maxf(stats.splash, stats.secondary_radius))
@@ -186,21 +186,35 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
-	var effect := make_skill_effect(profile, skill, unit.side, origin, target, extent, unit.facing, false, unit.visual_position())
-	if effect.type != Effect.MAGIC_RING:
-		var offset := _impact_offset(unit.stats)
-		# Chain segments may start at a previous victim. A breath cone ends in empty space.
-		effect.start = origin - offset if origin == unit.visual_position() else _impact_at(origin, 1 - unit.side, offset)
-		if effect.type == Effect.BREATH:
-			effect.end = target - offset
-		else:
-			effect.end = _impact_at(target, 1 - unit.side, IMPACT_HEIGHT)
+	var body := _unit_attachment(unit)
+	var start := origin
+	var end := target
+	match skill:
+		&"piercing", &"siege":
+			start = body * profile.weapon_anchor
+			end = _target_contact(target, 1 - unit.side)
+		&"chain":
+			# Both endpoints of a lightning jump are victims of an already resolved hit.
+			start = _target_contact(origin, 1 - unit.side)
+			end = _target_contact(target, 1 - unit.side)
+		&"breath":
+			start = body * profile.effect_anchor
+			end = start + (target - origin)
+		&"barrier", &"rebirth":
+			start = visual_hit_point(unit)
+			end = start
+	# Area spells retain their ground center and radius. Paths and authored
+	# effects share exactly the same visible endpoints and original event time.
+	var facing := signf(body.x.x)
+	var caster_scale := Vector2(body.x.length(), body.y.length())
+	var effect := make_skill_effect(profile, skill, unit.side, start, end, extent, facing, false, body.origin, Vector2.ZERO, caster_scale)
 	_effects.append(effect)
 	queue_redraw()
 
 
 static func make_skill_effect(profile: Animator.Profile, skill: StringName, side: int, origin: Vector2,
-		target: Vector2, extent: float, facing: float, force_vector := false, caster := Vector2.INF) -> VisualEffect:
+		target: Vector2, extent: float, facing: float, force_vector := false, caster := Vector2.INF,
+		path_lift := IMPACT_HEIGHT, caster_scale := Vector2.ONE) -> VisualEffect:
 	var type := Effect.MAGIC_RING
 	match skill:
 		&"chain": type = Effect.CHAIN
@@ -211,7 +225,7 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 	if type == Effect.MAGIC_RING:
 		effect = VisualEffect.new(type, side, origin, target, 0.65)
 	else:
-		effect = VisualEffect.new(type, side, origin - IMPACT_HEIGHT, target - IMPACT_HEIGHT,
+		effect = VisualEffect.new(type, side, origin - path_lift, target - path_lift,
 				0.3 if type == Effect.PIERCING else 0.35)
 	effect.radius = extent
 	match skill:
@@ -225,21 +239,42 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 	if visual and visual.effect_clip and visual.effect_clip.is_valid_for(false):
 		effect.artwork = visual.effect_clip
 		effect.duration = effect.artwork.duration()
-		effect.artwork_transform = visual.effect_transform(origin if caster == Vector2.INF else caster, origin, target, facing)
+		effect.artwork_transform = visual.effect_transform(origin if caster == Vector2.INF else caster, origin, target, facing, caster_scale)
 	return effect
 
 
-func _impact_offset(stats: Unit.Stats) -> Vector2:
-	return IMPACT_HEIGHT * battle_zoom(stats) * body_height_scale()
+func _attachment_transform(stats: Unit.Stats, foot: Vector2, facing: float) -> Transform2D:
+	var profile := Animator.profile_for(stats.id)
+	var zoom := battle_zoom(stats) * profile.scale_factor
+	return Transform2D(Vector2(facing * zoom, 0), Vector2(0, zoom * body_height_scale()), foot).translated_local(profile.foot_offset)
 
 
-## The signal supplies the resolved impact position. Only align the marker to the
-## pictured body at that exact position; castle and ground impacts keep their offset.
-func _impact_at(at: Vector2, side: int, fallback_offset: Vector2) -> Vector2:
+func _unit_attachment(unit: Unit) -> Transform2D:
+	var profile := Animator.profile_for(unit.stats.id)
+	var lift := _bob(unit, profile, _swing(unit), battle_zoom(unit.stats) * body_height_scale())
+	var swinging := unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]
+	return _attachment_transform(unit.stats, unit.visual_position() - Vector2(0, lift), unit.attack_facing if swinging else unit.facing)
+
+
+func visual_hit_point(unit: Unit) -> Vector2:
+	return _unit_attachment(unit) * -IMPACT_HEIGHT
+
+
+## Match only the exact position supplied by an existing model event.
+func _at_position(at: Vector2, side: int, kind := -1) -> Unit:
 	for unit in _model.units:
-		if unit.side == side and unit.visual_position() == at:
-			return at - _impact_offset(unit.stats)
-	return at - fallback_offset
+		if unit.side == side and (kind == -1 or unit.kind == kind) and unit.visual_position() == at:
+			return unit
+	return null
+
+
+func _target_contact(at: Vector2, side: int, on_ground := false) -> Vector2:
+	var unit := _at_position(at, side)
+	if unit:
+		return unit.position if on_ground else visual_hit_point(unit)
+	if at == _model._castle_edge(side, at.y):
+		return CastleLayout.gate_impact(side, at)
+	return at if on_ground else at - IMPACT_HEIGHT
 
 
 func _draw() -> void:
@@ -290,12 +325,8 @@ func _draw_unit(unit: Unit) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
 	var zoom := battle_zoom(unit.stats)
 	var y_scale := body_height_scale()
-	var swing := 0.0
-	if unit.moving:
-		swing = sin(_clock * 12.0 + float(unit.serial) * 2.4)
-	if unit.stats.layer == Unit.Stats.AIR:
-		swing = sin(_clock * 5.0 + unit.serial)
-	var bob := 0.0 if profile.standee_for(unit.side) and unit.stats.layer == Unit.Stats.GROUND else absf(swing) * 2.6 * zoom * y_scale
+	var swing := _swing(unit)
+	var bob := _bob(unit, profile, swing, zoom * y_scale)
 	draw_set_transform(foot, 0, Vector2(zoom, 0.30 * zoom * y_scale))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
 	foot = unit.visual_position()
@@ -337,10 +368,20 @@ func _draw_unit(unit: Unit) -> void:
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Figure.team_color(unit.side).lightened(0.32))
 
 
-## Broader mounted, flying, siege and giant silhouettes need less magnification.
+func _swing(unit: Unit) -> float:
+	if unit.stats.layer == Unit.Stats.AIR:
+		return sin(_clock * 5.0 + unit.serial)
+	return sin(_clock * 12.0 + unit.serial * 2.4) if unit.moving else 0.0
+
+
+func _bob(unit: Unit, profile: Animator.Profile, swing: float, vertical_scale: float) -> float:
+	if swing == 0.0 or (unit.stats.layer == Unit.Stats.GROUND and profile.standee_for(unit.side)):
+		return 0.0
+	return absf(swing) * 2.6 * vertical_scale
+
+
 static func battle_zoom(stats: Unit.Stats) -> float:
-	var broad := Unit.Stats.Tag.LARGE | Unit.Stats.Tag.CAVALRY | Unit.Stats.Tag.SIEGE
-	return LARGE_TROOP_ZOOM if (stats.tags & broad) != 0 or stats.layer == Unit.Stats.AIR else FOOT_TROOP_ZOOM
+	return VIEW_SCALE.troop_scale(stats)
 
 
 ## Measure the real parent projection independently of the zoom at the foot.
@@ -360,8 +401,9 @@ static func health_bar_rect(profile: Animator.Profile, side: int, hero: bool, bo
 	var top := bar.end.y + 6.0
 	if profile.standee_for(side):
 		top = profile.standee_top(side)
-	bar.position.x *= zoom
-	bar.size.x *= zoom
+	var width_scale := minf(zoom, VIEW_SCALE.health_bar_width_scale_limit)
+	bar.position.x *= width_scale
+	bar.size.x *= width_scale
 	bar.position.y = (top * zoom - 6.0) * y_scale - bar.size.y - bob
 	return bar
 

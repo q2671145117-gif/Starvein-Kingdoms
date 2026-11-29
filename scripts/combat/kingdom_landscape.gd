@@ -2,6 +2,7 @@ extends Node2D
 
 # The arena, gates and units share one 1920 × 1080 coordinate space.
 const WIDTH := 1920.0
+const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const BLUE := [Color("#426eb2"), Color("#65a8de"), Color("#334e85")]
 const RED := [Color("#c65d64"), Color("#ed9790"), Color("#88485c")]
 
@@ -14,9 +15,7 @@ func _ready() -> void:
 	for side in range(2):
 		var castle := Node2D.new()
 		_castles.append(castle)
-		if side == 1:
-			castle.position.x = WIDTH
-			castle.scale.x = -1.0
+		castle.transform = CastleLayout.blueprint_transform(side)
 		add_child(castle)
 		castle.draw.connect(_draw_castle.bind(castle, side))
 
@@ -126,9 +125,14 @@ func _draw_castle(canvas: Node2D, side: int) -> void:
 	var roof: Color = paint[0].lerp(Color("#fff2bf"), flash * 0.7)
 	var glint: Color = paint[1].lerp(Color("#fffad6"), flash * 0.7)
 	var edge: Color = paint[2]
-	_ellipse(canvas, Vector2(125, 613), Vector2(165, 18), Color("#66876b70"))
-	_tower(canvas, 125, 284, 600, 79, stone, shadow, roof, glint, edge)
-	_flag(canvas, Vector2(124, 187), roof, glint, edge)
+	var front_x := CastleLayout.front_tower_x()
+	var shadow_radius := (front_x + 39.0 - CastleLayout.SHADOW_LEFT) * 0.5
+	_ellipse(canvas, Vector2(CastleLayout.SHADOW_LEFT + shadow_radius, 613),
+		Vector2(shadow_radius, 18), Color("#66876b70"))
+	var flag_y := CastleLayout.flag_y()
+	# Keep the full-height keep. Only the decorative roof pitch and mast adapt to headroom.
+	_tower(canvas, 125, 284, 600, 79, stone, shadow, roof, glint, edge, 284.0 - flag_y - 15.0)
+	_flag(canvas, Vector2(CastleLayout.FLAG.x, flag_y), roof, glint, edge)
 	_tower(canvas, 26, 375, 608, 68, wall, stone, roof, glint, edge)
 	var parapet := PackedVector2Array([Vector2(64, 418), Vector2(80, 418), Vector2(80, 432),
 		Vector2(97, 432), Vector2(97, 417), Vector2(113, 417), Vector2(113, 432),
@@ -140,8 +144,9 @@ func _draw_castle(canvas: Node2D, side: int) -> void:
 	_banner(canvas, Vector2(87, 453), roof, glint, edge)
 	for brick in [Vector2(61, 524), Vector2(114, 506), Vector2(144, 540), Vector2(116, 581)]:
 		canvas.draw_line(brick, brick + Vector2(14, 0), stone, 3)
-	_tower(canvas, 239, 409, 608, 33, wall, stone, roof, glint, edge)
-	# A nested pair of arches frames the sheltered entrance near x=215.
+	_tower(canvas, front_x, 409, 608, 33, wall, stone, roof, glint, edge)
+	# The enclosure moves in from the edge; the gate remains on the real siege line.
+	canvas.draw_set_transform(Vector2.LEFT * CastleLayout.wall_inset())
 	_arch(canvas, Vector2(210, 608), 46, 123, shadow)
 	_arch(canvas, Vector2(210, 608), 40, 119, wall)
 	_arch(canvas, Vector2(210, 608), 33, 107, edge)
@@ -150,6 +155,7 @@ func _draw_castle(canvas: Node2D, side: int) -> void:
 		var top := 534.0 - sqrt(33.0 * 33.0 - dx * dx)
 		canvas.draw_line(Vector2(210 + dx, top + 2), Vector2(210 + dx, top + 18), stone, 3.2)
 	canvas.draw_line(Vector2(180, 604), Vector2(239, 604), shadow, 7)
+	canvas.draw_set_transform(Vector2.ZERO)
 	if _health[side] < 0.6:
 		canvas.draw_polyline(PackedVector2Array([Vector2(154, 462), Vector2(148, 480),
 			Vector2(156, 478), Vector2(148, 500)]), shadow, 3.0, true)
@@ -159,13 +165,14 @@ func _draw_castle(canvas: Node2D, side: int) -> void:
 
 
 func _tower(canvas: Node2D, x: float, top: float, base: float, width: float,
-		wall: Color, stone: Color, roof: Color, glint: Color, edge: Color) -> void:
+		wall: Color, stone: Color, roof: Color, glint: Color, edge: Color,
+		roof_clearance := INF) -> void:
 	var half := width * 0.5
 	canvas.draw_rect(Rect2(x - half, top, width, base - top), wall)
 	canvas.draw_rect(Rect2(x + half * 0.36, top, half * 0.64, base - top), stone)
 	canvas.draw_rect(Rect2(x - half - 2, top + 12, width + 4, 6), stone)
 	canvas.draw_rect(Rect2(x - half - 2, base - 15, width + 4, 12), stone)
-	var tip := Vector2(x, top - width * 0.89)
+	var tip := Vector2(x, top - minf(width * 0.89, roof_clearance))
 	var left := Vector2(x - half - 9, top + 2)
 	var right := Vector2(x + half + 9, top + 2)
 	canvas.draw_colored_polygon(PackedVector2Array([tip, right, left]), roof)

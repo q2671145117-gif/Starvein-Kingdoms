@@ -1,6 +1,7 @@
 extends Node2D
 
 const Simulation := preload("res://scripts/combat/simulation.gd")
+const VIEW_SCALE := preload("res://resources/visuals/battle_view_scale.tres")
 const FACE := preload("res://assets/fonts/interface.otf")
 const NEUTRAL := Color("#ad8fc6")
 const BLUE := Color("#4d9fce")
@@ -11,7 +12,7 @@ const PAPER := Color("#fff4d8")
 const REWARD_LIFETIME := 2.0
 # Reserve the meadow at the spring for the armies. Only the text panel and its
 # reward move together; the capture ring and takeover arc stay on the basin.
-const PLAQUE_OFFSET := Vector2(0, -124)
+const PLAQUE_OFFSET := Vector2(0, -195)
 
 var _model: Simulation
 var _reward_time := -INF
@@ -124,21 +125,24 @@ func _draw_progress(well: Simulation.Starwell) -> void:
 	# When a challenger pauses existing income, its separate ring shows the takeover.
 	if well.owner >= 0 and well.challenger >= 0 and well.capture_elapsed > 0.0:
 		var angle := TAU * clampf(well.capture_elapsed / well.capture_seconds, 0.0, 1.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * VIEW_SCALE.starwell_scale)
 		draw_arc(Vector2(0, -40), 26, -PI / 2, -PI / 2 + angle, 36, _side_color(well.challenger), 4, true)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _draw_basin(ink: Color, seconds: float) -> void:
 	# The wide stone lip and its band use the valley's warm, illustrated masonry.
-	draw_set_transform(Vector2(0, 9), 0, Vector2(1, 0.29))
+	var zoom := VIEW_SCALE.starwell_scale
+	draw_set_transform(Vector2(0, 9) * zoom, 0, Vector2(1, 0.29) * zoom)
 	draw_circle(Vector2.ZERO, 56, Color("#54755d60"), true, -1, true)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * zoom)
 	draw_colored_polygon(PackedVector2Array([Vector2(-47, -9), Vector2(47, -9),
 		Vector2(36, 6), Vector2(21, 12), Vector2(-22, 12), Vector2(-38, 5)]), Color("#bc9886"))
-	draw_set_transform(Vector2(0, -9), 0, Vector2(1, 0.31))
+	draw_set_transform(Vector2(0, -9) * zoom, 0, Vector2(1, 0.31) * zoom)
 	draw_circle(Vector2.ZERO, 48, Color("#f3dfb3"), true, -1, true)
 	draw_circle(Vector2.ZERO, 39, ink.darkened(0.15), true, -1, true)
 	draw_arc(Vector2.ZERO, 28, -0.5, 2.5, 34, Color(PAPER, 0.80), 3, true)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * zoom)
 	# The two arcs of water end in the same pool as the faceted crystal.
 	for side in [-1, 1]:
 		var water := PackedVector2Array()
@@ -154,6 +158,7 @@ func _draw_basin(ink: Color, seconds: float) -> void:
 	draw_colored_polygon(PackedVector2Array([top, right, foot, left]), ink.darkened(0.21))
 	draw_colored_polygon(PackedVector2Array([top, foot, left]), ink.lightened(0.35))
 	draw_line(top, left, PAPER, 2.0, true)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_reward(fraction: float) -> void:

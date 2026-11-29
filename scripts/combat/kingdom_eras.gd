@@ -8,6 +8,7 @@ const GOLD := Color("#f6c34e")
 const RIM := Color("#555068")
 const FACE := preload("res://assets/fonts/interface.otf")
 const CELEBRATION_SECONDS := 2.4
+const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 
 var _ages := [0, 0]
 var _celebrate_until := [-INF, -INF]
@@ -47,9 +48,9 @@ func _draw() -> void:
 		if age <= 0:
 			continue
 		# The second fort mirrors the landscape's geometry; its lettering stays upright.
-		var tower := Vector2(125 if side == 0 else 1795, 300)
+		var tower := CastleLayout.tower_badge(side)
 		var tint := GOLD if age == 2 else MAGIC
-		draw_set_transform(tower)
+		draw_set_transform(tower, 0.0, Vector2.ONE * CastleLayout.scale_factor())
 		if age == 2:
 			var crown := PackedVector2Array([Vector2(-23, -20), Vector2(-15, -9), Vector2(-7, -22),
 				Vector2(0, -8), Vector2(10, -25), Vector2(16, -12), Vector2(24, -18),
@@ -66,7 +67,7 @@ func _draw() -> void:
 			for i in 7:
 				var point := Vector2.from_angle(TAU * i / 7.0 + 0.3) * radius
 				draw_circle(point, 3.5, Color(Color("#fff5d0"), alpha), true, -1, true)
-			var label_at := Vector2(-119, -42 - t * 8)
+			var label_at := Vector2(-119, 66 - t * 8)
 			draw_string_outline(FACE, label_at, announcement(age), HORIZONTAL_ALIGNMENT_CENTER, 238, 28, 6, Color(RIM, alpha))
 			draw_string(FACE, label_at, announcement(age), HORIZONTAL_ALIGNMENT_CENTER, 238, 28, Color(Color("#fff5d0"), alpha))
 	draw_set_transform(Vector2.ZERO)

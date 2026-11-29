@@ -8,6 +8,17 @@ const Figures := preload("res://scripts/combat/battle_figures.gd")
 const U := BattleModel.Unit
 const S := BattleModel.Stats
 
+class FormationProbe extends Figures:
+	var painted: Array[U] = []
+
+	func _draw() -> void:
+		painted.clear()
+		super()
+
+	func _draw_unit(unit: U) -> void:
+		painted.append(unit)
+		super(unit)
+
 class DrawProbe extends Node2D:
 	var profile: Profile
 	var sources: Array[bool] = []
@@ -95,6 +106,7 @@ func _run() -> void:
 	probe.free()
 	await _test_standee()
 	_test_departure_depth()
+	await _test_dense_draw()
 	_test_swordsman_artwork()
 	_test_directions(profile)
 	_test_skill_artwork()
@@ -165,6 +177,38 @@ func _test_departure_depth() -> void:
 	model.unit_removed.emit(back)
 	_check(figures._drawing_order() == [back, front, flyer] and model.units == [flyer, front],
 			"fading units remain sorted by layer and foot depth without altering simulation order")
+	figures.free()
+
+
+func _test_dense_draw() -> void:
+	var model := BattleModel.new()
+	var figures := FormationProbe.new()
+	for i in 120:
+		var kind := i % model.unit_types.size()
+		var at := Vector2(840 + (i % 8) * 26, 650 - (i % 5) * 13)
+		model.units.append(U.new(i + 1, i % 2, kind, model.unit_types[kind], at))
+	var initial := model.units.duplicate()
+	figures.bind(model)
+	root.add_child(figures)
+	figures.advance_visuals(1.0 / 60.0)
+	await process_frame
+	await process_frame
+	var seen := {}
+	var in_depth_order := true
+	var previous: U
+	for unit in figures.painted:
+		seen[unit] = true
+		if previous:
+			if previous.stats.layer != unit.stats.layer:
+				in_depth_order = in_depth_order and previous.stats.layer < unit.stats.layer
+			elif previous.position.y != unit.position.y:
+				in_depth_order = in_depth_order and previous.position.y < unit.position.y
+			else:
+				in_depth_order = in_depth_order and previous.serial < unit.serial
+		previous = unit
+	_check(figures.painted.size() == 120 and seen.size() == 120 and initial.all(func(u): return seen.has(u)),
+			"all 120 live units pass through the normal draw call once, including the front row")
+	_check(in_depth_order and model.units == initial, "crowded rows paint from rear to front and air last without reordering the simulation")
 	figures.free()
 
 
@@ -377,8 +421,10 @@ func _test_skill_artwork() -> void:
 			and effects[1].artwork == storm.effect_clip and effects[2].artwork == null,
 			"real concurrent effects resolve by caster and skill, with only the unconfigured templar drawing procedurally")
 	if effects.size() == 3:
-		_check(effects[0].artwork_transform.origin.is_equal_approx(caster.visual_position() + barrier.offset)
-				and effects[0].artwork_transform.x == Vector2(2, 0) and effects[0].artwork_transform.y == Vector2(0, 3)
+		var caster_zoom := Figures.battle_zoom(caster.stats) * profile.scale_factor
+		_check(effects[0].artwork_transform.origin.is_equal_approx(caster.visual_position() + barrier.offset * caster_zoom)
+				and effects[0].artwork_transform.x.is_equal_approx(Vector2(2, 0) * caster_zoom)
+				and effects[0].artwork_transform.y.is_equal_approx(Vector2(0, 3) * caster_zoom)
 				and effects[0].duration == barrier.effect_clip.duration(),
 				"authored effect uses caster anchoring, local offset, scale and native duration")
 	figures.advance_visuals(0.01)
