@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/terra_golem.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 52.495848
+motion_preview_bounds = Rect2(-70, -104, 145, 117)
 unit_id = &"golem"
 template = &"heavy"
 amplitude = 1.14

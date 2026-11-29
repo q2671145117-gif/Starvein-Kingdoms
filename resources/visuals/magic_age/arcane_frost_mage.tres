@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/arcane_ink.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/animation/robe.png" id="Robe"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/animation/walking_robe.png" id="Walk"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/animation/held_staff.png" id="Staff"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/animation/near_boot.png" id="Near"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/animation/far_boot.png" id="Far"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/arcane_schools/rime_lance.png" id="Projectile"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/arcane_schools/rime_splinters.png" id="Burst"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/arcane_schools/rime_brooch.png" id="Glyph"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/arcane_schools/rime_current.png" id="Veil"]
+
+[resource]
+script = ExtResource("Rig")
+hero = false
+canvas = Vector2(414, 520)
+robe = ExtResource("Robe")
+walking_robe = ExtResource("Walk")
+staff = ExtResource("Staff")
+near_boot = ExtResource("Near")
+far_boot = ExtResource("Far")
+projectile = ExtResource("Projectile")
+burst = ExtResource("Burst")
+glyph = ExtResource("Glyph")
+veil = ExtResource("Veil")
+grip = Vector2(274, 258)
+second_hand = Vector2(217, 337)
+crown = Vector2(330, 109)
+stride_half = 37.23

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/grove_art.gd" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/priest/motion/vestment.png" id="vestment"]
+[ext_resource type="Texture2D" path="res://assets/art/units/priest/motion/branch_and_grips.png" id="branch_and_grips"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/restorative_anemone.png" id="restorative_anemone"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/germination.png" id="germination"]
+
+[resource]
+script = ExtResource("Art")
+size = Vector2(461, 520)
+body = ExtResource("vestment")
+articulated = ExtResource("branch_and_grips")
+articulated_origin = Vector2(0, 0)
+pivots = Dictionary[StringName, Vector2]({
+&"grip": Vector2(275, 307),
+&"charm": Vector2(381, 109),
+&"upper_sleeve": Vector2(255, 267),
+&"front_sleeve": Vector2(202, 287),
+&"neck": Vector2(206, 248)
+})
+prints = Dictionary[StringName, Texture2D]({
+&"restorative_anemone": ExtResource("restorative_anemone"),
+&"germination": ExtResource("germination")
+})

@@ -1,0 +1,17 @@
+unit	team	visible_team_ink_pixels
+magic_swordsman	0	41
+magic_swordsman	1	41
+golem	0	33
+golem	1	33
+frost_mage	0	40
+frost_mage	1	40
+griffin	0	32
+griffin	1	32
+priest	0	41
+priest	1	41
+fire_spirit	0	40
+fire_spirit	1	40
+archmage	0	40
+archmage	1	40
+elf_queen	0	40
+elf_queen	1	40

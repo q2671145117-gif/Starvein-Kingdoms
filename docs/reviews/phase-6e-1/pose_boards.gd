@@ -30,7 +30,10 @@ class Sample extends Node2D:
 		match sample:
 			1: elapsed = 0.67
 			2, 3:
-				action = &"charge" if stats.charge_distance > 0 else &"walk"
+				if stats.layer == Model.Stats.AIR:
+					action = &"fly"
+				else:
+					action = &"charge" if stats.charge_distance > 0 else &"walk"
 				elapsed = 0.18 if sample == 2 else 0.68
 			4, 5, 6, 7, 11:
 				action = &"attack"
@@ -59,10 +62,12 @@ func run() -> void:
 		push_error("Pass an existing output directory after --")
 		quit(1)
 		return
+	var selection := OS.get_environment("SV_POSE_UNITS")
+	var ids := selection.split(",", false) if not selection.is_empty() else PackedStringArray(IDS)
 	var roster := Model.new()
 	for kind in roster.unit_types.size():
 		var stats := roster.unit_types[kind]
-		if stats.id not in IDS or (args.size() > 1 and String(stats.id) != args[1]):
+		if String(stats.id) not in ids or (args.size() > 1 and String(stats.id) != args[1]):
 			continue
 		var profile := Animator.profile_for(stats.id)
 		if not profile.active_motion():
@@ -95,7 +100,7 @@ func run() -> void:
 			drawing.kind = kind
 			drawing.stats = stats
 			drawing.sample = i
-			drawing.zoom = zoom * 0.88
+			drawing.zoom = zoom * (0.76 if stats.layer == Model.Stats.AIR else 0.88)
 			drawing.period = roster.normal_attack_cycle(stats)
 			var sign_x := 1.0 if i < 10 else -1.0
 			drawing.baseline = Vector2(port.size.x * 0.5 - sign_x * rect.get_center().x * drawing.zoom,

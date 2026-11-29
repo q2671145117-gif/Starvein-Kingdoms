@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/wing_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/animation/magic_wings/griffin.png" id="Blue"]
+[ext_resource type="Texture2D" path="res://assets/art/animation/magic_wings/griffin_red.png" id="Red"]
+
+[resource]
+script = ExtResource("Rig")
+blue_atlas = ExtResource("Blue")
+red_atlas = ExtResource("Red")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/terra_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/painted_parts.png" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="mark"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/stone_dust.png" id="contact"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/rock_chip.png" id="stone"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/crystal_chip.png" id="crystal"]
+
+[ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/cyan_facet.png" id="glint"]
+
+[resource]
+script = ExtResource("Rig")
+id = &"golem"
+size = Vector2(520, 422)
+hip = Vector2(260, 317)
+neck = Vector2(294, 168)
+shoulder = Vector2(395, 196)
+elbow = Vector2(410, 249)
+wrist = Vector2(446, 291)
+tip = Vector2(482, 333)
+free_shoulder = Vector2(112, 167)
+free_elbow = Vector2(100, 245)
+rear_sole = Vector2(163, 404)
+lead_sole = Vector2(318, 404)
+footprint = 36.0
+lift = 20.0
+arms = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-12, -12, 0, 7), Vector4(-48, -17, 0, 14), Vector4(-63, -15, 0, 10), Vector4(-20, -12, 0, -8), Vector4(-9, -2, 0, -12), Vector4(-3, -1, 0, -3), Vector4(0, 0, 0, 0)])
+mass = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-4, 6, -2, 2), Vector4(-13, -7, -6, 8), Vector4(-15, -10, -6, 8), Vector4(13, 12, 5, -9), Vector4(14, 16, 6, -11), Vector4(2, 5, 2, -3), Vector4(0, 0, 0, 0)])
+mark_rect = Rect2(287, 197, 59, 66)
+atlas = ExtResource("atlas")
+mark = ExtResource("mark")
+contact = ExtResource("contact")
+stone = ExtResource("stone")
+crystal = ExtResource("crystal")
+glint = ExtResource("glint")

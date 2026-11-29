@@ -31,6 +31,8 @@ class VisualEffect:
 	var artwork: Animator.Profile.Clip
 	var artwork_transform := Transform2D.IDENTITY
 	var casting_unit: Unit
+	var patient: Unit
+	var patient_reborn := false
 	var motion: Script
 	var skill_key: StringName
 	var charged_contact := false
@@ -51,6 +53,7 @@ class ActorState:
 	var skill_until := 0.0
 	var pending_skills: Array[StringName] = []
 	var painted_contact_until := 0.0
+	var frost_motion: Script
 	var sword_guard_until := 0.0
 	var shadow_radius := 17.0
 	var last_position := Vector2.ZERO
@@ -143,6 +146,11 @@ func advance_visuals(delta: float) -> void:
 			_gate_offsets.erase(unit)
 	for index in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[index]
+		if effect.patient:
+			if effect.patient.hp <= 0.0 or effect.patient.reborn != effect.patient_reborn:
+				_effects.remove_at(index)
+				continue
+			effect.end = visual_hit_point(effect.patient)
 		if effect.casting_unit:
 			if not effect.casting_unit.sword_art.casting:
 				_effects.remove_at(index)
@@ -173,12 +181,12 @@ func _state_for(unit: Unit) -> ActorState:
 func _on_skill(unit: Unit, skill: StringName) -> void:
 	var state := _state_for(unit)
 	var profile := Animator.profile_for(unit.stats.id)
-	if profile.skill_body(skill):
+	if Animator.has_named_pose(profile, skill):
 		# Keep the locked ordinary attack's release pose. A dedicated clip gets
 		# its own playback time when the body is free; its effect appears now.
 		if skill not in state.pending_skills:
 			state.pending_skills.append(skill)
-	elif state.pending_skills.is_empty() and not (_clock < state.skill_until and profile.skill_body(state.skill)):
+	elif state.pending_skills.is_empty() and not (_clock < state.skill_until and Animator.has_named_pose(profile, state.skill)):
 		_start_skill(unit, state, skill)
 
 
@@ -232,9 +240,17 @@ func _on_removed(unit: Unit) -> void:
 	queue_redraw()
 
 
-func _on_health_restored(patient: Unit, _amount: float) -> void:
+func _on_health_restored(patient: Unit, amount: float) -> void:
+	if amount <= 0.0 or patient.hp <= 0.0:
+		return
+	# The model merges restoration by patient and emits the actual capped gain.
+	# A clustered heal produces one recipient bloom per life that gained health.
 	var at := visual_hit_point(patient)
-	_effects.append(VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55))
+	var effect := VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55)
+	effect.patient = patient
+	effect.patient_reborn = patient.reborn
+	effect.motion = Animator.profile_for(&"priest").active_motion()
+	_effects.append(effect)
 	queue_redraw()
 
 
@@ -273,8 +289,12 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var anchor := body * weapon_point
 	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var victim := _at_position(target, 1 - side)
-	if victim and motion:
-		_state_for(victim).painted_contact_until = _clock + Animator.action_duration(&"hit")
+	if victim:
+		if motion:
+			_state_for(victim).painted_contact_until = _clock + Animator.action_duration(&"hit")
+		# An unsuccessful weaker chill does not replace the paint on an existing slow.
+		if stats.frost_duration > 0 and is_equal_approx(victim.effects.frost_left, stats.frost_duration) and is_equal_approx(victim.effects.frost_interval, stats.frost_interval_factor):
+			_state_for(victim).frost_motion = motion
 	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
 	effect.motion = motion
 	# A successful charge has just consumed its stored distance and started its
@@ -282,7 +302,8 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	effect.charged_contact = (source != null and stats.charge_cooldown > 0.0
 			and is_equal_approx(source.charge_left, stats.charge_cooldown))
 	effect.tint = profile.effect_color
-	var area_radius := maxf(stats.splash, stats.secondary_radius)
+	# A counted cleave already has its own skill event; the charging hits are single target.
+	var area_radius := stats.splash if stats.cleave_after > 0 else maxf(stats.splash, stats.secondary_radius)
 	effect.radius = maxf(12, area_radius)
 	if area_radius > 0 and victim:
 		effect.ground_burst = _ground_foot(victim)
@@ -340,7 +361,10 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 			end = start
 		&"piercing", &"siege":
 			var timing := unit.stats.attack_timing
-			start = body * Animator.weapon_point(profile, 0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+			var anchor := profile.weapon_anchor
+			if timing and (unit.stats.piercing_targets > 0 or unit.stats.siege_charge_cooldown > 0):
+				anchor = Animator.weapon_point(profile, 0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+			start = body * anchor
 			end = _target_contact(target, 1 - unit.side)
 		&"chain":
 			# Both endpoints of a lightning jump are victims of an already resolved hit.
@@ -582,17 +606,32 @@ func _draw_unit(unit: Unit) -> void:
 		var shield_phase := 1.0 - clampf(effects.shield_left / maxf(unit.stats.sword_shield_duration, 0.001), 0, 1)
 		SwordView.draw_guard(self, center, 32.0, shield_phase, unit.side)
 	elif effects.shield_hp > 0:
-		draw_circle(center, 32.0, Color("#94d9f12b"))
-		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
+		var motion := profile.active_motion()
+		if motion and motion.has_method(&"draw_barrier_status"):
+			motion.draw_barrier_status(self, center, 32.0, effects.shield_left, _accent_quality())
+		else:
+			draw_circle(center, 32.0, Color("#94d9f12b"))
+			draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
 	if effects.ward_left > 0:
-		draw_arc(center, 27, PI * 0.08, PI * 0.92, 20, Color("#73ca97"), 3, true)
+		var motion := Animator.profile_for(&"elf_queen").active_motion()
+		if motion and motion.has_method(&"draw_ward"):
+			motion.draw_ward(self, center, 27.0, effects.ward_left, unit.side, _accent_quality())
+		else:
+			draw_arc(center, 27, PI * 0.08, PI * 0.92, 20, Color("#73ca97"), 3, true)
 	if effects.frost_left > 0:
-		for i in 3:
-			_draw_spark(self, Vector2(-12 + 12 * i, -3 - 4 * (i % 2)), 5.0, Color("#9ceefc"))
+		if state.frost_motion and state.frost_motion.has_method(&"draw_frost_status"):
+			state.frost_motion.draw_frost_status(self, center, 20.0, effects.frost_left, _accent_quality())
+		else:
+			for i in 3:
+				_draw_spark(self, Vector2(-12 + 12 * i, -3 - 4 * (i % 2)), 5.0, Color("#9ceefc"))
 	if effects.burn_left > 0:
-		for i in 2:
-			var phase := fposmod(_clock + i * 0.5, 1.0)
-			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
+		var motion := Animator.profile_for(&"fire_spirit").active_motion()
+		if motion and motion.has_method(&"draw_burn_status"):
+			motion.draw_burn_status(self, center, 17.0, effects.burn_left, _accent_quality())
+		else:
+			for i in 2:
+				var phase := fposmod(_clock + i * 0.5, 1.0)
+				draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
 	if unit.hurt_flash > 0 and not profile.pilot_motion and _clock >= state.painted_contact_until:
 		var hit_center := center + Vector2(-10, -6)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
@@ -717,10 +756,13 @@ func _draw_effect(effect: VisualEffect) -> void:
 		draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
 		return
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
+	if effect.type == Effect.HEAL and effect.motion and effect.motion.has_method(&"draw_restored"):
+		effect.motion.draw_restored(self, effect.end, effect.age, effect.duration, _accent_quality())
+		return
 	if effect.charged_contact and effect.motion and effect.motion.has_method(&"draw_charged_impact"):
 		effect.motion.draw_charged_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
 		return
-	if effect.motion and effect.motion.has_method(&"draw_impact"):
+	if effect.type != Effect.HEAL and effect.motion and effect.motion.has_method(&"draw_impact"):
 		effect.motion.draw_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
 		return
 	var tint := Figure.team_color(effect.side).lightened(0.4)

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/grove_art.gd" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/elf_queen/motion/court_gown.png" id="court_gown"]
+[ext_resource type="Texture2D" path="res://assets/art/units/elf_queen/motion/palm_seed.png" id="palm_seed"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/leafward.png" id="leafward"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/germination.png" id="germination"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/seed_comet.png" id="seed_comet"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sylvan_grove/restorative_anemone.png" id="restorative_anemone"]
+
+[resource]
+script = ExtResource("Art")
+size = Vector2(514, 520)
+body = ExtResource("court_gown")
+articulated = ExtResource("palm_seed")
+articulated_origin = Vector2(384, 82)
+pivots = Dictionary[StringName, Vector2]({
+&"palm_shoulder": Vector2(354, 268),
+&"hand": Vector2(432, 237),
+&"seed": Vector2(449, 186),
+&"open_shoulder": Vector2(247, 282),
+&"neck": Vector2(314, 237)
+})
+prints = Dictionary[StringName, Texture2D]({
+&"leafward": ExtResource("leafward"),
+&"germination": ExtResource("germination"),
+&"seed_comet": ExtResource("seed_comet"),
+&"restorative_anemone": ExtResource("restorative_anemone")
+})

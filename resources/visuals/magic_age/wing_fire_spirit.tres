@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/wing_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/animation/magic_wings/fire_spirit.png" id="Blue"]
+
+[resource]
+script = ExtResource("Rig")
+blue_atlas = ExtResource("Blue")
+red_atlas = ExtResource("Blue")
+ground_dragon = true
+canvas_size = Vector2(520,505)
+near_root = Vector2(295,284)
+far_root = Vector2(414,276)
+near_tip = Vector2(54,289)
+far_tip = Vector2(512,311)
+contact_point = Vector2(446,210)
+near_throw = Vector2(22,57)
+far_throw = Vector2(-9,31)
+skim_pixels = 31.0
+flap_period = 1.45

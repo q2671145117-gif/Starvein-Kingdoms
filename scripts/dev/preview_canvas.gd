@@ -20,9 +20,25 @@ var body_skill: StringName
 var effect: Figures.VisualEffect
 var sample_bounds := Rect2()
 
+# Keep the workbench camera outside the painter. Texture artists may set a
+# local draw transform for an individual petal, projectile or rune.
+class SkillLayer extends Node2D:
+	var sample: Figures.VisualEffect
+
+	func _draw() -> void:
+		if sample and sample.age < sample.duration:
+			Figures.draw_skill_effect(self, sample)
+
+var _skill_layer: SkillLayer
+
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+func _ready() -> void:
+	_skill_layer = SkillLayer.new()
+	add_child(_skill_layer)
 
 
 func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: StringName, team: int,
@@ -133,6 +149,6 @@ func _draw() -> void:
 	draw_set_transform_matrix(Animator.actor_transform(profile, visual_foot, facing, zoom, action, elapsed, force_vector, body_skill))
 	Animator.draw_actor(self, profile, kind, side, action, elapsed, progress, hit_ratio, end_ratio, stride, force_vector, body_skill)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	if effect and effect.age < effect.duration:
-		var view := Transform2D(Vector2.RIGHT * zoom, Vector2.DOWN * zoom, foot - Vector2.DOWN * flight_height * zoom)
-		Figures.draw_skill_effect(self, effect, view)
+	_skill_layer.transform = Transform2D(Vector2.RIGHT * zoom, Vector2.DOWN * zoom, foot - Vector2.DOWN * flight_height * zoom)
+	_skill_layer.sample = effect
+	_skill_layer.queue_redraw()

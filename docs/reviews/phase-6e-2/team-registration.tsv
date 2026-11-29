@@ -1,0 +1,17 @@
+unit	state	colour_source	mirrored_silhouette_iou	paired_opaque_pixels	blue_to_red_pixels	pct_pixels_over_24_RGB	median_max_RGB_delta
+magic_swordsman	still	original_shared	1.0	8639	0	0.0	0.0
+magic_swordsman	contact	original_shared	1.0	8469	0	0.0	0.0
+golem	still	original_shared	1.0	15594	0	0.0	0.0
+golem	contact	original_shared	1.0	14923	0	0.0	0.0
+frost_mage	still	original_shared	1.0	5815	0	0.0	0.0
+frost_mage	contact	original_shared	1.0	5827	0	0.0	0.0
+griffin	still	two_textures	1.0	14213	470	4.285	0.0
+griffin	contact	two_textures	1.0	11884	466	5.15	0.0
+priest	still	original_shared	1.0	13660	0	0.0	0.0
+priest	contact	original_shared	1.0	13454	0	0.0	0.0
+fire_spirit	still	original_shared	1.0	13697	0	0.0	0.0
+fire_spirit	contact	original_shared	1.0	13850	0	0.0	0.0
+archmage	still	original_shared	1.0	6996	0	0.0	0.0
+archmage	contact	original_shared	1.0	7117	0	0.0	0.0
+elf_queen	still	original_shared	1.0	16456	0	0.0	0.0
+elf_queen	contact	original_shared	1.0	15714	0	0.0	0.0

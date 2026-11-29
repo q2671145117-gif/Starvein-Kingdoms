@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/arcane_frost_mage.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 37.0
+motion_preview_bounds = Rect2(-35, -88, 95, 92)
 unit_id = &"frost_mage"
 template = &"cast"
 amplitude = 0.94

@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/terra_magic_swordsman.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 49.329000
+motion_preview_bounds = Rect2(-36, -67, 91, 78)
 unit_id = &"magic_swordsman"
 template = &"sword_slash"
 amplitude = 1.12

@@ -1,0 +1,257 @@
+git	path	用途
+A	art_sources/golem/phase6e2/occlusion_plate.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/magic_swordsman/phase6e2/occlusion_plate.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/arcane_schools/ice_and_astrolabe.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/magic_wings/README.md	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/magic_wings/wing_contact_master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/sylvan_grove/README.md	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/sylvan_grove/master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/terra_magic/rune_and_stone_master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	assets/art/animation/magic_wings/fire_spirit.png	狮鹫或火焰精灵翅膀、身体及尾部的正式纹理图集
+A	assets/art/animation/magic_wings/fire_spirit.png.import	Godot 纹理导入配置
+A	assets/art/animation/magic_wings/griffin.png	狮鹫或火焰精灵翅膀、身体及尾部的正式纹理图集
+A	assets/art/animation/magic_wings/griffin.png.import	Godot 纹理导入配置
+A	assets/art/animation/magic_wings/griffin_red.png	狮鹫或火焰精灵翅膀、身体及尾部的正式纹理图集
+A	assets/art/animation/magic_wings/griffin_red.png.import	Godot 纹理导入配置
+A	assets/art/effects/magic_wings/bloom.png	狮鹫扑击或火龙喷焰及燃烧的正式纹理
+A	assets/art/effects/magic_wings/bloom.png.import	Godot 纹理导入配置
+A	assets/art/effects/magic_wings/breath.png	狮鹫扑击或火龙喷焰及燃烧的正式纹理
+A	assets/art/effects/magic_wings/breath.png.import	Godot 纹理导入配置
+A	assets/art/effects/magic_wings/ember.png	狮鹫扑击或火龙喷焰及燃烧的正式纹理
+A	assets/art/effects/magic_wings/ember.png.import	Godot 纹理导入配置
+A	assets/art/effects/magic_wings/pinion.png	狮鹫扑击或火龙喷焰及燃烧的正式纹理
+A	assets/art/effects/magic_wings/pinion.png.import	Godot 纹理导入配置
+A	assets/art/effects/magic_wings/status_flame.png	狮鹫扑击或火龙喷焰及燃烧的正式纹理
+A	assets/art/effects/magic_wings/status_flame.png.import	Godot 纹理导入配置
+A	assets/art/units/archmage/animation/far_boot.png	大魔导师局部动作图层
+A	assets/art/units/archmage/animation/far_boot.png.import	Godot 纹理导入配置
+A	assets/art/units/archmage/animation/held_staff.png	大魔导师局部动作图层
+A	assets/art/units/archmage/animation/held_staff.png.import	Godot 纹理导入配置
+A	assets/art/units/archmage/animation/near_boot.png	大魔导师局部动作图层
+A	assets/art/units/archmage/animation/near_boot.png.import	Godot 纹理导入配置
+A	assets/art/units/archmage/animation/robe.png	大魔导师局部动作图层
+A	assets/art/units/archmage/animation/robe.png.import	Godot 纹理导入配置
+A	assets/art/units/archmage/animation/walking_robe.png	大魔导师局部动作图层
+A	assets/art/units/archmage/animation/walking_robe.png.import	Godot 纹理导入配置
+A	assets/art/units/elf_queen/motion/court_gown.png	精灵女王局部动作图层
+A	assets/art/units/elf_queen/motion/court_gown.png.import	Godot 纹理导入配置
+A	assets/art/units/elf_queen/motion/palm_seed.png	精灵女王局部动作图层
+A	assets/art/units/elf_queen/motion/palm_seed.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_mage/animation/far_boot.png	冰霜术士局部动作图层
+A	assets/art/units/frost_mage/animation/far_boot.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_mage/animation/held_staff.png	冰霜术士局部动作图层
+A	assets/art/units/frost_mage/animation/held_staff.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_mage/animation/near_boot.png	冰霜术士局部动作图层
+A	assets/art/units/frost_mage/animation/near_boot.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_mage/animation/robe.png	冰霜术士局部动作图层
+A	assets/art/units/frost_mage/animation/robe.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_mage/animation/walking_robe.png	冰霜术士局部动作图层
+A	assets/art/units/frost_mage/animation/walking_robe.png.import	Godot 纹理导入配置
+A	assets/art/units/golem/terra/crystal_chip.png	岩石巨怪局部动作图层
+A	assets/art/units/golem/terra/crystal_chip.png.import	Godot 纹理导入配置
+A	assets/art/units/golem/terra/heart_cut.png	岩石巨怪局部动作图层
+A	assets/art/units/golem/terra/heart_cut.png.import	Godot 纹理导入配置
+A	assets/art/units/golem/terra/painted_parts.png	岩石巨怪局部动作图层
+A	assets/art/units/golem/terra/painted_parts.png.import	Godot 纹理导入配置
+A	assets/art/units/golem/terra/rock_chip.png	岩石巨怪局部动作图层
+A	assets/art/units/golem/terra/rock_chip.png.import	Godot 纹理导入配置
+A	assets/art/units/magic_swordsman/terra/painted_parts.png	魔剑士局部动作图层
+A	assets/art/units/magic_swordsman/terra/painted_parts.png.import	Godot 纹理导入配置
+A	assets/art/units/magic_swordsman/terra/rune_strip.png	魔剑士局部动作图层
+A	assets/art/units/magic_swordsman/terra/rune_strip.png.import	Godot 纹理导入配置
+A	assets/art/units/priest/motion/branch_and_grips.png	精灵祭司局部动作图层
+A	assets/art/units/priest/motion/branch_and_grips.png.import	Godot 纹理导入配置
+A	assets/art/units/priest/motion/vestment.png	精灵祭司局部动作图层
+A	assets/art/units/priest/motion/vestment.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/rime_brooch.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/rime_brooch.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/rime_current.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/rime_current.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/rime_lance.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/rime_lance.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/rime_splinters.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/rime_splinters.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/sidereal_comet.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/sidereal_comet.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/sidereal_star.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/sidereal_star.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/sidereal_tempest.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/sidereal_tempest.png.import	Godot 纹理导入配置
+A	assets/art/vfx/arcane_schools/sidereal_ward.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/arcane_schools/sidereal_ward.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sylvan_grove/germination.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sylvan_grove/germination.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sylvan_grove/leafward.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sylvan_grove/leafward.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sylvan_grove/restorative_anemone.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sylvan_grove/restorative_anemone.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sylvan_grove/seed_comet.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sylvan_grove/seed_comet.png.import	Godot 纹理导入配置
+A	assets/art/vfx/terra_magic/cyan_facet.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/terra_magic/cyan_facet.png.import	Godot 纹理导入配置
+A	assets/art/vfx/terra_magic/quartz_contact.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/terra_magic/quartz_contact.png.import	Godot 纹理导入配置
+A	assets/art/vfx/terra_magic/rune_arc.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/terra_magic/rune_arc.png.import	Godot 纹理导入配置
+A	assets/art/vfx/terra_magic/stone_dust.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/terra_magic/stone_dust.png.import	Godot 纹理导入配置
+M	docs/ANIMATION_SYSTEM.md	玩法、技术约定、验收说明或开发记录
+M	docs/DEVELOPMENT_LOG.md	玩法、技术约定、验收说明或开发记录
+M	docs/GDD_V1.0.md	玩法、技术约定、验收说明或开发记录
+M	docs/TECHNICAL_ARCHITECTURE.md	玩法、技术约定、验收说明或开发记录
+M	docs/reviews/phase-6e-1/pose_boards.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/README.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/arcane-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/arcane_rig_board.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/archmage-barrier-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/archmage-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/archmage-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/archmage-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/archmage-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/archmage-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/archmage-storm-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/archmage.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/art-review.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/capture-verification.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/capture.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/elf_queen-blessing-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/elf_queen-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/elf_queen-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/elf_queen-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/elf_queen-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/elf_queen-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/elf_queen-ward-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/elf_queen.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/files.tsv	本批逐文件清单
+A	docs/reviews/phase-6e-2/fire_spirit-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/fire_spirit-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/fire_spirit-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/fire_spirit-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/fire_spirit.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/frame-times.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/frost_mage-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/frost_mage-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/frost_mage-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/frost_mage-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/frost_mage-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/frost_mage.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/golem-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/golem-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/golem-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/golem-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/golem-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/golem.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/griffin-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/griffin-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/griffin-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/griffin-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/griffin.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/grove-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/grove_rigs.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/headless-results.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/magic_swordsman-cleave-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/magic_swordsman-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/magic_swordsman-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/magic_swordsman-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/magic_swordsman-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/magic_swordsman-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/magic_swordsman.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/mixed-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/mixed-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/mixed-full.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/mixed-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/mixed.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/package.py	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/performance.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/pose-metrics.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/priest-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/priest-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/priest-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/priest-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/priest-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/priest.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/red-departures.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-2/red-departures.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/red-departures.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/skill_workbench.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/stress.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/team-marks.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/team-registration.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/team_marks.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/team_registration.py	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/terra-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/terra_rig_board.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/touch-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-2/verification.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/wing-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-2/wing-rigs.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-2/wing_rigs.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-2/workbench-metrics.tsv	原生采样、事件、性能或测试记录
+A	resources/visuals/magic_age/arcane_archmage.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/arcane_frost_mage.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/grove_priest.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/grove_queen.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/terra_golem.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/terra_magic_swordsman.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/wing_fire_spirit.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/magic_age/wing_griffin.tres	按原画独立配置的角色关节、武器或特效位置
+M	resources/visuals/units/archmage.tres	大魔导师安装独立动作配置
+M	resources/visuals/units/elf_queen.tres	精灵女王安装独立动作配置
+M	resources/visuals/units/fire_spirit.tres	火焰精灵安装独立动作配置
+M	resources/visuals/units/frost_mage.tres	冰霜术士安装独立动作配置
+M	resources/visuals/units/golem.tres	岩石巨怪安装独立动作配置
+M	resources/visuals/units/griffin.tres	狮鹫安装独立动作配置
+M	resources/visuals/units/magic_swordsman.tres	魔剑士安装独立动作配置
+M	resources/visuals/units/priest.tres	精灵祭司安装独立动作配置
+M	scripts/combat/battle_figures.gd	从真实命中、治疗及状态读取战场反馈
+M	scripts/dev/preview_canvas.gd	在 F6 预览画布内显示各技能的实际贴图
+A	scripts/visuals/magic_age/arcane_archmage.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/arcane_archmage.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/arcane_frost_mage.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/arcane_frost_mage.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/arcane_ink.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/arcane_ink.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/arcane_skin.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/arcane_skin.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/grove_art.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/grove_art.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/grove_priest.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/grove_priest.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/grove_queen.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/grove_queen.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/grove_skin.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/grove_skin.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/terra_golem.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/terra_golem.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/terra_magic_swordsman.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/terra_magic_swordsman.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/terra_rig.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/terra_rig.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/terra_skin.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/terra_skin.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/wing_fire_spirit.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/wing_fire_spirit.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/wing_griffin.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/wing_griffin.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/wing_motion.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/wing_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/magic_age/wing_rig.gd	魔法时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/magic_age/wing_rig.gd.uid	Godot 脚本标识
+M	scripts/visuals/unit_animation.gd	支持每个已配置技能的原画动作
+A	tests/magic_arcane_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_arcane_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_feedback_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_feedback_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_grove_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_grove_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_painted_timing_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_painted_timing_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_terra_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_terra_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/magic_wings_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/magic_wings_motion_smoke.gd.uid	Godot 脚本标识
+M	tests/pilot_presentation_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tools/art/prepare_magic_terra.py	可复现的正式原画拆层与纹理配准
+A	tools/art/separate_arcane_schools.py	可复现的正式原画拆层与纹理配准
+A	tools/art/split_magic_wings.py	可复现的正式原画拆层与纹理配准
+A	tools/art/split_sylvan_grove.py	可复现的正式原画拆层与纹理配准

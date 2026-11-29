@@ -1,0 +1,5 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+127	2.1167	start-1	griffin#1000:100.00,golem#1001:160.00	300
+152	2.5333	impact-1-true	griffin#1000:100.00,golem#1001:160.00	300
+152	2.5333	hp#1001:-18.00	griffin#1000:100.00,golem#1001:142.00	300
+235	3.9167	end	griffin#1000:100.00,golem#1001:142.00	300

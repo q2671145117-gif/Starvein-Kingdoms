@@ -1,0 +1,9 @@
+unit	idle_vs_source_iou	travel_changed_pixels	contact_changed_pixels	poses_touching_canvas_edge
+priest	0.9523	15917	17094	0
+golem	0.9761	19706	21015	0
+magic_swordsman	0.9521	9268	12075	0
+frost_mage	0.9648	7771	9039	0
+griffin	0.9216	18493	19668	0
+fire_spirit	0.7411	16724	19019	0
+archmage	0.9476	9510	10730	0
+elf_queen	0.9676	17571	18376	0

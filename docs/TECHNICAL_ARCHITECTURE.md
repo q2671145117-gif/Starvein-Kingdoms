@@ -49,6 +49,12 @@
 
 皇家骑士长的护卫纹样按存活同侧来源、距离和物理减伤上限筛选，画在受保护友军的脚边。同一名受益者只取最强来源，不给队长显示自身的光环。神射手的独立视觉取自 `skill_effect(piercing)` 的实际路径。原图局部和透明特效用于所有八位单位，已导入的红方纹理随既有朝向矩阵镜像。运行时实测、回归及缺图需求见[本批审片资料](reviews/phase-6e-1/README.md)。
 
+## 6E-2 魔法时代动作接入
+
+八种外观各引用自己的动作脚本。各学派分别保存本色原画网格、武器和效果纹理，按真实姿态和局部武器锚点取样。艺术家可以单独替换一个技能的 SpriteFrames。已登记的施法姿势由 `draw_named_actor` 接收技能名与独立播放时间；同一步发动两种技能时，两种效果立即出现在模型通知的位置，身体在当前普通攻击收势后依次演出。F6 的独立效果层承载预览缩放与位移，技能贴图可在自己的局部坐标内绘制。 [动作读取接口](../scripts/visuals/unit_animation.gd) · [预览画布](../scripts/dev/preview_canvas.gd)
+
+普通攻击、附加状态和净治疗具有不同的取样来源。只在魔剑士发出实际 `cleave` 时显示范围剑气。冰霜受击点由 `attacked` 决定，持续结霜使用敌人身上已接受的减速计时。燃烧、庇护与屏障读取各自剩余时间。恢复花瓣跟随 `health_restored` 的实际病人，目标死亡或涅槃即结束。该信号合并同一步同一人的净恢复量，画面不会为每个可能的治疗者再增加一份目标特效。 [战场表现](../scripts/combat/battle_figures.gd) · [反馈回归](../tests/magic_feedback_smoke.gd)
+
 ## 无极剑仙的飞剑与结算
 
 - 三个制作资源分别记录御剑术的飞行速度和剑意上限、阵的轮次和伤害、护体的生命阈值和吸收量。单位在部署时创建独立的剑意、施法进度、技能冷却和护盾触发记录。[剑仙数据](../resources/units/wuji_sword_immortal.tres) · [个体状态](../scripts/combat/wuji_sword_state.gd)
@@ -254,6 +260,12 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/knight_machine_motion_smoke.gd
 & $godot --headless --path . --script res://tests/knight_painted_timing_smoke.gd
 & $godot --headless --path . --script res://tests/knight_polearm_art_smoke.gd
+& $godot --headless --path . --script res://tests/magic_painted_timing_smoke.gd
+& $godot --headless --path . --script res://tests/magic_feedback_smoke.gd
+& $godot --headless --path . --script res://tests/magic_terra_motion_smoke.gd
+& $godot --headless --path . --script res://tests/magic_arcane_motion_smoke.gd
+& $godot --headless --path . --script res://tests/magic_wings_motion_smoke.gd
+& $godot --headless --path . --script res://tests/magic_grove_motion_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

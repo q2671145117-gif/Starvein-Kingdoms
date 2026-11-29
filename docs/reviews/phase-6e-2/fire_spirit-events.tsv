@@ -1,0 +1,14 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+405	6.7500	start-1	fire_spirit#1000:75.00,knight#1001:100.00,knight#1002:100.00	300
+435	7.2500	impact-1-true	fire_spirit#1000:75.00,knight#1001:100.00,knight#1002:100.00	300
+435	7.2500	hp#1001:-7.00	fire_spirit#1000:75.00,knight#1001:93.00,knight#1002:86.00	300
+435	7.2500	hp#1002:-14.00	fire_spirit#1000:75.00,knight#1001:93.00,knight#1002:86.00	300
+435	7.2500	burning#1001+1002:3.00s	fire_spirit#1000:75.00,knight#1001:93.00,knight#1002:86.00	300
+495	8.2500	hp#1001:-3.00	fire_spirit#1000:75.00,knight#1001:90.00,knight#1002:83.00	300
+495	8.2500	hp#1002:-3.00	fire_spirit#1000:75.00,knight#1001:90.00,knight#1002:83.00	300
+527	8.7833	hp#1000:-5.00	fire_spirit#1000:70.00,knight#1001:90.00,knight#1002:83.00	300
+540	9.0000	start-2	fire_spirit#1000:70.00,knight#1001:90.00,knight#1002:83.00	300
+542	9.0333	hp#1000:-5.00	fire_spirit#1000:65.00,knight#1001:90.00,knight#1002:83.00	300
+555	9.2500	hp#1001:-3.00	fire_spirit#1000:65.00,knight#1001:87.00,knight#1002:80.00	300
+555	9.2500	hp#1002:-3.00	fire_spirit#1000:65.00,knight#1001:87.00,knight#1002:80.00	300
+561	9.3500	end	fire_spirit#1000:65.00,knight#1001:87.00,knight#1002:80.00	300

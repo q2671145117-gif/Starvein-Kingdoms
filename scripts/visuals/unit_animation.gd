@@ -52,6 +52,14 @@ static func uses_standee(profile: Profile, action: StringName, force_vector := f
 	return not force_vector and profile.standee_for(0) != null and not artwork_for(profile, action, false, skill)
 
 
+## Separate casts share one body but keep the released effects independent.
+static func has_named_pose(profile: Profile, skill: StringName) -> bool:
+	if profile.skill_body(skill):
+		return true
+	var motion := profile.active_motion()
+	return motion != null and motion.has_method(&"draw_named_actor")
+
+
 static func action_duration(action: StringName, profile: Profile = null, force_vector := false,
 		skill: StringName = &"") -> float:
 	if action != &"attack":
@@ -162,6 +170,9 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
 			var motion := profile.active_motion()
+			if motion and not skill.is_empty() and action == skill_action(skill) and motion.has_method(&"draw_named_actor"):
+				if motion.draw_named_actor(canvas, profile, side, skill, elapsed, tint):
+					return true
 			if motion and motion.draw_actor(canvas, profile, side, action, elapsed, progress, hit_ratio, end_ratio, stride, tint):
 				return true
 	if texture:

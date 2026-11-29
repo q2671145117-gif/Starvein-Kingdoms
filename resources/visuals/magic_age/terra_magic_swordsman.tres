@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/magic_age/terra_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/magic_swordsman/terra/painted_parts.png" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/art/units/magic_swordsman/terra/rune_strip.png" id="mark"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/quartz_contact.png" id="contact"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/rune_arc.png" id="sweep"]
+
+[resource]
+script = ExtResource("Rig")
+id = &"magic_swordsman"
+size = Vector2(520, 440)
+hip = Vector2(214, 315)
+neck = Vector2(218, 178)
+shoulder = Vector2(163, 218)
+elbow = Vector2(166, 244)
+wrist = Vector2(185, 270)
+tip = Vector2(512, 281)
+free_shoulder = Vector2(282, 218)
+free_elbow = Vector2(303, 253)
+rear_sole = Vector2(138, 421)
+lead_sole = Vector2(293, 421)
+footprint = 44.0
+lift = 29.0
+arms = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(9, 6, -21, -3), Vector4(21, 15, -74, -9), Vector4(10, 7, -72, -14), Vector4(-18, -12, 23, 8), Vector4(-14, -9, 41, 5), Vector4(-3, 1, 11, -2), Vector4(0, 0, 0, 0)])
+mass = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-4, 4, -2, 2), Vector4(-10, 8, -5, 5), Vector4(-8, 6, -5, 3), Vector4(15, 5, 7, -8), Vector4(12, 7, 5, -10), Vector4(2, -2, 1, -3), Vector4(0, 0, 0, 0)])
+mark_rect = Rect2(287, 258, 166, 45)
+atlas = ExtResource("atlas")
+mark = ExtResource("mark")
+contact = ExtResource("contact")
+sweep = ExtResource("sweep")
