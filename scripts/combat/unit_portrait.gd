@@ -37,7 +37,7 @@ var card_zoom := 0.0
 			_team_overlay.flip_h = flip_h
 		queue_redraw()
 
-@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手", "魔剑士", "冰霜术士", "狮鹫", "火焰精灵", "大魔导师", "精灵女王", "圣殿骑士", "冰霜巨人", "飞龙", "天翼战士", "雷霆巨人", "凤凰", "星辉魔炮", "远古龙王", "星辉女王") var kind: int = 0:
+@export_enum("盾骑士", "弓箭手", "魔法师", "剑士", "精灵祭司", "岩石巨怪", "长枪兵", "轻骑兵", "重弩手", "投石车", "皇家骑士长", "神射手", "魔剑士", "冰霜术士", "狮鹫", "火焰精灵", "大魔导师", "精灵女王", "圣谕骑士", "永冻泰坦", "苍穹翼龙", "神谕天卫", "雷霆泰坦", "曜日神凰", "天穹裁决者", "太古龙神", "永恒星神", "无极剑仙") var kind: int = 0:
 	set(value):
 		kind = value
 		queue_redraw()
@@ -51,7 +51,8 @@ func _init() -> void:
 
 
 ## Native TextureRects fit and mirror the artwork and its cloth mask identically.
-func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE, standee_bounds := Rect2()) -> void:
+func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE,
+		standee_bounds := Rect2(), framing := Vector2(-1, -1)) -> void:
 	texture = body
 	if body and card_zoom > 0 and standee_bounds.has_area():
 		# Frame the equipment as well as the face; any padding outside the PNG
@@ -63,6 +64,10 @@ func set_artwork(body: Texture2D, mask: Texture2D = null, tint := Color.WHITE, s
 			Stats.Kind.CATAPULT: focus.x = 0.0 # Keep the loaded cup and both wheels.
 			Stats.Kind.CROSSBOWMAN: focus.x = 1.0 # Keep the bow arms and bolt tip.
 			Stats.Kind.SPEARMAN, Stats.Kind.LIGHT_CAVALRY: focus.y = 0.0
+		if framing.x >= 0.0:
+			focus.x = clampf(framing.x, 0.0, 1.0)
+		if framing.y >= 0.0:
+			focus.y = clampf(framing.y, 0.0, 1.0)
 		if frame_size.x >= standee_bounds.size.x: focus.x = 0.5
 		if frame_size.y >= standee_bounds.size.y: focus.y = 0.5
 		var frame := Rect2((standee_bounds.position + (standee_bounds.size - frame_size) * focus).floor(), frame_size)

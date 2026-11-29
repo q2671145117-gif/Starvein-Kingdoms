@@ -26,6 +26,7 @@ var observed := {}
 var offset := 0
 var differences := {"frost": 0, "mixed": 0}
 var original_movement := true
+var pending_cooldown_stays_zero := true
 
 
 func _run() -> void:
@@ -58,6 +59,7 @@ func _run() -> void:
 
 func _run_replay(use_original_movement: bool) -> void:
 	original_movement = use_original_movement
+	pending_cooldown_stays_zero = true
 	offset = 0
 	differences = {"frost": 0, "mixed": 0}
 	produced.clear()
@@ -65,6 +67,7 @@ func _run_replay(use_original_movement: bool) -> void:
 	_frost_trace(OriginalMovement.new() if original_movement else M.new())
 	seed(COVERAGE_SEED)
 	_mixed_trace(OriginalMovement.new() if original_movement else M.new())
+	_check(pending_cooldown_stays_zero, "the pending hero has no recorded cooldown on either side of either replay")
 	_check(offset == 32 * (FROST_STEPS + MIXED_STEPS), "every fixed physics step is accounted for")
 	print("Parity movement=%s; differing steps frost=%d/%d mixed=%d/%d" % [
 		"7495f1a" if original_movement else "production", differences.frost, FROST_STEPS, differences.mixed, MIXED_STEPS])
@@ -124,9 +127,16 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 	var missiles: Array = []
 	for arrow in m.defense.arrows:
 		missiles.append([arrow.side, arrow.age, arrow.target.serial, arrow.start, arrow.elapsed, arrow.duration, arrow.damage])
+	# The original trace recorded a fixed array of 27 per-kind cooldowns.
+	# Check the new slot independently before writing the original schema.
+	var original_cooldowns: Array[PackedFloat64Array] = []
+	for ready_times in m._summon_ready_at:
+		pending_cooldown_stays_zero = pending_cooldown_stays_zero and ready_times.size() == K.WUJI_SWORD_IMMORTAL + 1 \
+				and ready_times[K.WUJI_SWORD_IMMORTAL] == 0
+		original_cooldowns.append(ready_times.slice(0, K.WUJI_SWORD_IMMORTAL))
 	var state := [scenario, tick, m.match_time, m.preparation_left, m.paused, m.winner,
 		m.castle_hp, m.crystals, m.experience, m.ages, m.auto_enabled, m.auto_kind, m.population_used(0), m.population_used(1),
-		m._summon_ready_at, m._growth_elapsed, m._recapture_ready_at, m._spring_first_claimed, m._spawn_count,
+		original_cooldowns, m._growth_elapsed, m._recapture_ready_at, m._spring_first_claimed, m._spawn_count,
 		m._next_serial, m._next_token, m.active_questions, m._answer_reveal_until, m.teaching_summary(0), m.teaching_summary(1),
 		m._last_recruit, m._last_castle_hit, m._next_idle_notice, m._next_danger_notice, m.reminder_left, m.danger_left,
 		m.well.owner, m.well.challenger, m.well.contested, m.well.capture_elapsed, m.well.income_elapsed,
@@ -222,7 +232,7 @@ func _mixed_trace(m: M) -> void:
 			m._gain_experience(side, m.rules.experience_for_age(era) - m.experience[side], &"study")
 			var i := 0
 			for kind in m.unit_types.size():
-				if m.unit_types[kind].minimum_age != era:
+				if m.unit_types[kind].minimum_age != era or not m.unit_types[kind].recruitable:
 					continue
 				if _check(m.summon(side, kind), "paid %s enters mixed roster on side %d" % [m.unit_types[kind].id, side]):
 					var u := m.units.back() as U

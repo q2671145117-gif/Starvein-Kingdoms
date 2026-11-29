@@ -32,6 +32,9 @@
 
 战场读同一份资源配置普通步兵、盾骑士、宽体单位、城堡和星脉泉的绘制倍率。调整该资源后重新进入对局即可核对。两侧城堡共用围绕城门的镜像投影，主塔、守军站台、城门和时代标记共享同一布局。每支城防箭按模拟里的飞行进度在弓口与当前受击点之间绘制。泉体单独取景，占领环直接使用模型的半径。临时教学和防守提醒显示在各自城堡内侧的天空。 [显示倍率](../resources/visuals/battle_view_scale.tres) · [城堡布局](../scripts/visuals/castle_visual_layout.gd) · [城防箭绘制](../scripts/combat/castle_defense_view.gd)
 
+正式静态立绘按稳定 ID 接入战场、兵牌与头像。各外观配置维护自己的尺寸和锚点，悬浮偏移只进入绘制和效果坐标。骑士、魔法各有九牌，传奇十牌排成两行五列，沿用 150×105 的触点大小。无极剑仙保留阵容与美术预览，召唤门禁同时约束手动、自动及电脑路径。教师设置按稳定 ID 读写。 [正式静态资源](ART_BIBLE_PHASE_6B.md)
+
+
 ## 场景与资源
 
 | 入口或组件 | 职责 |
@@ -46,7 +49,7 @@
 | `assets/fonts/` | 随工程分发的简体中文字体子集、导入设置和 OFL 许可。新增界面文字时检查字形覆盖。 |
 | `scenes/combat/kingdom_battle.tscn` | 对战控制器连接模拟、城堡、士兵表现、召唤面板与胜负提示。 |
 | `scripts/combat/` | 战斗模拟、单位与配置类型、场景控制器、召唤面板、星脉泉、可替换的角色和地形绘制。 |
-| `resources/units/`、`resources/combat/` | 27 个作战单位资源及双方共用的经济、经验、城防参数。 |
+| `resources/units/`、`resources/combat/` | 27 个作战单位、1 个传奇展示席位及双方共用的经济、经验、城防参数。 |
 | `tests/classroom_smoke.gd` | 检查可配置备战、战斗倍率、自动召唤及储备、冷却、锁定、提醒、暂停和重开。 |
 | `tests/progression_smoke.gd` | 验证经验来源、两档过渡门槛、锁定与解锁、AI、触控及教师配置。 |
 | `scripts/combat/legendary_abilities.gd` | 连锁技能按上一次命中点跳转，锥形龙息按几何范围截取实际敌军。雷链接收逐跳端点，龙息表现接收起点、方向、长度和半角。 |
@@ -215,6 +218,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/formation_cooperation_smoke.gd
 & $godot --headless --path . --script res://tests/flank_steering_smoke.gd
 & $godot --headless --path . --script res://tests/formation_contact_smoke.gd
+& $godot --headless --path . --script res://tests/stage6b_art_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

@@ -76,6 +76,7 @@ var unit_types: Array[Stats] = [
 	preload("res://resources/units/star_cannon.tres"),
 	preload("res://resources/units/dragon_king.tres"),
 	preload("res://resources/units/star_queen.tres"),
+	preload("res://resources/units/wuji_sword_immortal.tres"),
 ]
 var units: Array[Unit] = []
 var well: Starwell
@@ -298,7 +299,7 @@ func is_unlocked(side: int, kind: int) -> bool:
 	if side not in [BLUE, RED] or kind < 0 or kind >= unit_types.size():
 		return false
 	var profile := unit_types[kind]
-	return profile.id not in rules.locked_unit_ids and ages[side] == profile.minimum_age
+	return profile.recruitable and profile.id not in rules.locked_unit_ids and ages[side] == profile.minimum_age
 
 
 func set_auto_enabled(side: int, enabled: bool) -> void:

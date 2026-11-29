@@ -11,6 +11,8 @@ func _run() -> void:
 	var m := Sim.new()
 	var fast: Array[int] = []
 	for kind in m.unit_types.size():
+		if not m.unit_types[kind].recruitable:
+			continue
 		var u := U.new(kind, 0, kind, m.unit_types[kind], Vector2.ZERO)
 		if Steering.can_overtake(u):
 			fast.append(kind)

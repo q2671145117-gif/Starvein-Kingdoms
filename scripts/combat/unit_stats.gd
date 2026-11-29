@@ -4,7 +4,8 @@ extends Resource
 
 enum Kind { KNIGHT, ARCHER, MAGE, SWORDSMAN, PRIEST, GOLEM, SPEARMAN, LIGHT_CAVALRY, CROSSBOWMAN, CATAPULT, CAPTAIN, SHARPSHOOTER,
 	MAGIC_SWORDSMAN, FROST_MAGE, GRIFFIN, FIRE_SPIRIT, ARCHMAGE, ELF_QUEEN,
-	TEMPLAR, FROST_GIANT, WYVERN, SKY_WARRIOR, THUNDER_GIANT, PHOENIX, STAR_CANNON, DRAGON_KING, STAR_QUEEN }
+	TEMPLAR, FROST_GIANT, WYVERN, SKY_WARRIOR, THUNDER_GIANT, PHOENIX, STAR_CANNON, DRAGON_KING, STAR_QUEEN,
+	WUJI_SWORD_IMMORTAL }
 enum Role { MELEE, GUARD, RANGED, HEALER, SIEGE }
 enum Tag { LARGE = 1, CAVALRY = 2, HEAVY_ARMOR = 4, SIEGE = 8, HERO = 16 }
 enum Damage { PHYSICAL, MAGIC }
@@ -16,6 +17,8 @@ const AIR := 2
 
 @export var id: StringName
 @export var display_name: String
+## Draft entries can appear in the roster without exposing unapproved combat defaults.
+@export var recruitable := true
 ## Order within one price group on the summon bench.
 @export_range(0, 8) var display_order := 0
 @export var role: Role = Role.MELEE

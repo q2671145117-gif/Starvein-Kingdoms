@@ -38,16 +38,16 @@ func _init(difficulty: int, income_intervals: Vector3, reward: int, easy_delay: 
 	_recruit_delay = maxf(0.0, easy_delay) if level == 0 else 0.0
 
 
-## Keep the difficulty's opening order, and include every authored card of the active age.
+## Keep the difficulty's opening order, and include every recruitable unit of the active age.
 func set_era(age: int, catalog: Array[Stats]) -> void:
 	_age = age
 	_catalog = catalog
 	_lineup.clear()
 	for kind: int in LINEUPS[level]:
-		if catalog[kind].minimum_age == age:
+		if catalog[kind].recruitable and catalog[kind].minimum_age == age:
 			_lineup.append(kind)
 	for kind in catalog.size():
-		if catalog[kind].minimum_age == age and not _lineup.has(kind):
+		if catalog[kind].recruitable and catalog[kind].minimum_age == age and not _lineup.has(kind):
 			_lineup.append(kind)
 	_purchases = 0
 

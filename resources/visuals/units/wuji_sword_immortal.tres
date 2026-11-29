@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
+
+[resource]
+script = ExtResource("Visual")
+unit_id = &"wuji_sword_immortal"
+weapon_anchor = Vector2(11.318, -39.360)
+effect_anchor = Vector2(11.318, -39.360)
+hit_anchor = Vector2(4.887, -40.560)
+standee_texture_path = "res://assets/art/units/wuji_sword_immortal/formal.png"
+standee_foot_anchor = Vector2(0.534, 0.967)
+standee_height = 80.0
+standee_card_focus = Vector2(0.60, 0.08)
+standee_card_zoom = 1.42
+hover_height = 10.50
+hover_bob = 1.25

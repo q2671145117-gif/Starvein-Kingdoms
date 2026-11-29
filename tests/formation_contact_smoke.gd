@@ -91,6 +91,8 @@ func _hold_cover_edge(side: int) -> void:
 func _one_proposal_per_unit() -> void:
 	var m := _model()
 	for kind in m.unit_types.size():
+		if not m.unit_types[kind].recruitable:
+			continue
 		for side in 2:
 			var p := Vector2(870 - 40 * (kind / 6), 495 + 36 * (kind % 6))
 			if side == 1:

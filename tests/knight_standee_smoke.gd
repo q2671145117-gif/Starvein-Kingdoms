@@ -21,7 +21,7 @@ func _run() -> void:
 			roster.append(stats.id)
 			_test_profile(stats, art)
 		else:
-			_check(not art.standee_for(0) and not art.standee_for(1), "%s retains its other-era body" % stats.id)
+			_check(art.standee_for(0) and art.standee_for(1), "%s has the formal other-era body on both teams" % stats.id)
 	_check(roster.size() == IDS.size() and IDS.all(func(id): return roster.has(id)), "all nine knight seats have been exercised")
 	await _test_arena()
 	_finish()
@@ -35,17 +35,21 @@ func _test_profile(stats: BattleModel.Stats, art: Animator.Profile) -> void:
 		return
 	if id == &"swordsman":
 		var attack := art.artwork(&"attack")
-		if _check(attack != null, "the original sword clip still takes priority over its static body"):
+		if _check(attack != null, "the original sword clip is still available independently of the new static body"):
+			var original := load("res://resources/visuals/clips/swordsman/rest_texture.tres") as Texture2D
+			var cloth := load("res://resources/visuals/clips/swordsman/rest_mask.tres") as Texture2D
 			_check(attack.frames.get_frame_count(attack.animation) == 14 and attack.hit_frame == 10
-					and Animator.frame_for(art, &"attack", 0, 0.3, 0.3, 0.65) == 10
-					and blue == attack.frames.get_frame_texture(attack.animation, 0)
-					and art.standee_mask_for(1) == attack.mask_for(0, blue.get_size()),
-					"the sword keeps its first-cell rest art, contact frame and original team mask")
+					and original == attack.frames.get_frame_texture(attack.animation, 0)
+					and cloth == attack.mask_for(0, original.get_size()),
+					"the archived sword clip keeps its first-cell rest art, contact frame and original team mask")
 	else:
-		_check(blue.resource_path == "res://assets/art/units/%s/standee.png" % id
-				and red.resource_path == "res://assets/art/units/%s/standee_red.png" % id and blue != red
-				and art.standee_mask_for(1) == null, "%s has its own unmirrored red and blue images" % id)
-		_test_source(id, blue, red)
+		var archived_blue := load("res://assets/art/units/%s/standee.png" % id) as Texture2D
+		var archived_red := load("res://assets/art/units/%s/standee_red.png" % id) as Texture2D
+		_check(blue.resource_path == "res://assets/art/units/%s/formal.png" % id
+				and red.resource_path == "res://assets/art/units/%s/formal_red.png" % id and blue != red
+				and art.standee_mask_for(1) == null and archived_blue and archived_red,
+				"%s has matching formal team images and both intact previous standees" % id)
+		_test_source(id, archived_blue, archived_red)
 
 	var rect := art.standee_rect()
 	var anchor := rect.position + rect.size * art.standee_foot_anchor
@@ -68,10 +72,9 @@ func _test_profile(stats: BattleModel.Stats, art: Animator.Profile) -> void:
 					and transform.x.is_equal_approx(Vector2(facing * art.scale_factor, 0))
 					and transform.y.is_equal_approx(Vector2(0, art.scale_factor)),
 					"%s side %d uses a stable mirrored foot during %s" % [id, side, action])
-			var clipped := id == &"swordsman" and action in [&"idle", &"walk", &"attack"]
-			_check(Animator.uses_standee(art, action) == not clipped and not Animator.uses_standee(art, action, true)
-					and (Animator.artwork_for(art, action) != null) == clipped,
-					"%s uses its shipped action, static body, or explicitly forced vector source as selected" % id)
+			_check(Animator.uses_standee(art, action) and not Animator.uses_standee(art, action, true)
+					and Animator.artwork_for(art, action) == null,
+					"%s uses its new static body or explicitly forced vector source as selected" % id)
 
 
 func _test_ground_contact(art: Animator.Profile, image: Image) -> void:

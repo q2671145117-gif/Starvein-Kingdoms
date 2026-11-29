@@ -283,7 +283,7 @@ func _star_blessing() -> void:
 
 func _all_recruitment() -> void:
 	var roster := _battle().unit_types
-	_check(roster.size() == 27, "three complete age rosters are loaded")
+	_check(roster.size() == 28, "three age rosters include the new legendary hero entry")
 	var counts := [0, 0, 0]
 	var heroes := [0, 0, 0]
 	for kind in roster.size():
@@ -291,6 +291,8 @@ func _all_recruitment() -> void:
 		var age := stats.minimum_age
 		counts[age] += 1
 		heroes[age] += int(stats.is_hero())
+		if not stats.recruitable:
+			continue
 		var rules := Sim.Rules.new()
 		rules.preparation_seconds = 120
 		rules.ai_income_seconds = Vector3(600, 600, 600)
@@ -316,7 +318,8 @@ func _all_recruitment() -> void:
 			m.crystals.assign([stats.cost, stats.cost])
 			m.step(41)
 			_check(not m.summon(0, kind) and m.units.size() == 2 and m.crystals == [stats.cost, stats.cost], "%s remains unique on both sides after cooldown" % stats.id)
-	_check(counts == [9,9,9] and heroes == [2,2,2], "all ages offer seven ordinary units and two heroes")
+	_check(counts == [9, 9, 10] and heroes == [2, 2, 3],
+			"all ages have seven ordinary units, and the legendary age has a third hero entry")
 
 
 func _cpu_pick(m: Sim, budget: int) -> int:

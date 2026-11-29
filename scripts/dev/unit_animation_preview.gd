@@ -28,6 +28,7 @@ var elapsed := 0.0
 var cycle := 1.0
 var unit_skills: Array[StringName] = []
 var body_duration := 1.0
+var _legacy_appearance: Animator.Profile
 
 
 func _ready() -> void:
@@ -51,6 +52,7 @@ func _ready() -> void:
 	%Action.item_selected.connect(func(index: int): _select_action(%Action.get_item_metadata(index)))
 	%Source.add_item("优先正式素材")
 	%Source.add_item("强制矢量绘制")
+	%Source.add_item("旧版素材")
 	%Source.item_selected.connect(func(_index: int): _reset_clock())
 	%Pause.toggled.connect(_set_paused)
 	for speed: float in Speeds:
@@ -68,13 +70,25 @@ func _ready() -> void:
 func _select_unit(index: int) -> void:
 	kind = index
 	var stats := roster.unit_types[kind]
-	var profile = Animator.profile_for(stats.id)
+	var profile := Animator.profile_for(stats.id)
+	_legacy_appearance = null
+	if not profile.standee_preferred_actions.is_empty() and not profile.backup_standee_texture_path.is_empty():
+		_legacy_appearance = profile.duplicate() as Animator.Profile
+		_legacy_appearance.standee_texture = null
+		_legacy_appearance.standee_texture_path = ""
+	%Source.set_item_disabled(1, not stats.recruitable)
+	%Source.set_item_disabled(2, _legacy_appearance == null)
+	if %Source.is_item_disabled(%Source.selected):
+		%Source.select(0)
 	unit_skills.clear()
-	for skill: StringName in SkillFields:
-		if stats.get(SkillFields[skill]) > 0:
-			unit_skills.append(skill)
+	if stats.recruitable:
+		for skill: StringName in SkillFields:
+			if stats.get(SkillFields[skill]) > 0:
+				unit_skills.append(skill)
 	%Action.clear()
 	for key: StringName in ActionNames:
+		if not stats.recruitable and key != &"idle":
+			continue
 		var live_action := _supports(stats, key)
 		if not live_action and not _has_preview_option(stats, key) and not (profile and profile.artwork(key)):
 			continue
@@ -130,7 +144,7 @@ func _reset_clock() -> void:
 
 func _prepare_sample() -> void:
 	var stats := roster.unit_types[kind]
-	var profile := Animator.profile_for(stats.id)
+	var profile := _appearance(stats)
 	var skill := action if action in unit_skills else &""
 	var body := action if skill.is_empty() else Animator.skill_action(skill)
 	var force_vector: bool = %Source.selected == 1
@@ -138,6 +152,10 @@ func _prepare_sample() -> void:
 			else Animator.action_duration(body, profile, force_vector, skill))
 	canvas.prepare_effect(profile, stats, skill, side, force_vector)
 	cycle = maxf(body_duration, canvas.effect.duration) if canvas.effect else body_duration
+
+
+func _appearance(stats: Stats) -> Animator.Profile:
+	return _legacy_appearance if %Source.selected == 2 and _legacy_appearance else Animator.profile_for(stats.id)
 
 
 func _set_paused(paused: bool) -> void:
@@ -166,7 +184,7 @@ func _refresh() -> void:
 	var progress := clampf(elapsed / cycle, 0.0, 1.0)
 	var hit := timing.hit_ratio if timing else 0.0
 	var end := timing.follow_through_end_ratio if timing else 1.0
-	var profile = Animator.profile_for(stats.id)
+	var profile := _appearance(stats)
 	var force_vector: bool = %Source.selected == 1
 	canvas.profile = profile
 	canvas.kind = kind
@@ -193,12 +211,14 @@ func _refresh() -> void:
 	%Impact.disabled = not timing or action != &"attack"
 	var source := "矢量绘制"
 	if Animator.artwork_for(profile, displayed_action, force_vector, skill):
-		source = "正式素材"
+		source = "旧版素材" if %Source.selected == 2 else "正式素材"
 	elif not force_vector and profile.standee_for(side):
 		source = "静态原图"
 	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector, skill)
 	var action_label: String = %Action.get_item_text(%Action.selected)
 	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]
+	if not stats.recruitable:
+		readout += "     战斗设计待定"
 	if action == &"attack" and timing:
 		var phase := "前摇" if progress < hit else ("后摇" if progress < end else "恢复")
 		readout += "     %s  %.2f / %.2f 秒     命中 %.2f 秒（%.0f%%）" % [phase, elapsed, cycle, hit * cycle, hit * 100.0]

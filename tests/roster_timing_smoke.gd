@@ -1,5 +1,5 @@
 extends "res://tests/smoke.gd"
-## -- --batch=A (B, C or D) runs only that recruitment batch. Default exercises all 27 profiles.
+## -- --batch=A (B, C or D) runs only that recruitment batch. Default exercises all combat-ready profiles.
 const Sim := preload("res://scripts/combat/simulation.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const U := Sim.Unit
@@ -27,7 +27,10 @@ func _run() -> void:
 	for key: String in BATCHES:
 		for kind: int in BATCHES[key]:
 			covered[kind] = true
-	_check(covered.size() == 27 and covered.size() == roster.unit_types.size(), "batch membership covers the full production roster")
+	var playable := roster.unit_types.filter(func(stats): return stats.recruitable)
+	_check(covered.size() == 27 and covered.size() == playable.size()
+			and covered.keys().all(func(kind): return roster.unit_types[kind].recruitable),
+			"batch membership covers every combat-ready profile and excludes the pending hero")
 	for key: String in BATCHES:
 		if not batch.is_empty() and key != batch:
 			continue

@@ -22,7 +22,7 @@ func _run() -> void:
 	var progress: HSlider = preview.get_node("%Progress")
 	var impact: Button = preview.get_node("%Impact")
 	var readout: Label = preview.get_node("%Readout")
-	_check(units.item_count == 27, "developer viewer lists the three ages and 27 actual units")
+	_check(units.item_count == 28, "developer viewer lists 27 combat-ready units and the pending hero art")
 	var seen := {}
 	for i in units.item_count:
 		_choose(units, i)
@@ -30,6 +30,12 @@ func _run() -> void:
 		seen[stats.id] = true
 		_check(units.get_item_text(i) == stats.display_name and preview.canvas.profile.unit_id == stats.id,
 				"picker loads the battle visual profile for %s" % stats.id)
+		if not stats.recruitable:
+			_check(stats.id == &"wuji_sword_immortal" and not preview.canvas.airborne
+					and _action_index(actions, &"idle") >= 0 and _action_index(actions, &"attack") < 0
+					and _action_index(actions, &"skill") < 0 and _action_index(actions, &"cast") < 0,
+					"the pending hero has an art preview without a speculative attack or skill")
+			continue
 		var casts := stats.id in [&"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen"]
 		var skills: bool = stats.id in [&"sharpshooter", &"magic_swordsman", &"thunder_giant", &"star_cannon", &"dragon_king"]
 		var extra_cast := stats.id in [&"mage", &"priest", &"magic_swordsman", &"frost_mage", &"fire_spirit", &"thunder_giant", &"dragon_king"]
@@ -45,19 +51,27 @@ func _run() -> void:
 			preview._process(0.05)
 			var expected: StringName = &"idle" if key == &"attack" and not stats.attack_timing else key
 			_check(preview.canvas.action == expected and preview.elapsed > 0, "%s plays %s" % [stats.id, key])
-	_check(seen.size() == 27, "unit choices are unique")
+	_check(seen.size() == 28, "unit choices are unique")
 	_choose(units, units.get_item_index(Stats.Kind.SWORDSMAN))
 	_check(not preview.canvas.airborne and _action_index(actions, &"fly") == -1, "ground swordsman has no flight option")
 	_choose(actions, _action_index(actions, &"attack"))
 	var stats := preview.roster.unit_types[preview.kind]
 	_check(is_equal_approx(preview.cycle, 1.0), "viewer reads the swordsman's actual attack period")
+	_check("静态原图" in readout.text and "第 1 帧" in readout.text,
+			"the default sword display uses the new formal standee")
+	var archive := source.item_count - 1
+	if not _check(source.item_count >= 3, "the original sword artwork remains available as a separate preview source"):
+		preview.free()
+		_finish()
+		return
+	_choose(source, archive)
 	var shared_hit := stats.attack_timing.hit_ratio
 	impact.pressed.emit()
 	_check(not preview.playing and pause.button_pressed, "jump to contact pauses the viewer")
 	_check(is_equal_approx(preview.elapsed, 0.3) and is_equal_approx(preview.canvas.progress, shared_hit),
 			"contact button seeks to simulation contact time")
 	var contact_readout := readout.text
-	_check("正式素材" in contact_readout and "第 11 帧" in contact_readout and "命中 0.30 秒" in contact_readout,
+	_check("旧版素材" in contact_readout and "第 11 帧" in contact_readout and "命中 0.30 秒" in contact_readout,
 			"swordsman contact reports frame eleven of the imported sprite attack at 0.30 seconds")
 	_choose(sides, 1)
 	_check(preview.canvas.side == 1 and is_equal_approx(preview.elapsed, 0.3) and readout.text == contact_readout,
@@ -74,11 +88,11 @@ func _run() -> void:
 	impact.pressed.emit()
 	_check(preview.canvas.force_vector and "矢量绘制" in readout.text and "第 5 帧" in readout.text
 			and "命中 0.30 秒" in readout.text, "forced vector attack keeps its fifth pose at the same impact time")
-	_choose(source, 0)
-	_check(not preview.canvas.force_vector and "正式素材" in readout.text, "imported sword attack can be restored")
+	_choose(source, archive)
+	_check(not preview.canvas.force_vector and "旧版素材" in readout.text, "imported sword attack can be restored")
 	for action: StringName in [&"idle", &"walk"]:
 		_choose(actions, _action_index(actions, action))
-		_check("正式素材" in readout.text and "第 1 帧" in readout.text,
+		_check("旧版素材" in readout.text and "第 1 帧" in readout.text,
 				"swordsman %s shows the single imported rest pose" % action)
 	for action: StringName in [&"hit", &"die"]:
 		_choose(actions, _action_index(actions, action))
@@ -86,7 +100,8 @@ func _run() -> void:
 				"swordsman %s uses the existing rest image without inventing frames" % action)
 		_choose(source, 1)
 		_check("矢量绘制" in readout.text, "swordsman %s retains the forced vector fallback" % action)
-		_choose(source, 0)
+		_choose(source, archive)
+	_choose(source, 0)
 	_choose(actions, _action_index(actions, &"attack"))
 	var engine_speed := Engine.time_scale
 	_choose(speed, 0)

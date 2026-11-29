@@ -431,8 +431,8 @@ func _test_spring_settlement() -> void:
 
 
 func _test_roster_actions() -> void:
-	var roster := _battle().unit_types
-	_check(roster.size() == 27, "all three eras retain their 27 units")
+	var roster := _battle().unit_types.filter(func(stats): return stats.recruitable)
+	_check(roster.size() == 27, "all three eras retain their 27 combat-ready units")
 	for kind in roster.size():
 		if kind == K.SWORDSMAN:
 			_check(roster[kind].attack_timing != null, "the swordsman retains its original attack timing")

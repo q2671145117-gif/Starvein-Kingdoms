@@ -60,6 +60,7 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 	# Base coordinates are local to the visual feet, exactly as for a battle event.
 	effect = Figures.make_skill_effect(appearance, skill, team, origin, target, extent, facing, vectors_only, Vector2.ZERO)
 	var floor_height := Unit.AIR_HEIGHT if stats.layer == Unit.Stats.AIR else 0.0
+	floor_height += appearance.hover_height * appearance.scale_factor
 	sample_bounds = Rect2(-45, -82, 90, 92 + floor_height)
 	sample_bounds = sample_bounds.expand(origin - Figures.IMPACT_HEIGHT)
 	sample_bounds = sample_bounds.expand(target - margin - Figures.IMPACT_HEIGHT).expand(target + margin)
@@ -83,7 +84,12 @@ func _draw() -> void:
 		return
 	var foot := Vector2(size.x * 0.5, size.y * 0.76)
 	var flight_height := Unit.AIR_HEIGHT if airborne else 0.0
-	var zoom := minf(size.y / (112.0 + flight_height), 6.8)
+	var hover := profile.hover_lift(elapsed) * profile.scale_factor
+	var total_lift := flight_height + hover
+	var bob_limit := profile.hover_bob if profile.hover_height > 0 else 0.0
+	var upper_lift := flight_height + (profile.hover_height + bob_limit) * profile.scale_factor
+	var lower_lift := flight_height + maxf(0.0, profile.hover_height - bob_limit) * profile.scale_factor
+	var zoom := minf(size.y / (112.0 + upper_lift), 6.8)
 	var facing := 1.0 if side == 0 else -1.0
 	var static_body := Animator.uses_standee(profile, action, force_vector, body_skill)
 	var bounds := sample_bounds
@@ -96,8 +102,8 @@ func _draw() -> void:
 			# Keep the ground reference fixed, including for an off-centre spear or siege arm.
 			var half_width := maxf(absf(illustration.position.x), absf(illustration.end.x))
 			zoom = minf(zoom, (size.x * 0.47) / maxf(half_width, 1.0))
-			zoom = minf(zoom, foot.y * 0.94 / maxf(flight_height - illustration.position.y, 1.0))
-			zoom = minf(zoom, (size.y - foot.y) * 0.94 / maxf(illustration.end.y - flight_height, 1.0))
+			zoom = minf(zoom, foot.y * 0.94 / maxf(upper_lift - illustration.position.y, 1.0))
+			zoom = minf(zoom, (size.y - foot.y) * 0.94 / maxf(illustration.end.y - lower_lift, 1.0))
 	if effect:
 		zoom = minf(6.8, minf(size.x / (bounds.size.x + 24), size.y / (bounds.size.y + 24)))
 		foot = size * 0.5 - bounds.get_center() * zoom + Vector2.DOWN * flight_height * zoom
@@ -111,7 +117,7 @@ func _draw() -> void:
 	draw_line(Vector2(maxf(0, foot.x - size.x * 0.19), foot.y),
 			Vector2(minf(size.x, foot.x + size.x * 0.19), foot.y), Color("#92aba4"), 2.0)
 	var lift := 0.0 if static_body else absf(swing) * 2.6
-	var visual_foot := foot - Vector2(0.0, zoom * (flight_height + lift))
+	var visual_foot := foot - Vector2(0.0, zoom * (total_lift + lift))
 	draw_set_transform_matrix(Animator.actor_transform(profile, visual_foot, facing, zoom, action, elapsed, force_vector, body_skill))
 	Animator.draw_actor(self, profile, kind, side, action, elapsed, progress, hit_ratio, end_ratio, stride, force_vector, body_skill)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

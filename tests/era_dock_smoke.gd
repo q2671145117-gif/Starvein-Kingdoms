@@ -30,6 +30,10 @@ func _run() -> void:
 	invalid.region = Rect2(96, 0, 64, 64)
 	var sword_path := swordsman.standee_texture_path
 	var archer_path := archer.standee_texture_path
+	var sword_backup := swordsman.backup_standee_texture_path
+	var archer_backup := archer.backup_standee_texture_path
+	swordsman.backup_standee_texture_path = ""
+	archer.backup_standee_texture_path = ""
 	swordsman.standee_texture_path = ""
 	archer.standee_texture_path = ""
 	knight.summon_portrait = artwork
@@ -46,6 +50,8 @@ func _run() -> void:
 	swordsman.summon_portrait = originals[2]
 	swordsman.standee_texture_path = sword_path
 	archer.standee_texture_path = archer_path
+	swordsman.backup_standee_texture_path = sword_backup
+	archer.backup_standee_texture_path = archer_backup
 	change_scene_to_file(ARENA)
 	if await _expect_scene(ARENA):
 		for side in 2:
@@ -54,14 +60,15 @@ func _run() -> void:
 			var cloth := face.get_node_or_null("TeamMask") as TextureRect
 			var body_crop := face.texture as AtlasTexture
 			var cloth_crop := cloth.texture as AtlasTexture if cloth else null
-			_check(body_crop and cloth_crop and body_crop.atlas == swordsman.standee_for(side)
-					and cloth_crop.atlas == swordsman.standee_mask_for(side)
+			var mask := swordsman.standee_mask_for(side)
+			_check(body_crop and body_crop.atlas == swordsman.standee_for(side) and face.flip_h == (side == 1),
+					"both summoning cards fit and mirror the actual swordsman")
+			_check((not cloth_crop and not mask) or (cloth_crop and mask and cloth_crop.atlas == mask
 					and body_crop.region == cloth_crop.region and body_crop.margin == cloth_crop.margin
-					and cloth.flip_h == face.flip_h and face.flip_h == (side == 1)
-					and cloth.get_global_rect().is_equal_approx(face.get_global_rect())
+					and cloth.flip_h == face.flip_h and cloth.get_global_rect().is_equal_approx(face.get_global_rect())
 					and cloth.mouse_filter == Control.MOUSE_FILTER_IGNORE
-					and cloth.self_modulate.is_equal_approx(swordsman.blue_tint if side == 0 else swordsman.red_tint),
-					"both summoning cards fit and mirror the actual swordsman and cloth mask together")
+					and cloth.self_modulate.is_equal_approx(swordsman.blue_tint if side == 0 else swordsman.red_tint)),
+					"the swordsman's card uses either its matching mask or an authored team texture")
 	_finish()
 
 
@@ -248,11 +255,16 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 				"%s has its own two-row touch target at %s" % [card.name, resolution])
 			var pop: Label = card.get_node("PopulationCost")
 			var price: Label = dock._cost_labels[side * model.unit_types.size() + kind]
-			_check(pop.text == str(stats.population_cost) and price.text == str(stats.cost)
-				and rect.encloses(pop.get_global_rect()) and rect.encloses(price.get_global_rect()),
-				"crystal price and population are both displayed for " + String(card.name))
-	_check(rects.size() == 18 and model.active_questions[0].token == question_id,
-		"both legendary pages have nine cards and keep the original question")
+			_check(price.text == str(stats.cost) and rect.encloses(price.get_global_rect())
+				and (pop.visible and pop.text == str(stats.population_cost) and rect.encloses(pop.get_global_rect())
+					if stats.recruitable else not pop.visible and card.disabled),
+				"crystal price is visible and population is shown only for playable " + String(card.name))
+	_check(rects.size() == 20 and model.active_questions[0].token == question_id,
+		"both legendary pages have ten cards and keep the original question")
+	var before_pending: Array[int] = model.crystals.duplicate()
+	_touch_together(_find("BlueWujiSwordImmortal"), _find("RedWujiSwordImmortal"))
+	_check(model.crystals == before_pending and model.units.is_empty(),
+		"simultaneous contacts on both pending hero cards do not spend or recruit")
 	_touch_together(_find("BlueDragonKing"), _find("RedStarQueen"))
 	_check(model.units.size() == 2 and _find("BlueDragonKing").disabled and _find("RedStarQueen").disabled,
 		"two simultaneous hero touches summon and lock the correct legendary cards")

@@ -4,6 +4,8 @@
 
 阶段五记录所称的素材接入手册位于 `ANIMATION_SYSTEM.md`。技能及兵牌使用该手册的现行节和 `UnitVisualProfile` 实现。`ABILITY_AUTHORING.md` 补充普通动作建档与导入步骤。[素材接入手册](ANIMATION_SYSTEM.md) · [能力与外观制作](ABILITY_AUTHORING.md) · [阶段五审查](reviews/phase-5-legendary.md)
 
+本规范留作阶段 6A 的原始规格与五动作制作基线。阶段 6B 含 28 张正式静态立绘、九个传奇名称和新增的无极剑仙席位，详见当前资源表。动画批次数量仍以拥有已确认攻击和技能设计的 27 个单位为基础。[阶段 6B 正式静态立绘](ART_BIBLE_PHASE_6B.md)
+
 ## 待审核生产规格
 
 以下八项供阶段 6A 一次审核。角色主图、样板和场景素材均在规格获批后制作。战场显示尺寸为按现有视口换算的审稿预估，最终以 F5 样板在两个窗口的画面为准。

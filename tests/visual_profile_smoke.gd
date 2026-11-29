@@ -183,8 +183,12 @@ func _test_departure_depth() -> void:
 func _test_dense_draw() -> void:
 	var model := BattleModel.new()
 	var figures := FormationProbe.new()
+	var kinds: Array[int] = []
+	for kind in model.unit_types.size():
+		if model.unit_types[kind].recruitable:
+			kinds.append(kind)
 	for i in 120:
-		var kind := i % model.unit_types.size()
+		var kind := kinds[i % kinds.size()]
 		var at := Vector2(840 + (i % 8) * 26, 650 - (i % 5) * 13)
 		model.units.append(U.new(i + 1, i % 2, kind, model.unit_types[kind], at))
 	var initial := model.units.duplicate()
@@ -256,20 +260,25 @@ func _test_swordsman_artwork() -> void:
 				and rest.mask_for(0, tile_size) == attack.mask_for(0, tile_size),
 				"sword %s reuses the first attack cell with its matching team color" % action)
 	_check(Animator.uses_standee(profile, &"hit") and Animator.uses_standee(profile, &"die")
-			and not Animator.uses_standee(profile, &"attack") and Animator.artwork_for(profile, &"attack", true) == null,
-			"sword hit and departure use the same first-frame illustration; attack still uses its dedicated clip")
+			and Animator.uses_standee(profile, &"attack") and Animator.artwork_for(profile, &"attack", true) == null,
+			"the new character sheet stays consistent in battle while the archived animation remains separately mounted")
+	var backup := profile.duplicate() as Profile
+	backup.standee_texture = null
+	backup.standee_texture_path = ""
+	var archived := backup.standee_for(0)
+	_check(archived == attack.frames.get_frame_texture(&"attack", 0) and backup.standee_mask_for(1) == attack.mask_for(0, tile_size)
+			and backup.standee_rect() == Rect2(-anchor, tile_size), "the original static body, mask and feet survive an unavailable new texture")
 	var body := profile.standee_for(0)
-	_check(body == attack.frames.get_frame_texture(&"attack", 0) and profile.standee_mask_for(1) == attack.mask_for(0, tile_size)
-			and profile.standee_rect() == Rect2(-anchor, tile_size), "shipped static body, mask and feet match the first attack frame")
-	var ink_top := body.get_image().get_used_rect().position.y - anchor.y
+	var rect := profile.standee_rect()
+	var ink_top := rect.position.y + body.get_image().get_used_rect().position.y * rect.size.y / body.get_height()
 	_check(is_equal_approx(Figures.health_bar_rect(profile, 0, false, 0).end.y, ink_top - 6.0),
 			"swordsman's bar clears the visible head rather than the transparent top of its cell")
 	var timing := BattleModel.new().unit_types[S.Kind.SWORDSMAN].attack_timing
 	var hit := timing.hit_ratio
 	var recover := timing.follow_through_end_ratio
-	_check(Animator.frame_for(profile, &"attack", 0, hit - 0.00001, hit, recover) == 9
-			and Animator.frame_for(profile, &"attack", 0, hit, hit, recover) == 10
-			and Animator.frame_for(profile, &"attack", 0, recover, hit, recover) == 13,
+	_check(attack.frame_index(0, hit - 0.00001, hit, recover, true) == 9
+			and attack.frame_index(0, hit, hit, recover, true) == 10
+			and attack.frame_index(0, recover, hit, recover, true) == 13,
 			"shipped art advances to frame eleven at impact and reaches its final pose by recovery")
 
 

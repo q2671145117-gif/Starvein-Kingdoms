@@ -147,10 +147,14 @@ func _singletons(side: int) -> void:
 
 func _crowd() -> M:
 	var m := _model()
+	var kinds: Array[int] = []
+	for kind in m.unit_types.size():
+		if m.unit_types[kind].recruitable:
+			kinds.append(kind)
 	for i in 60:
 		for side in 2:
 			# Exact mixed layout from the pre-development 7495f1a review.
-			_place(m, side, i % m.unit_types.size(), 805.0 - float(i / 6) * 40.0, 485.0 + (i % 6) * 42.0)
+			_place(m, side, kinds[i % kinds.size()], 805.0 - float(i / 6) * 40.0, 485.0 + (i % 6) * 42.0)
 	return m
 
 

@@ -12,6 +12,7 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 @export var foot_offset := Vector2.ZERO
 @export var weapon_anchor := Vector2(15, -32)
 @export var effect_anchor := Vector2(18, -35)
+@export var hit_anchor := Vector2(0, -27)
 @export var effect_color := Color("#ffe8a2")
 @export var blue_tint := Color("#2478b2")
 @export var red_tint := Color("#b7494c")
@@ -32,9 +33,24 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 @export_file var standee_texture_path := ""
 @export_file var standee_red_texture_path := ""
 @export_file var standee_team_mask_path := ""
+## Mounted feet, flight origin or floating base in normalized texture coordinates.
 @export var standee_foot_anchor := Vector2(0.5, 1.0)
 ## Logical height of the entire texture, before the profile's scale_factor.
 @export_range(1.0, 512.0, 1.0, "or_greater") var standee_height := 60.0
+## Optional per-art framing for the large summon card. Negative keeps its default.
+@export var standee_card_focus := Vector2(-1.0, -1.0)
+@export_range(1.0, 2.0, 0.05) var standee_card_zoom := 1.6
+## Visual lift only. The model owns flight and target masks.
+@export_range(0.0, 40.0, 0.5) var hover_height := 0.0
+@export_range(0.0, 6.0, 0.25) var hover_bob := 1.5
+## Static poses can precede legacy sample clips that use a single still.
+@export var standee_preferred_actions: Array[StringName] = []
+## Retained artwork remains available when the optional new texture is missing.
+@export_file var backup_standee_texture_path := ""
+@export_file var backup_standee_red_texture_path := ""
+@export_file var backup_standee_team_mask_path := ""
+@export var backup_standee_foot_anchor := Vector2(0.5, 1.0)
+@export_range(1.0, 512.0, 1.0, "or_greater") var backup_standee_height := 60.0
 var _loaded_clips: Dictionary[String, Clip] = {}
 var _loaded_textures: Dictionary[String, Texture2D] = {}
 var _ink_bounds: Dictionary[Texture2D, Rect2] = {}
@@ -51,10 +67,22 @@ func _standee_asset(texture: Texture2D, path: String) -> Texture2D:
 	return _loaded_textures[path]
 
 
+func prefers_standee(action: StringName) -> bool:
+	return action in standee_preferred_actions and _primary_standee() != null
+
+
+func hover_lift(time: float, phase := 0.0) -> float:
+	return maxf(0.0, hover_height + sin(time * 4.0 + phase) * hover_bob) if hover_height > 0 else 0.0
+
+
+func _primary_standee() -> Texture2D:
+	return _standee_asset(standee_texture, standee_texture_path) if standee_height > 0 else null
+
+
 func standee_for(side: int) -> Texture2D:
-	var base := _standee_asset(standee_texture, standee_texture_path)
-	if not base or standee_height <= 0:
-		return null
+	var base := _primary_standee()
+	if not base:
+		return _backup_standee_for(side)
 	if side == 1:
 		var red := _standee_asset(standee_red_texture, standee_red_texture_path)
 		if red and red.get_size() == base.get_size():
@@ -64,18 +92,38 @@ func standee_for(side: int) -> Texture2D:
 
 func standee_mask_for(side: int) -> Texture2D:
 	var body := standee_for(side)
-	if not body or (side == 1 and body == _standee_asset(standee_red_texture, standee_red_texture_path)):
+	if not body:
 		return null
-	var mask := _standee_asset(standee_team_mask, standee_team_mask_path)
+	var mask: Texture2D
+	if _primary_standee():
+		if side == 1 and body == _standee_asset(standee_red_texture, standee_red_texture_path):
+			return null
+		mask = _standee_asset(standee_team_mask, standee_team_mask_path)
+	else:
+		if side == 1 and body == _standee_asset(null, backup_standee_red_texture_path):
+			return null
+		mask = _standee_asset(null, backup_standee_team_mask_path)
 	return mask if mask and mask.get_size() == body.get_size() else null
+
+
+func _backup_standee_for(side: int) -> Texture2D:
+	var base := _standee_asset(null, backup_standee_texture_path)
+	if base and side == 1:
+		var red := _standee_asset(null, backup_standee_red_texture_path)
+		if red and red.get_size() == base.get_size():
+			return red
+	return base
 
 
 func standee_rect() -> Rect2:
 	var base := standee_for(0)
 	if not base:
 		return Rect2()
-	var size := base.get_size() * (standee_height / base.get_height())
-	return Rect2(-standee_foot_anchor * size, size)
+	var primary := _primary_standee()
+	var height := standee_height if primary else backup_standee_height
+	var anchor := standee_foot_anchor if primary else backup_standee_foot_anchor
+	var size := base.get_size() * (height / base.get_height())
+	return Rect2(-anchor * size, size)
 
 
 ## The HUD and summon cards share a single alpha scan per source texture.
@@ -93,8 +141,9 @@ func standee_top(side: int) -> float:
 	var body := standee_for(side)
 	if not body:
 		return 0
+	var rect := standee_rect()
 	var top := visible_bounds(body).position.y / body.get_height()
-	return (foot_offset.y + (top - standee_foot_anchor.y) * standee_height) * scale_factor
+	return (foot_offset.y + rect.position.y + top * rect.size.y) * scale_factor
 
 
 func has_valid_poses() -> bool:

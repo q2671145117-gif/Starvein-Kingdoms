@@ -257,7 +257,7 @@ func _unit_attachment(unit: Unit) -> Transform2D:
 
 
 func visual_hit_point(unit: Unit) -> Vector2:
-	return _unit_attachment(unit) * -IMPACT_HEIGHT
+	return _unit_attachment(unit) * Animator.profile_for(unit.stats.id).hit_anchor
 
 
 ## Match only the exact position supplied by an existing model event.
@@ -284,7 +284,10 @@ func _draw() -> void:
 		if _departing.has(unit):
 			var profile := Animator.profile_for(unit.stats.id)
 			var elapsed := _clock - _departing[unit]
-			draw_set_transform_matrix(battle_body_transform(profile, unit.visual_position(), unit.facing, battle_zoom(unit.stats), &"die", elapsed))
+			var zoom := battle_zoom(unit.stats)
+			var lift := profile.hover_lift(_departing[unit], unit.serial) * profile.scale_factor * zoom * body_height_scale()
+			var foot := unit.visual_position() - Vector2(0, lift)
+			draw_set_transform_matrix(battle_body_transform(profile, foot, unit.facing, zoom, &"die", elapsed))
 			Animator.draw_actor(self, profile, unit.kind, unit.side, &"die", elapsed, 0, 0.3, 0.65)
 		else:
 			_draw_unit(unit)
@@ -329,6 +332,8 @@ func _draw_unit(unit: Unit) -> void:
 	var bob := _bob(unit, profile, swing, zoom * y_scale)
 	draw_set_transform(foot, 0, Vector2(zoom, 0.30 * zoom * y_scale))
 	draw_circle(Vector2.ZERO, 22 if unit.kind == Unit.Stats.Kind.GOLEM else 17, SHADOW, true, -1, true)
+	if profile.standee_for(unit.side):
+		_draw_team_mark(unit.side)
 	foot = unit.visual_position()
 	var elapsed := _clock - state.since
 	var timing := unit.stats.attack_timing
@@ -338,9 +343,10 @@ func _draw_unit(unit: Unit) -> void:
 	var body_foot := foot - Vector2(0, bob)
 	draw_set_transform_matrix(battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill))
 	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, swing * 3.5, false, state.skill, unit.hurt_flash)
-	draw_set_transform(body_foot, 0, Vector2(zoom, zoom * y_scale))
+	var attachment := _attachment_transform(unit.stats, body_foot, facing)
+	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
-	var center := Vector2(0,-28)
+	var center := profile.hit_anchor
 	if effects.shield_hp > 0:
 		draw_circle(center, 32.0, Color("#94d9f12b"))
 		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
@@ -354,7 +360,7 @@ func _draw_unit(unit: Unit) -> void:
 			var phase := fposmod(_clock + i * 0.5, 1.0)
 			draw_circle(Vector2(11 - 20 * i, -12 - 16 * phase), 3.5 - phase, Color("#ffa65f"), true, -1, true)
 	if unit.hurt_flash > 0:
-		var hit_center := Vector2(-unit.facing * 10, -33)
+		var hit_center := center + Vector2(-10, -6)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
 	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
@@ -375,9 +381,20 @@ func _swing(unit: Unit) -> float:
 
 
 func _bob(unit: Unit, profile: Animator.Profile, swing: float, vertical_scale: float) -> float:
+	if profile.hover_height > 0:
+		return profile.hover_lift(_clock, unit.serial) * profile.scale_factor * vertical_scale
 	if swing == 0.0 or (unit.stats.layer == Unit.Stats.GROUND and profile.standee_for(unit.side)):
 		return 0.0
 	return absf(swing) * 2.6 * vertical_scale
+
+
+# A short stripe at the ground reference preserves the painted elemental colors
+# and separates mirrored silhouettes when both kingdoms use the same creature.
+func _draw_team_mark(side: int) -> void:
+	var hue := Figure.team_color(side).lightened(0.26)
+	draw_line(Vector2(-11, 13), Vector2(11, 13), hue, 3, true)
+	if side == Simulation.RED:
+		draw_line(Vector2(-6, 19), Vector2(6, 19), hue, 2, true)
 
 
 static func battle_zoom(stats: Unit.Stats) -> float:

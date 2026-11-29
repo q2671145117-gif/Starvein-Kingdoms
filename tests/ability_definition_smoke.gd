@@ -178,13 +178,24 @@ func _test_frozen_catalog() -> void:
 	var defaults: Dictionary = fixture.defaults
 	var rows: Array = fixture.units
 	var m := _model()
-	if not _check(defaults.size() == 90 and rows.size() == 27 and rows.size() == m.unit_types.size(),
+	if not _check(defaults.size() == 90 and rows.size() == 27 and m.unit_types.size() == rows.size() + 1
+			and not m.unit_types.back().recruitable,
 			"complete baseline covers all original stored fields plus nested attack timings for 27 entries in order"):
 		return
+	# Keep the archived metadata and test the approved display-name replacements
+	# separately from the original combat values.
+	var renamed := {
+		&"templar": "圣谕骑士", &"frost_giant": "永冻泰坦", &"wyvern": "苍穹翼龙",
+		&"sky_warrior": "神谕天卫", &"thunder_giant": "雷霆泰坦", &"phoenix": "曜日神凰",
+		&"star_cannon": "天穹裁决者", &"dragon_king": "太古龙神", &"star_queen": "永恒星神",
+	}
 	for i in rows.size():
 		var profile := m.unit_types[i]
 		var expected := defaults.duplicate()
 		expected.merge(rows[i], true)
+		if renamed.has(profile.id):
+			expected["display_name"] = Parameters.scalar(renamed[profile.id])
+		_check(profile.recruitable, "%s remains recruitable" % profile.id)
 		var actual := Parameters.parameters(profile)
 		for key in expected:
 			var value: String = actual.get(key, "<missing>")

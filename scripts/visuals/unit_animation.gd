@@ -29,6 +29,8 @@ static func artwork_for(profile: Profile, action: StringName, force_vector := fa
 		var dedicated := profile.skill_body(skill)
 		if dedicated:
 			return dedicated
+	if profile.prefers_standee(action):
+		return null
 	return profile.artwork(action)
 
 

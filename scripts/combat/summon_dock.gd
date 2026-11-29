@@ -15,9 +15,10 @@ const TEAM_INK := [Color("#235f91"), Color("#a8433c")]
 const TEAM_PALE := [Color("#edf7fc"), Color("#fff1e9")]
 const TEAM_EDGE := [Color("#aacada"), Color("#e9b8a2")]
 const CARD_STEP := 155
+const CARD_COLUMNS := 5
+const CARD_ROWS := 2
 const CARD_WIDTH := 150
 const CARD_HEIGHT := 105
-const CARD_PORTRAIT_ZOOM := 1.6
 const PORTRAIT_BOX := Rect2(3, 2, 99, 78)
 const GOLD := Color("#b99037")
 const SIDE_NAMES := ["蓝方", "红方"]
@@ -240,8 +241,9 @@ func _build_bench(side: int, x: int) -> void:
 			return lhs.display_order < rhs.display_order if lhs.display_order != rhs.display_order else a < b)
 		for index in ordinary.size():
 			_build_card(bench, side, ordinary[index], index)
+		var hero_start := CARD_COLUMNS * CARD_ROWS - heroes.size()
 		for index in heroes.size():
-			_build_card(bench, side, heroes[index], 8 + index)
+			_build_card(bench, side, heroes[index], hero_start + index)
 
 
 func _build_auto_controls(bench: Panel, side: int) -> void:
@@ -321,24 +323,24 @@ func _card_pressed(side: int, kind: int) -> void:
 		summon_requested.emit(side, kind)
 
 
-func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
+func _build_card(bench: Panel, side: int, kind: int, seat: int) -> void:
 	var slot: int = side * _model.unit_types.size() + kind
 	var profile: Stats = _model.unit_types[kind]
 	var card := Button.new()
 	card.name = ("Blue" if side == 0 else "Red") + String(profile.id).to_pascal_case()
 	card.accessibility_name = "%s召唤%s，%d星晶，%d人口" % [SIDE_NAMES[side], profile.display_name, profile.cost, profile.population_cost]
 	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_place(bench, card, Rect2(158 + (column % 5) * CARD_STEP, 3 if column < 5 else 112, CARD_WIDTH, CARD_HEIGHT))
-	_style_card(card, side, _model.unit_types[kind].is_hero())
+	_place(bench, card, Rect2(158 + (seat % CARD_COLUMNS) * CARD_STEP,
+		3 if seat < CARD_COLUMNS else 112, CARD_WIDTH, CARD_HEIGHT))
+	_style_card(card, side, profile.is_hero())
 	card.pressed.connect(_card_pressed.bind(side, kind))
 	_cards[slot] = card
 
 	var portrait := Portrait.new()
 	portrait.name = "Portrait"
 	portrait.side = side
-	portrait.card_zoom = CARD_PORTRAIT_ZOOM
 	_place(card, portrait, PORTRAIT_BOX)
-	_set_portrait(portrait, kind)
+	_set_portrait(portrait, kind, true)
 	var title := _label(card, Rect2(4, 80, 86, 23), profile.display_name, 17, INK)
 	title.name = "UnitName"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -376,22 +378,37 @@ func _build_card(bench: Panel, side: int, kind: int, column: int) -> void:
 	if _model.rules.is_preschool():
 		_state_labels[slot].hide()
 		state.add_preschool_symbols()
+	if not profile.recruitable:
+		card.disabled = true
+		card.tooltip_text = "战斗设计待实现 · 暂定 %d 星晶" % profile.cost
+		card.accessibility_name = "%s%s，%s" % [SIDE_NAMES[side], profile.display_name, card.tooltip_text]
+		price.modulate = PURPLE
+		population_icon.hide()
+		population.hide()
+		count.hide()
+		status.text = "待实现"
+		status.add_theme_font_size_override("font_size", 12)
+		status.position.y = 31
+		status.size.y = 19
+		status.show()
+		state.update_state(true, "", 0.0, 1.0, false, 0.0, &"")
 
 
-func _set_portrait(portrait: Portrait, kind: int) -> void:
+func _set_portrait(portrait: Portrait, kind: int, for_card := false) -> void:
 	portrait.kind = kind
 	portrait.visible = kind >= 0
 	if kind < 0:
 		portrait.set_artwork(null)
 		return
 	var profile := Animator.profile_for(_model.unit_types[kind].id)
+	portrait.card_zoom = profile.standee_card_zoom if for_card else 0.0
 	if ArtClip.usable_texture(profile.summon_portrait):
 		portrait.set_artwork(profile.summon_portrait)
 	else:
 		var tint := profile.blue_tint if portrait.side == 0 else profile.red_tint
 		var body := profile.standee_for(portrait.side)
 		var bounds := profile.visible_bounds(body) if portrait.card_zoom > 0 else Rect2()
-		portrait.set_artwork(body, profile.standee_mask_for(portrait.side), tint, bounds)
+		portrait.set_artwork(body, profile.standee_mask_for(portrait.side), tint, bounds, profile.standee_card_focus)
 
 
 func _style_card(card: Button, side: int, hero := false) -> void:
@@ -508,7 +525,7 @@ func refresh() -> void:
 			var profile: Stats = _model.unit_types[kind]
 			var card := _cards[slot]
 			card.visible = profile.minimum_age == _model.ages[side]
-			if not card.visible:
+			if not card.visible or not profile.recruitable:
 				continue
 			var unlocked: bool = _model.is_unlocked(side, kind)
 			var left: float = _model.cooldown_left(side, kind)

@@ -131,7 +131,7 @@ func _trial(profile: int, trial: int, battle: bool, spring: bool, delay: float) 
 	var plans: Array[Array] = [BASIC, [], []]
 	for kind in m.unit_types.size():
 		var age := m.unit_types[kind].minimum_age
-		if age != Rules.Age.KNIGHT:
+		if age != Rules.Age.KNIGHT and m.unit_types[kind].recruitable:
 			plans[age].append(kind)
 	var other := 1 - focal
 	var learners: Array[Learner] = [null, null]

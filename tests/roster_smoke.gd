@@ -418,6 +418,10 @@ func _test_computer_lineups() -> void:
 func _test_computer_roster_access() -> void:
 	var catalog := Sim.new().unit_types
 	for kind in catalog.size():
+		if not catalog[kind].recruitable:
+			# The stage 6B tests exercise the pending entry's locked state,
+			# including the AI lineup under a permissive callback.
+			continue
 		var rules := Sim.Rules.new()
 		rules.preparation_seconds = 120.0
 		rules.ai_level = 2
