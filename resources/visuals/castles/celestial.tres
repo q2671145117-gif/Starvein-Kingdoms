@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/castle_art_profile.gd" id="Profile"]
+[ext_resource type="Texture2D" path="res://assets/art/castles/celestial.png" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/castles/celestial_heraldry.png" id="Mask"]
+
+[resource]
+script = ExtResource("Profile")
+texture = ExtResource("Art")
+heraldry_mask = ExtResource("Mask")
+base_width = 297.540984
+ground = Vector2(682, 1082)
+threshold = Vector2(836, 1082)
+posts = PackedVector2Array(200, 814, 1222, 826)
+hit_top = Vector2(836, 884)
+hit_bottom = Vector2(836, 1048)
+durability = Vector2(656, 798)
+collapse = Vector2(824, 932)
+crest = Vector2(704, 16)

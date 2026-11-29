@@ -431,7 +431,7 @@ func _test_skill_artwork() -> void:
 			"real concurrent effects resolve by caster and skill, with only the unconfigured templar drawing procedurally")
 	if effects.size() == 3:
 		var caster_zoom := Figures.battle_zoom(caster.stats) * profile.scale_factor
-		_check(effects[0].artwork_transform.origin.is_equal_approx(caster.visual_position() + barrier.offset * caster_zoom)
+		_check(effects[0].artwork_transform.origin.is_equal_approx(Figures.Basin.unit_foot(caster) + barrier.offset * caster_zoom)
 				and effects[0].artwork_transform.x.is_equal_approx(Vector2(2, 0) * caster_zoom)
 				and effects[0].artwork_transform.y.is_equal_approx(Vector2(0, 3) * caster_zoom)
 				and effects[0].duration == barrier.effect_clip.duration(),

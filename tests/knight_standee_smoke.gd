@@ -181,7 +181,8 @@ func _test_arena() -> void:
 		var dock: Control = current_scene.get_node("SummonDock")
 		var quiz: Control = current_scene.panels[0]
 		var example_card := _card(&"swordsman", 0)
-		_check(toolbar.get_global_rect().end.y == 72 and dock.global_position.y == 860
+		_check(toolbar.get_global_rect().end.y == 64 and dock.global_position.y == 860
+				and current_scene.get_node("PauseButton").size.y == 60
 				and quiz.global_position.y == 732 and quiz.size == Vector2(952, 128)
 				and quiz.get_node("Choice0").size.is_equal_approx(Vector2(136, 106))
 				and example_card.size == Vector2(150, 105),
@@ -211,7 +212,7 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 	var model: BattleModel = current_scene.model
 	var guard: CastleDefense = current_scene.get_node("BattleView/CastleDefense")
 	var projection := root.get_final_transform() * guard.get_global_transform_with_canvas()
-	var playable := root.get_final_transform() * Rect2(0, 72, 1920, 658)
+	var playable := root.get_final_transform() * Rect2(0, 64, 1920, 666)
 	var expected_scale := 1.22
 	var blue := projection * CastleLayout.bounds(BattleModel.BLUE)
 	var red := projection * CastleLayout.bounds(BattleModel.RED)
@@ -225,23 +226,23 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 			"both forts and their outer towers fit inside the visible meadow, symmetrically at %s" % resolution)
 	for side in 2:
 		var facing := 1.0 if side == BattleModel.BLUE else -1.0
-		var fort := CastleLayout.blueprint_transform(side)
+		var profile := CastleLayout.PROFILES[0]
+		var fort := CastleLayout.art_transform(side)
 		var bounds := CastleLayout.bounds(side)
-		var flag := CastleLayout.flag_tip(side)
-		var badge := CastleLayout.tower_badge(side)
-		_check(fort.x.is_equal_approx(Vector2(facing * expected_scale, 0))
-				and fort.y.is_equal_approx(Vector2(0, expected_scale))
+		var flag := fort * profile.crest
+		var badge := fort * Vector2(908, 712) # Crown above the knight gate.
+		var pixel_scale := profile.base_width * expected_scale / profile.texture.get_width()
+		_check(fort.x.is_equal_approx(Vector2(facing * pixel_scale, 0))
+				and fort.y.is_equal_approx(Vector2(0, pixel_scale))
 				and bounds.has_point(flag) and bounds.has_point(badge) and flag.y < badge.y,
 				"castle %d enlarges both axes equally and keeps its pennant above its era badge at %s" % [side, resolution])
-		# The arch opens at local (210, 608), radius 33. The gate remains on the
-		# original model contact line even though the outer wall moved inward.
-		var gate_art := fort.translated_local(Vector2.LEFT * CastleLayout.wall_inset())
+		# Bounds traced on the supplied 1402 × 1122 knight PNG.
 		var near := model._castle_edge(side, 545.0)
 		var far := model._castle_edge(side, 650.0)
 		var from_gate := CastleLayout.gate_impact(side, near)
 		var to_gate := CastleLayout.gate_impact(side, far)
-		var door := gate_art * Rect2(178, 525, 64, 83)
-		_check(from_gate.x == near.x and to_gate.x == far.x and from_gate.y < to_gate.y
+		var door := fort * Rect2(806, 854, 196, 218)
+		_check(is_equal_approx(from_gate.x, near.x) and is_equal_approx(to_gate.x, far.x) and from_gate.y < to_gate.y
 				and door.has_point(from_gate) and door.has_point(to_gate),
 				"siege contacts at either depth strike inside the visible gate, side %d" % side)
 		for post in BattleModel.Defense.POSTS:
@@ -251,8 +252,8 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 			model.units.append(target)
 			model.defense._fire(side, post, 0, target)
 			var arrow: BattleModel.Defense.Arrow = model.defense.arrows.back()
-			var feet := CastleLayout.project(side, BattleModel.Defense.post_position(side, post))
-			var launch := feet + Vector2(12 * facing, -23) * expected_scale
+			var feet := CastleLayout.post_position(side, 0, post)
+			var launch := feet + CastleDefense.ARCHER.weapon_anchor * Vector2(facing, 1) * CastleDefense.GUARD_SCALE
 			var flight := arrow.duration
 			var hp := target.hp
 			var begins_on_bow := guard.arrow_tip(arrow).is_equal_approx(launch)
@@ -263,7 +264,7 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 			arrow.elapsed = flight
 			var arrives := guard.arrow_tip(arrow).is_equal_approx(contact)
 			_check(bounds.has_point(feet) and begins_on_bow and arrives and midpoint.y < (launch.y + contact.y) * 0.5
-					and contact.y < target.visual_position().y and arrow.duration == flight and target.hp == hp,
+					and contact.y < figures._body_foot(target).y and arrow.duration == flight and target.hp == hp,
 					"side %d post %d draws from its painted bow to its moving ground or flying target on the existing arc" % [side, post])
 			model.attacked.emit(1 - side, kind, target.visual_position(), far)
 			_check(figures._effects.back().end.is_equal_approx(to_gate), "a live troop siege effect ends inside castle %d's arch" % side)

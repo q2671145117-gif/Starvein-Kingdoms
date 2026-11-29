@@ -229,7 +229,7 @@ func _refresh(delta: float) -> void:
 			if hp < _last_health[side]:
 				_flash[side] = 1.0
 			_last_health[side] = hp
-		$BattleView/Landscape.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
+		$BattleView/CastleEras.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
 	if model.winner != -1 and not _results.visible:
 		_stop_reading()
@@ -239,9 +239,9 @@ func _refresh(delta: float) -> void:
 		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
 			_next_question(panel.side)
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
-	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled)
+	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled, model.winner != -1)
 	if model.defense:
-		$BattleView/CastleDefense.queue_redraw()
+		$BattleView/CastleDefense.refresh()
 	$SummonDock.refresh()
 	for guide in _guides:
 		guide.refresh(delta)
