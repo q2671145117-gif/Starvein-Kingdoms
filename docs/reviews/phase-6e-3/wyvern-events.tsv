@@ -1,0 +1,8 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+109	1.8167	hp#1000:-10.00	wyvern#1000:59.00,archer#1001:35.00	300
+166	2.7667	start-1	wyvern#1000:59.00,archer#1001:35.00	300
+187	3.1167	impact-1-true	wyvern#1000:59.00,archer#1001:35.00	300
+187	3.1167	hp#1001:-18.00	wyvern#1000:59.00,archer#1001:17.00	300
+187	3.1167	dive:x1.50	wyvern#1000:59.00,archer#1001:17.00	300
+199	3.3167	hp#1000:-10.00	wyvern#1000:49.00,archer#1001:17.00	300
+258	4.3000	end	wyvern#1000:49.00,archer#1001:17.00	300

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/titan_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/templar/titan/plates.png" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/art/units/templar/titan/core.png" id="core"]
+
+[resource]
+script = ExtResource("Rig")
+id = &"templar"
+atlas = ExtResource("atlas")
+core = ExtResource("core")
+size = Vector2(470, 520)
+hip = Vector2(240, 332)
+neck = Vector2(248, 217)
+shoulder = Vector2(176, 226)
+elbow = Vector2(151, 284)
+wrist = Vector2(148, 333)
+tip = Vector2(103, 510)
+off_shoulder = Vector2(315, 228)
+off_elbow = Vector2(337, 293)
+off_wrist = Vector2(352, 355)
+near_sole = Vector2(198, 511)
+far_sole = Vector2(301, 511)
+plates = Array[Rect2]([Rect2(94, 317, 100, 201)])
+core_rect = Rect2(113, 356, 67, 29)
+step_span = 34.0
+step_height = 22.0
+stroke = PackedFloat32Array(0.0, 4.0, 9.0, 13.0, 15.0, 19.0, 25.0, 33.0)
+arms = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-6, -9, -43, -8), Vector4(-2, -18, -103, -15), Vector4(8, -26, -132, -11), Vector4(-24, -12, -68, 6), Vector4(-19, -8, -49, 8), Vector4(-5, -3, -12, 2), Vector4(0, 0, 0, 0)])
+weight = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-4, 4, -2.5, 2), Vector4(-9, 6, -4, 4), Vector4(-13, 5, -6, 6), Vector4(16, 6, 6, -4), Vector4(11, 9, 4, -2), Vector4(2, 4, 1, 0), Vector4(0, 0, 0, 0)])

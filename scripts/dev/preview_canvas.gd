@@ -51,14 +51,28 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 	var target := Vector2.ZERO
 	var extent := 0.0
 	var margin := Vector2(12, 12)
+	var motion := appearance.active_motion() if not vectors_only else null
+	var caster := Animator.actor_transform(appearance, Vector2.UP * appearance.hover_lift(0) * appearance.scale_factor,
+			facing, 1.0, Animator.skill_action(skill), 0.0, vectors_only, skill)
 	match skill:
 		&"sword_array":
 			target.x = facing * stats.reach * 0.80
 			origin = target
 			extent = stats.volley_radius
-		&"sword_guard", &"barrier": extent = 34
-		&"rebirth": extent = 32
-		&"blessing", &"ward": extent = stats.support_radius
+		&"sword_guard", &"barrier":
+			extent = 34
+			if skill == &"barrier" and motion and motion.has_method(&"draw_barrier_status"):
+				origin = caster * appearance.hit_anchor
+				target = origin
+		&"rebirth":
+			extent = 32
+			if motion:
+				origin = caster * appearance.hit_anchor
+				target = origin
+		&"blessing", &"ward":
+			extent = stats.support_radius
+			if skill == &"blessing" and motion and motion.has_method(&"skill_release_anchor"):
+				origin = caster * Animator.skill_release_point(appearance, skill)
 		&"storm":
 			target.x = facing * stats.reach * 0.55
 			origin = target
@@ -76,11 +90,14 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 			if not vectors_only and appearance.active_motion():
 				var timing := stats.attack_timing
 				var local := Animator.weapon_point(appearance, 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
-				origin = Animator.actor_transform(appearance, Vector2.ZERO, facing, 1, &"skill", 0) * local + Figures.IMPACT_HEIGHT
+				origin = caster * local + Figures.IMPACT_HEIGHT
 		&"breath":
 			target.x = facing * stats.breath_radius
 			extent = deg_to_rad(stats.breath_half_angle)
 			margin.y += sin(extent) * stats.breath_radius
+			if motion and motion.has_method(&"skill_release_anchor"):
+				origin = caster * Animator.skill_release_point(appearance, skill) + Figures.IMPACT_HEIGHT
+				target += origin
 	if extent > 0 and skill != &"breath":
 		margin += Vector2(extent, extent if skill == &"sword_array" else extent * 0.55)
 	# Base coordinates are local to the visual feet, exactly as for a battle event.

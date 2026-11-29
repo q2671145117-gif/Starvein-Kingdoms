@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/titan_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/thunder_giant/titan/plates.png" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/art/units/thunder_giant/titan/core.png" id="core"]
+
+[resource]
+script = ExtResource("Rig")
+id = &"thunder_giant"
+atlas = ExtResource("atlas")
+core = ExtResource("core")
+size = Vector2(428, 520)
+hip = Vector2(220, 327)
+neck = Vector2(233, 134)
+shoulder = Vector2(302, 165)
+elbow = Vector2(322, 254)
+wrist = Vector2(355, 322)
+tip = Vector2(391, 279)
+off_shoulder = Vector2(105, 151)
+off_elbow = Vector2(78, 229)
+off_wrist = Vector2(61, 319)
+near_sole = Vector2(129, 508)
+far_sole = Vector2(306, 506)
+plates = Array[Rect2]([Rect2(0, 173, 140, 245), Rect2(285, 220, 143, 154)])
+core_rect = Rect2(168, 123, 164, 113)
+step_span = 35.0
+step_height = 24.0
+stroke = PackedFloat32Array(0.0, 4.0, 10.0, 14.0, 17.0, 22.0, 31.0, 40.0)
+arms = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-7, -9, 0, 8), Vector4(-27, -36, -3, 15), Vector4(-35, -42, -5, 18), Vector4(-56, -19, 4, 23), Vector4(-46, -23, 3, 14), Vector4(-10, -8, 0, 2), Vector4(0, 0, 0, 0)])
+weight = Array[Vector4]([Vector4(0, 0, 0, 0), Vector4(-3, 4, -3, 6), Vector4(-8, -2, -5, 10), Vector4(-10, -4, -5, 14), Vector4(12, -2, 6, -8), Vector4(9, 5, 4, -5), Vector4(2, 2, 1, -2), Vector4(0, 0, 0, 0)])

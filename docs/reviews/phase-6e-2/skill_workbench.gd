@@ -11,6 +11,10 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+func skill_samples() -> Dictionary:
+	return SKILLS
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]):
@@ -21,14 +25,15 @@ func _run() -> void:
 	root.add_child(viewer)
 	viewer.set_process(false)
 	var failures := 0
-	for id: StringName in SKILLS:
+	var samples := skill_samples()
+	for id: StringName in samples:
 		var index := 0
 		while viewer.roster.unit_types[index].id != id:
 			index += 1
 		var units: OptionButton = viewer.get_node("%Unit")
 		units.select(units.get_item_index(index))
 		units.item_selected.emit(units.selected)
-		for skill: StringName in SKILLS[id]:
+		for skill: StringName in samples[id]:
 			var actions: OptionButton = viewer.get_node("%Action")
 			for j in actions.item_count:
 				if actions.get_item_metadata(j) == skill:

@@ -36,9 +36,12 @@ static func artwork_for(profile: Profile, action: StringName, force_vector := fa
 
 ## Coordinates in the right-facing painting. The caller applies the same foot
 ## anchor and team transform as the body. A missing rig uses the profile anchor.
-static func weapon_point(profile: Profile, elapsed: float, progress: float, hit: float, end: float) -> Vector2:
+static func weapon_point(profile: Profile, elapsed: float, progress: float, hit: float, end: float,
+		local_target := Vector2.INF) -> Vector2:
 	var motion := profile.active_motion()
 	if motion:
+		if local_target.is_finite() and motion.has_method(&"weapon_point_aimed"):
+			return motion.weapon_point_aimed(profile, progress, hit, end, local_target)
 		if motion.has_method(&"weapon_point"):
 			return motion.weapon_point(profile, &"attack", elapsed, progress, hit, end)
 		if motion.has_method(&"release_anchor"):
@@ -46,6 +49,13 @@ static func weapon_point(profile: Profile, elapsed: float, progress: float, hit:
 		if motion.has_method(&"staff_anchor"):
 			return motion.staff_anchor(profile, &"attack", elapsed, progress, hit, end)
 	return profile.weapon_anchor
+
+
+static func skill_release_point(profile: Profile, skill: StringName) -> Vector2:
+	var motion := profile.active_motion()
+	if motion and motion.has_method(&"skill_release_anchor"):
+		return motion.skill_release_anchor(profile, skill)
+	return profile.effect_anchor
 
 
 static func uses_standee(profile: Profile, action: StringName, force_vector := false, skill: StringName = &"") -> bool:
@@ -150,7 +160,7 @@ static func actor_transform(profile: Profile, foot: Vector2, facing: float, zoom
 
 static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: int, action: StringName,
 		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, stride := 0.0,
-		force_vector := false, skill: StringName = &"", hurt_flash := -1.0) -> bool:
+		force_vector := false, skill: StringName = &"", hurt_flash := -1.0, local_target := Vector2.INF) -> bool:
 	var clip := artwork_for(profile, action, force_vector, skill)
 	var texture: Texture2D
 	var mask: Texture2D
@@ -170,6 +180,9 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
 			var motion := profile.active_motion()
+			if action == &"attack" and local_target.is_finite() and motion and motion.has_method(&"draw_aimed_actor"):
+				if motion.draw_aimed_actor(canvas, profile, side, elapsed, progress, hit_ratio, end_ratio, tint, local_target):
+					return true
 			if motion and not skill.is_empty() and action == skill_action(skill) and motion.has_method(&"draw_named_actor"):
 				if motion.draw_named_actor(canvas, profile, side, skill, elapsed, tint):
 					return true

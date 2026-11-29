@@ -1,0 +1,10 @@
+unit	idle_vs_still_mask_iou	march_or_flight_changed_pixels	windup_vs_release_changed_pixels	clipped_frames
+templar	0.9647	7853	8254	0
+frost_giant	0.9702	14893	16369	0
+wyvern	0.7938	14345	15967	0
+sky_warrior	0.9185	10538	11717	0
+thunder_giant	0.9591	11717	11859	0
+phoenix	0.7908	16321	18058	0
+star_cannon	0.9757	13438	16962	0
+dragon_king	0.8472	19186	23167	0
+star_queen	0.9852	23054	23841	0

@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/sentinel_motion.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 42.0
+motion_preview_bounds = Rect2(-41,-86,135,94)
 unit_id = &"sky_warrior"
 template = &"spear"
 amplitude = 1.08

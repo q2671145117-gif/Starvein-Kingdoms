@@ -1,0 +1,10 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+100	1.6667	start-1	thunder_giant#1000:112.00,golem#1001:160.00,golem#1002:160.00,golem#1003:160.00	300
+140	2.3333	effect:chain:916.2,627.2>954.5,651.4:0.000	thunder_giant#1000:112.00,golem#1001:160.00,golem#1002:160.00,golem#1003:160.00	300
+140	2.3333	effect:chain:954.5,651.4>954.3,600.6:0.000	thunder_giant#1000:112.00,golem#1001:160.00,golem#1002:160.00,golem#1003:160.00	300
+140	2.3333	cast-thunder_giant#1000:chain	thunder_giant#1000:112.00,golem#1001:160.00,golem#1002:160.00,golem#1003:160.00	300
+140	2.3333	impact-1-true	thunder_giant#1000:112.00,golem#1001:160.00,golem#1002:160.00,golem#1003:160.00	300
+140	2.3333	hp#1001:-13.00	thunder_giant#1000:112.00,golem#1001:147.00,golem#1002:154.00,golem#1003:151.00	300
+140	2.3333	hp#1002:-6.00	thunder_giant#1000:112.00,golem#1001:147.00,golem#1002:154.00,golem#1003:151.00	300
+140	2.3333	hp#1003:-9.00	thunder_giant#1000:112.00,golem#1001:147.00,golem#1002:154.00,golem#1003:151.00	300
+222	3.7000	end	thunder_giant#1000:112.00,golem#1001:147.00,golem#1002:154.00,golem#1003:151.00	300

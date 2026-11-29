@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/astral_cannon.gd" id="Astral"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Astral")
 unit_id = &"star_cannon"
 template = &"siege"
 amplitude = 1.16

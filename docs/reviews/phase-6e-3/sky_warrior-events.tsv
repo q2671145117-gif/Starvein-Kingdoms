@@ -1,0 +1,11 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+54	0.9000	start-1	sky_warrior#1000:64.00,griffin#1001:100.00,golem#1002:160.00	300
+77	1.2833	impact-1-true	sky_warrior#1000:64.00,griffin#1001:100.00,golem#1002:160.00	300
+77	1.2833	air#1001:x1.50	sky_warrior#1000:64.00,griffin#1001:100.00,golem#1002:160.00	300
+77	1.2833	hp#1001:-15.00	sky_warrior#1000:64.00,griffin#1001:85.00,golem#1002:160.00	300
+143	2.3833	hp#1000:-18.00	sky_warrior#1000:46.00,griffin#1001:85.00,golem#1002:160.00	300
+148	2.4667	start-2	sky_warrior#1000:46.00,griffin#1001:85.00,golem#1002:160.00	300
+171	2.8500	impact-2-true	sky_warrior#1000:46.00,griffin#1001:85.00,golem#1002:160.00	300
+171	2.8500	air#1001:x1.50	sky_warrior#1000:46.00,griffin#1001:85.00,golem#1002:160.00	300
+171	2.8500	hp#1001:-15.00	sky_warrior#1000:46.00,griffin#1001:70.00,golem#1002:160.00	300
+222	3.7000	end	sky_warrior#1000:46.00,griffin#1001:70.00,golem#1002:160.00	300

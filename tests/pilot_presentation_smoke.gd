@@ -5,12 +5,14 @@ const Figures := preload("res://scripts/combat/battle_figures.gd")
 const U := BattleModel.Unit
 const K := BattleModel.Stats.Kind
 const DT := 1.0 / 60.0
-# The approved pilots, nine Knight-age and nine Magic-age painters overlap by two.
+# Each combat-ready unit must resolve its production artwork, including all ten Legendary-age units.
 const ANIMATED_ROSTER: Array[StringName] = [
 	&"archer", &"captain", &"catapult", &"crossbowman", &"knight", &"light_cavalry",
 	&"mage", &"sharpshooter", &"spearman", &"swordsman", &"wuji_sword_immortal",
 	&"magic_swordsman", &"golem", &"frost_mage", &"griffin", &"priest", &"fire_spirit",
 	&"archmage", &"elf_queen",
+	&"templar", &"frost_giant", &"wyvern", &"sky_warrior", &"thunder_giant", &"phoenix",
+	&"star_cannon", &"dragon_king", &"star_queen",
 ]
 
 
@@ -31,7 +33,7 @@ func _run() -> void:
 					"%s retains its original still in both kingdoms" % stats.id)
 			_check(profile.active_motion().has_method(&"draw_actor"), "%s painter loads" % stats.id)
 	_check(pilots.size() == ANIMATED_ROSTER.size() and ANIMATED_ROSTER.all(pilots.has),
-			"production motions match the approved pilots and exact Knight/Magic-age review rosters: %s" % [pilots])
+			"production motions match the formal 28-unit roster across all three ages: %s" % [pilots])
 
 	for team in 2:
 		_test_contact(model, figures, team)

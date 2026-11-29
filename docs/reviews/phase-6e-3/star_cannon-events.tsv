@@ -1,0 +1,11 @@
+step	time_s	event	hp_at_observation	red_castle_hp
+141	2.3500	start-1	star_cannon#1000:60.00	300
+213	3.5500	impact-1-true	star_cannon#1000:60.00	272
+213	3.5500	gate-hit	star_cannon#1000:60.00	272
+351	5.8500	start-2	star_cannon#1000:60.00	272
+423	7.0500	impact-2-true	star_cannon#1000:60.00	244
+561	9.3500	start-3	star_cannon#1000:60.00	244
+633	10.5500	cast-star_cannon#1000:siege	star_cannon#1000:60.00	244
+633	10.5500	effect:siege:1402.0,640.0>1690.0,640.0:0.000	star_cannon#1000:60.00	244
+633	10.5500	impact-3-true	star_cannon#1000:60.00	200
+704	11.7333	end	star_cannon#1000:60.00	200

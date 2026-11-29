@@ -93,8 +93,10 @@ func _chill(side: int) -> void:
 			"rejected weaker attack cannot repaint or refresh the mage chill")
 	victim.effects.advance(2.41)
 	_resolve(titan, victim)
-	_check(victim.effects.frost_left == 2.0 and pose.frost_motion == null,
-			"new titan-only slow after expiry does not inherit the mage painter")
+	var titan_artist := Animator.profile_for(titan.stats.id).active_motion()
+	_check(victim.effects.frost_left == 2.0 and titan_artist != null and titan_artist != artist
+			and pose.frost_motion == titan_artist and titan_artist.has_method(&"draw_frost_status"),
+			"new titan-only slow after expiry selects its own painter")
 
 
 func _burn(side: int) -> void:

@@ -11,17 +11,18 @@ const ACTIONS := [&"walk", &"attack", &"attack", &"die"]
 
 class Board extends Node2D:
 	var pass_id := 0
+	var actors := PackedStringArray(IDS)
 
 	func _draw() -> void:
 		for row in ACTIONS.size():
-			for column in IDS.size():
-				var stats := load("res://resources/units/%s.tres" % IDS[column]) as Stats
-				var profile := Animator.profile_for(IDS[column])
+			for column in actors.size():
+				var stats := load("res://resources/units/%s.tres" % actors[column]) as Stats
+				var profile := Animator.profile_for(actors[column])
 				var side := (pass_id + column) % 2
 				var action: StringName = ACTIONS[row]
 				if row == 0 and stats.layer == Stats.AIR:
 					action = &"fly"
-				var foot := Vector2(column * 240 + 120, row * 270 + 210)
+				var foot := Vector2((column + 0.5) * (1920.0 / actors.size()), row * 270 + 210)
 				var zoom := Scale.troop_scale(stats)
 				var hit := stats.attack_timing.hit_ratio
 				var end := stats.attack_timing.follow_through_end_ratio
@@ -53,6 +54,13 @@ func _write() -> void:
 	root.add_child(viewport)
 	var board := Board.new()
 	viewport.add_child(board)
+	var selection := OS.get_environment("SV_REVIEW_MESH_IDS")
+	if not selection.is_empty():
+		board.actors = selection.split(",",false)
+		if board.actors.is_empty() or board.actors.size()>8:
+			push_error("Select between one and eight actors.")
+			quit(1)
+			return
 	for size in [Vector2i(1920,1080), Vector2i(1280,720)]:
 		viewport.size = size
 		board.scale = Vector2.ONE * float(viewport.size.x) / 1920.0

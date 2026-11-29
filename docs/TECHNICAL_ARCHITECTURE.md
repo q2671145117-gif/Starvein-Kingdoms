@@ -57,6 +57,18 @@
 
 普通攻击、附加状态和净治疗具有不同的取样来源。只在魔剑士发出实际 `cleave` 时显示范围剑气。冰霜受击点由 `attacked` 决定，持续结霜使用敌人身上已接受的减速计时。燃烧、庇护与屏障读取各自剩余时间。恢复花瓣跟随 `health_restored` 的实际病人，目标死亡或涅槃即结束。该信号合并同一步同一人的净恢复量，画面不会为每个可能的治疗者再增加一份目标特效。 [战场表现](../scripts/combat/battle_figures.gd) · [反馈回归](../tests/magic_feedback_smoke.gd)
 
+
+## 6E-3 传奇技能的表现事件
+
+近战接触、减速、连锁的各段端点、冲锋加成、涅槃、攻城蓄能、龙息扇形和星神祝福沿用模拟的原有事件。绘制层将武器局部坐标经过蓝红朝向、单位脚锚和战场投影，取得实际画面中的出手点。神谕天卫使用同一姿态计算画中枪尖和枪芒起点。释放后保留当次枪杆的方向，下一次起手重新取样。龙息从本角色的龙口沿释放时锁定的方向与长度绘制。普通攻击前摇和吐息同一步触发时，使用实际正在显示的颈部姿态逐步采样嘴唇；已发出的短暂余辉在死亡时留在最后的位置淡出。[画面采样](../scripts/visuals/unit_animation.gd) · [战场事件与锚点](../scripts/combat/battle_figures.gd)
+
+星神的祝福区域由原有 `skill_effect` 公布。新增只读通知 `blessing_shield_applied(caster, recipient)`，在既有的护盾应用函数返回成功时发出，允许绘制层区分获得治疗与实际获盾的人。较强护盾拒绝覆盖时没有新的星神盾纹。神凰每次召唤的第一次致命命中立即进入新生命周期，之后的短暂太阳神火特效随存活神凰移动。新生命周期结束或重新开局即移除残留特效。装饰与技能纹理读取暂停感知的表现时钟。[祝福结算](../scripts/combat/magic_abilities.gd) · [专项验证](../tests/legend_feedback_smoke.gd)
+
+
+### 传奇飞行角色的密阵绘制
+
+三种飞行生物按动作与姿态缓存已变形的原画网格。密阵分支复用现有 96/80 人数阈值，读取各部件离线生成的透明区三角形掩码，压缩未引用顶点。原有普通、近景和武器位置使用精细版本。角色朝向、图像比例、地面投影和世界坐标独立于这次显示精度切换。[飞行网格与缓存](../scripts/visuals/legendary_age/sky_motion.gd) · [原画核查](reviews/phase-6e-3/sky-art.md)
+
 ## 无极剑仙的飞剑与结算
 
 - 三个制作资源分别记录御剑术的飞行速度和剑意上限、阵的轮次和伤害、护体的生命阈值和吸收量。单位在部署时创建独立的剑意、施法进度、技能冷却和护盾触发记录。[剑仙数据](../resources/units/wuji_sword_immortal.tres) · [个体状态](../scripts/combat/wuji_sword_state.gd)
@@ -269,6 +281,13 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/magic_arcane_motion_smoke.gd
 & $godot --headless --path . --script res://tests/magic_wings_motion_smoke.gd
 & $godot --headless --path . --script res://tests/magic_grove_motion_smoke.gd
+& $godot --headless --path . --script res://tests/legend_feedback_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_painted_timing_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_titan_motion_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_sentinel_motion_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_sky_motion_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_astral_motion_smoke.gd
+& $godot --headless --path . --script res://tests/legendary_aerial_crowd_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/astral_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/west_planet.png" id="west_planet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/east_planet.png" id="east_planet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/palm_orb.png" id="palm_orb"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/crown_gem.png" id="crown_gem"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/body.png" id="body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/zodiac.png" id="zodiac"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_queen/astral/foot_ring.png" id="foot_ring"]
+
+[resource]
+script = ExtResource("Rig")
+source_size = Vector2(520, 401)
+plates = Dictionary[StringName, Texture2D]({&"west_planet": ExtResource("west_planet"), &"east_planet": ExtResource("east_planet"), &"palm_orb": ExtResource("palm_orb"), &"crown_gem": ExtResource("crown_gem"), &"body": ExtResource("body"), &"zodiac": ExtResource("zodiac"), &"foot_ring": ExtResource("foot_ring")})
+origins = Dictionary[StringName, Vector2]({&"west_planet": Vector2(51, 109), &"east_planet": Vector2(460, 128), &"palm_orb": Vector2(366, 128), &"crown_gem": Vector2(129, 33), &"body": Vector2(0, 0), &"zodiac": Vector2(112, 48), &"foot_ring": Vector2(135, 360)})

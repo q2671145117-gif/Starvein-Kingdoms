@@ -32,6 +32,9 @@ class VisualEffect:
 	var artwork: Animator.Profile.Clip
 	var artwork_transform := Transform2D.IDENTITY
 	var casting_unit: Unit
+	var rebirth_unit: Unit
+	var breath_unit: Unit
+	var breath_ray := Vector2.ZERO
 	var patient: Unit
 	var patient_reborn := false
 	var motion: Script
@@ -55,6 +58,9 @@ class ActorState:
 	var pending_skills: Array[StringName] = []
 	var painted_contact_until := 0.0
 	var frost_motion: Script
+	var blessing_shield_motion: Script
+	var release_aim := Vector2.INF
+	var aimed_sequence := -1
 	var sword_guard_until := 0.0
 	var shadow_radius := 17.0
 	var last_position := Vector2.ZERO
@@ -88,6 +94,7 @@ func bind(model: Simulation) -> void:
 		_model.skill_performed.disconnect(_on_skill)
 		_model.unit_removed.disconnect(_on_removed)
 		_model.health_restored.disconnect(_on_health_restored)
+		_model.blessing_shield_applied.disconnect(_on_blessing_shield)
 	_model = model
 	if is_instance_valid(_model):
 		_model.recruited.connect(_on_recruited)
@@ -97,6 +104,7 @@ func bind(model: Simulation) -> void:
 		_model.skill_performed.connect(_on_skill)
 		_model.unit_removed.connect(_on_removed)
 		_model.health_restored.connect(_on_health_restored)
+		_model.blessing_shield_applied.connect(_on_blessing_shield)
 	reset_visuals()
 
 
@@ -108,6 +116,11 @@ func reset_visuals() -> void:
 	_gate_offsets.clear()
 	_gate_start.clear()
 	queue_redraw()
+
+
+## Ambient movement such as orbiting stars continues across changes of body pose.
+func presentation_seconds() -> float:
+	return _clock
 
 
 func advance_visuals(delta: float) -> void:
@@ -147,6 +160,29 @@ func advance_visuals(delta: float) -> void:
 			_gate_offsets.erase(unit)
 	for index in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[index]
+		if effect.rebirth_unit:
+			if effect.rebirth_unit.hp <= 0.0:
+				_effects.remove_at(index)
+				continue
+			var offset := visual_hit_point(effect.rebirth_unit) - effect.end
+			effect.start += offset
+			effect.end += offset
+			effect.artwork_transform.origin += offset
+		if effect.breath_unit:
+			var source := effect.breath_unit
+			if source.hp > 0:
+				# A held ordinary wind-up can win the body pose on the same
+				# tick. Sample the painted lips after actor states are updated.
+				var pose := _state_for(source)
+				var profile := Animator.profile_for(source.stats.id)
+				var timing := source.stats.attack_timing
+				var mouth: Vector2 = effect.motion.breath_mouth(profile, pose.action, _clock - pose.since,
+						source.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
+				effect.start = _unit_attachment(source) * mouth
+				effect.end = effect.start + effect.breath_ray
+			else:
+				# The already emitted plume finishes fading where the bearer fell.
+				effect.breath_unit = null
 		if effect.patient:
 			if effect.patient.hp <= 0.0 or effect.patient.reborn != effect.patient_reborn:
 				_effects.remove_at(index)
@@ -182,6 +218,12 @@ func _state_for(unit: Unit) -> ActorState:
 func _on_skill(unit: Unit, skill: StringName) -> void:
 	var state := _state_for(unit)
 	var profile := Animator.profile_for(unit.stats.id)
+	if skill in [&"barrier", &"sword_guard", &"rebirth"]:
+		state.blessing_shield_motion = null
+	if skill == &"rebirth":
+		state.pending_skills.clear()
+		_start_skill(unit, state, skill)
+		return
 	if Animator.has_named_pose(profile, skill):
 		# Keep the locked ordinary attack's release pose. A dedicated clip gets
 		# its own playback time when the body is free; its effect appears now.
@@ -255,6 +297,13 @@ func _on_health_restored(patient: Unit, amount: float) -> void:
 	queue_redraw()
 
 
+func _on_blessing_shield(caster: Unit, recipient: Unit) -> void:
+	var state := _state_for(recipient)
+	state.sword_guard_until = 0.0
+	state.blessing_shield_motion = Animator.profile_for(caster.stats.id).active_motion()
+	queue_redraw()
+
+
 func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> void:
 	var type: Effect
 	var seconds := 0.24
@@ -282,13 +331,19 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var source := _at_position(origin, side, kind)
 	var facing := 1.0 if target.x > origin.x or (target.x == origin.x and side == Simulation.BLUE) else -1.0
 	var body := _unit_attachment(source) if source else _attachment_transform(stats, Basin.ground(origin), facing)
+	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var weapon_point := profile.weapon_anchor
 	var motion := profile.active_motion()
 	if motion and stats.attack_timing:
 		var timing := stats.attack_timing
-		weapon_point = Animator.weapon_point(profile, 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
+		var local_aim := Vector2.INF
+		if source and motion.has_method(&"weapon_point_aimed"):
+			local_aim = body.affine_inverse() * contact
+			var state := _state_for(source)
+			state.release_aim = local_aim
+			state.aimed_sequence = source.attack_sequence
+		weapon_point = Animator.weapon_point(profile, 0.0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio, local_aim)
 	var anchor := body * weapon_point
-	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var victim := _at_position(target, 1 - side)
 	if victim:
 		if motion:
@@ -357,6 +412,9 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 		&"ward", &"blessing":
 			start = _ground_foot(unit)
 			end = start
+			var motion := profile.active_motion()
+			if skill == &"blessing" and motion and motion.has_method(&"skill_release_anchor"):
+				start = body * Animator.skill_release_point(profile, skill)
 		&"storm", &"cleave":
 			start = _target_contact(target, 1 - unit.side, true)
 			end = start
@@ -372,7 +430,7 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 			start = _target_contact(origin, 1 - unit.side)
 			end = _target_contact(target, 1 - unit.side)
 		&"breath":
-			start = body * profile.effect_anchor
+			start = body * Animator.skill_release_point(profile, skill)
 			end = start + Basin.ground(target) - Basin.ground(origin)
 		&"barrier", &"rebirth", &"sword_guard":
 			start = visual_hit_point(unit)
@@ -393,6 +451,11 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 	if skill == &"sword_array":
 		effect.casting_unit = unit
 		effect.duration = unit.stats.volley_duration
+	elif skill == &"rebirth":
+		effect.rebirth_unit = unit
+	elif skill == &"breath" and not effect.artwork and effect.motion and effect.motion.has_method(&"breath_mouth"):
+		effect.breath_unit = unit
+		effect.breath_ray = end - start
 	_effects.append(effect)
 	queue_redraw()
 
@@ -595,9 +658,19 @@ func _draw_unit(unit: Unit) -> void:
 		elapsed = state.gait_cycles
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
 	var body_foot := foot - Vector2(0, bob)
-	draw_set_transform_matrix(battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill))
+	var body := battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill)
+	draw_set_transform_matrix(body)
 	var stride := state.gait_cycles if timing and timing.move_during_swing and state.gait_distance > 0 else swing * 3.5
-	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end, stride, false, state.skill, unit.hurt_flash)
+	var local_aim := Vector2.INF
+	if state.action == &"attack" and profile.pilot_motion and profile.pilot_motion.has_method(&"draw_aimed_actor"):
+		if unit.attack_phase == Unit.AttackPhase.FOLLOW_THROUGH and state.aimed_sequence == unit.attack_sequence:
+			local_aim = state.release_aim
+		elif unit.attack_phase == Unit.AttackPhase.WINDUP:
+			var target := _windup_destination(unit)
+			if target.is_finite():
+				local_aim = body.affine_inverse() * target
+	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end,
+			stride, false, state.skill, unit.hurt_flash, local_aim)
 	var attachment := _attachment_transform(unit.stats, body_foot, facing)
 	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
@@ -609,7 +682,9 @@ func _draw_unit(unit: Unit) -> void:
 		SwordView.draw_guard(self, center, 32.0, shield_phase, unit.side)
 	elif effects.shield_hp > 0:
 		var motion := profile.active_motion()
-		if motion and motion.has_method(&"draw_barrier_status"):
+		if state.blessing_shield_motion and state.blessing_shield_motion.has_method(&"draw_blessing_shield"):
+			state.blessing_shield_motion.draw_blessing_shield(self, center, 32.0, effects.shield_left, _accent_quality())
+		elif motion and motion.has_method(&"draw_barrier_status"):
 			motion.draw_barrier_status(self, center, 32.0, effects.shield_left, _accent_quality())
 		else:
 			draw_circle(center, 32.0, Color("#94d9f12b"))
@@ -641,7 +716,7 @@ func _draw_unit(unit: Unit) -> void:
 		var motion := profile.active_motion()
 		var destination := _windup_destination(unit)
 		if motion and destination.is_finite():
-			var grip := Animator.weapon_point(profile, elapsed, unit.attack_progress(), hit, end)
+			var grip := Animator.weapon_point(profile, elapsed, unit.attack_progress(), hit, end, local_aim)
 			if motion.has_method(&"shot_origin"):
 				grip = motion.shot_origin(profile)
 			draw_set_transform(Vector2.ZERO)

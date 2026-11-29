@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/titan_frost_giant.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 50.388000
+motion_preview_bounds = Rect2(-70, -118, 150, 132)
 unit_id = &"frost_giant"
 template = &"heavy"
 amplitude = 1.18

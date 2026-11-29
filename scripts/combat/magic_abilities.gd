@@ -79,7 +79,8 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 	cast.call(unit, &"storm", center.visual_position(), s.storm_radius)
 
 
-static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Callable, performed: Signal) -> void:
+static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], cast: Callable, performed: Signal,
+		shield_applied := Signal()) -> void:
 	var s := unit.stats
 	var e := unit.effects
 	var can_bless := unit.blessings_remaining != 0 and e.blessing_left <= 0.000001
@@ -108,8 +109,9 @@ static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], ca
 			return a.serial < b.serial if a_ratio == b_ratio else a_ratio < b_ratio)
 		for i in mini(s.support_limit, wounded.size()):
 			heals[wounded[i]] = heals.get(wounded[i], 0.0) + s.blessing_heal
-		if s.blessing_shield > 0:
-			wounded[0].effects.shield(s.blessing_shield, s.blessing_shield_duration)
+		if s.blessing_shield > 0 and wounded[0].effects.shield(s.blessing_shield, s.blessing_shield_duration):
+			if not shield_applied.is_null():
+				shield_applied.emit(unit, wounded[0])
 		if unit.blessings_remaining > 0:
 			unit.blessings_remaining -= 1
 		e.blessing_left = s.blessing_cooldown

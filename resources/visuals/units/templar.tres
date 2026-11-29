@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/unit_visual_profile.gd" id="Visual"]
 
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/titan_templar.gd" id="Motion"]
+
 [resource]
 script = ExtResource("Visual")
+pilot_motion = ExtResource("Motion")
+gait_cycle_distance = 35.837308
+motion_preview_bounds = Rect2(-65, -80, 136, 92)
 unit_id = &"templar"
 template = &"shield"
 amplitude = 1.0

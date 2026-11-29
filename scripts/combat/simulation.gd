@@ -11,6 +11,8 @@ signal sword_landed(shot: SwordFlight.Shot)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
 signal health_restored(patient: Unit, amount: float)
+## The blessing's shield was actually accepted; healing is still reported after settlement.
+signal blessing_shield_applied(caster: Unit, recipient: Unit)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
@@ -501,7 +503,7 @@ func _tick(delta: float) -> void:
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
 			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed)
 		if unit.stats.support_radius > 0:
-			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed)
+			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed, blessing_shield_applied)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.stats.attack_timing:

@@ -1,0 +1,310 @@
+git	path	用途
+A	art_sources/frost_giant/phase6e3/occlusion.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/templar/phase6e3/occlusion.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/thunder_giant/phase6e3/occlusion.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/astral_court/README.md	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/astral_court/celestial_prints.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/legendary_sky/README.md	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/legendary_sky/aerial_breath_master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/legendary_sky/solar_feathers_master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/legendary_titans/master.png	原图遮挡底图、技能效果母版或美术制作记录
+A	art_sources/vfx/sentinel_lance/holy_lance.png	原图遮挡底图、技能效果母版或美术制作记录
+A	assets/art/animation/legendary_sky/dragon_king.png	翼龙、神凰或龙神的正式原画部件图集
+A	assets/art/animation/legendary_sky/dragon_king.png.import	Godot 纹理导入配置
+A	assets/art/animation/legendary_sky/phoenix.png	翼龙、神凰或龙神的正式原画部件图集
+A	assets/art/animation/legendary_sky/phoenix.png.import	Godot 纹理导入配置
+A	assets/art/animation/legendary_sky/wyvern.png	翼龙、神凰或龙神的正式原画部件图集
+A	assets/art/animation/legendary_sky/wyvern.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/astral_contact.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/astral_contact.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/feather_cocoon.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/feather_cocoon.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/royal_breath.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/royal_breath.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/sky_claw.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/sky_claw.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/slipstream.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/slipstream.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/sun_bolt.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/sun_bolt.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/sun_feather.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/sun_feather.png.import	Godot 纹理导入配置
+A	assets/art/effects/legendary_sky/sun_wheel.png	突袭、涅槃或太古龙息的独立纹理
+A	assets/art/effects/legendary_sky/sun_wheel.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_giant/titan/core.png	永冻泰坦局部动作图层
+A	assets/art/units/frost_giant/titan/core.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_giant/titan/crown_ice.png	永冻泰坦局部动作图层
+A	assets/art/units/frost_giant/titan/crown_ice.png.import	Godot 纹理导入配置
+A	assets/art/units/frost_giant/titan/plates.png	永冻泰坦局部动作图层
+A	assets/art/units/frost_giant/titan/plates.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/cuirass.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/cuirass.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/front_greave.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/front_greave.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/halberd_hand.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/halberd_hand.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/leading_wing.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/leading_wing.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/march_cuirass.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/march_cuirass.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/rear_greave.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/rear_greave.png.import	Godot 纹理导入配置
+A	assets/art/units/sky_warrior/sentinel/trailing_wing.png	神谕天卫局部动作图层
+A	assets/art/units/sky_warrior/sentinel/trailing_wing.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/body.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/body.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/crown_coil.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/crown_coil.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/crown_coil_turn.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/crown_coil_turn.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/muzzle.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/muzzle.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/prism.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/prism.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/throat_coil.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/throat_coil.png.import	Godot 纹理导入配置
+A	assets/art/units/star_cannon/astral/throat_coil_turn.png	天穹裁决者局部动作图层
+A	assets/art/units/star_cannon/astral/throat_coil_turn.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/body.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/body.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/crown_gem.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/crown_gem.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/east_planet.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/east_planet.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/foot_ring.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/foot_ring.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/palm_orb.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/palm_orb.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/west_planet.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/west_planet.png.import	Godot 纹理导入配置
+A	assets/art/units/star_queen/astral/zodiac.png	永恒星神局部动作图层
+A	assets/art/units/star_queen/astral/zodiac.png.import	Godot 纹理导入配置
+A	assets/art/units/templar/titan/core.png	圣谕骑士局部动作图层
+A	assets/art/units/templar/titan/core.png.import	Godot 纹理导入配置
+A	assets/art/units/templar/titan/plates.png	圣谕骑士局部动作图层
+A	assets/art/units/templar/titan/plates.png.import	Godot 纹理导入配置
+A	assets/art/units/thunder_giant/titan/arc_chip.png	雷霆泰坦局部动作图层
+A	assets/art/units/thunder_giant/titan/arc_chip.png.import	Godot 纹理导入配置
+A	assets/art/units/thunder_giant/titan/core.png	雷霆泰坦局部动作图层
+A	assets/art/units/thunder_giant/titan/core.png.import	Godot 纹理导入配置
+A	assets/art/units/thunder_giant/titan/plates.png	雷霆泰坦局部动作图层
+A	assets/art/units/thunder_giant/titan/plates.png.import	Godot 纹理导入配置
+A	assets/art/vfx/astral_court/corona.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/astral_court/corona.png.import	Godot 纹理导入配置
+A	assets/art/vfx/astral_court/galaxy.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/astral_court/galaxy.png.import	Godot 纹理导入配置
+A	assets/art/vfx/astral_court/lance.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/astral_court/lance.png.import	Godot 纹理导入配置
+A	assets/art/vfx/astral_court/prism_impact.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/astral_court/prism_impact.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/blade_light.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/blade_light.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/fork.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/fork.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/frost_bloom.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/frost_bloom.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/lightning.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/lightning.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/shelter.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/shelter.png.import	Godot 纹理导入配置
+A	assets/art/vfx/legendary_titans/star.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/legendary_titans/star.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sentinel_lance/corona.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sentinel_lance/corona.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sentinel_lance/feather.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sentinel_lance/feather.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sentinel_lance/sunflight.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sentinel_lance/sunflight.png.import	Godot 纹理导入配置
+A	assets/art/vfx/sentinel_lance/wing_wake.png	各角色施法、命中、持续状态与退场效果纹理
+A	assets/art/vfx/sentinel_lance/wing_wake.png.import	Godot 纹理导入配置
+M	docs/ANIMATION_SYSTEM.md	玩法、技术约定、验收说明或开发记录
+M	docs/DEVELOPMENT_LOG.md	玩法、技术约定、验收说明或开发记录
+M	docs/GDD_V1.0.md	玩法、技术约定、验收说明或开发记录
+M	docs/TECHNICAL_ARCHITECTURE.md	玩法、技术约定、验收说明或开发记录
+M	docs/reviews/phase-6e-2/compare_crowd_art.py	原生游戏采集、姿态校验或审片打包工具
+M	docs/reviews/phase-6e-2/crowd_art_samples.gd	原生游戏采集、姿态校验或审片打包工具
+M	docs/reviews/phase-6e-2/skill_workbench.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/README.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/aerial-crowd-art-poses.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/aerial-crowd-art-summary.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/aerial-crowd.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/aerial-dense-1080.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/aerial-dense-720.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/aerial-fine-1080.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/aerial-fine-720.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/aerial-mesh-counts.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/art-review.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/astral-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/capture-verification.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/capture.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/crowd-1080.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/crowd-720.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/crowd.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/dragon-breath-mouth-release.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/dragon_breath-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/dragon_breath-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/dragon_breath-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/dragon_breath.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/dragon_king-breath-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/dragon_king-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/dragon_king-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/dragon_king-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/dragon_king-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/dragon_king.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/files.tsv	本批逐文件清单
+A	docs/reviews/phase-6e-3/frame-times.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/frost_giant-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/frost_giant-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/frost_giant-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/frost_giant-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/frost_giant-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/frost_giant.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/headless-results.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/legendary-contact.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/mixed-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/mixed-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/mixed-full.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/mixed-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/mixed.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/package.py	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/performance.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/phoenix-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/phoenix-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/phoenix-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/phoenix-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/phoenix-rebirth-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/phoenix-rebirth.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/phoenix.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/pose-metrics.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/red-departures.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/red-departures.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/red-departures.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/roster-coverage.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/roster_audit.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/sentinel-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/skill_workbench.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/sky-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/sky-rigs.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/sky_rigs.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/sky_warrior-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/sky_warrior-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/sky_warrior-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/sky_warrior-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/sky_warrior.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/star-blessing.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/star_cannon-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/star_cannon-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_cannon-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/star_cannon-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_cannon-siege-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_cannon.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/star_queen-blessing-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_queen-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/star_queen-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_queen-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/star_queen-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/star_queen.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/stress.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/team-registration.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/team_registration.py	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/templar-barrier-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/templar-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/templar-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/templar-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/templar-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/templar-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/templar.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/thunder_giant-chain-f6.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/thunder_giant-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/thunder_giant-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/thunder_giant-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/thunder_giant-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/thunder_giant-rig.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/thunder_giant.mp4	Godot 对局实录
+A	docs/reviews/phase-6e-3/titan-art.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/titan_rig_board.gd	原生游戏采集、姿态校验或审片打包工具
+A	docs/reviews/phase-6e-3/touch-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/verification.md	审片索引、专项说明、实测数据或补图需求
+A	docs/reviews/phase-6e-3/workbench-metrics.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/wyvern-events.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/wyvern-frames.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/wyvern-keyframes.tsv	原生采样、事件、性能或测试记录
+A	docs/reviews/phase-6e-3/wyvern-poses.webp	实战帧、动作姿态或技能预览截图
+A	docs/reviews/phase-6e-3/wyvern.mp4	Godot 对局实录
+A	resources/visuals/legendary_age/astral_cannon.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/astral_queen.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/sentinel_sky_warrior.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/sky_dragon_king.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/sky_phoenix.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/sky_wyvern.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/titan_frost_giant.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/titan_templar.tres	按原画独立配置的角色关节、武器或特效位置
+A	resources/visuals/legendary_age/titan_thunder_giant.tres	按原画独立配置的角色关节、武器或特效位置
+M	resources/visuals/units/dragon_king.tres	太古龙神安装独立动作配置
+M	resources/visuals/units/frost_giant.tres	永冻泰坦安装独立动作配置
+M	resources/visuals/units/phoenix.tres	曜日神凰安装独立动作配置
+M	resources/visuals/units/sky_warrior.tres	神谕天卫安装独立动作配置
+M	resources/visuals/units/star_cannon.tres	天穹裁决者安装独立动作配置
+M	resources/visuals/units/star_queen.tres	永恒星神安装独立动作配置
+M	resources/visuals/units/templar.tres	圣谕骑士安装独立动作配置
+M	resources/visuals/units/thunder_giant.tres	雷霆泰坦安装独立动作配置
+M	resources/visuals/units/wyvern.tres	苍穹翼龙安装独立动作配置
+M	scripts/combat/battle_figures.gd	从真实命中、治疗及状态读取战场反馈
+M	scripts/combat/magic_abilities.gd	公布实际生效的星神盾的施法者及受益者
+M	scripts/combat/simulation.gd	公布实际生效的星神盾的施法者及受益者
+M	scripts/dev/preview_canvas.gd	在 F6 预览画布内显示各技能的实际贴图
+A	scripts/visuals/legendary_age/astral_cannon.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/astral_cannon.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/astral_canvas.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/astral_canvas.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/astral_queen.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/astral_queen.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/astral_rig.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/astral_rig.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sentinel_ink.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sentinel_ink.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sentinel_motion.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sentinel_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sky_dragon_king.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sky_dragon_king.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sky_motion.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sky_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sky_phoenix.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sky_phoenix.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sky_rig.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sky_rig.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/sky_wyvern.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/sky_wyvern.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_effects.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_effects.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_frost_giant.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_frost_giant.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_motion.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_motion.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_rig.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_rig.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_templar.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_templar.gd.uid	Godot 脚本标识
+A	scripts/visuals/legendary_age/titan_thunder_giant.gd	传奇时代角色的局部动作、贴图采样及技能表现
+A	scripts/visuals/legendary_age/titan_thunder_giant.gd.uid	Godot 脚本标识
+M	scripts/visuals/unit_animation.gd	采样真实目标方向或具名技能出手点
+A	tests/legend_feedback_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legend_feedback_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_aerial_crowd_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_aerial_crowd_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_astral_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_astral_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_painted_timing_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_painted_timing_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_sentinel_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_sentinel_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_sky_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_sky_motion_smoke.gd.uid	Godot 脚本标识
+A	tests/legendary_titan_motion_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tests/legendary_titan_motion_smoke.gd.uid	Godot 脚本标识
+M	tests/magic_feedback_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+M	tests/pilot_presentation_smoke.gd	兵种名单、局部动作、时序、治疗或状态的自动化验证
+A	tools/art/separate_astral_court.py	可复现的正式原画拆层与纹理配准
+A	tools/art/separate_legendary_titans.py	可复现的正式原画拆层与纹理配准
+A	tools/art/split_legendary_sky.py	可复现的正式原画拆层与纹理配准
+A	tools/art/split_sentinel.py	可复现的正式原画拆层与纹理配准

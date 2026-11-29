@@ -34,17 +34,17 @@ def coverage_and_error(first, second):
     return union.sum(), iou, error[union], symmetric_distance(*edges), symmetric_distance(*masks)
 
 
-def measure(directory):
+def measure(directory, units=UNITS):
     rows, summary = [], []
     for height in (1080, 720):
-        groups = {actor: ([], [], []) for actor in UNITS}
-        cell_width, cell_height = 240 * height // 1080, height // 4
+        groups = {actor: ([], [], []) for actor in units}
+        cell_width, cell_height = height * 16 // 9 // len(units), height // 4
         for pass_id in range(2):
             sheets = [np.asarray(Image.open(directory / f"{height}-{crowd}-{pass_id}.png")
                                  .convert("RGBA")).astype(float) for crowd in (0, 1)]
             if any(sheet.shape[:2] != (height, height * 16 // 9) for sheet in sheets):
                 raise ValueError("Unexpected native viewport size.")
-            for col, actor in enumerate(UNITS):
+            for col, actor in enumerate(units):
                 for row, action in enumerate(ACTIONS):
                     frames = [sheet[row * cell_height:(row + 1) * cell_height,
                                     col * cell_width:(col + 1) * cell_width] for sheet in sheets]
@@ -72,4 +72,6 @@ def measure(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="output of crowd_art_samples.gd")
-    measure(parser.parse_args().directory)
+    parser.add_argument("--units", help="comma-separated units in the same order as the native capture")
+    args = parser.parse_args()
+    measure(args.directory, tuple(args.units.split(",")) if args.units else UNITS)

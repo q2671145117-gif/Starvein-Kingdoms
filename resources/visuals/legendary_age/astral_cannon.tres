@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/astral_rig.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/prism.png" id="prism"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/crown_coil_turn.png" id="crown_coil_turn"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/crown_coil.png" id="crown_coil"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/throat_coil_turn.png" id="throat_coil_turn"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/throat_coil.png" id="throat_coil"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/muzzle.png" id="muzzle"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/body.png" id="body"]
+
+[resource]
+script = ExtResource("Rig")
+source_size = Vector2(520, 348)
+plates = Dictionary[StringName, Texture2D]({&"prism": ExtResource("prism"), &"crown_coil_turn": ExtResource("crown_coil_turn"), &"crown_coil": ExtResource("crown_coil"), &"throat_coil_turn": ExtResource("throat_coil_turn"), &"throat_coil": ExtResource("throat_coil"), &"muzzle": ExtResource("muzzle"), &"body": ExtResource("body")})
+origins = Dictionary[StringName, Vector2]({&"prism": Vector2(201, 84), &"crown_coil_turn": Vector2(299, 92), &"crown_coil": Vector2(299, 92), &"throat_coil_turn": Vector2(343, 104), &"throat_coil": Vector2(343, 104), &"muzzle": Vector2(392, 84), &"body": Vector2(0, 0)})

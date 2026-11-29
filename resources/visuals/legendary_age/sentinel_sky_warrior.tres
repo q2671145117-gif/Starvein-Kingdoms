@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/legendary_age/sentinel_ink.gd" id="Rig"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/cuirass.png" id="cuirass"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/march_cuirass.png" id="march_cuirass"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/halberd_hand.png" id="spear"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/leading_wing.png" id="leading_wing"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/trailing_wing.png" id="trailing_wing"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/front_greave.png" id="front_greave"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/sentinel/rear_greave.png" id="rear_greave"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sentinel_lance/sunflight.png" id="flight"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sentinel_lance/corona.png" id="corona"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sentinel_lance/feather.png" id="feather"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/sentinel_lance/wing_wake.png" id="wake"]
+
+[resource]
+script = ExtResource("Rig")
+cuirass = ExtResource("cuirass")
+march_cuirass = ExtResource("march_cuirass")
+spear = ExtResource("spear")
+leading_wing = ExtResource("leading_wing")
+trailing_wing = ExtResource("trailing_wing")
+front_greave = ExtResource("front_greave")
+rear_greave = ExtResource("rear_greave")
+flight = ExtResource("flight")
+corona = ExtResource("corona")
+feather = ExtResource("feather")
+wake = ExtResource("wake")

@@ -1,0 +1,32 @@
+extends RefCounted
+const Motion := preload("res://scripts/visuals/legendary_age/titan_motion.gd")
+const Effects := preload("res://scripts/visuals/legendary_age/titan_effects.gd")
+const Rig := preload("res://resources/visuals/legendary_age/titan_templar.tres")
+
+static func frame_for(action:StringName,t:float,p:float,hit:float,end:float,_stride:=0.0)->int:
+	return Motion.frame_for(Rig,action,t,p,hit,end)
+
+static func draw_actor(canvas:CanvasItem,profile:Resource,side:int,action:StringName,t:float,p:float,
+		hit:float,end:float,_stride:float,tint:Color)->bool:
+	if not Motion.draw_body(canvas,Rig,profile,side,action,t,p,hit,end,tint): return false
+	if action==&"die":
+		Effects.depart(canvas,Rig,profile,clampf(t/0.63,0,1),tint)
+	return true
+
+static func weapon_point(profile:Resource,action:StringName,t:float,p:float,hit:float,end:float)->Vector2:
+	return Motion.weapon_point(Rig,profile,action,t,p,hit,end)
+
+static func draw_impact(canvas:CanvasItem,a:Vector2,b:Vector2,age:float,duration:float,
+		_radius:float,_depth:=1.0,quality:=1)->void:
+	Effects.sword_hit(canvas,a,b,age/maxf(0.001,duration),quality)
+
+static func draw_named_actor(canvas:CanvasItem,profile:Resource,side:int,skill:StringName,t:float,tint:Color)->bool:
+	return skill==&"barrier" and Motion.draw_body(canvas,Rig,profile,side,&"barrier",t,0.0,0.2,0.52,tint)
+
+static func draw_barrier_status(canvas:CanvasItem,at:Vector2,radius:float,seconds:float,quality:int)->void:
+	Effects.barrier_status(canvas,at,radius,seconds,quality)
+
+static func draw_skill_effect(canvas:CanvasItem,skill:StringName,_a:Vector2,b:Vector2,radius:float,
+		age:float,duration:float,side:int,quality:int)->void:
+	if skill==&"barrier":
+		Effects.barrier_pulse(canvas,b,radius,age/maxf(0.001,duration),side,quality)
