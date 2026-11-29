@@ -261,12 +261,15 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 				"crystal price is visible and population is shown only for playable " + String(card.name))
 	_check(rects.size() == 20 and model.active_questions[0].token == question_id,
 		"both legendary pages have ten cards and keep the original question")
-	var before_pending: Array[int] = model.crystals.duplicate()
+	var blue_before := model.crystals[0]
+	var red_before := model.crystals[1]
 	_touch_together(_find("BlueWujiSwordImmortal"), _find("RedWujiSwordImmortal"))
-	_check(model.crystals == before_pending and model.units.is_empty(),
-		"simultaneous contacts on both pending hero cards do not spend or recruit")
+	_check(model.crystals == [blue_before - 8, red_before - 8] and model.units.size() == 2
+		and model.hero_alive(0, Match.Stats.Kind.WUJI_SWORD_IMMORTAL)
+		and model.hero_alive(1, Match.Stats.Kind.WUJI_SWORD_IMMORTAL),
+		"simultaneous contacts independently purchase one sword immortal for each side")
 	_touch_together(_find("BlueDragonKing"), _find("RedStarQueen"))
-	_check(model.units.size() == 2 and _find("BlueDragonKing").disabled and _find("RedStarQueen").disabled,
+	_check(model.units.size() == 4 and _find("BlueDragonKing").disabled and _find("RedStarQueen").disabled,
 		"two simultaneous hero touches summon and lock the correct legendary cards")
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
@@ -274,7 +277,7 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	var red: int = model.crystals[1]
 	_touch_together(answer, _find("RedPhoenix"))
 	_check(model.crystals[0] == blue + 1 and model.crystals[1] == red - model.unit_types[Match.Stats.Kind.PHOENIX].cost
-		and model.units.size() == 3, "one child answers while the other recruits a phoenix")
+		and model.units.size() == 5, "one child answers while the other recruits a phoenix")
 	_click_button("%RestartButton")
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueDragonKing").visible
 		and model.units.is_empty() and model.experience == [0, 0], "restart clears the legendary bench for both sides")

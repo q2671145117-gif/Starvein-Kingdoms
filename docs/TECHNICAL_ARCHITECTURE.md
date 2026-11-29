@@ -32,8 +32,15 @@
 
 战场读同一份资源配置普通步兵、盾骑士、宽体单位、城堡和星脉泉的绘制倍率。调整该资源后重新进入对局即可核对。两侧城堡共用围绕城门的镜像投影，主塔、守军站台、城门和时代标记共享同一布局。每支城防箭按模拟里的飞行进度在弓口与当前受击点之间绘制。泉体单独取景，占领环直接使用模型的半径。临时教学和防守提醒显示在各自城堡内侧的天空。 [显示倍率](../resources/visuals/battle_view_scale.tres) · [城堡布局](../scripts/visuals/castle_visual_layout.gd) · [城防箭绘制](../scripts/combat/castle_defense_view.gd)
 
-正式静态立绘按稳定 ID 接入战场、兵牌与头像。各外观配置维护自己的尺寸和锚点，悬浮偏移只进入绘制和效果坐标。骑士、魔法各有九牌，传奇十牌排成两行五列，沿用 150×105 的触点大小。无极剑仙保留阵容与美术预览，召唤门禁同时约束手动、自动及电脑路径。教师设置按稳定 ID 读写。 [正式静态资源](ART_BIBLE_PHASE_6B.md)
+正式静态立绘按稳定 ID 接入战场、兵牌与头像。各外观配置维护自己的尺寸和锚点，悬浮偏移只进入绘制和效果坐标。骑士、魔法各有九牌，传奇十牌排成两行五列，沿用 150×105 的触点大小。无极剑仙按传奇英雄的现有门禁付费入场。教师设置按稳定 ID 读写。 [正式静态资源](ART_BIBLE_PHASE_6B.md)
 
+
+## 无极剑仙的飞剑与结算
+
+- 三个制作资源分别记录御剑术的飞行速度和剑意上限、阵的轮次和伤害、护体的生命阈值和吸收量。单位在部署时创建独立的剑意、施法进度、技能冷却和护盾触发记录。[剑仙数据](../resources/units/wuji_sword_immortal.tres) · [个体状态](../scripts/combat/wuji_sword_state.gd)
+- 普攻沿用释放型攻击时钟，在周期 25% 处核对原目标与射程并发剑，55% 处结束收势。飞剑按发射时的距离、760 px/s 和最短 0.12 秒确定飞行时间。已发射的飞剑跟随同一有效目标，目标在途离场或涅槃时失效，发射者阵亡后在途飞剑仍可到达。阵亡剑仙不再积累剑意。每物理步先更新位置，再推进已释放的飞剑，单位伤害与其他来源一起结算。动画读取出手进度，命中反馈订阅实际到达事件。[物理步与受击结算](../scripts/combat/simulation.gd) · [投射物与分波](../scripts/combat/wuji_sword_flight.gd)
+- 满六层且有射程内敌兵时锁定其地面投影。按 0.0、0.6、1.2 秒发送三轮，每轮重新按距阵心的距离、单位序号和轮转顺序将四柄剑分给有效敌兵。只剩一个目标时可以集中四柄；整轮无人时飞剑落空。场上可以同时存在双方的独立剑阵。施法至 1.8 秒结束并进入 12 秒冷却。普攻沿用自己的时钟，阵中飞剑不产生剑意。
+- 战场按原画的局部坐标点亮六柄剑身。飞剑轨迹、着点和目标阵圈均取自模型，暂停时一起冻结。F6 中选择 `sword_array`（万剑归宗）或 `sword_guard`（剑气护体）可单独预览。正式人物序列帧与可拆分的背剑美术仍待提供。[剑位与锚点](../resources/visuals/units/wuji_sword_immortal.tres) · [程序化特效](../scripts/visuals/wuji_sword_view.gd) · [专项测试](../tests/wuji_sword_smoke.gd)
 
 ## 场景与资源
 
@@ -219,6 +226,7 @@ $godot = 'C:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --script res://tests/flank_steering_smoke.gd
 & $godot --headless --path . --script res://tests/formation_contact_smoke.gd
 & $godot --headless --path . --script res://tests/stage6b_art_smoke.gd
+& $godot --headless --path . --script res://tests/wuji_sword_smoke.gd
 ```
 
 骑士原画专项使用工程中的八张定稿原件核对剪影、两侧颜色与透明度，并在实际对局场景测试九个兵种。原件存放在受 `.gdignore` 保护的 `art_sources` 下；Windows 试玩包使用导入后的运行图及其缩小采样层。[素材与外观配置](ANIMATION_SYSTEM.md#骑士时代静态原图)

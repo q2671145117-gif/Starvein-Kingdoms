@@ -26,7 +26,7 @@ var observed := {}
 var offset := 0
 var differences := {"frost": 0, "mixed": 0}
 var original_movement := true
-var pending_cooldown_stays_zero := true
+var unrecruited_hero_cooldown_stays_zero := true
 
 
 func _run() -> void:
@@ -59,7 +59,7 @@ func _run() -> void:
 
 func _run_replay(use_original_movement: bool) -> void:
 	original_movement = use_original_movement
-	pending_cooldown_stays_zero = true
+	unrecruited_hero_cooldown_stays_zero = true
 	offset = 0
 	differences = {"frost": 0, "mixed": 0}
 	produced.clear()
@@ -67,7 +67,7 @@ func _run_replay(use_original_movement: bool) -> void:
 	_frost_trace(OriginalMovement.new() if original_movement else M.new())
 	seed(COVERAGE_SEED)
 	_mixed_trace(OriginalMovement.new() if original_movement else M.new())
-	_check(pending_cooldown_stays_zero, "the pending hero has no recorded cooldown on either side of either replay")
+	_check(unrecruited_hero_cooldown_stays_zero, "the new hero is never purchased in the historical fixture and has no cooldown on either side of either replay")
 	_check(offset == 32 * (FROST_STEPS + MIXED_STEPS), "every fixed physics step is accounted for")
 	print("Parity movement=%s; differing steps frost=%d/%d mixed=%d/%d" % [
 		"7495f1a" if original_movement else "production", differences.frost, FROST_STEPS, differences.mixed, MIXED_STEPS])
@@ -131,7 +131,7 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 	# Check the new slot independently before writing the original schema.
 	var original_cooldowns: Array[PackedFloat64Array] = []
 	for ready_times in m._summon_ready_at:
-		pending_cooldown_stays_zero = pending_cooldown_stays_zero and ready_times.size() == K.WUJI_SWORD_IMMORTAL + 1 \
+		unrecruited_hero_cooldown_stays_zero = unrecruited_hero_cooldown_stays_zero and ready_times.size() == K.WUJI_SWORD_IMMORTAL + 1 \
 				and ready_times[K.WUJI_SWORD_IMMORTAL] == 0
 		original_cooldowns.append(ready_times.slice(0, K.WUJI_SWORD_IMMORTAL))
 	var state := [scenario, tick, m.match_time, m.preparation_left, m.paused, m.winner,
@@ -231,8 +231,9 @@ func _mixed_trace(m: M) -> void:
 		for side in 2:
 			m._gain_experience(side, m.rules.experience_for_age(era) - m.experience[side], &"study")
 			var i := 0
-			for kind in m.unit_types.size():
-				if m.unit_types[kind].minimum_age != era or not m.unit_types[kind].recruitable:
+			# Reproduce the exact paid roster from 97b682f; the later hero has a separate combat suite.
+			for kind in range(K.STAR_QUEEN + 1):
+				if m.unit_types[kind].minimum_age != era:
 					continue
 				if _check(m.summon(side, kind), "paid %s enters mixed roster on side %d" % [m.unit_types[kind].id, side]):
 					var u := m.units.back() as U

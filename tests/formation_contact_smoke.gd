@@ -107,7 +107,7 @@ func _one_proposal_per_unit() -> void:
 		m.step(DT)
 		for u: CountedUnit in before:
 			once = once and u.proposals == before[u] + 1
-	_check(once, "all 27 profiles propose exactly one move per live physical step, including impact and detour steps")
+	_check(once, "all 28 profiles propose exactly one move per live physical step, including impact and detour steps")
 
 
 func _dense_contact() -> void:

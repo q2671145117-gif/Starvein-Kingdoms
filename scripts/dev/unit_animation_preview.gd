@@ -14,7 +14,7 @@ const SkillFields := {
 	&"piercing": &"piercing_interval", &"cleave": &"cleave_after", &"storm": &"storm_cooldown",
 	&"barrier": &"barrier_cooldown", &"blessing": &"blessing_cooldown", &"ward": &"ward_cooldown",
 	&"chain": &"chain_cooldown", &"rebirth": &"rebirth_ratio", &"siege": &"siege_charge_cooldown",
-	&"breath": &"breath_cooldown",
+	&"breath": &"breath_cooldown", &"sword_guard": &"sword_shield_ratio", &"sword_array": &"volley_waves",
 }
 
 @onready var roster := Simulation.new()
@@ -76,6 +76,7 @@ func _select_unit(index: int) -> void:
 		_legacy_appearance = profile.duplicate() as Animator.Profile
 		_legacy_appearance.standee_texture = null
 		_legacy_appearance.standee_texture_path = ""
+	%Impact.text = "查看发射点" if stats.sword_speed > 0 else "查看命中点"
 	%Source.set_item_disabled(1, not stats.recruitable)
 	%Source.set_item_disabled(2, _legacy_appearance == null)
 	if %Source.is_item_disabled(%Source.selected):
@@ -221,7 +222,8 @@ func _refresh() -> void:
 		readout += "     战斗设计待定"
 	if action == &"attack" and timing:
 		var phase := "前摇" if progress < hit else ("后摇" if progress < end else "恢复")
-		readout += "     %s  %.2f / %.2f 秒     命中 %.2f 秒（%.0f%%）" % [phase, elapsed, cycle, hit * cycle, hit * 100.0]
+		var key_moment := "飞剑发射" if stats.sword_speed > 0 else "命中"
+		readout += "     %s  %.2f / %.2f 秒     %s %.2f 秒（%.0f%%）" % [phase, elapsed, cycle, key_moment, hit * cycle, hit * 100.0]
 	elif action == &"attack":
 		readout += "     即时结算"
 	elif canvas.effect:

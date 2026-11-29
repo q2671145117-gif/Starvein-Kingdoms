@@ -10,7 +10,7 @@ const BATCHES := {
 	"A": [K.SWORDSMAN, K.KNIGHT, K.SPEARMAN, K.CAPTAIN],
 	"B": [K.ARCHER, K.LIGHT_CAVALRY, K.CROSSBOWMAN, K.CATAPULT, K.SHARPSHOOTER],
 	"C": [K.MAGE, K.PRIEST, K.GOLEM, K.MAGIC_SWORDSMAN, K.FROST_MAGE, K.GRIFFIN, K.FIRE_SPIRIT, K.ARCHMAGE, K.ELF_QUEEN],
-	"D": [K.TEMPLAR, K.FROST_GIANT, K.WYVERN, K.SKY_WARRIOR, K.THUNDER_GIANT, K.PHOENIX, K.STAR_CANNON, K.DRAGON_KING, K.STAR_QUEEN],
+	"D": [K.TEMPLAR, K.FROST_GIANT, K.WYVERN, K.SKY_WARRIOR, K.THUNDER_GIANT, K.PHOENIX, K.STAR_CANNON, K.DRAGON_KING, K.STAR_QUEEN, K.WUJI_SWORD_IMMORTAL],
 }
 
 
@@ -28,9 +28,9 @@ func _run() -> void:
 		for kind: int in BATCHES[key]:
 			covered[kind] = true
 	var playable := roster.unit_types.filter(func(stats): return stats.recruitable)
-	_check(covered.size() == 27 and covered.size() == playable.size()
+	_check(covered.size() == 28 and covered.size() == playable.size()
 			and covered.keys().all(func(kind): return roster.unit_types[kind].recruitable),
-			"batch membership covers every combat-ready profile and excludes the pending hero")
+			"batch membership covers all 28 combat-ready profiles")
 	for key: String in BATCHES:
 		if not batch.is_empty() and key != batch:
 			continue
@@ -90,6 +90,8 @@ func _fixture(m: Sim, kind: int, side: int) -> Array[U]:
 	var target := _dummy(m, target_side, actor.position + Vector2(direction * offset, 0))
 	actor.skill_left = 2000.0
 	actor.effects.breath_left = 2000.0
+	if actor.sword_art:
+		actor.sword_art.cooldown_left = 2000.0 # Measure ordinary swords independently of the formation.
 	return [actor, target]
 
 
@@ -132,7 +134,13 @@ func _test_cycles(kind: int, side: int) -> Array[int]:
 	var cycle := actor.stats.interval * (1.0 if is_healer else m.rules.attack_interval_scale)
 	# A priest winds up inside its original first heal interval; later starts use the full cycle.
 	var warmup := _steps(cycle * (1.0 - actor.stats.attack_timing.hit_ratio)) - 1 if is_healer else 0
-	var first_hit := warmup + _steps(cycle * actor.stats.attack_timing.hit_ratio)
+	var first_release := warmup + _steps(cycle * actor.stats.attack_timing.hit_ratio)
+	# The fixture holds this target still. An ordinary spirit sword has a real flight after the release pose.
+	var flight_steps := 0
+	if actor.sword_art:
+		var distance := actor.visual_position().distance_to(target.visual_position())
+		flight_steps = _steps(maxf(0.12, distance / actor.stats.sword_speed))
+	var first_hit := first_release + flight_steps
 	var expected_starts: Array[int] = []
 	var expected_hits: Array[int] = []
 	for i in CYCLES:
@@ -158,11 +166,14 @@ func _test_cycles(kind: int, side: int) -> Array[int]:
 			var recovered := Animator.frame_for(profile, &"attack", 0, actor.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio, true)
 			_check(actor.attack_phase == U.AttackPhase.RECOVERY and is_equal_approx(recovered, profile.pose_times.size() - 1),
 				label + ": recovery ends the swing on its final pose")
-		if frame in [first_hit - 1, first_hit]:
+		if frame in [first_release - 1, first_release]:
 			var pose := Animator.frame_for(profile, &"attack", 0, actor.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio, true)
-			var synchronized := pose < profile.hit_pose if frame < first_hit else floori(pose + 0.000001) == profile.hit_pose
-			_check(Animator.action_for(actor) == &"attack" and synchronized, label + ": visible strike crosses the hit pose on the effective physics tick")
-		if frame == first_hit:
+			var synchronized := pose < profile.hit_pose if frame < first_release else floori(pose + 0.000001) == profile.hit_pose
+			_check(Animator.action_for(actor) == &"attack" and synchronized, label + ": visible strike crosses its release pose at the authored time")
+		if frame == first_release:
+			if actor.sword_art:
+				_check(target.hp == hp and hits.is_empty() and ordinary_events.is_empty() and m.sword_flight.shots.size() == 1,
+					label + ": the release pose launches exactly one blade and applies no immediate damage")
 			var facing := 1 if side == Sim.BLUE else -1
 			var at := actor.visual_position()
 			var transform := Animator.actor_transform(profile, at, actor.attack_facing, 1, &"attack", 0, true)

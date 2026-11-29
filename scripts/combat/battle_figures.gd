@@ -6,13 +6,14 @@ const Simulation := preload("res://scripts/combat/simulation.gd")
 const Unit := preload("res://scripts/combat/unit.gd")
 const Figure := preload("res://scripts/combat/unit_portrait.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
+const SwordView := preload("res://scripts/visuals/wuji_sword_view.gd")
 const VIEW_SCALE := preload("res://resources/visuals/battle_view_scale.tres")
 const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const IMPACT_HEIGHT := Vector2(0, 27)
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY }
 
 class VisualEffect:
 	var type: int
@@ -25,6 +26,7 @@ class VisualEffect:
 	var tint := Color.WHITE
 	var artwork: Animator.Profile.Clip
 	var artwork_transform := Transform2D.IDENTITY
+	var casting_unit: Unit
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -58,6 +60,7 @@ func _init() -> void:
 func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.attacked.disconnect(_on_attacked)
+		_model.sword_landed.disconnect(_on_sword_landed)
 		_model.skill_effect.disconnect(_on_skill_effect)
 		_model.skill_performed.disconnect(_on_skill)
 		_model.unit_removed.disconnect(_on_removed)
@@ -65,6 +68,7 @@ func bind(model: Simulation) -> void:
 	_model = model
 	if is_instance_valid(_model):
 		_model.attacked.connect(_on_attacked)
+		_model.sword_landed.connect(_on_sword_landed)
 		_model.skill_effect.connect(_on_skill_effect)
 		_model.skill_performed.connect(_on_skill)
 		_model.unit_removed.connect(_on_removed)
@@ -83,7 +87,7 @@ func reset_visuals() -> void:
 func advance_visuals(delta: float) -> void:
 	if not _model or _model.paused or _model.winner != -1 or delta <= 0:
 		return
-	if _model.units.is_empty() and _effects.is_empty() and _departing.is_empty():
+	if _model.units.is_empty() and _effects.is_empty() and _departing.is_empty() and _model.sword_flight.shots.is_empty():
 		return
 	_clock += delta
 	for unit in _model.units:
@@ -99,7 +103,13 @@ func advance_visuals(delta: float) -> void:
 			_departing.erase(unit)
 	for index in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[index]
-		effect.age += delta
+		if effect.casting_unit:
+			if not effect.casting_unit.sword_art.casting:
+				_effects.remove_at(index)
+				continue
+			effect.age = effect.casting_unit.sword_art.elapsed
+		else:
+			effect.age += delta
 		if effect.age >= effect.duration:
 			_effects.remove_at(index)
 	queue_redraw()
@@ -165,6 +175,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		&"mage", &"archmage", &"elf_queen", &"star_queen", &"thunder_giant":
 			type = Effect.SPELL
 			seconds = 0.48
+		&"wuji_sword_immortal": return # Real flight and arrival have their own rendering path.
 		&"priest": return # Only actual restoration shows a green cross on the patient.
 		&"golem":
 			type = Effect.SLAM
@@ -184,12 +195,39 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	queue_redraw()
 
 
+func _on_sword_landed(shot: Simulation.SwordFlight.Shot) -> void:
+	var point := _sword_destination(shot)
+	_effects.append(VisualEffect.new(Effect.BASH, shot.side, point, point, 0.19))
+	queue_redraw()
+
+
+func _sword_destination(shot: Simulation.SwordFlight.Shot) -> Vector2:
+	if shot.target:
+		return visual_hit_point(shot.target)
+	return CastleLayout.gate_impact(shot.castle_side, shot.goal) if shot.castle_side >= 0 else shot.goal
+
+
+func _draw_sword(shot: Simulation.SwordFlight.Shot) -> void:
+	var start := shot.start
+	var end := _sword_destination(shot)
+	if shot.wave == 0:
+		var profile := Animator.profile_for(shot.source.stats.id)
+		var lift := profile.hover_height * profile.scale_factor * battle_zoom(shot.source.stats) * body_height_scale()
+		start = _attachment_transform(shot.source.stats, start - Vector2(0, lift), shot.facing) * profile.weapon_anchor
+	var t := shot.progress()
+	var target_point := shot.target.visual_position() if shot.target else shot.goal
+	var tip := shot.tip() + (start - shot.start).lerp(end - target_point, t)
+	SwordView.draw_sword(self, tip, end - start, shot.side, shot.wave > 0)
+
+
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
 	var body := _unit_attachment(unit)
 	var start := origin
 	var end := target
 	match skill:
+		&"sword_array":
+			start = target
 		&"piercing", &"siege":
 			start = body * profile.weapon_anchor
 			end = _target_contact(target, 1 - unit.side)
@@ -200,14 +238,19 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 		&"breath":
 			start = body * profile.effect_anchor
 			end = start + (target - origin)
-		&"barrier", &"rebirth":
+		&"barrier", &"rebirth", &"sword_guard":
 			start = visual_hit_point(unit)
 			end = start
+			if skill == &"sword_guard":
+				extent = 32.0 * body.x.length()
 	# Area spells retain their ground center and radius. Paths and authored
 	# effects share exactly the same visible endpoints and original event time.
 	var facing := signf(body.x.x)
 	var caster_scale := Vector2(body.x.length(), body.y.length())
 	var effect := make_skill_effect(profile, skill, unit.side, start, end, extent, facing, false, body.origin, Vector2.ZERO, caster_scale)
+	if skill == &"sword_array":
+		effect.casting_unit = unit
+		effect.duration = unit.stats.volley_duration
 	_effects.append(effect)
 	queue_redraw()
 
@@ -217,12 +260,13 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 		path_lift := IMPACT_HEIGHT, caster_scale := Vector2.ONE) -> VisualEffect:
 	var type := Effect.MAGIC_RING
 	match skill:
+		&"sword_array": type = Effect.SWORD_ARRAY
 		&"chain": type = Effect.CHAIN
 		&"breath": type = Effect.BREATH
 		&"siege": type = Effect.SIEGE
 		&"piercing": type = Effect.PIERCING
 	var effect: VisualEffect
-	if type == Effect.MAGIC_RING:
+	if type in [Effect.MAGIC_RING, Effect.SWORD_ARRAY]:
 		effect = VisualEffect.new(type, side, origin, target, 0.65)
 	else:
 		effect = VisualEffect.new(type, side, origin - path_lift, target - path_lift,
@@ -232,6 +276,7 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 		&"rebirth": effect.tint = Color("#ffcc74")
 		&"storm": effect.tint = Color("#ac8cff")
 		&"cleave": effect.tint = Color("#d9c3ff")
+		&"sword_guard": effect.tint = SwordView.JADE
 		&"barrier": effect.tint = Color("#9adffc")
 		&"blessing": effect.tint = Color("#9ee69d")
 		&"ward": effect.tint = Color("#71cba8")
@@ -280,6 +325,9 @@ func _target_contact(at: Vector2, side: int, on_ground := false) -> Vector2:
 func _draw() -> void:
 	if not is_instance_valid(_model):
 		return
+	for effect in _effects:
+		if effect.type == Effect.SWORD_ARRAY and effect.casting_unit.sword_art.casting:
+			draw_skill_effect(self, effect)
 	for unit in _drawing_order():
 		if _departing.has(unit):
 			var profile := Animator.profile_for(unit.stats.id)
@@ -292,8 +340,11 @@ func _draw() -> void:
 		else:
 			_draw_unit(unit)
 	draw_set_transform(Vector2.ZERO)
+	for shot in _model.sword_flight.shots:
+		_draw_sword(shot)
 	for effect in _effects:
-		_draw_effect(effect)
+		if effect.type != Effect.SWORD_ARRAY:
+			_draw_effect(effect)
 
 
 func _drawing_order() -> Array[Unit]:
@@ -347,6 +398,8 @@ func _draw_unit(unit: Unit) -> void:
 	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
 	var center := profile.hit_anchor
+	if unit.sword_art and unit.sword_art.intent > 0 and Animator.uses_standee(profile, state.action, false, state.skill):
+		SwordView.draw_intent(self, profile.standee_rect(), profile.standee_charge_blades, unit.sword_art.intent)
 	if effects.shield_hp > 0:
 		draw_circle(center, 32.0, Color("#94d9f12b"))
 		draw_arc(center, 32, 0, TAU, 32, Color("#a3e5f8"), 2, true)
@@ -500,6 +553,8 @@ static func draw_skill_effect(canvas: CanvasItem, effect: VisualEffect, view := 
 	canvas.draw_set_transform_matrix(view)
 	var t := clampf(effect.age / effect.duration, 0.0, 1.0)
 	match effect.type:
+		Effect.SWORD_ARRAY:
+			SwordView.draw_array(canvas, effect.end, effect.radius, t, effect.side)
 		Effect.CHAIN:
 			var offset := (effect.end - effect.start).normalized().orthogonal() * 5.0
 			var points := PackedVector2Array([effect.start, effect.start.lerp(effect.end, 0.4) + offset,

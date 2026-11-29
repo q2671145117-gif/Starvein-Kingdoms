@@ -74,6 +74,6 @@ func _benchmark() -> void:
 	print("Sustained %.0f match seconds in %.3fs wall, %d unique kinds, peak/mean %.0f/%.1f units, " % [
 		model.match_time, wall, seen.size(), peak, occupancy / 180.0],
 		"attacks %s, p95 one-second-window mean %.3f ms/model tick (no rendering)" % [attacks, p95])
-	if not is_equal_approx(model.match_time, 180.0) or seen.size() != 27 or peak < 60 or mini(attacks[0], attacks[1]) < 100:
+	if not is_equal_approx(model.match_time, 180.0) or seen.size() != 28 or peak < 60 or mini(attacks[0], attacks[1]) < 100:
 		failures += 1
 		push_error("The reinforced three-age benchmark did not sustain a crowded, active match.")

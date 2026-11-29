@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SwordState := preload("res://scripts/combat/wuji_sword_state.gd")
 const Effects := preload("res://scripts/combat/unit_effects.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const BODY_DIAMETER := 36.0
@@ -20,6 +21,7 @@ var attack_castle_side := -1
 var attack_facing := 1
 
 var effects := Effects.new()
+var sword_art: SwordState
 var serial: int
 var side: int
 var kind: int
@@ -52,6 +54,8 @@ func _init(number: int, team: int, unit_kind: int, profile: Stats, spawn: Vector
 	side = team
 	kind = unit_kind
 	stats = profile.resolved_profile()
+	if stats.sword_speed > 0 or stats.sword_shield_ratio > 0:
+		sword_art = SwordState.new()
 	position = spawn
 	hp = stats.max_hp
 	blessings_remaining = stats.blessing_charges

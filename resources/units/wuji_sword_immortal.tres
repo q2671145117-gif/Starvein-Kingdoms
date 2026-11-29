@@ -1,12 +1,56 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
+[ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/wuji_sword_art.gd" id="SwordArt"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/sword_volley.gd" id="Volley"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/sword_aegis.gd" id="Aegis"]
+
+[sub_resource type="Resource" id="NormalAttack"]
+script = ExtResource("Timing")
+hit_ratio = 0.25
+follow_through_end_ratio = 0.55
+target_rule = 1
+
+[sub_resource type="Resource" id="SwordArt"]
+script = ExtResource("SwordArt")
+sword_speed = 760.0
+intent_limit = 6
+
+[sub_resource type="Resource" id="Volley"]
+script = ExtResource("Volley")
+volley_waves = 3
+volley_per_wave = 4
+volley_radius = 150.0
+volley_duration = 1.8
+volley_damage = 18.0
+volley_cooldown = 12.0
+
+[sub_resource type="Resource" id="Aegis"]
+script = ExtResource("Aegis")
+sword_shield_threshold = 0.3
+sword_shield_ratio = 0.25
+sword_shield_duration = 3.0
 
 [resource]
 script = ExtResource("Stats")
 id = &"wuji_sword_immortal"
 display_name = "无极剑仙"
-recruitable = false
 minimum_age = 2
 cost = 8
+population_cost = 1
+max_hp = 220
+damage = 24
+interval = 1.2
+reach = 280.0
+speed = 100.0
+summon_cooldown = 40.0
+role = 2
+layer = 1
+target_mask = 3
 tags = 16
+damage_type = 1
+retreat_range = 112.0
+escort_gap = 95.0
+attack_timing = SubResource("NormalAttack")
+abilities = [SubResource("SwordArt"), SubResource("Volley"), SubResource("Aegis")]

@@ -7,6 +7,7 @@ signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
 signal skill_performed(unit: Unit, action: StringName)
 ## One world geometry event per ring or segment, with its actual source unit.
 signal skill_effect(unit: Unit, action: StringName, origin: Vector2, target: Vector2, extent: float)
+signal sword_landed(shot: SwordFlight.Shot)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
 signal health_restored(patient: Unit, amount: float)
@@ -31,6 +32,7 @@ const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
 const Bank = preload("res://scripts/math/question_bank.gd")
 const Computer = preload("res://scripts/combat/computer_opponent.gd")
+const SwordFlight := preload("res://scripts/combat/wuji_sword_flight.gd")
 const Defense = preload("res://scripts/combat/castle_defense.gd")
 const Starwell = preload("res://scripts/combat/starwell.gd")
 const BLUE := 0
@@ -80,6 +82,7 @@ var unit_types: Array[Stats] = [
 ]
 var units: Array[Unit] = []
 var well: Starwell
+var sword_flight := SwordFlight.new()
 var defense: Defense
 ## Actual hit points removed by the defenders, after mitigation and overkill.
 var defense_damage: Array[float] = []
@@ -442,7 +445,7 @@ func _tick(delta: float) -> void:
 		delta -= preparation_delta
 	if delta < 0.000001:
 		return
-	if units.is_empty():
+	if units.is_empty() and sword_flight.shots.is_empty():
 		if defense:
 			defense.advance(delta, [[], []], ages)
 		_advance_field_income(delta)
@@ -458,6 +461,8 @@ func _tick(delta: float) -> void:
 		if role == Stats.Role.GUARD or role == Stats.Role.MELEE or role == Stats.Role.SIEGE:
 			screens[unit.side].append(unit)
 		var burn := unit.effects.advance(delta)
+		if unit.sword_art and unit.sword_art.shield_pending and unit.hp > 0:
+			_try_sword_guard(unit, unit.hp)
 		if burn > 0:
 			hits[unit] = burn
 	var targets: Array[Unit] = []
@@ -483,6 +488,8 @@ func _tick(delta: float) -> void:
 
 	# All actions in this tick use the same living roster and post-movement positions.
 	var heals: Dictionary[Unit, float] = {}
+	if not sword_flight.shots.is_empty():
+		sword_flight.advance(delta, teams, castle_hp.duplicate(), _settle_sword.bind(hits))
 	for i in units.size():
 		var fighter := units[i]
 		if fighter.stats.damage <= 0:
@@ -495,6 +502,8 @@ func _tick(delta: float) -> void:
 		var unit := units[i]
 		unit.update_charge()
 		var target := targets[i]
+		if unit.sword_art and unit.hp > 0.0:
+			sword_flight.advance_formation(unit, target, teams[1 - unit.side], delta, skill_performed, skill_effect)
 		if unit.stats.breath_limit > 0:
 			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed)
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
@@ -540,9 +549,15 @@ func _tick(delta: float) -> void:
 		var before := victim.hp
 		var was_alive := before > 0.0
 		victim.receive_hit(hits[victim])
+		if victim.sword_art and victim.hp > 0:
+			_try_sword_guard(victim, before)
 		if defense_hits.has(victim) and hits[victim] > 0:
 			defense_damage[1 - victim.side] += (before - victim.hp) * defense_hits[victim] / hits[victim]
 		if victim.hp <= 0.0:
+			if not sword_flight.shots.is_empty():
+				sword_flight.discard_target(victim, _sword_missed)
+			if victim.sword_art:
+				victim.sword_art.clear()
 			if victim.is_attacking():
 				_finish_attack(victim, true)
 			if victim.try_rebirth(rules.attack_interval_scale):
@@ -808,7 +823,10 @@ func _finish_attack(unit: Unit, cancelled: bool) -> void:
 
 
 func _cancel_attacks() -> void:
+	sword_flight.shots.clear()
 	for unit in units:
+		if unit.sword_art:
+			unit.sword_art.clear()
 		if unit.is_attacking():
 			_finish_attack(unit, true)
 
@@ -843,18 +861,82 @@ func _advance_timed_attack(unit: Unit, teams: Array[Array], hits: Dictionary[Uni
 			unit.attack_castle_side = -1
 		if release_due:
 			unit.attack_phase = Unit.AttackPhase.FOLLOW_THROUGH
-			unit.attack_result = Unit.AttackResult.HIT if valid else Unit.AttackResult.MISS
+			if unit.stats.sword_speed <= 0 or not valid:
+				unit.attack_result = Unit.AttackResult.HIT if valid else Unit.AttackResult.MISS
 			if valid:
 				_resolve_normal_attack(unit, target, goal, teams, hits, heals)
-			attack_impact.emit(unit, unit.attack_sequence, valid)
+			if unit.stats.sword_speed <= 0 or not valid:
+				attack_impact.emit(unit, unit.attack_sequence, valid)
 	if progress + Stats.AttackTiming.BOUNDARY_EPSILON >= timing.follow_through_end_ratio:
 		unit.attack_phase = Unit.AttackPhase.RECOVERY
 	if unit.cooldown <= 0.00001:
 		_finish_attack(unit, false)
 
 
+func _sword_missed(shot: SwordFlight.Shot) -> void:
+	if shot.wave == 0:
+		_report_sword_impact(shot, false)
+
+
+func _report_sword_impact(shot: SwordFlight.Shot, landed: bool) -> void:
+	var source := shot.source
+	if source.is_attacking() and source.attack_sequence == shot.sequence:
+		source.attack_result = Unit.AttackResult.HIT if landed else Unit.AttackResult.MISS
+	attack_impact.emit(source, shot.sequence, landed)
+
+
+func _settle_sword(shot: SwordFlight.Shot, valid: bool, hits: Dictionary[Unit, float]) -> void:
+	if not valid:
+		_sword_missed(shot)
+		return
+	var source := shot.source
+	var stats := source.stats
+	if shot.target:
+		var raw := shot.damage
+		if shot.wave == 0:
+			raw *= stats.damage_multiplier_against(shot.target.stats.tags)
+			if shot.target.stats.layer & Stats.AIR:
+				raw *= stats.air_multiplier
+		hits[shot.target] = hits.get(shot.target, 0.0) + _damage_to(shot.target, raw, stats.damage_type, stats.armor_penetration)
+	else:
+		var damage := roundi(shot.damage * stats.castle_multiplier)
+		castle_hp[shot.castle_side] = maxi(0, castle_hp[shot.castle_side] - damage)
+		if damage > 0:
+			_last_castle_hit[shot.castle_side] = match_time
+	if shot.wave == 0:
+		if source.hp > 0 and units.has(source) and not source.sword_art.casting:
+			source.sword_art.intent = mini(source.sword_art.intent + 1, stats.intent_limit)
+		_report_sword_impact(shot, true)
+		attacked.emit(shot.side, source.kind, shot.start, shot.tip())
+	sword_landed.emit(shot)
+
+
+func _try_sword_guard(unit: Unit, previous_hp: float) -> void:
+	var s := unit.stats
+	var threshold := s.max_hp * s.sword_shield_threshold
+	if unit.sword_art.shield_used or s.sword_shield_ratio <= 0:
+		return
+	if unit.hp > threshold:
+		unit.sword_art.shield_pending = false
+		return
+	if previous_hp > threshold:
+		unit.sword_art.shield_pending = true
+	if unit.sword_art.shield_pending and unit.effects.shield(s.max_hp * s.sword_shield_ratio, s.sword_shield_duration):
+		unit.sword_art.shield_pending = false
+		unit.sword_art.shield_used = true
+		skill_performed.emit(unit, &"sword_guard")
+		skill_effect.emit(unit, &"sword_guard", unit.visual_position(), unit.visual_position(), 0.0)
+
+
 func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Array[Array],
 		hits: Dictionary[Unit, float], heals: Dictionary[Unit, float]) -> void:
+	if unit.stats.sword_speed > 0:
+		# Release at the attack pose. Successful contact belongs to the future flight.
+		sword_flight.launch(unit, target, -1 if target else 1 - unit.side, unit.visual_position(),
+				target.visual_position() if target else goal, unit.stats.damage)
+		if not unit.stats.attack_timing:
+			unit.cooldown = normal_attack_cycle(unit.stats)
+		return
 	if unit.stats.role == Stats.Role.HEALER:
 		heals[target] = heals.get(target, 0.0) + unit.stats.heal_amount
 	elif not target:

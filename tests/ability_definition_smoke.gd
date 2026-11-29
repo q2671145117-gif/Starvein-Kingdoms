@@ -179,7 +179,7 @@ func _test_frozen_catalog() -> void:
 	var rows: Array = fixture.units
 	var m := _model()
 	if not _check(defaults.size() == 90 and rows.size() == 27 and m.unit_types.size() == rows.size() + 1
-			and not m.unit_types.back().recruitable,
+			and m.unit_types.back().id == &"wuji_sword_immortal" and m.unit_types.back().recruitable,
 			"complete baseline covers all original stored fields plus nested attack timings for 27 entries in order"):
 		return
 	# Keep the archived metadata and test the approved display-name replacements
@@ -242,7 +242,8 @@ func _test_equipped_families() -> void:
 					"%s.%s uses configured %s" % [raw.id, id, field.name])
 	for id: StringName in [&"frost_on_hit", &"area_hit", &"secondary_hit", &"burn_on_hit", &"chain_lightning",
 			&"charge", &"healing_attack", &"protection_aura", &"piercing_arrow", &"dragon_breath", &"barrier",
-			&"arcane_storm", &"forest_blessing", &"forest_ward", &"siege_charge", &"rebirth"]:
+			&"arcane_storm", &"forest_blessing", &"forest_ward", &"siege_charge", &"rebirth",
+			&"wuji_sword_art", &"sword_volley", &"sword_aegis"]:
 		_check(seen.has(id), "authored roster actually equips " + String(id))
 
 

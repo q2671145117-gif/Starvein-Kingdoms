@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("Visual")
 unit_id = &"wuji_sword_immortal"
+template = &"cast"
+effect_color = Color(0.52, 0.95, 0.86, 1)
 weapon_anchor = Vector2(11.318, -39.360)
 effect_anchor = Vector2(11.318, -39.360)
 hit_anchor = Vector2(4.887, -40.560)
@@ -13,5 +15,6 @@ standee_foot_anchor = Vector2(0.534, 0.967)
 standee_height = 80.0
 standee_card_focus = Vector2(0.60, 0.08)
 standee_card_zoom = 1.42
+standee_charge_blades = PackedVector4Array(0.23, 0.237, 0.094, 0.167, 0.765, 0.237, 0.90, 0.167, 0.18, 0.38, 0.024, 0.375, 0.82, 0.38, 0.976, 0.375, 0.175, 0.50, 0.048, 0.552, 0.802, 0.50, 0.944, 0.555)
 hover_height = 10.50
 hover_bob = 1.25

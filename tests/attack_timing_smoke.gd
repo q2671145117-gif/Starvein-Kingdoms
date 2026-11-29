@@ -432,7 +432,7 @@ func _test_spring_settlement() -> void:
 
 func _test_roster_actions() -> void:
 	var roster := _battle().unit_types.filter(func(stats): return stats.recruitable)
-	_check(roster.size() == 27, "all three eras retain their 27 combat-ready units")
+	_check(roster.size() == 28, "all three eras have their 28 combat-ready units")
 	for kind in roster.size():
 		if kind == K.SWORDSMAN:
 			_check(roster[kind].attack_timing != null, "the swordsman retains its original attack timing")
@@ -454,6 +454,11 @@ func _test_roster_actions() -> void:
 			_check(unit.attack_phase == U.AttackPhase.WINDUP and actions.is_empty()
 				and patient.hp == (1 if healer else 1000), "%s starts before its ordinary attack or heal lands" % unit.stats.id)
 			m.step(_windup_seconds(m, unit))
+			if kind == K.WUJI_SWORD_IMMORTAL:
+				if not _check(patient.hp == 1000 and actions.is_empty() and m.sword_flight.shots.size() == 1,
+						"the sword immortal releases a projectile at its authored pose before ordinary damage"):
+					continue
+				m.step(m.sword_flight.shots[0].duration)
 		else:
 			_check(unit.attack_phase == U.AttackPhase.IDLE, "%s uses its unconfigured immediate action" % unit.stats.id)
 		var effective := patient.hp == 1 + unit.stats.heal_amount if healer else patient.hp < 1000

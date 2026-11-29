@@ -131,6 +131,19 @@ const AIR := 2
 @export_storage var blessing_shield := 0.0
 @export_storage var blessing_shield_duration := 0.0
 
+@export_group("Flying sword abilities")
+@export_storage var sword_speed := 0.0
+@export_storage var intent_limit := 0
+@export_storage var volley_waves := 0
+@export_storage var volley_per_wave := 0
+@export_storage var volley_radius := 0.0
+@export_storage var volley_duration := 0.0
+@export_storage var volley_damage := 0.0
+@export_storage var volley_cooldown := 0.0
+@export_storage var sword_shield_threshold := 0.0
+@export_storage var sword_shield_ratio := 0.0
+@export_storage var sword_shield_duration := 0.0
+
 
 func ability_errors() -> PackedStringArray:
 	var errors := PackedStringArray()

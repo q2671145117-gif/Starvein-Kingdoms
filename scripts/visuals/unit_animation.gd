@@ -55,7 +55,7 @@ static func action_duration(action: StringName, profile: Profile = null, force_v
 ## Active windup and follow-through keep their own clock even when a skill or
 ## hit occurs. Those events still show their independent rings and hit flashes.
 static func skill_action(skill: StringName) -> StringName:
-	return &"cast" if skill in [&"barrier", &"ward", &"blessing", &"storm", &"rebirth"] else &"skill"
+	return &"cast" if skill in [&"barrier", &"ward", &"blessing", &"storm", &"rebirth", &"sword_array", &"sword_guard"] else &"skill"
 
 
 static func action_for(unit: Unit, active_skill: StringName = &"") -> StringName:

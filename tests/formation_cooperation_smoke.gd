@@ -147,10 +147,8 @@ func _singletons(side: int) -> void:
 
 func _crowd() -> M:
 	var m := _model()
-	var kinds: Array[int] = []
-	for kind in m.unit_types.size():
-		if m.unit_types[kind].recruitable:
-			kinds.append(kind)
+	# Baseline review used the original 27 kinds; its comparison depends on their order and frequency.
+	var kinds := range(K.STAR_QUEEN + 1)
 	for i in 60:
 		for side in 2:
 			# Exact mixed layout from the pre-development 7495f1a review.

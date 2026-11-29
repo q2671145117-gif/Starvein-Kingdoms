@@ -8,7 +8,7 @@ const FontFace := preload("res://assets/fonts/interface.otf")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
 const K := BattleModel.Stats.Kind
 const AGE := BattleModel.Rules.Age
-const PENDING := K.WUJI_SWORD_IMMORTAL
+const SWORD_IMMORTAL := K.WUJI_SWORD_IMMORTAL
 const LEGENDARY_NAMES := ["圣谕骑士", "永冻泰坦", "苍穹翼龙", "神谕天卫", "雷霆泰坦",
 	"曜日神凰", "天穹裁决者", "太古龙神", "永恒星神", "无极剑仙"]
 
@@ -16,7 +16,7 @@ const LEGENDARY_NAMES := ["圣谕骑士", "永冻泰坦", "苍穹翼龙", "神�
 func _run() -> void:
 	var model := BattleModel.new()
 	_test_catalog(model)
-	_test_pending()
+	_test_legendary_hero()
 	for solo in [false, true]:
 		for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 			await _test_bench(solo, resolution)
@@ -55,7 +55,7 @@ func _test_catalog(model: BattleModel) -> void:
 	_check(covered,
 		"the bundled UI font covers every Chinese name and pending label")
 	_check(ids.size() == 28 and originals.size() == 28 and rendered.size() == 28 and names == LEGENDARY_NAMES
-			and pending == [&"wuji_sword_immortal"], "the complete unique roster uses the approved legendary names")
+			and pending.is_empty(), "the complete unique roster uses the approved legendary names")
 	var sword := Animator.profile_for(&"swordsman")
 	var attack := sword.artwork(&"attack")
 	_check(attack and attack.frames.get_frame_count(&"attack") == 14 and attack.hit_frame == 10
@@ -168,28 +168,30 @@ func _silhouette_bounds(image: Image) -> Rect2i:
 	return Rect2i(left, top, right - left, bottom - top)
 
 
-func _test_pending() -> void:
+func _test_legendary_hero() -> void:
 	var model := BattleModel.new()
-	var draft := model.unit_types[PENDING]
-	_check(draft.id == &"wuji_sword_immortal" and draft.minimum_age == AGE.LEGENDARY and draft.is_hero()
-			and draft.cost == 8 and not draft.recruitable and draft.abilities.is_empty() and not draft.attack_timing,
-		"the draft is an independent eight-crystal legendary hero without approved attacks or skills")
+	var hero := model.unit_types[SWORD_IMMORTAL]
+	_check(hero.id == &"wuji_sword_immortal" and hero.minimum_age == AGE.LEGENDARY and hero.is_hero()
+			and hero.cost == 8 and hero.population_cost == 1 and hero.recruitable and hero.attack_timing != null
+			and hero.intent_limit == 6, "the independent, eight-crystal legendary hero has its own attack and abilities")
 	for side in 2:
+		model.crystals[side] = 8
+		_check(not model.is_unlocked(side, SWORD_IMMORTAL) and not model.summon(side, SWORD_IMMORTAL)
+				and model.crystals[side] == 8, "the knight age cannot deploy this legendary hero")
 		model._gain_experience(side, 150, &"study")
-		model.crystals[side] = 30
 		var previous_kind := model.auto_kind[side]
-		model.set_auto_kind(side, PENDING)
-		_check(model.ages[side] == AGE.LEGENDARY and not model.is_unlocked(side, PENDING)
-				and not model.is_auto_eligible(side, PENDING) and model.auto_kind[side] == previous_kind
-				and not model.summon(side, PENDING) and not model._pay_and_spawn(side, PENDING)
-				and model.crystals[side] == 30 and model.cooldown_left(side, PENDING) == 0 and model.population_used(side) == 0
-				and model.experience[side] == 150, "side %d cannot target or purchase the unfinished hero at maximum age" % side)
-	# Even if every battle-ready entry is blocked and the choice callback is
-	# permissive, the AI's actual legendary lineup has no draft entry.
+		model.set_auto_kind(side, SWORD_IMMORTAL)
+		_check(model.is_unlocked(side, SWORD_IMMORTAL) and not model.is_auto_eligible(side, SWORD_IMMORTAL)
+				and model.auto_kind[side] == previous_kind, "the legendary hero follows the manual-only hero selection rule")
+		_check(model.summon(side, SWORD_IMMORTAL) and model.units.back().kind == SWORD_IMMORTAL
+				and model.crystals[side] == 0 and model.population_used(side) == 1
+				and model.cooldown_left(side, SWORD_IMMORTAL) == model.cooldown_duration(SWORD_IMMORTAL)
+				and model.experience[side] == 150 + model.rules.hero_summon_experience,
+				"side %d pays, occupies one place and earns the normal hero deployment experience" % side)
 	var cpu := BattleModel.Computer.new(1, Vector3(12, 6, 4), 1.0, 0.0)
 	cpu.set_era(AGE.LEGENDARY, model.unit_types)
-	_check(cpu.choose_recruit(8, [], func(kind): return kind == PENDING, 50) < 0 and model.units.is_empty(),
-		"AI never offers the pending hero as an emergency recruit")
+	_check(cpu.choose_recruit(8, [], func(kind): return kind == SWORD_IMMORTAL, 8) == SWORD_IMMORTAL,
+		"the legendary CPU lineup can afford and select the third hero")
 
 
 func _test_bench(solo: bool, resolution: Vector2i) -> void:
@@ -235,11 +237,13 @@ func _test_bench(solo: bool, resolution: Vector2i) -> void:
 				_check(fits and card.is_visible_in_tree() and portrait.flip_h == (side == 1) and ink.has_area()
 						and area.encloses(portrait.get_global_rect()) and area.encloses(title.get_global_rect()) and title.text == stats.display_name,
 						"%s has distinct readable artwork, name and touch bounds for side %s in %s" % [stats.id, side, resolution])
-				if kind == PENDING:
+				if kind == SWORD_IMMORTAL:
 					var status := card.get_node("CardStatus") as Label
 					var cost := card.get_node("CrystalCost") as Label
-					_check(card.disabled and status.is_visible_in_tree() and status.text == "待实现" and cost.text == "8",
-						"the legendary placeholder clearly presents its pending status and provisional cost")
+					var population := card.get_node("PopulationCost") as Label
+					_check(card.disabled == (not model.is_human(side)) and status.text == "英雄"
+						and cost.text == "8" and population.is_visible_in_tree() and population.text == "1",
+						"the legendary hero card shows its real price, population and normal player access")
 			_check(shown == (10 if era == AGE.LEGENDARY else 9)
 					and current_scene.panels[side].is_visible_in_tree() == model.is_human(side),
 					"%s mode %s shows its age roster and gives math only to humans, team %d" % [resolution, solo, side])

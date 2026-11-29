@@ -22,7 +22,7 @@ func _run() -> void:
 	var progress: HSlider = preview.get_node("%Progress")
 	var impact: Button = preview.get_node("%Impact")
 	var readout: Label = preview.get_node("%Readout")
-	_check(units.item_count == 28, "developer viewer lists 27 combat-ready units and the pending hero art")
+	_check(units.item_count == 28, "developer viewer lists all 28 combat-ready units")
 	var seen := {}
 	for i in units.item_count:
 		_choose(units, i)
@@ -30,16 +30,13 @@ func _run() -> void:
 		seen[stats.id] = true
 		_check(units.get_item_text(i) == stats.display_name and preview.canvas.profile.unit_id == stats.id,
 				"picker loads the battle visual profile for %s" % stats.id)
-		if not stats.recruitable:
-			_check(stats.id == &"wuji_sword_immortal" and not preview.canvas.airborne
-					and _action_index(actions, &"idle") >= 0 and _action_index(actions, &"attack") < 0
-					and _action_index(actions, &"skill") < 0 and _action_index(actions, &"cast") < 0,
-					"the pending hero has an art preview without a speculative attack or skill")
-			continue
-		var casts := stats.id in [&"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen"]
+		if stats.id == &"wuji_sword_immortal":
+			_check(stats.recruitable and not preview.canvas.airborne and _action_index(actions, &"fly") < 0,
+				"the sword immortal hovers visually and uses the ground combat profile")
+		var casts := stats.id in [&"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen", &"wuji_sword_immortal"]
 		var skills: bool = stats.id in [&"sharpshooter", &"magic_swordsman", &"thunder_giant", &"star_cannon", &"dragon_king"]
 		var extra_cast := stats.id in [&"mage", &"priest", &"magic_swordsman", &"frost_mage", &"fire_spirit", &"thunder_giant", &"dragon_king"]
-		var extra_skill := stats.id in [&"fire_spirit", &"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen"]
+		var extra_skill := stats.id in [&"fire_spirit", &"archmage", &"elf_queen", &"templar", &"phoenix", &"star_queen", &"wuji_sword_immortal"]
 		_check(_action_matches(actions, &"cast", casts, extra_cast or preview.canvas.profile.artwork(&"cast") != null),
 				"%s offers and labels its live and test-only spell poses correctly" % stats.id)
 		_check(_action_matches(actions, &"skill", skills, extra_skill or preview.canvas.profile.artwork(&"skill") != null),
@@ -161,6 +158,7 @@ func _test_skill_choices(preview: Viewer) -> void:
 		&"archmage": [&"barrier", &"storm"], &"elf_queen": [&"blessing", &"ward"],
 		&"templar": [&"barrier"], &"thunder_giant": [&"chain"], &"phoenix": [&"rebirth"],
 		&"star_cannon": [&"siege"], &"dragon_king": [&"breath"], &"star_queen": [&"blessing"],
+		&"wuji_sword_immortal": [&"sword_array", &"sword_guard"],
 	}
 	var units: OptionButton = preview.get_node("%Unit")
 	var actions: OptionButton = preview.get_node("%Action")

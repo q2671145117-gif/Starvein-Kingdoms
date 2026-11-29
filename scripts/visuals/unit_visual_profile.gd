@@ -40,6 +40,8 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 ## Optional per-art framing for the large summon card. Negative keeps its default.
 @export var standee_card_focus := Vector2(-1.0, -1.0)
 @export_range(1.0, 2.0, 0.05) var standee_card_zoom := 1.6
+## For artwork with painted charge blades, store hilt UV and tip UV in each entry.
+@export var standee_charge_blades := PackedVector4Array()
 ## Visual lift only. The model owns flight and target masks.
 @export_range(0.0, 40.0, 0.5) var hover_height := 0.0
 @export_range(0.0, 6.0, 0.25) var hover_bob := 1.5

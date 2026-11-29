@@ -35,7 +35,11 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 	var extent := 0.0
 	var margin := Vector2(12, 12)
 	match skill:
-		&"barrier": extent = 34
+		&"sword_array":
+			target.x = facing * stats.reach * 0.80
+			origin = target
+			extent = stats.volley_radius
+		&"sword_guard", &"barrier": extent = 34
 		&"rebirth": extent = 32
 		&"blessing", &"ward": extent = stats.support_radius
 		&"storm":
@@ -56,9 +60,11 @@ func prepare_effect(appearance: Animator.Profile, stats: Unit.Stats, skill: Stri
 			extent = deg_to_rad(stats.breath_half_angle)
 			margin.y += sin(extent) * stats.breath_radius
 	if extent > 0 and skill != &"breath":
-		margin += Vector2(extent, extent * 0.55)
+		margin += Vector2(extent, extent if skill == &"sword_array" else extent * 0.55)
 	# Base coordinates are local to the visual feet, exactly as for a battle event.
 	effect = Figures.make_skill_effect(appearance, skill, team, origin, target, extent, facing, vectors_only, Vector2.ZERO)
+	if skill == &"sword_array":
+		effect.duration = stats.volley_duration
 	var floor_height := Unit.AIR_HEIGHT if stats.layer == Unit.Stats.AIR else 0.0
 	floor_height += appearance.hover_height * appearance.scale_factor
 	sample_bounds = Rect2(-45, -82, 90, 92 + floor_height)
