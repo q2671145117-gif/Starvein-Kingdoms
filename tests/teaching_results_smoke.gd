@@ -56,7 +56,8 @@ func _test_questions() -> void:
 	var summary := model.teaching_summary(Sim.BLUE)
 	_check(not unattempted.is_empty() and summary.attempted == 3 and summary.first_correct == 1 and summary.corrected == 1
 		and summary.finally_correct == 2 and summary.first_percent == 33, "a fresh visible question leaves the exact 1/3 first-try rate and two final successes")
-	_check(model.crystals == [6,4] and model.teaching_summary(Sim.RED).attempted == 1 and model.teaching_summary(Sim.RED).finally_correct == 0,
+	_check(model.crystals == [7,4] and model.experience == [11,0] and model.hero_progress == [1,0]
+		and model.teaching_summary(Sim.RED).attempted == 1 and model.teaching_summary(Sim.RED).finally_correct == 0,
 		"statistics track the existing economy and each team independently")
 	model.reset()
 	_check(model.answer_question(Sim.BLUE, unattempted.token, unattempted.correct) == &"invalid" and model.teaching_summary(Sim.BLUE) == zero
@@ -73,7 +74,9 @@ func _test_recruits() -> void:
 	model.recruited.connect(func(team): successes[team] += 1)
 	_check(model.summon(Sim.BLUE, Sim.Stats.Kind.SWORDSMAN) and not model.summon(Sim.BLUE, Sim.Stats.Kind.SWORDSMAN),
 		"a failed purchase does not count as an extra summon")
-	model.crystals[Sim.BLUE] += rules.auto_crystal_reserve
+	var budget := model.begin_question(Sim.BLUE)
+	_check(model.answer_question(Sim.BLUE, budget.token, budget.correct) == &"correct",
+		"a real first answer funds blue's automatic recruit")
 	model.step(30.0)
 	_check(successes[Sim.BLUE] >= 2 and successes[Sim.RED] >= 1 and model.teaching_summary(Sim.BLUE).summoned == successes[Sim.BLUE]
 		and model.teaching_summary(Sim.RED).summoned == successes[Sim.RED], "manual, automatic and CPU purchases are counted from successful summons")
@@ -97,7 +100,6 @@ func _test_result_screen() -> void:
 	settings.battle_rules.assist_preset = Sim.Rules.AssistPreset.PRESCHOOL
 	settings.battle_rules.show_teaching_stats = true
 	settings.battle_rules.ai_level = 1
-	settings.battle_rules.initial_crystals = 4
 	settings.battle_rules.preparation_seconds = 30
 	for solo in [false, true]:
 		settings.solo = solo

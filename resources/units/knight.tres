@@ -22,5 +22,6 @@ speed = 92.0
 interval = 1.2
 summon_cooldown = 5.0
 cost = 2
+population_cost = 2
 physical_reduction = 0.25
 tags = 4

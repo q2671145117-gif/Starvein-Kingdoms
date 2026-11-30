@@ -92,7 +92,7 @@ func _summon(side: int, kind: int) -> void:
 	if model.summon(side, kind):
 		_refresh(0.0)
 	elif model.is_human(side) and not model.paused and model.winner == -1 and model.is_unlocked(side, kind):
-		if model.cooldown_left(side, kind) == 0.0 and model.crystals[side] < model.unit_types[kind].cost:
+		if not model.unit_types[kind].is_hero() and model.cooldown_left(side, kind) == 0.0 and model.crystals[side] < model.unit_types[kind].cost:
 			$SummonDock.show_shortage(side)
 
 
@@ -141,6 +141,11 @@ func _next_question(side: int) -> void:
 
 
 func _answer(side: int, token: int, choice: int) -> void:
+	if not model.is_human(side):
+		return
+	var balance := model.crystals[side]
+	var hero_progress := model.hero_progress[side]
+	var experience := model.experience[side]
 	var result := model.answer_question(side, token, choice)
 	match result:
 		&"wrong":
@@ -148,14 +153,17 @@ func _answer(side: int, token: int, choice: int) -> void:
 		&"missed":
 			panels[side].reveal_answer()
 		&"correct", &"corrected":
+			var amount := model.crystals[side] - balance
+			var progress_gain := model.hero_progress[side] - hero_progress
+			var math_xp := Simulation.Rules.FIRST_ANSWER_EXPERIENCE if result == &"correct" else Simulation.Rules.RETRY_ANSWER_EXPERIENCE
+			var experience_gain := mini(model.experience[side] - experience, math_xp)
 			_next_question(side)
-			var amount := model.rules.correct_answer_reward if result == &"correct" else model.rules.retry_correct_reward
-			panels[side].reward(amount)
+			panels[side].reward(amount, progress_gain, experience_gain)
 			if side < _guides.size():
 				_guides[side].earned(amount)
 			if amount > 0:
 				$SummonDock.clear_feedback(side)
-				$SummonDock.refresh()
+			$SummonDock.refresh()
 
 
 func _read_question(side: int, text: String) -> void:
@@ -233,6 +241,7 @@ func _refresh(delta: float) -> void:
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
 	if model.winner != -1 and not _results.visible:
 		_stop_reading()
+		$BattleView/Figures.clear_hero_arrivals()
 		_results.show_result(model)
 	var input_blocked := model.paused or model.winner != -1
 	for panel in panels:

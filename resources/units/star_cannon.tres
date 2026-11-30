@@ -23,6 +23,7 @@ id = &"star_cannon"
 display_name = "天穹裁决者"
 minimum_age = 2
 cost = 4
+population_cost = 4
 max_hp = 60
 damage = 16
 interval = 2.8

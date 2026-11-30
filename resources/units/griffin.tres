@@ -24,5 +24,6 @@ speed = 185.0
 summon_cooldown = 12.0
 minimum_age = 1
 cost = 3
+population_cost = 3
 layer = 2
 target_mask = 3

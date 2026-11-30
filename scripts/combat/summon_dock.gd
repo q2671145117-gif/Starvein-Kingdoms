@@ -3,6 +3,7 @@ extends Control
 signal summon_requested(side: int, kind: int)
 
 const EraArt := preload("res://scripts/combat/kingdom_eras.gd")
+const Rules := preload("res://scripts/combat/battle_rules.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Symbol := preload("res://scripts/combat/summon_symbol.gd")
 const RecruitArt := preload("res://scripts/ui/recruit_art.gd")
@@ -11,13 +12,14 @@ const Landscape := preload("res://scripts/combat/kingdom_landscape.gd")
 const MEADOW := preload("res://assets/art/battlefields/emerald_plain/panorama.png")
 const GLASS_TEAM := [Color("#82bce7"), Color("#e68e88")]
 const CREAM := Color("#fff3d6")
-const STOCK_FONT_SIZE := 55
+const STOCK_FONT_SIZE := 25
 const SIDE_NAMES := ["蓝方", "红方"]
 
 const BENCH_WIDTH := 948.0
 const ROW_LEFT := 76.0
 const SLOT_GAP := 3.0
 const SLOT_HEIGHT := 206.0
+const WALLET_WIDTH := 428.0
 
 class CrystalIcon extends Control:
 	func _draw() -> void:
@@ -37,16 +39,54 @@ class CrystalIcon extends Control:
 			draw_line(top.lerp(left, 0.28), top.lerp(left, 0.7), Color("#fff7ff"), 2.4, true)
 
 
+class CrystalMeter extends Control:
+	var capacity := 1
+	var filled := 0
+	var golden := false
+
+	func _ready() -> void:
+		accessibility_description = "%d/%d" % [filled, capacity]
+
+	func sync(amount: int) -> void:
+		if amount != filled:
+			filled = amount
+			accessibility_description = "%d/%d" % [filled, capacity]
+			queue_redraw()
+
+	func _draw() -> void:
+		var pitch := size.x / capacity
+		var edge := Color("#e7c77f") if golden else Color("#b9a9ec")
+		var shine := Color("#ffe5a5") if golden else Color("#e2caff")
+		var shade := Color("#be7c37") if golden else Color("#8c61dc")
+		for index in capacity:
+			var active := index < filled
+			var well := Rect2(index * pitch + 1, 1, pitch - 2, size.y - 2)
+			draw_rect(well, Color("#3b2f24") if golden else Color("#292441"))
+			draw_rect(well, edge if active else Color("#687087"), false)
+			var center := well.get_center()
+			var radius := Vector2(well.size.x * 0.40, well.size.y * 0.31)
+			var points := PackedVector2Array([
+				center - Vector2(0, radius.y), center + Vector2(radius.x, 0),
+				center + Vector2(0, radius.y), center - Vector2(radius.x, 0),
+			])
+			if active:
+				draw_polygon(points, PackedColorArray([shine, shade, shade, shine]))
+			else:
+				draw_colored_polygon(points, Color("#65647d"))
+
+
 var _model
 var _art := RecruitArt.new()
 var _cards: Array[RecruitSlot] = []
 var _state_labels: Array[Label] = []
 var _block_markers: Array[Symbol] = []
+var _hero_meters: Array[CrystalMeter] = []
 var _seats := PackedInt32Array()
 var _roster_sizes := PackedInt32Array([0, 0, 0])
 var _row_capacity := 0
 var _touch_buttons: Dictionary[int, RecruitSlot] = {}
 var _stock_labels: Array[Label] = []
+var _crystal_meters: Array[CrystalMeter] = []
 var _population_labels: Array[Label] = []
 var _wallet_motion: Array[Tween] = [null, null]
 var _feedback: Array[Label] = []
@@ -62,6 +102,7 @@ func bind(model) -> void:
 		_cards.resize(slots)
 		_state_labels.resize(slots)
 		_block_markers.resize(slots)
+		_hero_meters.resize(slots)
 		_seats.resize(slots)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_build_bench(0, 6)
@@ -117,24 +158,34 @@ func _draw() -> void:
 
 
 func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> void:
-	var wallet := Control.new()
-	_place(bench, wallet, Rect2(0, 8, ROW_LEFT, 202))
 	var ink: Color = GLASS_TEAM[side].lightened(0.47)
-	var heading := _label(wallet, Rect2(0, 9, ROW_LEFT, 24), title, 17, ink)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(wallet, CrystalIcon.new(), Rect2(12, 34, 52, 60))
-	var stock := _label(wallet, Rect2(1, 78, 74, 58), "", STOCK_FONT_SIZE, CREAM)
+	var x := 8.0 if side == 0 else BENCH_WIDTH - WALLET_WIDTH - 8.0
+	# Use the foreground below the soldiers' feet, above the question controls.
+	var wallet := _chip(bench, Rect2(x, -182, WALLET_WIDTH, 48), Color("#142035e8"))
+	wallet.name = prefix + "Resources"
+	wallet.accessibility_name = title + "资源"
+	_place(wallet, CrystalIcon.new(), Rect2(7, 2, 43, 44))
+	var meter := CrystalMeter.new()
+	meter.name = prefix + "CrystalSlots"
+	meter.capacity = Rules.CRYSTAL_LIMIT
+	meter.accessibility_name = title + "星晶"
+	_place(wallet, meter, Rect2(55, 9, 193, 30))
+	_crystal_meters.append(meter)
+	var stock := _label(wallet, Rect2(253, 0, 73, 48), "", STOCK_FONT_SIZE, CREAM)
 	stock.name = prefix + "Stock"
 	stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stock.pivot_offset = stock.size * 0.5
 	stock.clip_text = true
 	_stock_labels.append(stock)
-	var population := _label(wallet, Rect2(0, 162, ROW_LEFT, 25), "", 17, ink)
+	var people := Symbol.new()
+	people.symbol = &"population"
+	_place(wallet, people, Rect2(331, 11, 26, 26))
+	var population := _label(wallet, Rect2(360, 0, 61, 48), "", 20, ink)
 	population.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	population.name = prefix + "Population"
 	population.accessibility_name = title + "人口"
 	_population_labels.append(population)
-	var feedback := _label(wallet, Rect2(0, 187, ROW_LEFT, 23), "", 14, CREAM)
+	var feedback := _label(bench, Rect2(0, 173, ROW_LEFT, 35), "", 17, CREAM)
 	feedback.name = prefix + "Feedback"
 	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback.append(feedback)
@@ -145,7 +196,8 @@ func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 	var profile: Stats = _model.unit_types[kind]
 	var card := RecruitSlot.new()
 	card.name = ("Blue" if side == 0 else "Red") + String(profile.id).to_pascal_case()
-	card.accessibility_name = "%s召唤%s，%d星晶，%d人口" % [SIDE_NAMES[side], profile.display_name, profile.cost, profile.population_cost]
+	var currency := "英雄进度满%d" % Rules.HERO_PROGRESS_LIMIT if profile.is_hero() else "%d星晶" % profile.cost
+	card.accessibility_name = "%s召唤%s，%s，%d人口" % [SIDE_NAMES[side], profile.display_name, currency, profile.population_cost]
 	card.tooltip_text = profile.display_name
 	_place(bench, card, Rect2(ROW_LEFT, 6, 112, SLOT_HEIGHT))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -157,16 +209,28 @@ func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 	_seats[slot] = seat
 
 	# Attach the price to the right edge, clear of the portrait's eye line.
-	var plaque := _chip(card, Rect2(-58, 9, 46, 33), Color("#161b30ed"))
-	_anchor_horizontal(plaque, 1.0, -58)
-	var crystal := CrystalIcon.new()
-	crystal.name = "CrystalIcon"
-	_place(card, crystal, Rect2(-57, 14, 16, 22))
-	_anchor_horizontal(crystal, 1.0, -57)
-	var price := _label(card, Rect2(-40, 9, 26, 33), str(profile.cost), 27, CREAM)
-	price.name = "CrystalCost"
-	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_anchor_horizontal(price, 1.0, -40)
+	if profile.is_hero():
+		var plaque := _chip(card, Rect2(-64, 9, 52, 33), Color("#261e2ded"))
+		_anchor_horizontal(plaque, 1.0, -64)
+		var meter := CrystalMeter.new()
+		meter.name = "HeroCharge"
+		meter.golden = true
+		meter.capacity = Rules.HERO_PROGRESS_LIMIT
+		meter.accessibility_name = "英雄进度"
+		_place(card, meter, Rect2(-61, 14, 46, 22))
+		_anchor_horizontal(meter, 1.0, -61)
+		_hero_meters[slot] = meter
+	else:
+		var plaque := _chip(card, Rect2(-58, 9, 46, 33), Color("#161b30ed"))
+		_anchor_horizontal(plaque, 1.0, -58)
+		var crystal := CrystalIcon.new()
+		crystal.name = "CrystalIcon"
+		_place(card, crystal, Rect2(-57, 14, 16, 22))
+		_anchor_horizontal(crystal, 1.0, -57)
+		var price := _label(card, Rect2(-40, 9, 26, 33), str(profile.cost), 27, CREAM)
+		price.name = "CrystalCost"
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_anchor_horizontal(price, 1.0, -40)
 
 	var status := _label(card, Rect2(-19, 163, 38, 32), "", 22, CREAM)
 	status.name = "CardStatus"
@@ -277,7 +341,8 @@ func _refresh_stock(side: int, balance: int) -> void:
 	if balance == _last_stock[side]:
 		return
 	var stock := _stock_labels[side]
-	stock.text = str(balance)
+	stock.text = "%d/%d" % [balance, Rules.CRYSTAL_LIMIT]
+	_crystal_meters[side].sync(balance)
 	var width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, STOCK_FONT_SIZE).x
 	stock.add_theme_font_size_override("font_size", floori(STOCK_FONT_SIZE * minf(1.0, stock.size.x / maxf(width, 1.0))))
 	if _last_stock[side] >= 0:
@@ -291,11 +356,19 @@ func _refresh_card(side: int, kind: int, slot: int, balance: int, space: int, ma
 	var unlocked: bool = _model.is_unlocked(side, kind)
 	var cooldown: float = _model.cooldown_left(side, kind)
 	var duration: float = _model.cooldown_duration(kind)
-	var affordable := balance >= profile.cost
+	var meter := _hero_meters[slot]
+	var hero_ready: bool = _model.hero_progress[side] >= Rules.HERO_PROGRESS_LIMIT
+	if meter:
+		meter.sync(_model.hero_progress[side])
+	var affordable := hero_ready if meter else balance >= profile.cost
 	var fits := profile.population_cost <= space
 	var deployed: bool = _model.hero_alive(side, kind)
 	var available := unlocked and fits and not deployed
-	card.disabled = match_locked or not available or cooldown > 0.0
+	# A crystal-short ordinary card remains interactive to point back to the quiz.
+	var shortage_prompt := not meter and not affordable and available and cooldown <= 0.0
+	card.disabled = match_locked or (not _model.can_summon(side, kind) and not shortage_prompt)
+	if meter:
+		card.set_hero_ready(not card.disabled)
 	var fraction := clampf(cooldown / maxf(duration, 0.01), 0, 1) if not deployed else 0.0
 	card.sync_face(affordable, available and not match_locked, fraction)
 	var pulse := clampf((_changed_age_until[side] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
@@ -308,9 +381,9 @@ func _refresh_card(side: int, kind: int, slot: int, balance: int, space: int, ma
 	if status.visible:
 		status.text = str(ceili(cooldown - 0.000001))
 	var marker := _block_markers[slot]
-	marker.visible = not status.visible and (not unlocked or not fits or deployed)
+	marker.visible = not status.visible and (not unlocked or (meter != null and not hero_ready) or not fits or deployed)
 	if marker.visible:
-		marker.symbol = &"locked" if not unlocked else (&"hero" if deployed else &"population")
+		marker.symbol = &"hero" if deployed else (&"population" if not fits else &"locked")
 
 
 func _animate_wallet(side: int, gaining: bool) -> void:

@@ -39,7 +39,7 @@ const AIR := 2
 ## Static, reusable skill definitions applied once when the roster is built.
 @export var abilities: Array[StarveinAbilityDefinition] = []
 @export_range(1, 120) var population_cost := 1
-@export_range(1, 10) var cost: int = 2
+@export_range(0, 10) var cost: int = 2
 @export_range(0.1, 120.0, 0.1) var summon_cooldown: float = 5.0
 @export var minimum_age: Rules.Age = Rules.Age.KNIGHT
 @export var experience_class: ExperienceClass = ExperienceClass.ORDINARY

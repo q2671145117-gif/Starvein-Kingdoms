@@ -22,6 +22,7 @@ speed = 90.0
 interval = 2.0
 summon_cooldown = 7.0
 cost = 3
+population_cost = 3
 target_mask = 3
 armor_penetration = 0.5
 retreat_range = 138.0

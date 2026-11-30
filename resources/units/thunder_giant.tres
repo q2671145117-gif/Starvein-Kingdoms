@@ -24,6 +24,7 @@ id = &"thunder_giant"
 display_name = "雷霆泰坦"
 minimum_age = 2
 cost = 3
+population_cost = 4
 max_hp = 112
 damage = 13
 interval = 1.9

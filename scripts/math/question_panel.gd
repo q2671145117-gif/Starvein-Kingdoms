@@ -149,8 +149,15 @@ func reveal_answer() -> void:
 
 
 ## Feedback belongs to the completed question. The new question is already playable.
-func reward(amount: int) -> void:
-	_set_feedback("答对啦！星晶 +%d" % amount if amount > 0 else "完成啦！", SUCCESS)
+func reward(amount: int, hero_progress := 0, experience := 0) -> void:
+	var feedback := PackedStringArray(["答对啦！"])
+	if amount > 0:
+		feedback.append("星晶 +%d" % amount)
+	if hero_progress > 0:
+		feedback.append("英雄进度 +%d" % hero_progress)
+	if experience > 0:
+		feedback.append("经验 +%d" % experience)
+	_set_feedback("  ".join(feedback) if feedback.size() > 1 else "完成啦！", SUCCESS)
 	_confirmation = create_tween()
 	_confirmation.tween_interval(0.6)
 	_confirmation.tween_property(_feedback, "modulate:a", 0.0, 0.25)

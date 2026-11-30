@@ -138,7 +138,7 @@ func _rebirth() -> void:
 	phoenix.hp = 1
 	phoenix.effects.chill(3, 0.75, 1.2)
 	_act(m, enemy)
-	_check(phoenix.reborn and phoenix.hp == 18 and m.units.has(phoenix) and m.population_used(0) == 1,
+	_check(phoenix.reborn and phoenix.hp == 18 and m.units.has(phoenix) and m.population_used(0) == m.unit_types[K.PHOENIX].population_cost,
 		"phoenix revives once as the same paid unit with 18 HP")
 	_check(departures.is_empty() and m.experience[1] == 0 and phoenix.effects.frost_left == 0 and phoenix.cooldown > 2,
 		"first lethal hit grants no kill XP, clears prior statuses and resets the attack interval")
@@ -277,7 +277,7 @@ func _star_blessing() -> void:
 		"after six blessings the queen keeps fighting without further healing or shields")
 	m.reset()
 	m._gain_experience(0, 150, &"study")
-	m.crystals[0] = 8
+	m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT
 	_check(m.summon(0, K.STAR_QUEEN) and m.units[0].blessings_remaining == 6, "a new paid hero after restart receives its own six charges")
 
 
@@ -295,8 +295,7 @@ func _all_recruitment() -> void:
 			continue
 		var rules := Sim.Rules.new()
 		rules.preparation_seconds = 120
-		rules.ai_income_seconds = Vector3(600, 600, 600)
-		rules.ai_study_experience = Vector3i.ZERO
+		rules.ai_study_seconds = Vector3(600, 600, 600)
 		# Isolate each CPU purchase at its normal decision tick. The following test
 		# exercises tactical choices with all cards open and actual board positions.
 		for other in roster:
@@ -305,27 +304,32 @@ func _all_recruitment() -> void:
 		var m := Sim.new(rules, true)
 		for side in 2:
 			m._gain_experience(side, rules.experience_for_age(age), &"study")
-			m.crystals[side] = stats.cost - 1
+			m.crystals[side] = maxi(0, stats.cost - 1)
+			m.hero_progress[side] = Sim.Rules.HERO_PROGRESS_LIMIT - 1
+		var short_stock := m.crystals.duplicate()
 		m.step(8.1)
-		_check(not m.summon(0, kind) and m.units.is_empty() and m.crystals == [stats.cost-1,stats.cost-1], "%s insufficient funds block both inputs" % stats.id)
+		_check(not m.summon(0, kind) and m.units.is_empty() and m.crystals == short_stock, "%s insufficient crystals or hero progress block both inputs" % stats.id)
 		m.crystals.assign([stats.cost, stats.cost])
+		m.hero_progress.fill(Sim.Rules.HERO_PROGRESS_LIMIT)
 		_check(m.summon(0, kind) and not m.summon(0, kind), "%s human purchase succeeds only once" % stats.id)
 		m.step(8)
 		_check(m.units.size() == 2 and m.units[1].side == 1 and m.units[1].kind == kind
 			and m.crystals == [0, 0] and m.population_used(1) == stats.population_cost
 			and m.cooldown_left(1, kind) > 0, "%s CPU decision pays full price and starts its own cooldown" % stats.id)
 		if stats.is_hero():
-			m.crystals.assign([stats.cost, stats.cost])
+			m.hero_progress.fill(Sim.Rules.HERO_PROGRESS_LIMIT)
 			m.step(41)
 			_check(not m.summon(0, kind) and m.units.size() == 2 and m.crystals == [stats.cost, stats.cost], "%s remains unique on both sides after cooldown" % stats.id)
 	_check(counts == [9, 9, 10] and heroes == [2, 2, 3],
 			"all ages have seven ordinary units, and the legendary age has a third hero entry")
 
 
-func _cpu_pick(m: Sim, budget: int) -> int:
-	var cpu := Sim.Computer.new(1, m.rules.ai_income_seconds, 1, 0)
+func _cpu_pick(m: Sim, budget: int, hero_ready := false) -> int:
+	var cpu := Sim.Computer.new(2, 0)
 	cpu.set_era(Sim.Rules.Age.LEGENDARY, m.unit_types)
-	return cpu.choose_recruit(8, m.units, func(kind: int): return m.is_unlocked(1, kind) and not m.hero_alive(1, kind), budget)
+	m.hero_progress[1] = Sim.Rules.HERO_PROGRESS_LIMIT if hero_ready else 0
+	m.rules.population_limits_by_age[Sim.Rules.Age.LEGENDARY] = Sim.Computer.FIELD_LIMIT[2]
+	return cpu.choose_recruit(8, m.units, m._computer_candidate, budget)
 
 
 func _cpu_decisions() -> void:
@@ -335,14 +339,14 @@ func _cpu_decisions() -> void:
 	_place(m, 0, K.WYVERN, 1090)
 	_check(_cpu_pick(m, 8) == K.SKY_WARRIOR, "air threat without friendly air cover prompts anti-air")
 	m.units.clear()
-	var front := _place(m, 1, K.FROST_GIANT, 980)
+	var front := _place(m, 1, K.TEMPLAR, 980)
 	_place(m, 0, K.SWORDSMAN, 780)
 	_check(_cpu_pick(m, 3) == K.WYVERN, "protected army can raid ground troops with no air cover")
 	front.position.x = 900
 	_check(_cpu_pick(m, 4) == K.STAR_CANNON, "pushing army can acquire siege for a lightly contested approach")
 	front.hp = 32
-	_check(_cpu_pick(m, 8) == K.STAR_QUEEN, "a wounded front invites the support hero")
+	_check(_cpu_pick(m, 0, true) == K.STAR_QUEEN, "a wounded front invites the support hero")
 	front.hp = front.stats.max_hp
 	_place(m, 0, K.ARCHER, 810)
 	_place(m, 0, K.SPEARMAN, 840)
-	_check(_cpu_pick(m, 8) == K.DRAGON_KING and _cpu_pick(m, 3) == K.THUNDER_GIANT, "clustered opposition prompts affordable area damage or the dragon hero")
+	_check(_cpu_pick(m, 0, true) == K.DRAGON_KING and _cpu_pick(m, 3) == K.THUNDER_GIANT, "clustered opposition prompts affordable area damage or the dragon hero")

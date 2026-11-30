@@ -57,13 +57,13 @@ func _run() -> void:
 	arena._answer(0, q.token, q.correct)
 	arena._refresh(0)
 	_check(blue.step == Guide.Step.CRYSTAL and red.step == Guide.Step.ANSWER, "only a real positive answer advances its own player's cue")
-	_check(model.crystals == [5, 4], "changing the cue and pressing a retired answer produce no additional crystals")
+	_check(model.crystals == [6, 4] and model.hero_progress == [1, 0], "changing the cue and pressing a retired answer produce no additional crystals")
 	var dt := 1.0 / 60.0
 	arena._physics_process(dt)
-	_check(model.units.size() == 1 and model.units[0].side == 0 and model.crystals == [3,4],
+	_check(model.units.size() == 1 and model.units[0].side == 0 and model.crystals == [4,4],
 		"answering with the guide active enables the existing paid auto purchase on blue only")
 	arena._summon(1, BattleModel.Stats.Kind.SWORDSMAN)
-	_check(model.units.size() == 2 and model.crystals == [3,3], "red can manually buy a companion while correcting an answer")
+	_check(model.units.size() == 2 and model.crystals == [4,3], "red can manually buy a companion while correcting an answer")
 	arena._toggle_pause()
 	var frozen := blue._elapsed
 	arena._physics_process(dt)

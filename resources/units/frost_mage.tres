@@ -31,6 +31,7 @@ speed = 103.0
 summon_cooldown = 8.0
 minimum_age = 1
 cost = 2
+population_cost = 2
 damage_type = 1
 target_mask = 3
 display_order = 2

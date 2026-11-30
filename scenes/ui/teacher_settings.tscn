@@ -61,20 +61,33 @@ offset_bottom = 364.0
 unique_name_in_owner = true
 accessibility_name = "电脑难度"
 
-[node name="StockLabel" type="Label" parent="."]
+[node name="PopulationLabel" type="Label" parent="."]
 offset_left = 120.0
 offset_top = 376.0
 offset_right = 345.0
 offset_bottom = 442.0
-text = "开局星晶"
+text = "每方最大人口"
 
-[node name="Stock" type="OptionButton" parent="."]
+[node name="Population" type="OptionButton" parent="."]
 offset_left = 370.0
 offset_top = 376.0
-offset_right = 660.0
+offset_right = 547.0
 offset_bottom = 442.0
 unique_name_in_owner = true
-accessibility_name = "开局星晶"
+accessibility_name = "玩家每方人口上限"
+
+[node name="CustomPopulation" type="SpinBox" parent="."]
+unique_name_in_owner = true
+offset_left = 559.0
+offset_top = 376.0
+offset_right = 756.0
+offset_bottom = 442.0
+min_value = 1.0
+max_value = 120.0
+step = 1.0
+rounded = true
+value = 30.0
+accessibility_name = "自定义玩家每方人口上限"
 
 [node name="HintsLabel" type="Label" parent="."]
 offset_left = 120.0
@@ -106,20 +119,21 @@ offset_bottom = 598.0
 unique_name_in_owner = true
 accessibility_name = "语音读题"
 
-[node name="IncomeLabel" type="Label" parent="."]
+[node name="EconomyLabel" type="Label" parent="."]
 offset_left = 120.0
 offset_top = 610.0
 offset_right = 345.0
 offset_bottom = 676.0
-text = "星晶获取速度"
+text = "星晶"
 
-[node name="Income" type="OptionButton" parent="."]
+[node name="Economy" type="Label" parent="."]
 offset_left = 370.0
 offset_top = 610.0
 offset_right = 660.0
 offset_bottom = 676.0
 unique_name_in_owner = true
-accessibility_name = "星晶获取速度"
+accessibility_name = "星晶规则"
+vertical_alignment = 1
 
 [node name="EvolutionLabel" type="Label" parent="."]
 offset_left = 120.0

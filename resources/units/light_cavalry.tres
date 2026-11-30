@@ -30,4 +30,5 @@ speed = 171.0
 interval = 1.2
 summon_cooldown = 7.0
 cost = 3
+population_cost = 2
 tags = 2

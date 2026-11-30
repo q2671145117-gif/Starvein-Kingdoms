@@ -24,6 +24,7 @@ id = &"frost_giant"
 display_name = "永冻泰坦"
 minimum_age = 2
 cost = 2
+population_cost = 4
 max_hp = 132
 damage = 10
 interval = 1.8

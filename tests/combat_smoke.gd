@@ -25,9 +25,10 @@ func _run() -> void:
 
 func _funded_match(preparation := 0.0) -> Simulation:
 	var rules := Simulation.Rules.new()
-	rules.initial_crystals = 10
 	rules.preparation_seconds = preparation
-	return Simulation.new(rules)
+	var model := Simulation.new(rules)
+	model.crystals.fill(Simulation.Rules.CRYSTAL_LIMIT)
+	return model
 
 
 func _test_economy_and_pause() -> void:
@@ -50,9 +51,9 @@ func _test_economy_and_pause() -> void:
 	_check(not model.summon(RED, KNIGHT), "pause rejects a summon")
 	model.paused = false
 	_advance(model, 360)
-	_check(model.crystals == [4, 8], "fighting does not produce human income")
+	_check(model.crystals == [4, 8], "six seconds of resumed battle cannot yet award a ten-second crystal")
 	model.reset()
-	_check(model.crystals == [10, 10] and model.units.is_empty(), "reset respects configured stock")
+	_check(model.crystals == [4, 4] and model.units.is_empty(), "reset restores the four starting crystals")
 
 
 func _test_reach_and_defense() -> void:
@@ -163,11 +164,10 @@ func _test_siege(side: int) -> void:
 		"finished battle rejects gameplay input")
 	model.reset()
 	_check(model.winner == -1 and not model.paused and model.castle_hp == intact
-		and model.crystals == [10, 10] and model.units.is_empty(), "reset restores the full match")
+		and model.crystals == [4, 4] and model.units.is_empty(), "reset restores the full match")
 
 
 func _test_match_controls() -> void:
-	root.get_node("GameSettings").starting_crystals = 10
 	root.get_node("GameSettings").evolution_enabled = true
 	root.size = Vector2i(1920, 1080)
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -183,6 +183,7 @@ func _test_match_controls() -> void:
 	for wave in [["Swordsman", "Knight", "Archer"], ["Mage", "Priest", "Golem"]]:
 		if not _click_named("RestartButton"):
 			return
+		_fund_from_quiz(model)
 		for side in ["Blue", "Red"]:
 			if wave[0] == "Mage":
 				model._gain_experience(BLUE if side == "Blue" else RED, model.rules.magic_experience, &"math")
@@ -200,7 +201,8 @@ func _test_match_controls() -> void:
 	if not _click_named("RestartButton"):
 		return
 	model = current_scene.model
-	_check(model.units.is_empty() and model.crystals == [10, 10], "restart clears both rosters")
+	_check(model.units.is_empty() and model.crystals == [4, 4], "restart clears both rosters")
+	_fund_from_quiz(model)
 	# Play a complete battle from the gates with regular purchases. Advance only the clock.
 	if not _click_named("BlueKnight") or not _click_named("BlueArcher") or not _click_named("BlueCatapult") or not _click_named("RedKnight"):
 		return
@@ -228,6 +230,14 @@ func _test_match_controls() -> void:
 	_check(model.winner == -1 and model.units.is_empty(), "result controls can start a fresh match")
 	if _click_named("BackButton"):
 		await _expect_scene(MODE_SELECT)
+
+
+func _fund_from_quiz(model: Simulation) -> void:
+	for side in 2:
+		for i in 3:
+			var q := model.begin_question(side)
+			model.answer_question(side, q.token, q.correct)
+	current_scene._refresh(0)
 
 
 func _has_visible_label(value: String) -> bool:

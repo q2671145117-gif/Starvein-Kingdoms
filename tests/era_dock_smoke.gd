@@ -16,7 +16,6 @@ func _run() -> void:
 	settings.evolution_enabled = true
 	settings.solo = false
 	settings.voice_enabled = false
-	settings.starting_crystals = 10
 	var knight := Animator.profile_for(&"knight")
 	var archer := Animator.profile_for(&"archer")
 	var swordsman := Animator.profile_for(&"swordsman")
@@ -163,15 +162,17 @@ func _test_pages(resolution: Vector2i) -> void:
 	var population := current_scene.find_child("BluePopulation", true, false) as Label
 	var events := []
 	current_scene.age_sound_requested.connect(func(side, era): events.append([side, era]))
+	model.hero_progress.fill(Match.Rules.HERO_PROGRESS_LIMIT)
+	dock.refresh()
 	_touch_together(_find("BlueCaptain"), _find("RedSharpshooter"))
-	_check(model.crystals == [2, 2] and model.units.size() == 2 and _find("BlueCaptain").disabled
-		and _find("RedSharpshooter").disabled and population.text == "1/60", "two native contacts recruit independently and update hero and population states")
+	_check(model.crystals == [4, 4] and model.hero_progress == [0, 0] and model.units.size() == 2 and _find("BlueCaptain").disabled
+		and _find("RedSharpshooter").disabled and population.text == "5/30", "two native contacts spend their own hero opportunity and populate five places on each side")
 	model.set_auto_kind(0, Match.Stats.Kind.SHARPSHOOTER)
 	_check(model.auto_kind[0] == Match.Stats.Kind.KNIGHT and not model.is_auto_eligible(0, Match.Stats.Kind.SHARPSHOOTER),
 		"the hero remains ineligible for automatic recruitment")
 	model.set_auto_kind(0, Match.Stats.Kind.ARCHER)
 	_check(model.auto_kind == [Match.Stats.Kind.ARCHER, Match.Stats.Kind.KNIGHT]
-		and model.crystals == [2, 2], "the existing model selects one ordinary target without paying or changing red")
+		and model.crystals == [4, 4], "the existing model selects one ordinary target without paying or changing red")
 	var old_touch := _center(_find("BlueSwordsman"))
 	_touch(2, old_touch, true)
 	model._gain_experience(0, 50, &"combat")
@@ -204,7 +205,7 @@ func _test_pages(resolution: Vector2i) -> void:
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
 	_touch_together(answer, _find("RedMage"))
-	_check(model.crystals == [3, 0] and model.units.size() == 3 and events == [[0,1],[1,1]],
+	_check(model.crystals == [6, 2] and model.units.size() == 3 and events == [[0,1],[1,1]],
 		"one child can answer while the other uses the newly opened magic roster")
 	model.rules.army_limit = 1
 	dock.refresh()
@@ -213,16 +214,17 @@ func _test_pages(resolution: Vector2i) -> void:
 		"full population visibly prevents another purchase")
 	_click_button("%RestartButton")
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueMage").visible
-		and not _find("BlueCaptain").disabled and model.units.is_empty() and population.text == "0/1",
+		and _find("BlueCaptain").disabled and model.hero_progress == [0, 0] and model.units.is_empty() and population.text == "0/1",
 		"restart returns both sides to knight recruitment and frees population")
-	model.rules.army_limit = 60
+	model.rules.army_limit = 30
 	_test_legendary_page(model, resolution)
 
 
 func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	var dock: Control = current_scene.get_node("SummonDock")
 	var question_id: int = model.active_questions[0].token
-	model.crystals.assign([60, 60])
+	model.crystals.assign([8, 8])
+	model.hero_progress.fill(Match.Rules.HERO_PROGRESS_LIMIT)
 	model._gain_experience(0, 150, &"combat")
 	_check(_find("BlueTemplar").is_visible_in_tree() and _find("RedKnight").is_visible_in_tree(),
 		"one kingdom can use the legendary bench while the other is still in the knight age")
@@ -242,19 +244,22 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 			rects.append(rect)
 			_check(clear and dock.get_global_rect().encloses(rect),
 				"%s has its own single-row touch target at %s" % [card.name, resolution])
-			var price := card.get_node("CrystalCost") as Label
-			_check(price.text == str(stats.cost) and price.is_visible_in_tree() and rect.encloses(price.get_global_rect())
-					and stats.display_name in card.accessibility_name and stats.population_cost == 1,
-					"the correct legendary price and accessible unit identity are retained on " + String(card.name))
+			var entry := card.get_node("HeroCharge" if stats.is_hero() else "CrystalCost") as Control
+			var amount_ok: bool = entry.get("filled") == Match.Rules.HERO_PROGRESS_LIMIT if stats.is_hero() else entry.get("text") == str(stats.cost)
+			_check(amount_ok and entry.is_visible_in_tree() and rect.encloses(entry.get_global_rect())
+					and stats.display_name in card.accessibility_name and str(stats.population_cost) in card.accessibility_name,
+					"the correct economy and accessible unit identity are retained on " + String(card.name))
 	_check(rects.size() == 20 and model.active_questions[0].token == question_id,
 		"both legendary pages have ten cards and keep the original question")
 	var blue_before := model.crystals[0]
 	var red_before := model.crystals[1]
 	_touch_together(_find("BlueWujiSwordImmortal"), _find("RedWujiSwordImmortal"))
-	_check(model.crystals == [blue_before - 8, red_before - 8] and model.units.size() == 2
+	_check(model.crystals == [blue_before, red_before] and model.hero_progress == [0, 0] and model.units.size() == 2
 		and model.hero_alive(0, Match.Stats.Kind.WUJI_SWORD_IMMORTAL)
 		and model.hero_alive(1, Match.Stats.Kind.WUJI_SWORD_IMMORTAL),
 		"simultaneous contacts independently purchase one sword immortal for each side")
+	model.hero_progress.fill(Match.Rules.HERO_PROGRESS_LIMIT)
+	dock.refresh()
 	_touch_together(_find("BlueDragonKing"), _find("RedStarQueen"))
 	_check(model.units.size() == 4 and _find("BlueDragonKing").disabled and _find("RedStarQueen").disabled,
 		"two simultaneous hero touches summon and lock the correct legendary cards")
@@ -263,7 +268,7 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	var blue: int = model.crystals[0]
 	var red: int = model.crystals[1]
 	_touch_together(answer, _find("RedPhoenix"))
-	_check(model.crystals[0] == blue + 1 and model.crystals[1] == red - model.unit_types[Match.Stats.Kind.PHOENIX].cost
+	_check(model.crystals[0] == blue + Match.Rules.FIRST_ANSWER_CRYSTALS and model.crystals[1] == red - model.unit_types[Match.Stats.Kind.PHOENIX].cost
 		and model.units.size() == 5, "one child answers while the other recruits a phoenix")
 	_click_button("%RestartButton")
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueDragonKing").visible

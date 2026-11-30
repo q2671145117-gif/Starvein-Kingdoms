@@ -23,7 +23,7 @@ func _run() -> void:
 	_test_attack_deaths()
 	_test_match_lifecycle()
 	_test_castle_target()
-	_test_fatal_impact_on_growth_tick()
+	_test_fatal_impact_on_crystal_tick()
 	_test_roster_actions()
 	_finish()
 
@@ -80,7 +80,7 @@ func _test_contact_and_poses() -> void:
 			17:
 				_check(blue.hp == 30 and red.hp == 30 and swings.is_empty() and impacts.is_empty(), "no damage or impact effect through step 17")
 				_check(m.answer_question(Sim.BLUE, blue_question.token, blue_question.correct) == &"correct"
-					and m.answer_question(Sim.RED, red_question.token, red_question.correct) == &"correct" and m.crystals == [5,5],
+					and m.answer_question(Sim.RED, red_question.token, red_question.correct) == &"correct" and m.crystals == [6,6],
 					"both sides can answer independently during an active swing")
 				_check_pause(m, blue, red)
 			18:
@@ -394,7 +394,7 @@ func _test_castle_target() -> void:
 		"a new enemy inside reach cannot intercept the swing locked to the gate")
 
 
-func _test_fatal_impact_on_growth_tick() -> void:
+func _test_fatal_impact_on_crystal_tick() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0
 	rules.castle_defense_enabled = false
@@ -403,13 +403,13 @@ func _test_fatal_impact_on_growth_tick() -> void:
 	_place(m, Sim.RED, K.SWORDSMAN, 250)
 	m.step(18 * DT)
 	_check(m.winner == -1 and m.castle_hp[Sim.BLUE] == 8, "the gate survives the entire windup")
-	m._growth_elapsed = rules.growth_interval - 0.01
+	m._crystal_elapsed.fill(Sim.Rules.PASSIVE_CRYSTAL_SECONDS - 0.01)
 	var balance := m.crystals.duplicate()
 	var xp := m.experience.duplicate()
 	m.step(DT)
 	m.step(20)
 	_check(m.winner == Sim.RED and m.castle_hp[Sim.BLUE] == 0 and m.crystals == balance and m.experience == xp,
-		"victory on the actual hit step suppresses the due development payout, even after more time passes")
+		"victory on the actual hit step suppresses the due crystal payout, even after more time passes")
 
 
 func _test_roster_actions() -> void:

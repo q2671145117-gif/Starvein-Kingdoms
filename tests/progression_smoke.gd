@@ -36,8 +36,7 @@ func _correct_after_retry(model: Sim, side: int) -> void:
 
 func _test_math_and_ages() -> void:
 	var rules := Sim.Rules.new()
-	rules.correct_answer_reward = 5
-	rules.learning_bonus_experience = 0 # Test the exact 49/50 threshold using question rewards alone.
+	rules.preparation_seconds = 120 # Corrections and first answers alone fund these threshold checks.
 	var model := Sim.new(rules)
 	var advancements: Array[Array] = []
 	model.age_advanced.connect(func(side, from, to): advancements.append([side, from, to]))
@@ -52,17 +51,24 @@ func _test_math_and_ages() -> void:
 	var q := model.begin_question(0)
 	_check(model.answer_question(0, q.token, q.correct) == &"correct"
 		and model.answer_question(0, q.token, q.correct) == &"invalid"
-		and model.crystals == [9, 4] and model.experience == [3, 0], "teacher crystal setting does not change first-answer XP or allow replay")
-	for trial in 15:
+		and model.crystals == [6, 4] and model.experience == [10, 0] and model.hero_progress == [1, 0],
+		"the fixed first-answer reward settles once")
+	_correct_after_retry(model, Sim.BLUE)
+	_check(model.crystals == [7, 4] and model.experience == [11, 0] and model.hero_progress == [1, 0],
+		"one successful correction grants exactly one crystal and one XP")
+	for trial in 7:
+		_correct_after_retry(model, Sim.BLUE)
+	for trial in 3:
 		_correct(model, Sim.BLUE)
 	_check(model.experience[0] == 48 and model.ages[0] == AGE.KNIGHT, "48 XP still belongs to the knight age")
 	_correct_after_retry(model, Sim.BLUE)
-	_check(model.experience[0] == 49 and model.crystals[0] == 85, "one successful correction grants exactly one crystal and one XP")
+	_check(model.experience[0] == 49 and model.ages[0] == AGE.KNIGHT and model.crystals[0] == 10,
+		"one successful correction at full stock still grants XP and stops one point below the age gate")
 	var original_health := [210, 242]
 	model.castle_hp.assign(original_health)
 	_correct_after_retry(model, Sim.BLUE)
 	_check(model.experience == [50, 0] and model.ages == [AGE.MAGIC, AGE.KNIGHT]
-		and model.crystals == [86, 4] and model.castle_hp == original_health and model.units.is_empty(),
+		and model.crystals == [10, 4] and model.castle_hp == original_health and model.units.is_empty(),
 		"the threshold upgrades immediately without spending resources or healing, spawning or upgrading the opponent")
 	_check(advancements == [[0, AGE.KNIGHT, AGE.MAGIC]], "magic age emits one transition")
 	for kind in [KIND.MAGE, KIND.PRIEST, KIND.GOLEM]:
@@ -70,7 +76,7 @@ func _test_math_and_ages() -> void:
 	model.set_auto_kind(0, KIND.MAGE)
 	model.set_auto_enabled(0, true)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 84,
+	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 8,
 		"automatic recruitment uses a newly unlocked unit and pays two crystals")
 	model.set_auto_enabled(0, false)
 	_check(not model.is_unlocked(0, KIND.TEMPLAR), "legendary recruits wait for their gate")
@@ -79,7 +85,7 @@ func _test_math_and_ages() -> void:
 	model._gain_experience(0, 1, &"combat")
 	_check(model.experience[0] == 150 and model.ages[0] == AGE.LEGENDARY
 		and advancements.back() == [0, AGE.MAGIC, AGE.LEGENDARY] and model.units.size() == 1
-		and model.castle_hp == original_health and model.crystals == [84, 4], "legendary age advances existing units without healing or free rewards")
+		and model.castle_hp == original_health and model.crystals == [8, 4], "legendary age advances existing units without healing or free rewards")
 	_check(model.is_unlocked(0, KIND.TEMPLAR) and not model.is_unlocked(0, KIND.GOLEM), "the third roster replaces the second at 150 XP")
 	model._gain_experience(0, 1, &"combat")
 	_check(advancements.size() == 2 and model.units.size() == 1, "further XP cannot replay upgrades or spawn units")
@@ -164,24 +170,24 @@ func _test_computer() -> void:
 	for profile in model.unit_types:
 		if profile.id != &"mage":
 			rules.locked_unit_ids.append(profile.id)
-	model.step(24.99)
-	_check(model.experience == [0, 48] and model.ages[1] == AGE.KNIGHT
+	model.step(4.99)
+	_check(model.experience == [0, 40] and model.ages[1] == AGE.KNIGHT
 		and model.units.is_empty() and model.cooldown_left(1, KIND.MAGE) == 0,
 		"computer cannot buy the only available roster entry while its age is locked")
 	model.paused = true
 	model.step(20.0)
-	_check(model.experience == [0, 48], "pause stops simulated studying")
+	_check(model.experience == [0, 40], "pause stops simulated studying")
 	model.paused = false
 	model.step(0.01)
 	_check(model.experience == [0, 50] and model.ages[1] == AGE.MAGIC, "the configurable clock levels the CPU independently")
 	var stock := model.crystals[1]
-	model.step(2.6)
+	model.step(0.6) # Hard AI evaluates recruitment at 5.5 s, before the sixth virtual answer.
 	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE
 		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - 2,
 		"CPU pays for the magic unit and starts its original cooldown on unlock")
 	model.winner = 0
 	model.step(20.0)
-	_check(model.experience[1] == 55 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
+	_check(model.experience[1] == 51 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
 	model.reset()
 	model.step(0.99)
 	_check(model.experience == [0, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT], "reset clears the computer study timer")
@@ -192,14 +198,18 @@ func _test_teacher_file() -> void:
 	var path := file.get_path_absolute()
 	var config := ConfigFile.new()
 	config.set_value("teacher", "starting_crystals", 6)
+	config.set_value("teacher", "preparation_seconds", 45)
 	config.save(path)
 	var settings := Settings.new()
 	settings.load_settings(path)
-	_check(settings.evolution_enabled and settings.starting_crystals == 6, "older settings enable evolution by default and preserve stock")
+	_check(settings.evolution_enabled and settings.preparation_seconds == 45
+		and Sim.new(settings.make_match_rules()).crystals == [4, 4],
+		"legacy files enable evolution by default, keep warmup and ignore retired starting-stock overrides")
 	_check(settings.save_settings({"evolution_enabled": false}, path) == OK, "teacher can save classic mode")
 	settings.evolution_enabled = true
 	settings.load_settings(path)
-	_check(not settings.make_match_rules().evolution_enabled and settings.starting_crystals == 6, "classic mode and starting stock persist independently")
+	_check(not settings.make_match_rules().evolution_enabled and settings.preparation_seconds == 45
+		and Sim.new(settings.make_match_rules()).crystals == [4, 4], "classic mode and teacher warmup persist independently of the economy")
 	settings.free()
 
 
@@ -207,7 +217,6 @@ func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.evolution_enabled = true
 	settings.solo = false
-	settings.starting_crystals = 4
 	settings.voice_enabled = false
 	change_scene_to_file(TEACHER)
 	if not await _expect_scene(TEACHER):
@@ -239,8 +248,8 @@ func _test_ui() -> void:
 	for pressed: bool in [true, false]:
 		for side in 2:
 			_touch(side, points[side], pressed)
-	_check(model.experience == [3, 3] and model.crystals == [5, 5], "simultaneous touches grant XP and crystals once for each player")
-	model._gain_experience(0, 47, &"combat")
+	_check(model.experience == [10, 10] and model.crystals == [6, 6] and model.hero_progress == [1, 1], "simultaneous touches grant XP and crystals once for each player")
+	model._gain_experience(0, 40, &"combat")
 	await process_frame
 	await physics_frame
 	await process_frame

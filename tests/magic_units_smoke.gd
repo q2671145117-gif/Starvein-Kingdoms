@@ -52,7 +52,8 @@ func _act(m: Sim, caster: U) -> void:
 
 
 func _test_recruitment() -> void:
-	var prices := [1, 2, 3, 4, 8, 8]
+	var prices := [1, 2, 3, 4, 0, 0]
+	var populations := [1, 2, 3, 3, 5, 5]
 	var cooldowns := [6.0, 8.0, 12.0, 10.0, 40.0, 40.0]
 	var health := [110, 65, 100, 75, 200, 220]
 	var attacks := [18, 12, 18, 14, 25, 15]
@@ -64,23 +65,28 @@ func _test_recruitment() -> void:
 		_check(not m.summon(0, kind) and m.units.is_empty(),
 			"%s belongs exclusively to the magic roster" % stats.id)
 		m._gain_experience(0, 50, &"math")
-		m.crystals[0] = prices[i] - 1
-		_check(not m.summon(0, kind) and m.crystals[0] == prices[i] - 1 and is_zero_approx(m.cooldown_left(0, kind)),
-			"%s cannot be bought without the full price" % stats.id)
+		var short_stock := maxi(0, prices[i] - 1)
+		m.crystals[0] = short_stock
+		m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT - 1
+		_check(not m.summon(0, kind) and m.crystals[0] == short_stock and is_zero_approx(m.cooldown_left(0, kind)),
+			"%s needs its full price or a complete hero opportunity" % stats.id)
 		m.crystals[0] = prices[i]
-		m.rules.population_limits_by_age[MAGIC] = 0
-		_check(not m.summon(0, kind) and m.crystals[0] == prices[i] and m.units.is_empty(), "%s needs a free population slot" % stats.id)
-		m.rules.population_limits_by_age[MAGIC] = 1
-		_check(m.summon(0, kind) and m.crystals[0] == 0 and m.population_used(0) == 1 and m.population_used(1) == 0
+		m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT
+		m.rules.population_limits_by_age[MAGIC] = populations[i] - 1
+		_check(not m.summon(0, kind) and m.crystals[0] == prices[i] and m.units.is_empty()
+				and m.hero_progress[0] == Sim.Rules.HERO_PROGRESS_LIMIT, "%s needs its whole population weight" % stats.id)
+		m.rules.population_limits_by_age[MAGIC] = populations[i]
+		_check(m.summon(0, kind) and stats.cost == prices[i] and m.crystals[0] == 0
+			and m.population_used(0) == populations[i] and m.population_used(1) == 0
 			and m.cooldown_left(0, kind) == cooldowns[i] and m.units[0].hp == health[i]
 			and stats.damage == attacks[i] and is_equal_approx(stats.interval, intervals[i]), "paid %s uses its authored battle and summon stats" % stats.id)
 		if stats.is_hero():
-			m.crystals[0] = 16
-			m.rules.population_limits_by_age[MAGIC] = 2
+			m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT
+			m.rules.population_limits_by_age[MAGIC] = 2 * populations[i]
 			m.preparation_left = 100
 			m.step(41.0)
-			_check(not m.summon(0, kind) and m.crystals[0] == 16 and not m.is_auto_eligible(0, kind),
-				"a living %s cannot be bought again or selected for automatic recruitment" % stats.id)
+			_check(not m.summon(0, kind) and m.crystals[0] == 0 and m.hero_progress[0] == Sim.Rules.HERO_PROGRESS_LIMIT
+					and not m.is_auto_eligible(0, kind), "a living %s cannot be bought twice or used for auto-recruitment" % stats.id)
 
 
 # Position the four secondary ground troops on a semicircle. All fit inside 45 pixels
@@ -326,11 +332,13 @@ func _test_castle_and_lifecycle() -> void:
 	_check(m.units[0].effects.frost_left == 0 and m.units[0].effects.burn_left == 0 and m.units[0].effects.ward_left == 0, "recruit in the new game starts without stale statuses")
 
 
-func _pick(model: Sim, stock: int) -> int:
-	var computer := Sim.Computer.new(1, model.rules.ai_income_seconds, 1, 0)
+func _pick(model: Sim, stock: int, hero_ready := false) -> int:
+	var computer := Sim.Computer.new(2, 0)
 	computer.set_era(MAGIC, model.unit_types)
 	computer.recruited()
-	return computer.choose_recruit(8.01, model.units, func(kind: int): return model.is_unlocked(1, kind), stock)
+	model.hero_progress[1] = Sim.Rules.HERO_PROGRESS_LIMIT if hero_ready else 0
+	model.rules.population_limits_by_age[MAGIC] = Sim.Computer.FIELD_LIMIT[2]
+	return computer.choose_recruit(8.01, model.units, model._computer_candidate, stock)
 
 
 func _test_computer_tactics() -> void:
@@ -345,13 +353,13 @@ func _test_computer_tactics() -> void:
 	m.units.clear()
 	for i in 3:
 		_place(m, 0, K.KNIGHT, 700 + i * 36)
-	_check(_pick(m, 8) == K.ARCHMAGE and _pick(m, 4) == K.FIRE_SPIRIT, "CPU chooses an area caster for a tight cluster with hero or ordinary budgets")
+	_check(_pick(m, 0, true) == K.ARCHMAGE and _pick(m, 4) == K.FIRE_SPIRIT, "CPU chooses an area caster for a tight cluster with hero or ordinary budgets")
 	m.units.back().position.x = 1160
 	_check(_pick(m, 4) == K.GOLEM, "three separated enemies are not treated as a cluster")
 	m.units.clear()
-	_place(m, 1, K.KNIGHT, 800).hp = 31
-	_place(m, 1, K.GOLEM, 840).hp = 51
-	_check(_pick(m, 8) == K.ELF_QUEEN and _pick(m, 3) == K.PRIEST, "CPU can choose a healer or support hero for its wounded troops")
+	_place(m, 1, K.SWORDSMAN, 800).hp = 15
+	_place(m, 1, K.MAGIC_SWORDSMAN, 840).hp = 51
+	_check(_pick(m, 0, true) == K.ELF_QUEEN and _pick(m, 3) == K.PRIEST, "CPU can choose a healer or support hero for its wounded troops")
 
 
 func _test_queen_march() -> void:

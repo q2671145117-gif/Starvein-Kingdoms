@@ -3,7 +3,7 @@ extends RefCounted
 
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Kind := Stats.Kind
-# A full cycle contains both heroes. A planned costly recruit can wait while income accrues.
+# Each difficulty combines a varied opening with the current era roster.
 const LINEUPS := [
 	[Kind.SWORDSMAN, Kind.ARCHER, Kind.KNIGHT, Kind.SPEARMAN, Kind.MAGE, Kind.LIGHT_CAVALRY,
 		Kind.CROSSBOWMAN, Kind.CATAPULT, Kind.PRIEST, Kind.CAPTAIN, Kind.GOLEM, Kind.SHARPSHOOTER],
@@ -16,9 +16,7 @@ const DECISION_SECONDS := [11.0, 8.0, 5.5]
 const FIELD_LIMIT := [3, 5, 7]
 
 var level: int
-var income_interval: float
 var _recruit_delay: float
-var _income_clock := 0.0
 var _study_clock := 0.0
 var _decision_clock := 0.0
 var _age := Stats.Rules.Age.KNIGHT
@@ -27,14 +25,9 @@ var _lineup: Array[int] = []
 var _catalog: Array[Stats] = []
 
 
-func _init(difficulty: int, income_intervals: Vector3, reward: int, easy_delay: float) -> void:
+func _init(difficulty: int, easy_delay: float) -> void:
 	level = clampi(difficulty, 0, 2)
 	_lineup.assign(LINEUPS[level])
-	# Match part of the teacher's income change. Easy never speeds up above its base rate.
-	var income_scale := lerpf(1.0, reward / 3.0, 0.5)
-	if level == 0:
-		income_scale = minf(income_scale, 1.0)
-	income_interval = maxf(1.0, income_intervals[level] / income_scale)
 	_recruit_delay = maxf(0.0, easy_delay) if level == 0 else 0.0
 
 
@@ -50,14 +43,6 @@ func set_era(age: int, catalog: Array[Stats]) -> void:
 		if catalog[kind].recruitable and catalog[kind].minimum_age == age and not _lineup.has(kind):
 			_lineup.append(kind)
 	_purchases = 0
-
-
-func income_due(delta: float) -> bool:
-	_income_clock += delta
-	if _income_clock < income_interval:
-		return false
-	_income_clock -= income_interval
-	return true
 
 
 func study_due(delta: float, interval: float) -> bool:
@@ -80,7 +65,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 	if _decision_clock < DECISION_SECONDS[level]:
 		return -1
 	_decision_clock -= DECISION_SECONDS[level]
-	var allies := 0
+	var allied_population := 0
 	var fielded := {}
 	var cavalry := 0
 	var armor := 0
@@ -97,7 +82,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 		if unit.hp <= 0:
 			continue
 		if unit.side == 1:
-			allies += 1
+			allied_population += unit.stats.population_cost
 			fielded[unit.kind] = true
 			pushing = pushing or unit.position.x < 960.0
 			frontline = frontline or unit.stats.role in [Stats.Role.GUARD, Stats.Role.MELEE] or unit.kind == Kind.GOLEM
@@ -114,15 +99,15 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 				cavalry += 1
 			if unit.stats.tags & Stats.Tag.HEAVY_ARMOR:
 				armor += 1
-	if allies >= FIELD_LIMIT[level] or _lineup.is_empty():
+	if allied_population >= FIELD_LIMIT[level] or _lineup.is_empty():
 		return -1
 	var lineup := _lineup
 	var picks: Array = []
-	# Tactical slots react to visible units. Other slots keep the army mixed and save for heroes.
+	# Tactical slots react to visible units. Other slots keep a varied army and can reserve funds for siege.
 	var planned := lineup[_purchases % lineup.size()]
-	var saving_for_hero := not _catalog.is_empty() and _catalog[planned].is_hero()
-	var saving_for_siege := not _catalog.is_empty() and (_catalog[planned].tags & Stats.Tag.SIEGE) != 0
-	if (saving_for_hero or saving_for_siege) and available.call(planned) and _catalog[planned].cost > crystals:
+	var planned_hero := not _catalog.is_empty() and _catalog[planned].is_hero()
+	var planned_siege := not _catalog.is_empty() and (_catalog[planned].tags & Stats.Tag.SIEGE) != 0
+	if planned_siege and not planned_hero and available.call(planned) and not _affordable(planned, crystals):
 		return -1
 	if _age == Stats.Rules.Age.LEGENDARY and _purchases % 4 != 3:
 		if airborne and not has_air_cover:
@@ -139,7 +124,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 			picks.append_array([Kind.WYVERN, Kind.PHOENIX])
 		if not has_air_cover:
 			picks.append(Kind.SKY_WARRIOR)
-	elif _age == Stats.Rules.Age.MAGIC and not saving_for_hero and _purchases % 4 == 1:
+	elif _age == Stats.Rules.Age.MAGIC and not planned_hero and _purchases % 4 == 1:
 		if airborne and not has_air_cover:
 			picks.append_array([Kind.FROST_MAGE, Kind.GRIFFIN, Kind.ARCHMAGE])
 		if wounded >= 2:
@@ -150,7 +135,7 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 			picks.append_array([Kind.ARCHMAGE, Kind.FIRE_SPIRIT, Kind.MAGE])
 		if not frontline:
 			picks.append_array([Kind.GOLEM, Kind.MAGIC_SWORDSMAN])
-	elif _age == Stats.Rules.Age.KNIGHT and level > 0 and _purchases % 3 == 1 and not saving_for_hero:
+	elif _age == Stats.Rules.Age.KNIGHT and level > 0 and _purchases % 3 == 1 and not planned_hero:
 		if airborne and not has_air_cover:
 			for kind in lineup:
 				if not _catalog.is_empty() and _catalog[kind].damage > 0 and _catalog[kind].can_target(Stats.AIR):
@@ -164,13 +149,17 @@ func choose_recruit(delta: float, units: Array, available: Callable, crystals: i
 		if wounded >= 2 and not fielded.has(Kind.PRIEST):
 			picks.append(Kind.PRIEST)
 	for kind: int in picks:
-		if available.call(kind) and (_catalog.is_empty() or _catalog[kind].cost <= crystals):
+		if available.call(kind) and _affordable(kind, crystals):
 			return kind
 	for offset in lineup.size():
 		var kind := lineup[(_purchases + offset) % lineup.size()]
-		if available.call(kind) and (_catalog.is_empty() or _catalog[kind].cost <= crystals):
+		if available.call(kind) and _affordable(kind, crystals):
 			return kind
 	return -1
+
+
+func _affordable(kind: int, crystals: int) -> bool:
+	return _catalog.is_empty() or _catalog[kind].is_hero() or _catalog[kind].cost <= crystals
 
 
 ## Three nearby enemies can be covered by the ground mages' area attacks.

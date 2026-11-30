@@ -30,6 +30,8 @@ func _test_preset() -> void:
 	var match_rules: Sim.Rules = settings.make_match_rules()
 	var match_model := Sim.new(match_rules, true)
 	var question := match_model.begin_question(0)
+	_check(match_model.population_limit(0) == 30 and match_model.population_limit(1) == 7,
+		"default human cap and hard computer cap apply independently")
 	_check(" + ? = " in question.visual and question.correct <= 5 and match_model.rules.ai_level == 2
 		and match_model.preparation_left == 15 and match_model.cooldown_duration(Kind.PRIEST) == 9,
 		"one teacher preset reaches the bank, AI, preparation and unit cooldowns")
@@ -76,11 +78,16 @@ func _test_tempo() -> void:
 
 func _test_recruitment() -> void:
 	var rules := Sim.Rules.new()
-	rules.initial_crystals = 10
-	rules.army_limit = 4
+	rules.army_limit = 5 # Shield (2), swordsman (1) and two archers (1 each).
 	rules.locked_unit_ids.assign([&"golem"])
 	rules.summon_cooldown_overrides[&"priest"] = 12.0
 	var model := Sim.new(rules)
+	_check(model.crystals == [4, 4], "four starting crystals for both kingdoms")
+	for round_index in 3:
+		for side in 2:
+			var question := model.begin_question(side)
+			_check(model.answer_question(side, question.token, question.correct) == &"correct",
+				"three first answers fund the recruitment test through the normal economy")
 	var expected := [5.0, 4.0, 8.0, 2.0, 12.0, 15.0]
 	for kind in expected.size():
 		_check(model.cooldown_duration(kind) == expected[kind], "cooldown comes from profile or teacher override")
@@ -109,21 +116,21 @@ func _test_recruitment() -> void:
 	model.step(4.0)
 	_check(model.crystals[0] == 3 and model.units.size() == 5, "auto recruits again after its own cooldown")
 	model.step(5.0)
-	_check(model.crystals[0] == 3 and model.units.size() == 5, "army limit blocks auto without consuming stock")
+	_check(model.crystals[0] == 3 and model.units.size() == 5 and model.population_used(0) == 5, "weighted army limit blocks auto without consuming stock")
 	model.set_auto_enabled(0, false)
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(1)
-	_check(model.crystals[0] == 4 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
+	_check(model.crystals[0] == 5 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
 	model.reset()
 	_check(model.match_time == 0.0 and model.preparation_left == 30 and model.auto_enabled == [false, false]
 		and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT] and model.units.is_empty()
-		and model.cooldown_left(0, Kind.KNIGHT) == 0 and model.crystals == [10, 10],
+		and model.cooldown_left(0, Kind.KNIGHT) == 0 and model.crystals == [4, 4],
 		"restart restores authored defaults, clears runtime settings and timers")
 	rules.assist_preset = Sim.Rules.AssistPreset.BEGINNER
 	model.reset()
 	model.step(TICK)
-	_check(model.auto_enabled == [true, true] and model.crystals == [8, 8] and model.units.size() == 2,
+	_check(model.auto_enabled == [true, true] and model.crystals == [2, 2] and model.units.size() == 2,
 		"beginner preset independently buys both default shields")
 	rules.assist_preset = Sim.Rules.AssistPreset.CHALLENGE
 	rules.challenge_auto_default = true
@@ -133,30 +140,37 @@ func _test_recruitment() -> void:
 
 func _test_saving_for_auto() -> void:
 	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 0
 	var model := Sim.new(rules)
 	model._gain_experience(0, rules.magic_experience, &"math")
+	_check(model.summon(0, Kind.MAGE), "initial manual purchase leaves two crystals")
 	model.set_auto_kind(0, Kind.PRIEST)
 	model.set_auto_enabled(0, true)
 	model.step(0.5)
-	_check(model.units.is_empty() and model.crystals == [4, 4] and model.cooldown_left(0, Kind.PRIEST) == 0,
-		"waiting for crystals leaves both the wallet and cooldown untouched")
+	_check(model.units.size() == 1 and model.crystals == [2, 4] and model.cooldown_left(0, Kind.PRIEST) == 0,
+		"waiting for the three-crystal priest leaves both wallet and cooldown untouched")
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == Kind.PRIEST and model.crystals == [2, 4],
-		"math reward funds the chosen auto troop while leaving the reserve")
+	_check(model.units.size() == 2 and model.units[1].kind == Kind.PRIEST and model.crystals == [1, 4],
+		"first answer funds the chosen auto troop even when it leaves only one crystal")
 	model.step(10.0)
-	_check(model.units.size() == 1 and model.crystals[0] == 2, "auto cannot spend below two, even after cooldown")
-	model.crystals[0] = 5
+	_check(model.units.size() == 2 and model.crystals == [2, 5] and model.cooldown_left(0, Kind.PRIEST) == 0,
+		"a passive crystal arrives for both kingdoms; two crystals cannot fund another priest")
+	_check(model.summon(0, Kind.MAGE) and model.crystals[0] == 0, "manual recruitment can use the entire wallet")
+	question = model.begin_question(0)
+	model.answer_question(0, question.token, question.correct)
 	model.step(TICK)
-	_check(model.units.size() == 2 and model.crystals[0] == 2, "automatic spawn can leave exactly two")
-	_check(model.summon(0, Kind.MAGE) and model.crystals[0] == 0, "manual spawn can spend the full reserve")
-	model.rules.auto_crystal_reserve = 0
+	_check(model.crystals[0] == 2 and model.units.size() == 3, "a new answer alone is one crystal short")
+	model.step(10.0)
+	_check(model.crystals[0] == 0 and model.units.size() == 4 and model.units[3].kind == Kind.PRIEST,
+		"the automatic repeat waits for exact funding and spends the last three crystals after cooldown")
 	model.reset()
 	model.set_auto_enabled(0, true)
 	model.set_auto_kind(0, Kind.CATAPULT)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.crystals[0] == 0, "zero reserve lets automatic recruits use the entire wallet")
+	_check(model.units.size() == 1 and model.population_used(0) == 4 and model.crystals[0] == 0,
+		"the four-crystal catapult uses the entire wallet under the same automatic purchasing rule")
 	_check(not model.summon(0, Kind.CATAPULT) and model.units.size() == 1 and is_equal_approx(model.cooldown_left(0, Kind.CATAPULT), 12.0),
 		"manual repeat after an automatic purchase cannot double-spend")
 
@@ -165,8 +179,6 @@ func _test_computer_and_end() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 15.0
 	rules.ai_level = 2
-	rules.correct_answer_reward = 3 # This fixture checks the active-income teacher preset.
-	rules.initial_crystals = 8
 	rules.summon_cooldown_overrides[&"knight"] = 30.0
 	var model := Sim.new(rules, true)
 	model.set_auto_enabled(0, true)
@@ -198,7 +210,8 @@ func _test_computer_and_end() -> void:
 	model = Sim.new(rules, true)
 	model.step(24)
 	_check(model.units.size() == 1 and model.units[0].kind == Kind.KNIGHT and model.cooldown_left(1, Kind.KNIGHT) > 11
-		and model.crystals[1] == 10, "computer retries follow the same cooldown and locked roster without extra charges")
+		and model.crystals[1] == 8 and model.hero_progress[1] == 3 and model.experience[1] == 31,
+		"locked roster allows one paid shield and three study rewards before the first ten post-preparation seconds")
 
 
 func _test_reminders() -> void:
@@ -210,7 +223,7 @@ func _test_reminders() -> void:
 		if side == Sim.BLUE:
 			messages.append(words))
 	model.step(12.1)
-	_check(messages == [Sim.RECRUIT_REMINDER] and model.reminder_left[0] > 0 and model.crystals[0] == 4, "idle player gets a brief reminder without purchase")
+	_check(messages == [Sim.RECRUIT_REMINDER] and model.reminder_left[0] > 0 and model.crystals[0] == 5, "reminder leaves the four opening crystals and first passive crystal unspent")
 	model.step(5.0)
 	_check(messages.size() == 1 and model.reminder_left[0] == 0, "notice throttles during sustained inactivity")
 	model.summon(1, Kind.ARCHER)
@@ -238,7 +251,6 @@ func _test_reminders() -> void:
 func _test_controls() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.starting_crystals = 10
 	settings.battle_rules.assist_preset = Sim.Rules.AssistPreset.STANDARD
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
@@ -252,7 +264,7 @@ func _test_controls() -> void:
 			# Discard ticks during scene loading so the first paid purchase is observable.
 			current_scene._restart()
 			_check(current_scene.get_node("%MatchStatus").text.begins_with("备战"), "visible game shows preparation countdown")
-			_check(model.auto_enabled == [automatic, automatic] and model.crystals == [10, 10]
+			_check(model.auto_enabled == [automatic, automatic] and model.crystals == [4, 4]
 				and model.units.is_empty(), "restart applies the teacher default with both wallets intact")
 			for side in ["Blue", "Red"]:
 				for suffix in ["AutoToggle", "AutoTarget"]:
@@ -260,12 +272,14 @@ func _test_controls() -> void:
 						"%s%s is absent from the actual battlefield" % [side, suffix])
 			current_scene._physics_process(TICK)
 			var initial_purchases := 2 if automatic else 0
-			var stock := 8 if automatic else 10
+			var stock := 2 if automatic else 4
 			_check(model.units.size() == initial_purchases and model.crystals == [stock, stock]
 				and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT], "only the enabled preset purchases a shield per side")
+			var question := model.begin_question(0)
+			current_scene._answer(0, question.token, question.correct)
 			_check(_click_control("BlueArcher") and _click_control("BlueSwordsman") and _click_control("RedSwordsman"),
 				"each human can still make an immediate manual purchase")
-			_check(model.crystals == [stock - 3, stock - 1] and model.units.size() == initial_purchases + 3
+			_check(model.crystals == [stock + 2 - 3, stock - 1] and model.units.size() == initial_purchases + 3
 				and model.auto_enabled == [automatic, automatic] and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT],
 				"manual cards spend the exact cost without changing the teacher's automatic target")
 			for id in ["BlueArcher", "BlueSwordsman", "RedSwordsman"]:
@@ -276,7 +290,7 @@ func _test_controls() -> void:
 			var questions: Control = current_scene.get_node("Questions")
 			_check(dock.get_global_rect().encloses(red_card.get_global_rect()) and not questions.get_global_rect().intersects(red_card.get_global_rect()),
 				"recruit controls remain below math area at both resolutions")
-			_check(_click_control("RestartButton") and model.units.is_empty() and model.crystals == [10, 10]
+			_check(_click_control("RestartButton") and model.units.is_empty() and model.crystals == [4, 4]
 				and model.auto_enabled == [automatic, automatic], "visible restart preserves the teacher default and resets purchases")
 
 

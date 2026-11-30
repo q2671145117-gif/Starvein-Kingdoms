@@ -23,3 +23,4 @@ interval = 0.8
 attack_timing = SubResource("SwordSwing")
 summon_cooldown = 2.0
 cost = 1
+population_cost = 1

@@ -11,9 +11,13 @@ const SwordView := preload("res://scripts/visuals/wuji_sword_view.gd")
 const VIEW_SCALE := preload("res://resources/visuals/battle_view_scale.tres")
 const Basin := preload("res://scripts/visuals/battlefield_projection.gd")
 const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
+const RecruitArt := preload("res://scripts/ui/recruit_art.gd")
+const HeroArrivalArt := preload("res://scripts/visuals/hero_arrival_art.gd")
+const INTERFACE_FONT := preload("res://assets/fonts/interface.otf")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const GATE_EXIT_SECONDS := 0.38
+const HERO_ARRIVAL_SECONDS := 1.45
 const IMPACT_HEIGHT := Vector2(0, 27)
 
 enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE }
@@ -68,10 +72,21 @@ class ActorState:
 	var gait_cycles := 0.0
 
 
+class HeroArrival:
+	var unit: Unit
+	var gate: Vector2
+	var start: float
+	var portrait: Texture2D
+	var crop: Rect2
+	var tint: Color
+
+
 var _actors: Dictionary[Unit, ActorState] = {}
 var _departing: Dictionary[Unit, float] = {}
 var _gate_offsets: Dictionary[Unit, Vector2] = {}
 var _gate_start: Dictionary[Unit, float] = {}
+var _hero_arrivals: Array[HeroArrival] = [null, null]
+var _hero_art := RecruitArt.new()
 ## Accents only. Body, actual contact and every real sword remain visible at Low.
 @export_enum("Low", "Medium", "High") var effect_quality: int = 2
 
@@ -88,6 +103,7 @@ func _init() -> void:
 func bind(model: Simulation) -> void:
 	if is_instance_valid(_model):
 		_model.recruited.disconnect(_on_recruited)
+		_model.hero_recruited.disconnect(_on_hero_recruited)
 		_model.attacked.disconnect(_on_attacked)
 		_model.sword_landed.disconnect(_on_sword_landed)
 		_model.skill_effect.disconnect(_on_skill_effect)
@@ -98,6 +114,7 @@ func bind(model: Simulation) -> void:
 	_model = model
 	if is_instance_valid(_model):
 		_model.recruited.connect(_on_recruited)
+		_model.hero_recruited.connect(_on_hero_recruited)
 		_model.attacked.connect(_on_attacked)
 		_model.sword_landed.connect(_on_sword_landed)
 		_model.skill_effect.connect(_on_skill_effect)
@@ -115,6 +132,7 @@ func reset_visuals() -> void:
 	_departing.clear()
 	_gate_offsets.clear()
 	_gate_start.clear()
+	_hero_arrivals.fill(null)
 	queue_redraw()
 
 
@@ -129,6 +147,10 @@ func advance_visuals(delta: float) -> void:
 	if _model.units.is_empty() and _effects.is_empty() and _departing.is_empty() and _model.sword_flight.shots.is_empty():
 		return
 	_clock += delta
+	for side in 2:
+		var arrival := _hero_arrivals[side]
+		if arrival and _clock - arrival.start >= HERO_ARRIVAL_SECONDS:
+			_hero_arrivals[side] = null
 	for unit: Unit in _gate_start.keys():
 		if _clock - _gate_start[unit] >= GATE_EXIT_SECONDS:
 			_gate_start.erase(unit)
@@ -251,6 +273,42 @@ func _on_recruited(side: int) -> void:
 	_gate_start[unit] = _clock
 
 
+func _on_hero_recruited(unit: Unit) -> void:
+	var arrival := HeroArrival.new()
+	var id := unit.stats.id
+	arrival.unit = unit
+	arrival.gate = CastleLayout.gate_floor(unit.side, _model.ages[unit.side])
+	arrival.start = _clock
+	arrival.tint = Figure.GOLD.lerp(Animator.profile_for(id).effect_color, 0.46)
+	arrival.portrait = _hero_art.portrait_for(id)
+	if arrival.portrait:
+		var size := arrival.portrait.get_size()
+		var span := minf(size.x, size.y) / maxf(1.8, _hero_art.zoom_for(id) * 0.85)
+		var center := _hero_art.focus_for(id) * size
+		arrival.crop = Rect2((center - Vector2.ONE * span * 0.5).clamp(Vector2.ZERO, size - Vector2.ONE * span),
+				Vector2.ONE * span)
+	# Use one gate cue per side; another enlistment replaces it without covering
+	# the opposite player's view or stacking effects at the same doorway.
+	_hero_arrivals[unit.side] = arrival
+	queue_redraw()
+
+
+func clear_hero_arrivals() -> void:
+	_hero_arrivals.fill(null)
+	queue_redraw()
+
+
+func hero_arrival_progress(side: int) -> float:
+	var arrival := _hero_arrivals[side]
+	if not arrival or not is_instance_valid(_model) or _model.winner != -1 or arrival.unit.hp <= 0:
+		return -1.0
+	return clampf((_clock - arrival.start) / HERO_ARRIVAL_SECONDS, 0.0, 1.0)
+
+
+func hero_arrival_unit(side: int) -> Unit:
+	return _hero_arrivals[side].unit if hero_arrival_progress(side) >= 0.0 else null
+
+
 func _gate_offset(unit: Unit) -> Vector2:
 	if not _gate_offsets.has(unit):
 		return Vector2.ZERO
@@ -269,6 +327,9 @@ func _body_foot(unit: Unit) -> Vector2:
 
 
 func _on_removed(unit: Unit) -> void:
+	var arrival := _hero_arrivals[unit.side]
+	if arrival and arrival.unit == unit:
+		_hero_arrivals[unit.side] = null
 	if _gate_start.has(unit):
 		_gate_offsets[unit] = _gate_offset(unit)
 		_gate_start.erase(unit)
@@ -537,6 +598,7 @@ func _target_contact(at: Vector2, side: int, on_ground := false) -> Vector2:
 func _draw() -> void:
 	if not is_instance_valid(_model):
 		return
+	_draw_hero_arrivals(false)
 	for effect in _effects:
 		if effect.type == Effect.SWORD_ARRAY and effect.casting_unit.sword_art.casting:
 			draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
@@ -567,6 +629,40 @@ func _draw() -> void:
 	for effect in _effects:
 		if effect.type != Effect.SWORD_ARRAY:
 			_draw_effect(effect)
+	_draw_hero_arrivals(true)
+
+
+func _draw_hero_arrivals(show_badges: bool) -> void:
+	for side in 2:
+		var progress := hero_arrival_progress(side)
+		if progress < 0.0:
+			continue
+		var arrival := _hero_arrivals[side]
+		var alpha := smoothstep(0.0, 0.12, progress) * (1.0 - smoothstep(0.55, 1.0, progress))
+		if alpha <= 0.0:
+			continue
+		if show_badges:
+			_draw_hero_arrival_badge(arrival, alpha, progress)
+		else:
+			var facing := 1.0 if side == Simulation.BLUE else -1.0
+			HeroArrivalArt.draw(self, arrival.unit.stats.id, arrival.gate, facing, progress)
+
+
+func _draw_hero_arrival_badge(arrival: HeroArrival, alpha: float, progress: float) -> void:
+	var direction := 1.0 if arrival.unit.side == Simulation.BLUE else -1.0
+	var center := arrival.gate + Vector2(direction * 210.0, -221.0 - 9.0 * progress)
+	var plaque := Rect2(center - Vector2(98, 28), Vector2(196, 56))
+	var border := Color(arrival.tint.lightened(0.25), alpha)
+	draw_rect(plaque, Color(Color("#221e37"), 0.87 * alpha))
+	draw_rect(plaque, border, false, 2.0)
+	var medallion := Rect2(plaque.position + Vector2(5, 5), Vector2(46, 46))
+	if arrival.portrait:
+		draw_texture_rect_region(arrival.portrait, medallion, arrival.crop, Color(Color.WHITE, alpha))
+	else:
+		_draw_spark(self, medallion.get_center(), 12.0, border)
+	draw_rect(medallion, border, false, 1.25)
+	draw_string(INTERFACE_FONT, plaque.position + Vector2(59, 35), arrival.unit.stats.display_name,
+			HORIZONTAL_ALIGNMENT_CENTER, 131, 23, Color(SPARK, alpha))
 
 
 ## The captain protects nearby allies from physical hits. Draw the insignia at
@@ -634,9 +730,15 @@ func _draw_shadow(unit: Unit) -> void:
 	draw_set_transform(_ground_foot(unit), 0, Vector2(zoom, 0.30 * zoom * body_height_scale()))
 	var elevated := unit.stats.layer == Unit.Stats.AIR or profile.hover_height > 0.0
 	var ink := Color(SHADOW, SHADOW.a * 0.70) if elevated else SHADOW
-	draw_circle(Vector2.ZERO, _state_for(unit).shadow_radius, ink, true, -1, true)
+	var radius := _state_for(unit).shadow_radius
+	draw_circle(Vector2.ZERO, radius, ink, true, -1, true)
 	if profile.standee_for(unit.side):
 		_draw_team_mark(unit.side)
+	if unit.stats.is_hero() and unit.hp > 0:
+		# The split gold border remains under the feet and never covers the unit.
+		var gold := Color(Figure.GOLD, 0.8)
+		draw_arc(Vector2.ZERO, radius + 6, PI * 0.18, PI * 0.82, 16, gold, 2.4, true)
+		draw_arc(Vector2.ZERO, radius + 6, PI * 1.18, PI * 1.82, 16, gold, 2.4, true)
 
 
 func _draw_unit(unit: Unit) -> void:

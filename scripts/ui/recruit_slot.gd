@@ -8,6 +8,7 @@ var _glass := ShaderMaterial.new()
 var _flash: Tween
 var _face := Vector3(-1, -1, -1)
 var _attention := 0.0
+var _hero_ready := false
 
 
 func _ready() -> void:
@@ -61,6 +62,12 @@ func set_attention(amount: float) -> void:
 	if _attention != amount:
 		_attention = amount
 		_glass.set_shader_parameter("attention", amount)
+
+
+func set_hero_ready(ready: bool) -> void:
+	if _hero_ready != ready:
+		_hero_ready = ready
+		_glass.set_shader_parameter("hero_charged", ready)
 
 
 func _has_point(point: Vector2) -> bool:

@@ -19,6 +19,7 @@ signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, h
 signal magic_cast(side: int, effect: StringName, at: Vector2, radius: float)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
+signal hero_recruited(unit: Unit)
 signal experience_gained(side: int, amount: int, source: StringName)
 signal age_advanced(side: int, from_age: int, to_age: int)
 ## Optional Chinese narration can subscribe to this event.
@@ -88,7 +89,8 @@ var defense_damage: Array[float] = []
 var first_correct_count: Array[int] = []
 var _questions_attempted: Array[int] = []
 var _corrected_count: Array[int] = []
-var _growth_elapsed := 0.0
+var _crystal_elapsed: Array[float] = []
+var hero_progress: Array[int] = []
 var crystals: Array[int] = []
 var experience: Array[int] = []
 var ages: Array[int] = []
@@ -139,9 +141,9 @@ func reset() -> void:
 	first_correct_count.assign([0, 0])
 	_questions_attempted.assign([0, 0])
 	_corrected_count.assign([0, 0])
-	_growth_elapsed = 0.0
-	var initial := mini(rules.initial_crystals, rules.crystal_limit)
-	crystals.assign([initial, initial])
+	_crystal_elapsed.assign([0.0, 0.0])
+	hero_progress.assign([0, 0])
+	crystals.assign([Rules.INITIAL_CRYSTALS, Rules.INITIAL_CRYSTALS])
 	experience.assign([0, 0])
 	ages.assign([Rules.Age.KNIGHT, Rules.Age.KNIGHT])
 	castle_hp.assign([rules.castle_health, rules.castle_health])
@@ -149,8 +151,7 @@ func reset() -> void:
 	active_questions.assign([{}, {}])
 	_banks.assign([Bank.new(), Bank.new()])
 	_answer_reveal_until.assign([0.0, 0.0])
-	_computer = Computer.new(rules.ai_level, rules.ai_income_seconds, rules.correct_answer_reward,
-		rules.ai_easy_recruit_delay) if solo else null
+	_computer = Computer.new(rules.ai_level, rules.ai_easy_recruit_delay) if solo else null
 	if _computer:
 		_computer.set_era(ages[RED], unit_types)
 	match_time = 0.0
@@ -221,15 +222,26 @@ func answer_question(side: int, token: int, answer: int) -> StringName:
 		return &"missed"
 	if question.errors > 0:
 		_corrected_count[side] += 1
-		crystals[side] += rules.retry_correct_reward
-		_gain_experience(side, rules.retry_correct_experience, &"math")
+		_add_crystals(side, Rules.RETRY_ANSWER_CRYSTALS)
+		_gain_experience(side, Rules.RETRY_ANSWER_EXPERIENCE, &"math")
 		return &"corrected"
-	crystals[side] += rules.correct_answer_reward
 	first_correct_count[side] += 1
-	_gain_experience(side, rules.correct_answer_experience, &"math")
-	if first_correct_count[side] % maxi(1, rules.learning_bonus_questions) == 0:
-		_gain_experience(side, rules.learning_bonus_experience, &"learning_bonus")
+	_reward_first_answer(side, &"math")
 	return &"correct"
+
+
+func _reward_first_answer(side: int, source: StringName) -> void:
+	_add_crystals(side, Rules.FIRST_ANSWER_CRYSTALS)
+	hero_progress[side] = mini(Rules.HERO_PROGRESS_LIMIT, hero_progress[side] + 1)
+	_gain_experience(side, Rules.FIRST_ANSWER_EXPERIENCE, source)
+
+
+func _add_crystals(side: int, amount: int) -> void:
+	crystals[side] = mini(Rules.CRYSTAL_LIMIT, crystals[side] + amount)
+
+
+func crystal_remaining_time(side: int) -> float:
+	return Rules.PASSIVE_CRYSTAL_SECONDS - _crystal_elapsed[side]
 
 
 ## A read-only snapshot for the result screen. An open question counts when its
@@ -351,25 +363,33 @@ func population_fits(side: int, kind: int) -> bool:
 	return population_used(side) + unit_types[kind].population_cost <= population_limit(side)
 
 
-func can_summon(side: int, kind: int, reserve: int = 0) -> bool:
+func _can_deploy(side: int, kind: int) -> bool:
 	if paused or winner != -1 or not is_unlocked(side, kind):
 		return false
-	if cooldown_left(side, kind) > 0 or crystals[side] - unit_types[kind].cost < maxi(0, reserve):
+	if cooldown_left(side, kind) > 0.0 or not population_fits(side, kind):
 		return false
-	return population_fits(side, kind) and not hero_alive(side, kind)
+	return not unit_types[kind].is_hero() or (hero_progress[side] == Rules.HERO_PROGRESS_LIMIT and not hero_alive(side, kind))
+
+
+func can_summon(side: int, kind: int) -> bool:
+	return _can_deploy(side, kind) and (unit_types[kind].is_hero() or crystals[side] >= unit_types[kind].cost)
 
 
 func summon(side: int, kind: int) -> bool:
 	return is_human(side) and _pay_and_spawn(side, kind)
 
 
-func _pay_and_spawn(side: int, kind: int, reserve: int = 0) -> bool:
-	if not can_summon(side, kind, reserve):
+func _pay_and_spawn(side: int, kind: int) -> bool:
+	if not can_summon(side, kind):
 		return false
 	var profile := unit_types[kind]
-	crystals[side] -= profile.cost
+	if profile.is_hero():
+		hero_progress[side] = 0
+	else:
+		crystals[side] -= profile.cost
 	_summon_ready_at[side][kind] = match_time + cooldown_duration(kind)
-	units.append(Unit.new(_next_serial, side, kind, profile, _spawn_position(side)))
+	var unit := Unit.new(_next_serial, side, kind, profile, _spawn_position(side))
+	units.append(unit)
 	_next_serial += 1
 	_spawn_count[side] += 1
 	_last_recruit[side] = match_time
@@ -379,6 +399,8 @@ func _pay_and_spawn(side: int, kind: int, reserve: int = 0) -> bool:
 		_computer.recruited()
 	_gain_experience(side, rules.hero_summon_experience if profile.is_hero() else rules.ordinary_summon_experience, &"summon")
 	recruited.emit(side)
+	if profile.is_hero():
+		hero_recruited.emit(unit)
 	return true
 
 
@@ -424,15 +446,13 @@ func _tick(delta: float) -> void:
 	if _computer:
 		var study_interval := maxf(0.1, rules.ai_study_seconds[_computer.level])
 		if _computer.study_due(delta, study_interval):
-			_gain_experience(RED, rules.ai_study_experience[_computer.level], &"study")
-		if _computer.income_due(delta) and crystals[RED] < rules.crystal_limit:
-			crystals[RED] += 1
+			_reward_first_answer(RED, &"study")
 		var kind := _computer.choose_recruit(delta, units, _computer_candidate, crystals[RED])
 		if kind >= 0:
 			_pay_and_spawn(RED, kind)
 	for side in 2:
 		if auto_enabled[side] and is_auto_eligible(side, auto_kind[side]):
-			_pay_and_spawn(side, auto_kind[side], rules.auto_crystal_reserve)
+			_pay_and_spawn(side, auto_kind[side])
 	_update_reminders(delta)
 	if preparation_delta > 0.0:
 		_separate_bodies(true)
@@ -442,7 +462,7 @@ func _tick(delta: float) -> void:
 	if units.is_empty() and sword_flight.shots.is_empty():
 		if defense:
 			defense.advance(delta, [[], []], ages)
-		_advance_growth(delta)
+		_advance_crystals(delta)
 		return
 
 	var teams: Array[Array] = [[], []]
@@ -593,23 +613,20 @@ func _tick(delta: float) -> void:
 			winner = BLUE if castle_hp[RED] == 0 else RED
 		_cancel_attacks()
 	else:
-		_advance_growth(delta)
+		_advance_crystals(delta)
 
 
-# Price is checked at purchase: the CPU may intentionally save for its next hero.
+# The CPU may save for a siege unit, so it tests the price separately.
 func _computer_candidate(kind: int) -> bool:
-	if not is_unlocked(RED, kind) or cooldown_left(RED, kind) > 0.0:
-		return false
-	return population_fits(RED, kind) and not hero_alive(RED, kind)
+	return _can_deploy(RED, kind)
 
 
-func _advance_growth(delta: float) -> void:
-	_growth_elapsed += delta
-	var interval := maxf(0.1, rules.growth_interval)
-	if _growth_elapsed + 0.000001 >= interval:
-		_growth_elapsed = maxf(0.0, _growth_elapsed - interval)
-		for side in 2:
-			_gain_experience(side, rules.growth_experience, &"growth")
+func _advance_crystals(delta: float) -> void:
+	for side in 2:
+		_crystal_elapsed[side] += delta
+		if _crystal_elapsed[side] + 0.000001 >= Rules.PASSIVE_CRYSTAL_SECONDS:
+			_crystal_elapsed[side] = maxf(0.0, _crystal_elapsed[side] - Rules.PASSIVE_CRYSTAL_SECONDS)
+			_add_crystals(side, 1)
 
 
 func _castle_edge(side: int, y: float) -> Vector2:

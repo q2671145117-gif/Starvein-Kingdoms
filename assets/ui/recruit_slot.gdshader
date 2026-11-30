@@ -10,6 +10,7 @@ uniform vec2 card_size = vec2(112.0, 206.0);
 uniform float slant = 30.0;
 uniform vec4 team_color : source_color;
 uniform bool hero = false;
+uniform bool hero_charged = false;
 uniform bool waiting = false;
 uniform bool locked = false;
 uniform float cooldown : hint_range(0.0, 1.0) = 0.0;
@@ -46,12 +47,12 @@ void fragment() {
 		pane.rgb = mix(pane.rgb, night, 0.48 * mask);
 		pane.rgb += team_color.rgb * 0.17 * (1.0 - smoothstep(0.0, 0.012, abs(UV.y - boundary)));
 	}
-	vec3 pale = hero ? vec3(1.0, 0.88, 0.57) : mix(team_color.rgb, vec3(0.83, 0.92, 1.0), 0.52);
-	vec3 metal = hero ? vec3(0.51, 0.32, 0.10) : team_color.rgb * 0.58;
+	vec3 pale = hero ? (hero_charged ? vec3(1.0, 0.90, 0.62) : vec3(0.69, 0.57, 0.43)) : mix(team_color.rgb, vec3(0.83, 0.92, 1.0), 0.52);
+	vec3 metal = hero ? (hero_charged ? vec3(0.73, 0.48, 0.15) : vec3(0.38, 0.30, 0.21)) : team_color.rgb * 0.58;
 	float lap = fract(UV.x * 1.22 + UV.y * 0.67);
 	vec3 rim = mix(metal, pale, 0.37 + 0.63 * smoothstep(0.16, 0.84, abs(lap - 0.5) * 2.0));
 	rim = mix(rim, vec3(1.0, 0.94, 0.72), 0.64 * max(edge_feedback, attention));
-	float bevel = 1.0 - smoothstep(hero ? 2.2 : 1.5, hero ? 3.6 : 2.6, edge);
+	float bevel = 1.0 - smoothstep(hero ? 2.2 : 1.5, hero_charged ? 4.4 : (hero ? 3.6 : 2.6), edge);
 	vec3 lit = mix(pane.rgb, rim, bevel);
 	COLOR = vec4(lit, cover * mix(pane.a, 0.99, bevel));
 }

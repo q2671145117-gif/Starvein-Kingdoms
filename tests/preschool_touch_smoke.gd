@@ -9,7 +9,6 @@ const Rules := preload("res://scripts/combat/battle_rules.gd")
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.voice_enabled = false
-	settings.starting_crystals = 10
 	settings.battle_rules.preschool_auto_default = false
 	for preset in [Rules.AssistPreset.PRESCHOOL, Rules.AssistPreset.STANDARD]:
 		settings.battle_rules.assist_preset = preset
@@ -104,9 +103,16 @@ func _check_controls(resolution: Vector2i) -> void:
 			var state: Control = card.get_node("Status/StateSymbol")
 			var status: Label = card.get_node("CardStatus")
 			valid = valid and region.encloses(state.get_global_rect()) and region.encloses(status.get_global_rect())
-			valid = valid and not state.is_visible_in_tree() and card.get_node_or_null("Status/AutoSymbol") == null
+			if current_scene.model.unit_types[kind].is_hero():
+				var charge := card.get_node("HeroCharge")
+				var reason := &"locked" if current_scene.model.population_fits(side, kind) else &"population"
+				valid = valid and charge.filled == 0 and charge.capacity == 4 and card.disabled
+				valid = valid and state.is_visible_in_tree() and state.symbol == reason
+			else:
+				valid = valid and not state.is_visible_in_tree()
+			valid = valid and card.get_node_or_null("Status/AutoSymbol") == null
 			card_rects.append(region)
-		_check(valid and visible_count == 9, "%s side %d has nine independent card targets with quiet available states" % [resolution, side])
+		_check(valid and visible_count == 9, "%s side %d has nine distinct targets, quiet ordinary cards and two locked hero meters" % [resolution, side])
 
 
 func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: float) -> void:
@@ -154,7 +160,7 @@ func _check_device_stream() -> void:
 	_device_touch(0, blue, false)
 	await process_frame
 	await process_frame
-	_check(model.active_questions[0].token != tokens[0] and model.crystals == [coins[0] + model.rules.correct_answer_reward, coins[1] + model.rules.correct_answer_reward],
+	_check(model.active_questions[0].token != tokens[0] and model.crystals == [coins[0] + Rules.FIRST_ANSWER_CRYSTALS, coins[1] + Rules.FIRST_ANSWER_CRYSTALS],
 		"native OS-position touches routed by Godot are paid exactly once per side")
 
 
@@ -188,7 +194,7 @@ func _check_fingers() -> void:
 	_touch(4, _center(a), false)
 	_emulated_mouse(_center(a), false)
 	_check(model.active_questions[0].token != old_blue
-		and model.crystals == [coins[0] + model.rules.correct_answer_reward, coins[1] + model.rules.correct_answer_reward],
+		and model.crystals == [coins[0] + Rules.FIRST_ANSWER_CRYSTALS, coins[1] + Rules.FIRST_ANSWER_CRYSTALS],
 		"each native answer pays once even when a synthetic mouse release follows")
 	var blue_bow := dock.card_for(0, bow) as Button
 	var red_bow := dock.card_for(1, bow) as Button
@@ -259,9 +265,18 @@ func _check_card_states() -> void:
 	_check(float(glass.get_shader_parameter("cooldown")) > 0 and bow.get_node("CardStatus").text.to_int() > 0 and bow.disabled,
 		"successful summon overlays the real remaining cooldown on its portrait")
 	var hero: Button = dock.card_for(0, Stats.Kind.CAPTAIN)
-	model.crystals[0] = 10
+	var meter := hero.get_node("HeroCharge")
+	_check(hero.disabled and meter.filled == model.hero_progress[0] and meter.filled < meter.capacity,
+		"a hero is visibly charging even when the wallet could afford an ordinary recruit")
+	for missing in Rules.HERO_PROGRESS_LIMIT - model.hero_progress[0]:
+		_tap(12, _answer_button(0))
+	model.crystals[0] = 0 # Check that a ready hero can be touched with an empty wallet.
 	dock.refresh()
+	_check(not hero.disabled and meter.filled == 4 and meter.capacity == 4, "four real first answers enable a hero at zero crystals")
+	var population_before := model.population_used(0)
 	_tap(12, hero)
+	_check(model.hero_progress[0] == 0 and model.crystals[0] == 0 and model.population_used(0) == population_before + 5,
+		"the touched hero spends its shared charge and occupies five population")
 	_check(hero.get_node("Status/StateSymbol").symbol == &"hero" and hero.get_node("Status/StateSymbol").is_visible_in_tree() and hero.disabled,
 		"deployed hero has a distinct single-crown limit mark")
 	model.rules.population_limits_by_age[model.ages[0]] = model.population_used(0)

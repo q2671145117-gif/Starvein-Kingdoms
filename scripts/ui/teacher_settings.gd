@@ -1,6 +1,7 @@
 extends Control
 
 
+const POPULATION_OPTIONS := [20, 30, 40]
 const WARMUPS := [0, 15, 30, 45, 60]
 const CUSTOM_ID := 121
 const Preset := GameSettings.Rules.AssistPreset
@@ -13,12 +14,11 @@ func _ready() -> void:
 		%Math.add_item(label)
 	for label in ["简单", "普通", "困难"]:
 		%AI.add_item(label)
-	for n in 11:
-		%Stock.add_item(str(n))
-	var speed_names := ["慢速", "标准", "活跃", "激战"]
-	for index in GameSettings.Rules.INCOME_OPTIONS.size():
-		var reward: int = GameSettings.Rules.INCOME_OPTIONS[index]
-		%Income.add_item("%s · %d 点" % [speed_names[index], reward], reward)
+	for limit in POPULATION_OPTIONS:
+		%Population.add_item(str(limit), limit)
+	%Population.add_item("自定义", CUSTOM_ID)
+	%Population.item_selected.connect(_population_selected)
+	%Economy.text = "开局 %d · 首答正确 +%d" % [GameSettings.Rules.INITIAL_CRYSTALS, GameSettings.Rules.FIRST_ANSWER_CRYSTALS]
 	for seconds in WARMUPS:
 		%Preparation.add_item("%d 秒" % seconds, seconds)
 	%Preparation.add_item("自定义", CUSTOM_ID)
@@ -35,17 +35,12 @@ func _ready() -> void:
 
 
 func _fill_form(values: Dictionary) -> void:
-	var count: int = GameSettings.Rules.INCOME_OPTIONS.size()
-	if %Income.item_count > count:
-		%Income.remove_item(count)
-	var reward_index: int = %Income.get_item_index(values.correct_answer_reward)
-	if reward_index == -1:
-		%Income.add_item("自定 · %d 点" % values.correct_answer_reward, values.correct_answer_reward)
-		reward_index = %Income.item_count - 1
-	%Income.select(reward_index)
 	%Math.select(values.math_level)
 	%AI.select(values.ai_level)
-	%Stock.select(values.starting_crystals)
+	var limit: int = values.army_limit
+	%CustomPopulation.value = limit
+	%Population.select(%Population.get_item_index(limit if limit in POPULATION_OPTIONS else CUSTOM_ID))
+	_population_selected(%Population.selected)
 	%Hints.button_pressed = values.hints_enabled
 	%Voice.button_pressed = values.voice_enabled
 	%Evolution.button_pressed = values.evolution_enabled
@@ -59,6 +54,12 @@ func _fill_form(values: Dictionary) -> void:
 	%CustomSeconds.value = seconds
 	%Preparation.select(%Preparation.get_item_index(seconds if WARMUPS.has(seconds) else CUSTOM_ID))
 	_preparation_selected(%Preparation.selected)
+
+
+func _population_selected(_index: int) -> void:
+	%CustomPopulation.visible = %Population.get_selected_id() == CUSTOM_ID
+	if not %CustomPopulation.visible:
+		%CustomPopulation.value = %Population.get_selected_id()
 
 
 func _preparation_selected(_index: int) -> void:
@@ -80,6 +81,11 @@ func _switch_preset(enabled: bool) -> void:
 
 
 func _form_values() -> Dictionary:
+	var limit: int = %Population.get_selected_id()
+	if limit == CUSTOM_ID:
+		if %CustomPopulation.get_line_edit().has_focus():
+			%CustomPopulation.apply()
+		limit = int(%CustomPopulation.value)
 	var seconds: int = %Preparation.get_selected_id()
 	if seconds == CUSTOM_ID:
 		%CustomSeconds.apply()
@@ -92,8 +98,7 @@ func _form_values() -> Dictionary:
 		"castle_defense_enabled": %Defense.button_pressed,
 		"math_level": %Math.selected,
 		"ai_level": %AI.selected,
-		"starting_crystals": %Stock.selected,
-		"correct_answer_reward": %Income.get_selected_id(),
+		"army_limit": limit,
 		"hints_enabled": %Hints.button_pressed,
 		"voice_enabled": %Voice.button_pressed,
 		"evolution_enabled": %Evolution.button_pressed,

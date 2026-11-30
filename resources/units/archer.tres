@@ -22,6 +22,7 @@ speed = 118.0
 interval = 1.2
 summon_cooldown = 4.0
 cost = 2
+population_cost = 1
 target_mask = 3
 retreat_range = 142.0
 escort_gap = 82.0

@@ -5,8 +5,7 @@ const DEFAULT_RULES := preload("res://resources/combat/battle_rules.tres")
 const FILE := "user://teacher_settings.cfg"
 const PROFILES := {Rules.AssistPreset.STANDARD: "teacher", Rules.AssistPreset.PRESCHOOL: "preschool"}
 const RULE_FIELDS := {
-	"math_level": "math_level", "ai_level": "ai_level", "starting_crystals": "initial_crystals",
-	"correct_answer_reward": "correct_answer_reward",
+	"math_level": "math_level", "ai_level": "ai_level", "army_limit": "army_limit",
 	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
 	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
 	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
@@ -21,12 +20,6 @@ var math_level: int:
 var ai_level: int:
 	get: return battle_rules.ai_level
 	set(value): battle_rules.ai_level = value
-var starting_crystals: int:
-	get: return battle_rules.initial_crystals
-	set(value): battle_rules.initial_crystals = value
-var correct_answer_reward: int:
-	get: return battle_rules.correct_answer_reward
-	set(value): battle_rules.correct_answer_reward = value
 var evolution_enabled: bool:
 	get: return battle_rules.evolution_enabled
 	set(value): battle_rules.evolution_enabled = value
@@ -124,9 +117,8 @@ func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
 		"answer_reveal_seconds":
 			return Rules.safe_duration(value, fallback, Rules.MIN_ANSWER_REVEAL, Rules.MAX_ANSWER_REVEAL)
 		"math_level", "ai_level": return clampi(value, 0, 2) if value is int else fallback
-		"starting_crystals": return clampi(value, 0, 10) if value is int else fallback
+		"army_limit": return clampi(value, 1, 120) if value is int else fallback
 		"preparation_seconds": return clampi(value, 0, 120) if value is int else fallback
-		"correct_answer_reward": return value if value is int and value >= 1 and value <= 100 else fallback
 		_: return value if value is bool else fallback
 
 
@@ -155,9 +147,10 @@ func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> E
 		for key: String in defaults:
 			values[key] = _validate(key, current[key], defaults[key])
 			config.set_value(PROFILES[mode], key, values[key])
-		# Remove the retired objective switch from existing classroom profiles.
-		if config.has_section_key(PROFILES[mode], "spring_enabled"):
-			config.erase_section_key(PROFILES[mode], "spring_enabled")
+		# Remove settings retired by the economy and battlefield revisions on the next save.
+		for retired_key in ["spring_enabled", "starting_crystals", "correct_answer_reward"]:
+			if config.has_section_key(PROFILES[mode], retired_key):
+				config.erase_section_key(PROFILES[mode], retired_key)
 		profiles[mode] = values
 	config.set_value("teacher", "assist_preset", preset)
 	config.set_value("teacher", "regular_assist_preset", regular)

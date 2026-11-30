@@ -24,5 +24,6 @@ summon_cooldown = 15.0
 minimum_age = 1
 experience_class = 1
 cost = 2
+population_cost = 4
 castle_multiplier = 1.5
 tags = 9

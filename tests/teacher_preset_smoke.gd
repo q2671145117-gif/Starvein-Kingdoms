@@ -31,6 +31,9 @@ func _test_profiles() -> void:
 	legacy.set_value("teacher", "ai_level", 2)
 	legacy.set_value("teacher", "preparation_seconds", 45)
 	legacy.set_value("teacher", "starting_crystals", 7)
+	legacy.set_value("teacher", "correct_answer_reward", 5)
+	legacy.set_value("preschool", "starting_crystals", 9)
+	legacy.set_value("preschool", "correct_answer_reward", 3)
 	legacy.set_value("teacher", "castle_defense_enabled", false)
 	legacy.set_value("teacher", "unrelated_value", "keep")
 	_check(legacy.save(path) == OK, "legacy fixture saved")
@@ -40,7 +43,11 @@ func _test_profiles() -> void:
 	_check(not rules.is_preschool() and not rules.auto_default() and not rules.guide_enabled
 		and not rules.show_teaching_stats, "legacy config starts in standard mode")
 	_check(rules.math_level == 0 and rules.ai_level == 2 and rules.preparation_seconds == 45.0
-		and rules.initial_crystals == 7 and not rules.castle_defense_enabled, "legacy teacher preferences load")
+		and rules.army_limit == 30 and not rules.castle_defense_enabled, "legacy non-economic preferences load with the default population limit")
+	var legacy_match := Simulation.new(rules)
+	var original_answer := legacy_match.begin_question(0)
+	_check(legacy_match.crystals == [4, 4] and legacy_match.answer_question(0, original_answer.token, original_answer.correct) == &"correct"
+		and legacy_match.crystals == [6, 4], "retired teacher income and starting stock cannot override the fixed economy")
 	_check(is_equal_approx(rules.first_error_lock_seconds, 5.0)
 		and is_equal_approx(rules.answer_reveal_seconds, 1.2), "legacy settings inherit safe timing defaults")
 	var preschool := settings.profile_values(Preset.PRESCHOOL)
@@ -48,25 +55,29 @@ func _test_profiles() -> void:
 		"preschool starts with auto and guidance enabled")
 	_check(settings.save_profiles(Preset.PRESCHOOL, {
 		Preset.PRESCHOOL: {"first_error_lock_seconds": 2.5, "answer_reveal_seconds": 3.0,
-			"math_level": 2, "show_teaching_stats": true},
+			"math_level": 2, "show_teaching_stats": true, "army_limit": 20},
 	}, path) == OK, "custom preschool profile saves")
 	var reloaded := Settings.new()
 	reloaded.load_settings(path)
 	rules = reloaded.make_match_rules()
 	_check(rules.is_preschool() and rules.auto_default() and rules.guide_enabled and rules.show_teaching_stats
-		and rules.math_level == 2 and rules.first_error_lock_seconds == 2.5 and rules.answer_reveal_seconds == 3.0,
+		and rules.math_level == 2 and rules.army_limit == 20 and rules.first_error_lock_seconds == 2.5 and rules.answer_reveal_seconds == 3.0,
 		"preschool selection and custom timing survive reload")
-	_check(reloaded.save_profiles(Preset.STANDARD, {Preset.STANDARD: {"auto_summon_default": true}}, path) == OK,
+	_check(reloaded.save_profiles(Preset.STANDARD, {Preset.STANDARD: {"auto_summon_default": true, "army_limit": 36}}, path) == OK,
 		"teacher can return to standard and customize its auto default")
 	rules = reloaded.make_match_rules()
 	_check(not rules.is_preschool() and rules.auto_default() and rules.math_level == 0 and rules.ai_level == 2
-		and rules.initial_crystals == 7 and rules.preparation_seconds == 45 and not rules.castle_defense_enabled,
+		and rules.army_limit == 36 and rules.preparation_seconds == 45 and not rules.castle_defense_enabled,
 		"returning to standard preserves its own preferences")
-	_check(reloaded.profile_values(Preset.PRESCHOOL).answer_reveal_seconds == 3.0,
+	_check(reloaded.profile_values(Preset.PRESCHOOL).answer_reveal_seconds == 3.0
+		and reloaded.profile_values(Preset.PRESCHOOL).army_limit == 20,
 		"editing standard leaves preschool customization intact")
 	legacy = ConfigFile.new()
 	legacy.load(path)
 	_check(legacy.get_value("teacher", "unrelated_value") == "keep", "saving preserves unrelated configuration keys")
+	for section in ["teacher", "preschool"]:
+		_check(not legacy.has_section_key(section, "starting_crystals") and not legacy.has_section_key(section, "correct_answer_reward"),
+			"retired V1 economy overrides are dropped when saving the " + section + " profile")
 	legacy.set_value("teacher", "first_error_lock_seconds", NAN)
 	legacy.set_value("teacher", "answer_reveal_seconds", INF)
 	legacy.save(path)
@@ -101,7 +112,7 @@ func _test_legacy_assistance() -> void:
 		settings.load_settings(path)
 		_check(settings.battle_rules.assist_preset == preset and settings.battle_rules.auto_default()
 			and settings.math_level == 0, "legacy file preserves the resource preset and its automatic summoning")
-		_check(settings.save_settings({"starting_crystals": 8}, path) == OK
+		_check(settings.save_settings({"army_limit": 34}, path) == OK
 			and settings.battle_rules.assist_preset == preset and settings.battle_rules.auto_default(),
 			"saving unrelated legacy preferences keeps the existing preset")
 		_check(settings.save_profiles(Preset.PRESCHOOL, {Preset.STANDARD: {"auto_summon_default": false}}, path) == OK
@@ -111,7 +122,7 @@ func _test_legacy_assistance() -> void:
 		reloaded.load_settings(path)
 		_check(reloaded.battle_rules.is_preschool() and reloaded.save_profiles(Preset.STANDARD, {}, path) == OK
 			and reloaded.battle_rules.assist_preset == preset and not reloaded.battle_rules.auto_default()
-			and reloaded.starting_crystals == 8, "leaving preschool after reload restores the legacy preset and customized auto default")
+			and reloaded.make_match_rules().army_limit == 34, "leaving preschool after reload restores the legacy preset and customized auto default")
 		settings.free()
 		reloaded.free()
 
@@ -126,12 +137,26 @@ func _test_teacher_page() -> void:
 	var math := current_scene.get_node("%Math") as OptionButton
 	_check(math.item_count == 3 and math.get_item_text(0) == "小班"
 		and math.get_item_text(1) == "中班" and math.get_item_text(2) == "大班", "class labels use the existing difficulty slots")
+	var economy := current_scene.get_node("%Economy") as Label
+	_check(economy.text == "开局 4 · 首答正确 +2" and current_scene.get_node_or_null("%Stock") == null
+		and current_scene.get_node_or_null("%Income") == null, "fixed economy is visible and has no obsolete editable control")
+	var population := current_scene.get_node("%Population") as OptionButton
+	var custom := current_scene.get_node("%CustomPopulation") as SpinBox
+	var options: Array[int] = []
+	for index in population.item_count:
+		options.append(population.get_item_id(index))
+	_check(options == [20, 30, 40, 121] and population.get_item_text(3) == "自定义"
+		and population.get_selected_id() == 30 and not custom.visible, "teacher starts at thirty and offers three presets plus a custom limit")
+	population.select(3)
+	population.item_selected.emit(3)
+	custom.value = 36
+	_check(custom.visible and custom.min_value == 1 and custom.max_value == 120, "custom population reveals the bounded input")
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		await process_frame
 		var canvas := (current_scene as Control).get_global_rect()
 		var controls: Array[Rect2] = []
-		for id in ["Math", "AI", "Stock", "Income", "Hints", "Voice", "Evolution", "Preparation",
+		for id in ["Math", "AI", "Population", "CustomPopulation", "Economy", "Hints", "Voice", "Evolution", "Preparation",
 				"Defense", "Preschool", "AutoDefault", "WrongLock", "Reveal", "Guide", "TeachingStats", "Save", "Cancel", "Defaults"]:
 			var bounds := (current_scene.get_node("%" + id) as Control).get_global_rect()
 			_check(canvas.encloses(bounds) and bounds.size.y >= 60 and not controls.any(func(rect: Rect2):
@@ -146,16 +171,19 @@ func _test_teacher_page() -> void:
 	math.select(0)
 	lock.value = 7.0
 	preschool.button_pressed = true
-	_check(auto.button_pressed and guide.button_pressed and is_equal_approx(reveal.value, 1.2),
+	_check(auto.button_pressed and guide.button_pressed and is_equal_approx(reveal.value, 1.2)
+		and population.get_selected_id() == 30 and not custom.visible,
 		"switching presets fills pediatric controls with their own defaults")
 	lock.value = 2.5
 	reveal.value = 3.5
 	stats.button_pressed = true
 	preschool.button_pressed = false
-	_check(not auto.button_pressed and not stats.button_pressed and lock.value == 7.0 and math.selected == 0,
+	_check(not auto.button_pressed and not stats.button_pressed and lock.value == 7.0 and math.selected == 0
+		and population.get_selected_id() == 121 and custom.value == 36,
 		"switching back preserves edits in the standard draft")
 	current_scene.get_node("%Defaults").pressed.emit()
-	_check(lock.value == 5.0 and math.selected == 1 and not guide.button_pressed, "restore applies to the current profile")
+	_check(lock.value == 5.0 and math.selected == 1 and not guide.button_pressed
+		and population.get_selected_id() == 30 and not custom.visible, "restore applies to the current profile")
 	preschool.button_pressed = true
 	_check(stats.button_pressed and lock.value == 2.5 and reveal.value == 3.5,
 		"restoring standard leaves edits in the preschool draft intact")
@@ -168,6 +196,9 @@ func _test_teacher_page() -> void:
 	current_scene.get_node("%WrongLock").value = 2.5
 	current_scene.get_node("%Reveal").value = 3.5
 	current_scene.get_node("%TeachingStats").button_pressed = true
+	population = current_scene.get_node("%Population")
+	population.select(population.get_item_index(40))
+	population.item_selected.emit(population.selected)
 	current_scene._save(path)
 	if not await _expect_scene(MENU):
 		return
@@ -176,12 +207,14 @@ func _test_teacher_page() -> void:
 		return
 	var model: Simulation = current_scene.model
 	_check(model.rules.is_preschool() and model.rules.guide_enabled and model.rules.show_teaching_stats
-		and model.auto_enabled == [true, true], "teacher's saved preset applies on entering real local match")
+		and model.auto_enabled == [true, true] and model.population_limit(0) == 40 and model.population_limit(1) == 40,
+		"teacher's saved preset applies on entering real local match")
 	model.set_auto_enabled(Simulation.BLUE, false)
 	current_scene.get_node("%RestartButton").pressed.emit()
 	_check(model.rules.is_preschool() and model.auto_enabled == [true, true]
 		and is_equal_approx(model.rules.first_error_lock_seconds, 2.5)
-		and is_equal_approx(model.rules.answer_reveal_seconds, 3.5), "restarting restores the saved preset and selected durations")
+		and is_equal_approx(model.rules.answer_reveal_seconds, 3.5)
+		and model.crystals == [4, 4] and model.population_limit(0) == 40 and model.population_limit(1) == 40, "restarting restores the saved preset and selected durations")
 
 
 func _open(path: String) -> bool:

@@ -38,6 +38,7 @@ speed = 103.0
 summon_cooldown = 10.0
 minimum_age = 1
 cost = 4
+population_cost = 3
 damage_type = 1
 retreat_range = 90.0
 escort_gap = 68.0

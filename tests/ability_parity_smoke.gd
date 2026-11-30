@@ -5,7 +5,9 @@ extends "res://tests/smoke.gd"
 ## detached 1b6b15c. We verified its unchanged historical replay matched all 1,200
 ## original digests, then disabled the old objective through the rules and removed only
 ## its listener and state fields from the recorder before recording both movement modes.
-## -- --parity-record=/tmp/file writes both replays outside the project.
+## Economy V2 compares combat against a separate projection of the two d083e61
+## simulations. Both original fixtures remain immutable and checksum-verified.
+## -- --parity-record=/tmp/file writes the combat projection outside the project.
 ## -- --parity-detail=mixed:12 prints the named step's complete state and ordered events.
 
 const M := preload("res://scripts/combat/simulation.gd")
@@ -19,6 +21,8 @@ const HISTORICAL_FIXTURE := "res://tests/fixtures/ability_parity_97b682f.bin"
 const HISTORICAL_SHA256 := "9bdc89be303c81548be0dab29f9c66229115e2ad76361044de5f14ba221af101"
 const FIXTURE := "res://tests/fixtures/ability_parity_1b6b15c_without_starwell.bin"
 const FIXTURE_SHA256 := "488a2d1e7cf7872f062b1daacbcc1c683a10d04c7a5aaa33ee25e6aa1145896b"
+const COMBAT_FIXTURE := "res://tests/fixtures/ability_combat_d083e61.bin"
+const COMBAT_SHA256 := "f2a9d5a6d28ef412ec1bdecb1d59ea9d1a7fc084e8f4cc2bb39326e9cb9b632d"
 const REPLAY_BYTES := 32 * (FROST_STEPS + MIXED_STEPS)
 const COVERAGE_SEED := 972682
 
@@ -41,13 +45,12 @@ func _run() -> void:
 			record_path = arg.trim_prefix("--parity-record=")
 		if arg.begins_with("--parity-detail="):
 			detail = arg.trim_prefix("--parity-detail=")
-	golden = FileAccess.get_file_as_bytes(FIXTURE)
 	if not _check(FileAccess.get_file_as_bytes(HISTORICAL_FIXTURE).size() == REPLAY_BYTES
 			and FileAccess.get_sha256(HISTORICAL_FIXTURE) == HISTORICAL_SHA256,
 			"the historical 97b682f trace has its original length and SHA-256"):
 		_finish()
 		return
-	if not _check(golden.size() == REPLAY_BYTES * 2 and FileAccess.get_sha256(FIXTURE) == FIXTURE_SHA256,
+	if not _check(FileAccess.get_file_as_bytes(FIXTURE).size() == REPLAY_BYTES * 2 and FileAccess.get_sha256(FIXTURE) == FIXTURE_SHA256,
 			"both pre-removal replays with the objective disabled have the expected length and checksum"):
 		_finish()
 		return
@@ -56,6 +59,14 @@ func _run() -> void:
 		var project_path := ProjectSettings.globalize_path("res://").replace("\\", "/").trim_suffix("/") + "/"
 		if not _check(record_path.is_absolute_path() and not record_path.contains("://") and
 				not record_path.to_lower().begins_with(project_path.to_lower()), "record diagnostics outside the project"):
+			_finish()
+			return
+	# A historical checkout can export the combat projection before that fixture exists.
+	# Normal regression runs always require and compare the verified baseline.
+	if record_path.is_empty() or FileAccess.file_exists(COMBAT_FIXTURE):
+		golden = FileAccess.get_file_as_bytes(COMBAT_FIXTURE)
+		if not _check(golden.size() == REPLAY_BYTES * 2 and FileAccess.get_sha256(COMBAT_FIXTURE) == COMBAT_SHA256,
+				"the independent pre-V2 combat projection has its verified checksum and every frame"):
 			_finish()
 			return
 	_run_replay(true)
@@ -80,6 +91,9 @@ func _run_replay(use_original_movement: bool) -> void:
 	_mixed_trace(OriginalMovement.new() if original_movement else M.new())
 	_check(unrecruited_hero_cooldown_stays_zero, "the new hero is never purchased in the historical fixture and has no cooldown on either side of either replay")
 	_check(offset == replay_start + REPLAY_BYTES, "every fixed physics step is accounted for")
+	if golden.is_empty():
+		print("Recorded %d combat steps (historical movement=%s)" % [FROST_STEPS + MIXED_STEPS, original_movement])
+		return
 	print("Parity movement=%s; differing steps frost=%d/%d mixed=%d/%d" % [
 		"7495f1a" if original_movement else "production", differences.frost, FROST_STEPS, differences.mixed, MIXED_STEPS])
 
@@ -114,7 +128,11 @@ func _listen(m: M) -> void:
 		_observe("heal"))
 	m.defeated.connect(func(s, p): events.append(["defeat", s, p]))
 	m.recruited.connect(func(s): events.append(["recruit", s]))
-	m.experience_gained.connect(func(s, amount, source): events.append(["xp", s, amount, source]))
+	m.experience_gained.connect(func(s, amount, source):
+		# Only answer rewards and the removed passive time XP changed. Keep ordered
+		# combat/summon XP and the absolute age transitions in the comparison.
+		if source not in [&"math", &"growth", &"learning_bonus"]:
+			events.append(["xp", s, amount, source]))
 	m.age_advanced.connect(func(s, prev, next): events.append(["age", s, prev, next]))
 	m.reminder_requested.connect(func(s, message): events.append(["notice", s, message]))
 
@@ -145,8 +163,8 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 				and ready_times[K.WUJI_SWORD_IMMORTAL] == 0
 		original_cooldowns.append(ready_times.slice(0, K.WUJI_SWORD_IMMORTAL))
 	var state := [scenario, tick, m.match_time, m.preparation_left, m.paused, m.winner,
-		m.castle_hp, m.crystals, m.experience, m.ages, m.auto_enabled, m.auto_kind, m.population_used(0), m.population_used(1),
-		original_cooldowns, m._growth_elapsed, m._spawn_count,
+		m.castle_hp, m.ages, m.auto_enabled, m.auto_kind,
+		original_cooldowns, m._spawn_count,
 		m._next_serial, m._next_token, m.active_questions, m._answer_reveal_until, m.teaching_summary(0), m.teaching_summary(1),
 		m._last_recruit, m._last_castle_hit, m._next_idle_notice, m._next_danger_notice, m.reminder_left, m.danger_left,
 		m.defense_damage, m.defense._timers, missiles, army, events]
@@ -158,7 +176,7 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 	if not record_path.is_empty():
 		produced.append_array(sum)
 	var expected := golden.slice(offset, offset + 32)
-	if sum != expected:
+	if not golden.is_empty() and sum != expected:
 		if differences[scenario] == 0:
 			print("First difference movement=%s %s step %d expected %s actual %s; use --parity-detail=%s:%d" % [
 				"7495f1a" if original_movement else "production", scenario, tick, expected.hex_encode(), sum.hex_encode(), scenario, tick])
@@ -228,13 +246,17 @@ func _frost_trace(m: M) -> void:
 	_check(seen_casters.size() == 4, "both independent mages on both sides land a real ordinary attack")
 	_check(refreshed and expired and moved_while_chilled and paused_with_frost, "recorded frost refresh, expiry, slowed motion, pause and resume")
 	_check(m.winner == M.BLUE and m.castle_hp[1] == 0, "recorded restart, victory and frozen post-settlement steps")
-	_check(differences.frost == 0, "every frost and lifecycle step matches the same pre-removal replay")
+	if not golden.is_empty():
+		_check(differences.frost == 0, "every frost and lifecycle step matches the pre-V2 combat projection")
 
 
 func _mixed_trace(m: M) -> void:
 	observed.clear()
 	_listen(m)
-	m.crystals.assign([150, 150])
+	# This stress fixture keeps the same 54 combatants, independently of the normal
+	# roster-size limit. Each purchase still passes the simulation's normal gate.
+	m.rules = m.rules.duplicate(true) as M.Rules
+	m.rules.army_limit = 120
 	for era in 3:
 		for side in 2:
 			m._gain_experience(side, m.rules.experience_for_age(era) - m.experience[side], &"study")
@@ -243,6 +265,10 @@ func _mixed_trace(m: M) -> void:
 			for kind in range(K.STAR_QUEEN + 1):
 				if m.unit_types[kind].minimum_age != era:
 					continue
+				m.crystals[side] = m.unit_types[kind].cost
+				# The same recorder can run verbatim on d083e61, where heroes took crystals.
+				if m.unit_types[kind].is_hero() and "hero_progress" in m:
+					m.get("hero_progress")[side] = 4
 				if _check(m.summon(side, kind), "paid %s enters mixed roster on side %d" % [m.unit_types[kind].id, side]):
 					var u := m.units.back() as U
 					var direction := 1 if side == 0 else -1
@@ -263,4 +289,5 @@ func _mixed_trace(m: M) -> void:
 	var required := ["death", "heal", "skill/storm", "skill/barrier", "skill/blessing", "skill/ward", "skill/chain", "skill/breath", "skill/piercing"]
 	for key in required:
 		_check(observed.has(key), "mixed trace contains " + key)
-	_check(differences.mixed == 0, "every mixed-army step matches the same pre-removal replay")
+	if not golden.is_empty():
+		_check(differences.mixed == 0, "every mixed-army step matches the pre-V2 combat projection")

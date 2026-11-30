@@ -32,4 +32,5 @@ speed = 155.4
 summon_cooldown = 6.0
 minimum_age = 1
 cost = 1
+population_cost = 1
 damage_type = 1

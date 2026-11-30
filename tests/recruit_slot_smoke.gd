@@ -13,7 +13,6 @@ func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
 	settings.voice_enabled = false
-	settings.starting_crystals = 10
 	settings.battle_rules.standard_auto_default = false
 	settings.battle_rules.preschool_auto_default = false
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
@@ -43,18 +42,23 @@ func _check_match(resolution: Vector2i) -> void:
 	# The other child's upgrade from nine to ten cards narrows *both* rows.
 	# A held press on the old last seat must not become a new purchase on release.
 	current_scene._restart()
+	for answer in BattleModel.Rules.HERO_PROGRESS_LIMIT:
+		var question := model.begin_question(0)
+		_check(model.answer_question(0, question.token, question.correct) == &"correct", "a real answer charges the hero for the held-touch check")
+	dock.refresh()
 	var last := dock.card_for(0, K.SHARPSHOOTER) as Slot
 	var old_at := last.get_global_transform_with_canvas() * (last.size * 0.5)
 	_touch(4, old_at, true)
 	model._gain_experience(1, rules.experience_for_age(BattleModel.Rules.Age.LEGENDARY), &"study")
 	var stock := model.crystals.duplicate()
 	_touch(4, old_at, false)
-	_check(model.units.is_empty() and model.crystals == stock, "an opposite-side age reflow cancels a held outdated position")
+	_check(model.units.is_empty() and model.crystals == stock and model.hero_progress[0] == 4,
+			"an opposite-side age reflow cancels a held outdated position without spending the hero charge")
 	_check_geometry(resolution)
 	var current_at := last.get_global_transform_with_canvas() * (last.size * 0.5)
 	_touch(4, current_at, true)
 	_touch(4, current_at, false)
-	_check(model.hero_alive(0, K.SHARPSHOOTER) and model.crystals[0] == stock[0] - model.unit_types[K.SHARPSHOOTER].cost,
+	_check(model.hero_alive(0, K.SHARPSHOOTER) and model.crystals[0] == stock[0] and model.hero_progress[0] == 0,
 			"the fresh target at its new position recruits the expected hero once")
 
 
@@ -94,13 +98,19 @@ func _check_geometry(resolution: Vector2i) -> void:
 					and card._glass.get_shader_parameter("has_art") and card._glass.get_shader_parameter("hero") == stats.is_hero()
 					and card._plate.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 					"%s uses the dedicated original illustration on both sides and its correct rim" % stats.id)
-			var price := card.get_node("CrystalCost") as Label
-			_check(price.text == str(stats.cost) and price.get_theme_font_size("font_size") >= 25
-					and price.is_visible_in_tree() and price.mouse_filter == Control.MOUSE_FILTER_IGNORE and price.rotation == 0
-					and area.encloses(price.get_global_rect()) and card.get_node_or_null("UnitName") == null
-					and stats.display_name in card.accessibility_name and not card.get_node("CardStatus").is_visible_in_tree()
-					and not card.get_node("Status/StateSymbol").is_visible_in_tree(),
-					"%s gives the upright price priority and retains an accessible identity" % card.name)
+			var price := card.get_node_or_null("CrystalCost") as Label
+			var charge := card.get_node_or_null("HeroCharge") as Control
+			var presentation_ok := false
+			if stats.is_hero():
+				presentation_ok = not price and charge and charge.is_visible_in_tree() and area.encloses(charge.get_global_rect()) \
+						and charge.mouse_filter == Control.MOUSE_FILTER_IGNORE and charge.rotation == 0 \
+						and charge.get("capacity") == 4 and charge.get("filled") == model.hero_progress[side]
+			else:
+				presentation_ok = not charge and price and price.text == str(stats.cost) and price.get_theme_font_size("font_size") >= 25 \
+						and price.is_visible_in_tree() and price.mouse_filter == Control.MOUSE_FILTER_IGNORE and price.rotation == 0 \
+						and area.encloses(price.get_global_rect())
+			_check(presentation_ok and card.get_node_or_null("UnitName") == null and stats.display_name in card.accessibility_name,
+					"%s displays the correct upright price or charge and retains an accessible identity" % card.name)
 		row.sort_custom(func(a: Slot, b: Slot) -> bool: return a.position.x < b.position.x)
 		var count := 10 if model.ages[side] == BattleModel.Rules.Age.LEGENDARY else 9
 		_check(row.size() == count, "%d single-row cards appear at %s" % [count, resolution])
@@ -133,19 +143,23 @@ func _gap_is_clear(dock: Control, left: Slot, right: Slot) -> bool:
 func _check_wallet_text() -> void:
 	var model: BattleModel = current_scene.model
 	var dock: Control = current_scene.get_node("SummonDock")
-	for balances in [[0, 8], [18, 881], [4000, 7777]]:
+	var questions := current_scene.get_node("Questions") as Control
+	for balances in [[0, 8], [1, 9], [4, 10]]:
 		model.crystals.assign(balances)
 		dock.refresh()
 		for side in 2:
 			var prefix := "Blue" if side == 0 else "Red"
 			var stock := dock.find_child(prefix + "Stock", true, false) as Label
 			var population := dock.find_child(prefix + "Population", true, false) as Label
+			var crystals := dock.find_child(prefix + "CrystalSlots", true, false) as Control
 			var font_size := stock.get_theme_font_size("font_size")
 			var ink_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			_check(stock.text == str(balances[side]) and ink_width <= stock.size.x + 0.01
-					and (stock.text.length() > 2 or font_size >= 45)
+			_check(stock.text == "%d/10" % balances[side] and ink_width <= stock.size.x + 0.01
+					and crystals.get("capacity") == 10 and crystals.get("filled") == balances[side]
+					and not stock.get_global_rect().intersects(crystals.get_global_rect())
 					and not stock.get_global_rect().intersects(population.get_global_rect())
-					and dock.get_global_rect().encloses(stock.get_global_rect()),
+					and not questions.get_global_rect().intersects(crystals.get_global_rect())
+					and not questions.get_global_rect().intersects(stock.get_global_rect()),
 					"%s renders its independent %s balance in full with room for population" % [prefix, stock.text])
 
 
@@ -164,7 +178,7 @@ func _exercise_initial_purchases() -> void:
 	for pressed in [true, false]:
 		_touch(2, inside, pressed)
 		_touch(3, red_center, pressed)
-	_check(model.units.size() == 2 and model.crystals == [9, 8] and blue.disabled and red.disabled,
+	_check(model.units.size() == 2 and model.crystals == [3, 2] and blue.disabled and red.disabled,
 			"independent touch contacts charge the normal cost and set each cooldown")
 	_check(float(blue._glass.get_shader_parameter("cooldown")) > 0.0
 			and blue.get_node("CardStatus").visible, "cooldown overlays the correct artwork")

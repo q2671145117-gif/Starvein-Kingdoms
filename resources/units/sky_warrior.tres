@@ -16,6 +16,7 @@ id = &"sky_warrior"
 display_name = "神谕天卫"
 minimum_age = 2
 cost = 2
+population_cost = 2
 max_hp = 64
 damage = 10
 interval = 1.25

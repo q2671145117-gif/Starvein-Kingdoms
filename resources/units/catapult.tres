@@ -22,6 +22,7 @@ speed = 66.0
 interval = 3.0
 summon_cooldown = 12.0
 cost = 4
+population_cost = 4
 tags = 8
 castle_multiplier = 1.5
 escort_gap = 95.0
