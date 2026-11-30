@@ -239,34 +239,45 @@ func _test_controls() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
 	settings.starting_crystals = 10
-	root.size = Vector2i(1920, 1080)
-	change_scene_to_file(ARENA)
-	if not await _expect_scene(ARENA):
-		return
-	var model: Sim = current_scene.model
-	_check(current_scene.get_node("%MatchStatus").text.begins_with("备战"), "visible game shows preparation countdown")
+	settings.battle_rules.assist_preset = Sim.Rules.AssistPreset.STANDARD
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
-		await process_frame
-		_check(_click_control("BlueAutoTarget") and _click_control("BlueArcher"), "player chooses target using real buttons")
-		_check(model.auto_kind[0] == Kind.ARCHER and model.crystals[0] == 10, "selecting a target does not buy it")
-		_check(_click_control("BlueAutoToggle"), "player can enable auto")
-		# Auto purchase runs in the arena's physics callback. Wait for a completed tick.
-		await physics_frame
-		await physics_frame
-		_check(_click_control("BlueSwordsman") and _click_control("RedKnight"), "manual and opposing recruitment remain available")
-		_check(_click_control("BlueAutoToggle"), "player can turn off auto affordably")
-		_check(model.crystals == [7, 8] and not model.auto_enabled[0] and not model.auto_enabled[1],
-			"controls produce independent expected purchases and switches")
-		for button_name in ["BlueArcher", "BlueSwordsman", "RedKnight"]:
-			var card: Button = current_scene.find_child(button_name, true, false)
-			_check(card.get_node("Status").seconds > 0 and card.disabled, "several cards show simultaneous non-interactive cooldowns")
-		var card: Button = current_scene.find_child("RedKnight", true, false)
-		var dock: Control = current_scene.get_node("SummonDock")
-		var questions: Control = current_scene.get_node("Questions")
-		_check(dock.get_global_rect().encloses(card.get_global_rect()) and not questions.get_global_rect().intersects(card.get_global_rect()),
-			"recruit controls remain below math area at both resolutions")
-		_check(_click_control("RestartButton"), "visible restart resets the match")
+		for automatic in [false, true]:
+			settings.battle_rules.standard_auto_default = automatic
+			change_scene_to_file(ARENA)
+			if not await _expect_scene(ARENA):
+				return
+			current_scene.set_physics_process(false)
+			var model: Sim = current_scene.model
+			# Discard ticks during scene loading so the first paid purchase is observable.
+			current_scene._restart()
+			_check(current_scene.get_node("%MatchStatus").text.begins_with("备战"), "visible game shows preparation countdown")
+			_check(model.auto_enabled == [automatic, automatic] and model.crystals == [10, 10]
+				and model.units.is_empty(), "restart applies the teacher default with both wallets intact")
+			for side in ["Blue", "Red"]:
+				for suffix in ["AutoToggle", "AutoTarget"]:
+					_check(current_scene.find_child(side + suffix, true, false) == null,
+						"%s%s is absent from the actual battlefield" % [side, suffix])
+			current_scene._physics_process(TICK)
+			var initial_purchases := 2 if automatic else 0
+			var stock := 8 if automatic else 10
+			_check(model.units.size() == initial_purchases and model.crystals == [stock, stock]
+				and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT], "only the enabled preset purchases a shield per side")
+			_check(_click_control("BlueArcher") and _click_control("BlueSwordsman") and _click_control("RedSwordsman"),
+				"each human can still make an immediate manual purchase")
+			_check(model.crystals == [stock - 3, stock - 1] and model.units.size() == initial_purchases + 3
+				and model.auto_enabled == [automatic, automatic] and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT],
+				"manual cards spend the exact cost without changing the teacher's automatic target")
+			for id in ["BlueArcher", "BlueSwordsman", "RedSwordsman"]:
+				var card := current_scene.find_child(id, true, false) as Button
+				_check(card.get_node("Status").seconds > 0 and card.disabled, "several cards show simultaneous non-interactive cooldowns")
+			var red_card := current_scene.find_child("RedKnight", true, false) as Button
+			var dock: Control = current_scene.get_node("SummonDock")
+			var questions: Control = current_scene.get_node("Questions")
+			_check(dock.get_global_rect().encloses(red_card.get_global_rect()) and not questions.get_global_rect().intersects(red_card.get_global_rect()),
+				"recruit controls remain below math area at both resolutions")
+			_check(_click_control("RestartButton") and model.units.is_empty() and model.crystals == [10, 10]
+				and model.auto_enabled == [automatic, automatic], "visible restart preserves the teacher default and resets purchases")
 
 
 func _click_control(id: String) -> bool:

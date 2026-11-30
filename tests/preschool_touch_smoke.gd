@@ -89,9 +89,8 @@ func _check_controls(resolution: Vector2i) -> void:
 			_check_answers(panel, bounds, battle.get_global_rect(), scale)
 		var prefix := "Blue" if side == 0 else "Red"
 		for id in ["AutoTarget", "AutoToggle"]:
-			var control := _button_named(prefix + id)
-			_check(control.is_visible_in_tree() and control.disabled != human and dock.get_global_rect().encloses(control.get_global_rect()),
-					"%s stays reachable by its owner" % control.name)
+			_check(current_scene.find_child(prefix + id, true, false) == null,
+					"%s%s has no battlefield control in either preset or mode" % [prefix, id])
 		var valid := true
 		var visible_count := 0
 		for kind in current_scene.model.unit_types.size():
@@ -106,10 +105,15 @@ func _check_controls(resolution: Vector2i) -> void:
 				valid = valid and not region.intersects(other)
 			if preschool:
 				var state: Control = card.get_node("Status/StateSymbol")
-				var auto: Control = card.get_node("Status/AutoSymbol")
-				valid = valid and region.encloses(state.get_global_rect()) and region.encloses(auto.get_global_rect()) and not state.get_global_rect().intersects(auto.get_global_rect())
+				var auto: Control = card.get_node_or_null("Status/AutoSymbol")
+				valid = valid and region.encloses(state.get_global_rect())
+				if auto:
+					valid = valid and auto.mouse_filter == Control.MOUSE_FILTER_IGNORE and region.encloses(auto.get_global_rect())
+					valid = valid and not state.get_global_rect().intersects(auto.get_global_rect())
 			else:
-				valid = valid and card.get_node_or_null("Status/StateSymbol") == null and card.get_node("CardStatus").is_visible_in_tree()
+				var status: Label = card.get_node("CardStatus")
+				valid = valid and card.get_node_or_null("Status/StateSymbol") == null
+				valid = valid and region.encloses(status.get_global_rect())
 			card_rects.append(region)
 		_check(valid and visible_count == 9, "%s side %d has nine independent card targets with its preset's status indicators" % [resolution, side])
 
@@ -213,16 +217,23 @@ func _check_fingers() -> void:
 	_touch(9, _center(_answer_button(0)), false)
 	_check(model.units.size() == units + 1 and model.active_questions[0].token != current_token,
 		"one child can recruit while the other is still holding an answer")
-	_tap(3, _button_named("BlueAutoTarget"))
-	_tap(3, blue_bow)
-	_tap(3, _button_named("BlueAutoToggle"))
-	_check(model.auto_enabled[0] and model.auto_kind[0] == bow and not model.auto_enabled[1]
-		and blue_bow.get_node("Status/AutoSymbol").is_visible_in_tree()
-		and _button_named("BlueAutoTarget").get_node("SelectedPortrait").kind == bow,
-		"separate native picker and switch update only the blue target, portrait and loop badge")
-	_tap(3, _button_named("BlueAutoToggle"))
-	_check(not model.auto_enabled[0] and not blue_bow.get_node("Status/AutoSymbol").is_visible_in_tree(),
-		"switching off automatic recruitment removes its badge")
+	model.set_auto_kind(0, bow)
+	model.set_auto_enabled(0, true)
+	dock.refresh()
+	var marker: Control = blue_bow.get_node_or_null("Status/AutoSymbol")
+	_check(model.auto_enabled == [true, false] and model.auto_kind == [bow, Stats.Kind.KNIGHT]
+		and (not marker or (marker.is_visible_in_tree() and marker.mouse_filter == Control.MOUSE_FILTER_IGNORE)),
+		"a configured target belongs to its side and its optional badge accepts no input")
+	var blue_stock := model.crystals[0]
+	var manual_card: Button = dock.card_for(0, Stats.Kind.LIGHT_CAVALRY)
+	_tap(3, manual_card)
+	_check(model.crystals[0] == blue_stock - prices[Stats.Kind.LIGHT_CAVALRY].cost
+		and model.auto_kind[0] == bow and not model.auto_enabled[1],
+		"a tap still purchases the named troop without retargeting automatic recruitment")
+	model.set_auto_enabled(0, false)
+	dock.refresh()
+	_check(not model.auto_enabled[0] and (not marker or not marker.is_visible_in_tree()),
+		"inactive automatic recruitment leaves no visible loop badge")
 	var requests: Array = []
 	var panel: Control = current_scene.panels[0]
 	panel.read_requested.connect(func(side, words): requests.append([side, words]))

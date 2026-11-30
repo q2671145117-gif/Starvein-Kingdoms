@@ -225,17 +225,22 @@ func _test_bench(solo: bool, resolution: Vector2i) -> void:
 					continue
 				shown += 1
 				var area := card.get_global_rect()
-				var portrait := card.get_node("Portrait") as TextureRect
 				var title := card.get_node("UnitName") as Label
-				var profile := Animator.profile_for(stats.id)
-				var source := profile.summon_portrait if profile.summon_portrait else profile.standee_for(side)
-				var ink := CardArtwork.visible_rect(portrait, source)
+				var artwork_ok: bool
+				if era == AGE.KNIGHT:
+					artwork_ok = CardArtwork.knight_ink_ratio(card, stats.id) >= 0.40
+				else:
+					var portrait := card.get_node("Portrait") as TextureRect
+					var profile := Animator.profile_for(stats.id)
+					var source := profile.summon_portrait if profile.summon_portrait else profile.standee_for(side)
+					artwork_ok = portrait.flip_h == (side == 1) and CardArtwork.visible_rect(portrait, source).has_area()
+					artwork_ok = artwork_ok and area.encloses(portrait.get_global_rect())
 				var fits := area.size.x >= 150.0 and area.size.y >= 105.0 and dock.get_global_rect().encloses(area)
 				for prior in seats:
 					fits = fits and not prior.intersects(area)
 				seats.append(area)
-				_check(fits and card.is_visible_in_tree() and portrait.flip_h == (side == 1) and ink.has_area()
-						and area.encloses(portrait.get_global_rect()) and area.encloses(title.get_global_rect()) and title.text == stats.display_name,
+				_check(fits and card.is_visible_in_tree() and artwork_ok
+						and area.encloses(title.get_global_rect()) and title.text == stats.display_name,
 						"%s has distinct readable artwork, name and touch bounds for side %s in %s" % [stats.id, side, resolution])
 				if kind == SWORD_IMMORTAL:
 					var status := card.get_node("CardStatus") as Label

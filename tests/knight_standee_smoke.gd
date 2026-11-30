@@ -185,8 +185,8 @@ func _test_arena() -> void:
 				and current_scene.get_node("PauseButton").size.y == 60
 				and quiz.global_position.y == 732 and quiz.size == Vector2(952, 128)
 				and quiz.get_node("Choice0").size.is_equal_approx(Vector2(136, 106))
-				and example_card.size == Vector2(150, 105),
-				"battle magnification leaves the accepted toolbar, quiz and two-row card dimensions intact at %s" % resolution)
+				and example_card.size == Vector2(154, 105),
+				"the original toolbar and quiz fit above the wider knight cards at %s" % resolution)
 		_check(figures.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 				"battlefield samples the filtered artwork at %s" % resolution)
 		_check_castle_projection(figures, resolution)
@@ -194,16 +194,11 @@ func _test_arena() -> void:
 		for stats in current_scene.model.unit_types:
 			_check_battle_size(figures, stats, resolution)
 		for id in IDS:
-			var art := Animator.profile_for(id)
 			for side in 2:
-				var button := _card(id, side)
-				var face: TextureRect = button.get_node("Portrait")
-				var visible_ink := CardArtwork.visible_rect(face, art.standee_for(side))
-				_check(visible_ink.has_area() and face.flip_h == (side == 1)
-						and face.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and face.mouse_filter == Control.MOUSE_FILTER_IGNORE
-						and button.is_visible_in_tree() and button.get_global_rect().encloses(face.get_global_rect()),
-						"%s team %d fits the real summon card at %s" % [id, side, resolution])
-				_check_card_picture(button, face, visible_ink, side, id)
+				var card := _card(id, side)
+				_check(card.is_visible_in_tree() and CardArtwork.knight_ink_ratio(card, id) >= 0.40,
+					"%s team %d displays the dedicated large illustration at %s" % [id, side, resolution])
+				_check_card_labels(card, side, id)
 			if resolution.x == 1280:
 				await _duel(id)
 
@@ -311,15 +306,18 @@ func _check_battle_size(figures: Figures, stats: BattleModel.Stats, resolution: 
 					"%s team %d health bar clears the enlarged illustration at %s" % [stats.id, side, resolution])
 
 
-func _check_card_picture(card: Button, picture: TextureRect, visible_ink: Rect2, side: int, id: StringName) -> void:
-	var rect := picture.get_global_transform() * visible_ink
-	var clear := card.get_global_rect().encloses(rect) and picture.get_global_rect().grow(0.01).encloses(rect)
-	for label_name in ["UnitName", "CrystalCost", "PopulationCost", "UnitCount", "CardStatus"]:
-		var label: Label = card.get_node(label_name)
-		clear = clear and label.is_visible_in_tree() and not label.text.is_empty()
-		clear = clear and card.get_global_rect().encloses(label.get_global_rect()) and not rect.intersects(label.get_global_rect())
-	_check(clear and maxf(visible_ink.size.x, visible_ink.size.y) >= card.size.y * 0.66,
-			"%s team %d has prominent artwork with separate price, population and unit count" % [id, side])
+func _check_card_labels(card: Button, side: int, id: StringName) -> void:
+	var card_name := card.get_node("UnitName") as Label
+	var price := card.get_node("CrystalCost") as Label
+	var crystal := card.get_node("CrystalIcon") as Control
+	var clear := true
+	for label in [card_name, price, crystal]:
+		clear = clear and label.is_visible_in_tree() and card.get_global_rect().encloses(label.get_global_rect())
+	var stats := load("res://resources/units/%s.tres" % id) as BattleModel.Stats
+	_check(clear and card_name.text == stats.display_name and price.text == str(stats.cost)
+			and not card_name.get_global_rect().intersects(price.get_global_rect())
+			and not price.get_global_rect().intersects(crystal.get_global_rect()),
+			"%s team %d keeps an upright, separate price and name inside the card" % [id, side])
 
 
 func _card(id: StringName, side: int) -> Button:

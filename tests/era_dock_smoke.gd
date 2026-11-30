@@ -54,21 +54,15 @@ func _run() -> void:
 	archer.backup_standee_texture_path = archer_backup
 	change_scene_to_file(ARENA)
 	if await _expect_scene(ARENA):
-		for side in 2:
-			var card := _find("BlueSwordsman" if side == 0 else "RedSwordsman")
-			var face: TextureRect = card.get_node("Portrait")
-			var cloth := face.get_node_or_null("TeamMask") as TextureRect
-			var body_crop := face.texture as AtlasTexture
-			var cloth_crop := cloth.texture as AtlasTexture if cloth else null
-			var mask := swordsman.standee_mask_for(side)
-			_check(body_crop and body_crop.atlas == swordsman.standee_for(side) and face.flip_h == (side == 1),
-					"both summoning cards fit and mirror the actual swordsman")
-			_check((not cloth_crop and not mask) or (cloth_crop and mask and cloth_crop.atlas == mask
-					and body_crop.region == cloth_crop.region and body_crop.margin == cloth_crop.margin
-					and cloth.flip_h == face.flip_h and cloth.get_global_rect().is_equal_approx(face.get_global_rect())
-					and cloth.mouse_filter == Control.MOUSE_FILTER_IGNORE
-					and cloth.self_modulate.is_equal_approx(swordsman.blue_tint if side == 0 else swordsman.red_tint)),
-					"the swordsman's card uses either its matching mask or an authored team texture")
+		var blue := _find("BlueSwordsman")
+		var red := _find("RedSwordsman")
+		var blue_glass := (blue.get_child(0) as ColorRect).material as ShaderMaterial
+		var red_glass := (red.get_child(0) as ColorRect).material as ShaderMaterial
+		_check(blue_glass.get_shader_parameter("illustration") == red_glass.get_shader_parameter("illustration")
+			and CardArtwork.knight_ink_ratio(blue, &"swordsman") >= 0.40 and CardArtwork.knight_ink_ratio(red, &"swordsman") >= 0.40,
+			"both teams share the independent official swordsman UI texture and its framing")
+		_check(blue_glass.get_shader_parameter("team_color") != red_glass.get_shader_parameter("team_color"),
+			"the frame identifies the team without replacing the UI portrait")
 	_finish()
 
 
@@ -174,9 +168,12 @@ func _test_pages(resolution: Vector2i) -> void:
 	_touch_together(_find("BlueCaptain"), _find("RedSharpshooter"))
 	_check(model.crystals == [2, 2] and model.units.size() == 2 and _find("BlueCaptain").disabled
 		and _find("RedSharpshooter").disabled and population.text == "1/60", "two native contacts recruit independently and update hero and population states")
-	_click_button(current_scene.get_path_to(_find("BlueAutoTarget")))
-	_check(_find("BlueSharpshooter").disabled and not _find("BlueArcher").disabled, "only ordinary troops are selectable for automatic recruitment")
-	_click_button(current_scene.get_path_to(_find("BlueArcher")))
+	model.set_auto_kind(0, Match.Stats.Kind.SHARPSHOOTER)
+	_check(model.auto_kind[0] == Match.Stats.Kind.KNIGHT and not model.is_auto_eligible(0, Match.Stats.Kind.SHARPSHOOTER),
+		"the hero remains ineligible for automatic recruitment")
+	model.set_auto_kind(0, Match.Stats.Kind.ARCHER)
+	_check(model.auto_kind == [Match.Stats.Kind.ARCHER, Match.Stats.Kind.KNIGHT]
+		and model.crystals == [2, 2], "the existing model selects one ordinary target without paying or changing red")
 	var old_touch := _center(_find("BlueSwordsman"))
 	_touch(2, old_touch, true)
 	model._gain_experience(0, 50, &"combat")
@@ -204,8 +201,9 @@ func _test_pages(resolution: Vector2i) -> void:
 	var expected := ["BlueMagicSwordsman","BlueGolem","BlueMage","BlueFrostMage","BlueGriffin","BluePriest","BlueFireSpirit","BlueArchmage","BlueElfQueen"]
 	_check(order.map(func(card): return String(card.name)) == expected, "complete magic bench follows the nine authored seats")
 	_check(geometry_ok and offered == 9 and model.auto_kind[0] == Match.Stats.Kind.MAGE
-		and dock._target_names[0].text == model.unit_types[model.auto_kind[0]].display_name,
-		"the current magic roster and mapped auto target are visible at " + str(resolution))
+		and model.auto_kind[1] == Match.Stats.Kind.KNIGHT
+		and dock.card_for(0, model.auto_kind[0]) == _find("BlueMage"),
+		"the current magic roster includes the independently remapped target at " + str(resolution))
 	model._gain_experience(1, 50, &"combat")
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
@@ -283,20 +281,14 @@ func _test_card_portraits(artwork: Texture2D, resolution: Vector2i) -> void:
 	var model: Match = current_scene.model
 	for side in 2:
 		var prefix := "Blue" if side == 0 else "Red"
-		var card := _find(prefix + "Knight")
-		var portrait: TextureRect = card.get_node("Portrait")
-		_check(portrait.texture == artwork and portrait.flip_h == (side == 1)
-			and portrait.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
-			and portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			and portrait.mouse_filter == Control.MOUSE_FILTER_IGNORE
-			and card.get_global_rect().encloses(portrait.get_global_rect()) and CardArtwork.visible_rect(portrait, artwork).size.y >= card.size.y * 0.66,
-			"%s uses the fitted artwork in its existing hit area at %s" % [card.name, resolution])
-		for kind in [Match.Stats.Kind.SWORDSMAN, Match.Stats.Kind.ARCHER]:
-			var fallback = _find(prefix + String(model.unit_types[kind].id).to_pascal_case()).get_node("Portrait")
-			_check(fallback.is_visible_in_tree() and fallback.texture == null and fallback.side == side and fallback.kind == kind,
-				"absent or invalid artwork keeps the correct team and unit silhouette")
-	var blue := _center(_find("BlueKnight").get_node("Portrait"))
-	var red := _center(_find("RedKnight").get_node("Portrait"))
+		for kind in [Match.Stats.Kind.KNIGHT, Match.Stats.Kind.SWORDSMAN, Match.Stats.Kind.ARCHER]:
+			var id := model.unit_types[kind].id
+			var card := _find(prefix + String(id).to_pascal_case())
+			var material := (card.get_child(0) as ColorRect).material as ShaderMaterial
+			_check(material.get_shader_parameter("illustration") != artwork and CardArtwork.knight_ink_ratio(card, id) >= 0.40,
+				"%s keeps its dedicated illustration with a custom, missing or invalid combat portrait at %s" % [card.name, resolution])
+	var blue := _center(_find("BlueKnight"))
+	var red := _center(_find("RedKnight"))
 	var stock := model.crystals.duplicate()
 	var cost := model.unit_types[Match.Stats.Kind.KNIGHT].cost
 	_mouse_button(blue, true)
@@ -304,4 +296,4 @@ func _test_card_portraits(artwork: Texture2D, resolution: Vector2i) -> void:
 	_touch(3, red, true)
 	_touch(3, red, false)
 	_check(model.units.size() == 2 and model.crystals == [stock[0] - cost, stock[1] - cost],
-		"a mouse click and finger tap on the custom portraits each recruit once")
+		"a mouse click and finger tap on the dedicated portraits each recruit once")

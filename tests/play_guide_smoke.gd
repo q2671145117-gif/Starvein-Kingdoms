@@ -96,14 +96,17 @@ func _run() -> void:
 	_check(blue.step == Guide.Step.ANSWER and red.step == Guide.Step.ANSWER and model.crystals == [4,4],
 		"restart retains teacher guidance and clears all per-player milestones")
 	model.set_auto_enabled(1, false)
-	var target_portrait: Control = arena.find_child("BlueAutoTarget", true, false).get_node("SelectedPortrait")
+	var dock := arena.get_node("SummonDock") as Control
 	var pending: Dictionary = model.active_questions[0].duplicate(true)
 	for successor in [BattleModel.Stats.Kind.GOLEM, BattleModel.Stats.Kind.FROST_GIANT]:
 		model._gain_experience(0, 50 if successor == BattleModel.Stats.Kind.GOLEM else 100, &"math")
 		arena._refresh(0)
-		_check(model.auto_kind == [successor, BattleModel.Stats.Kind.KNIGHT] and target_portrait.kind == successor
+		var target_card: Button = dock.card_for(0, successor)
+		var marker: Control = target_card.get_node("Status/AutoSymbol")
+		_check(model.auto_kind == [successor, BattleModel.Stats.Kind.KNIGHT]
+			and marker.is_visible_in_tree() and marker.mouse_filter == Control.MOUSE_FILTER_IGNORE
 			and model.auto_enabled == [true,false] and model.active_questions[0] == pending,
-			"automatic target and its visible portrait advance on blue only while its question stays open")
+			"the passive marker follows blue's real target through both upgrades while its question stays open")
 	arena.free()
 	var solo = _arena(true, true)
 	_check(solo.has_node("BlueGuide") and not solo.has_node("RedGuide"), "computer opponents never receive the teaching overlay")

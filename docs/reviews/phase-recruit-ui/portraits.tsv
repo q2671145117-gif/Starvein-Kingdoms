@@ -1,0 +1,29 @@
+age	unit_id	source_archive	original_path	original_size	source_alpha	texture_path	texture_size	source_sha256
+knight	swordsman	骑士.7z	骑士/银辉蓝焰骑士.png	1161x1354	0-255	assets/ui/recruit_portraits/knight/swordsman.png	823x960	8448f34db19558bb3985acb8a1d9a5b03a1a4e94e79f4973be364cafcf808996
+knight	knight	骑士.7z	骑士/超长巨剑与欢悦骑士.png	1312x1199	0-255	assets/ui/recruit_portraits/knight/knight.png	960x877	8e7c1432800c5a9b38e8fedcb74da5e87c2ea1d07d6c4cb77486117e0dbeb84f
+knight	archer	骑士.7z	骑士/金发精灵弓手：稳握长弓.png	1088x1445	0-255	assets/ui/recruit_portraits/knight/archer.png	723x960	5bb0857ffb5985154696103b096671bd7ec0e965f94b487fcfe3d43a76ebf5b0
+knight	spearman	骑士.7z	骑士/蓝羽骑士与优雅长矛.png	1086x1448	0-255	assets/ui/recruit_portraits/knight/spearman.png	720x960	f6e1e5047f33937e320bf6068001bb5059ba12f811e31e6d8e61ca3660e9ae4b
+knight	light_cavalry	骑士.7z	骑士/蓝金骑士冲锋长枪.png	1086x1448	0-255	assets/ui/recruit_portraits/knight/light_cavalry.png	720x960	6ec1dea7203a33a7e7a4ccc22062a764e6612c835f6cc493b96069a161690e15
+knight	crossbowman	骑士.7z	骑士/坚毅重弩手肖像.png	1086x1448	0-255	assets/ui/recruit_portraits/knight/crossbowman.png	720x960	80e5d0938106988246d7cb841dccfb2ca8edaa50a9ecb6a280dd0cf6cd3f24ea
+knight	catapult	骑士.7z	骑士/蓝金纹章重型投石机.png	1448x1086	0-255	assets/ui/recruit_portraits/knight/catapult.png	960x720	05e7b2f7d92e1ac5fd8e7070df21ae29e0ee5ecd4bf46029b48c491c334b58ab
+knight	captain	骑士.7z	骑士/银发剑圣的沉思姿态.png	1086x1448	0-255	assets/ui/recruit_portraits/knight/captain.png	720x960	dde02dae65186664994b3796f25d4211fd4c982fbccb37b5f67c93f069e07132
+knight	sharpshooter	骑士.7z	骑士/皇家蓝羽的白发弓手.png	1086x1448	0-255	assets/ui/recruit_portraits/knight/sharpshooter.png	720x960	66afed8f883991587cba08c9546931fea054d803a7367219a06f4d3c44a88cd5
+magic	mage	魔法.7z	魔法/紫晶星月精灵法师.png	1024x1536	0-254	assets/ui/recruit_portraits/magic/mage.png	640x960	bdb6dd436575c672fa58776e15956a1b247ea3071bb175858729155813a80c71
+magic	golem	魔法.7z	魔法/星辉巨岩守护者.png	1122x1402	0-255	assets/ui/recruit_portraits/magic/golem.png	768x960	68fb4e53723f32fdc4d175dbe6d68fe8b362a13ec8da93af38de4366af957dce
+magic	priest	魔法.7z	魔法/花冠精灵与竖直水晶法杖.png	1199x1312	0-255	assets/ui/recruit_portraits/magic/priest.png	877x960	b4a77f627cb1a71f008f6d26f33798771d6c280bf73a251911075bed2869d570
+magic	magic_swordsman	魔法.7z	魔法/紫曜骑士凌空斩击.png	1086x1448	0-255	assets/ui/recruit_portraits/magic/magic_swordsman.png	720x960	3e2817d71ddebb49eada61a20771551dd5bc2f8b836089e3e007c7e15cbb5757
+magic	frost_mage	魔法.7z	魔法/斜持冰晶雪花法杖的冰雪精灵少女.png	1199x1312	RGB (original background)	assets/ui/recruit_portraits/magic/frost_mage.png	877x960	8d59ccf907245f428dfa7906e1ee0ecb5dfed16f9a1f76e16a57598adee4471f
+magic	griffin	魔法.7z	魔法/皇家蓝披风战甲狮鹫俯冲而下.png	1536x1024	0-254	assets/ui/recruit_portraits/magic/griffin.png	960x640	fa09d427d8f25de40133e8556c301010939386da418ddebc3d7112cde4cd8e91
+magic	fire_spirit	魔法.7z	魔法/烈焰飞翔的幼龙王者.png	1122x1402	0-255	assets/ui/recruit_portraits/magic/fire_spirit.png	768x960	893bfa2542e9d6680d863a397ec2abbfe8e80cdae24b631236011170c047bfa6
+magic	archmage	魔法.7z	魔法/银发紫袍大法师与秘典.png	1087x1447	0-255	assets/ui/recruit_portraits/magic/archmage.png	721x960	5d48e6c7214e33e5e47d88483eecca41f3c94a67de8520ea035cd963540d1679
+magic	elf_queen	魔法.7z	魔法/精灵女王与自然灵光.png	1312x1199	0-255	assets/ui/recruit_portraits/magic/elf_queen.png	960x877	fb8037800ccc6f21f211884944e673e250f0133a3575ba2483d85b152bbf73b1
+legendary	templar	传奇.7z	传奇/圣洁十字的无面圣殿骑士.png	1088x1445	0-255	assets/ui/recruit_portraits/legendary/templar.png	723x960	565ea20890a0a78623ad84c0c0020c19191048a740efc49a7099fdeafd051345
+legendary	frost_giant	传奇.7z	传奇/永恒冰霜泰坦.png	1199x1312	0-255	assets/ui/recruit_portraits/legendary/frost_giant.png	877x960	e4c09a0c875ffa3eb3419959901b4e1d3a01af70444b86272e666bd069d05bde
+legendary	wyvern	传奇.7z	传奇/苍穹翼龙：风暴之冠.png	1536x1024	0-253	assets/ui/recruit_portraits/legendary/wyvern.png	960x640	75a2ccc37799a4d15bfa81452243f70b42f532a483e4c815f43b53ee85014376
+legendary	sky_warrior	传奇.7z	传奇/神谕天卫：圣辉降临.png	1312x1199	0-255	assets/ui/recruit_portraits/legendary/sky_warrior.png	960x877	cef49156b298eb00b9ed232466d7d555d4f1271574e4118e8be954ddc569f3c6
+legendary	thunder_giant	传奇.7z	传奇/幽蓝裂纹巨像.png	1199x1312	0-253	assets/ui/recruit_portraits/legendary/thunder_giant.png	877x960	b6545f2da377b4babef77196dac81cfc822f1690bfe4c2ada6fc09bb9543812d
+legendary	phoenix	传奇.7z	传奇/绚彩金焰凤凰凌空展翅.png	1672x941	RGB (original background)	assets/ui/recruit_portraits/legendary/phoenix.png	960x540	7bc86dd94279f6a055c77c2c2874ec2407eca42dfb0ac3fb20960f423570ad77
+legendary	star_cannon	传奇.7z	传奇/天穹裁决者：星辉裁决炮.png	1536x1024	0-254	assets/ui/recruit_portraits/legendary/star_cannon.png	960x640	5819048bfa2380ca3936b5f504fa2e86c8ad9fda39d0179dc715d841c4213e0e
+legendary	dragon_king	传奇.7z	传奇/苍穹星翼太古龙神.png	1586x992	0-255	assets/ui/recruit_portraits/legendary/dragon_king.png	960x600	f9f76ee2b776759fd6af5861c55135ad62f001f68aeff08f5e747c34b61b43d9
+legendary	star_queen	传奇.7z	传奇/星环女神与掌心银河.png	1086x1448	RGB (original background)	assets/ui/recruit_portraits/legendary/star_queen.png	720x960	0f6bf365e863347d38394d349a77c753d2d3cf2103eeaaa1e832e67d0b1e7b08
+legendary	wuji_sword_immortal	传奇.7z	传奇/万剑归宗·翡翠仙姬.png	1035x1520	0-255	assets/ui/recruit_portraits/legendary/wuji_sword_immortal.png	654x960	8f814d9785ae91f0905faea6e17bfbde9907e8c26ff7c1b9215c894c81a44d44

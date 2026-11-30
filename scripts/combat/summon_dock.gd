@@ -8,6 +8,13 @@ const Symbol := preload("res://scripts/combat/summon_symbol.gd")
 const Portrait := preload("res://scripts/combat/unit_portrait.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const ArtClip := preload("res://scripts/visuals/unit_visual_clip.gd")
+const RecruitArt := preload("res://scripts/ui/recruit_art.gd")
+const RecruitSlot := preload("res://scripts/ui/recruit_slot.gd")
+const Landscape := preload("res://scripts/combat/kingdom_landscape.gd")
+const MEADOW := preload("res://assets/art/battlefields/emerald_plain/panorama.png")
+const GLASS_TEAM := [Color("#82bce7"), Color("#e68e88")]
+const CREAM := Color("#fff3d6")
+const STOCK_FONT_SIZE := 52
 const INK := Color("#28364a")
 const MUTED := Color("#526079")
 const PURPLE := Color("#694eb4")
@@ -31,37 +38,24 @@ class CrystalIcon extends Control:
 		var right := center + Vector2(radius, 0)
 		var bottom := center + Vector2(0, radius * 1.25)
 		var left := center + Vector2(-radius, 0)
-		draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), Color("#8462c9"))
-		draw_colored_polygon(PackedVector2Array([top, right, center]), Color("#d5c3f3"))
-		draw_colored_polygon(PackedVector2Array([top, center, left]), Color("#b698e2"))
-		draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#726390"), 2, true)
+		draw_polygon(PackedVector2Array([top, right, bottom, left]), PackedColorArray([
+			Color("#f5e3ff"), Color("#9a62dd"), Color("#452c87"), Color("#b29df6")]))
+		draw_colored_polygon(PackedVector2Array([top, right, center]), Color("#bca4ff"))
+		draw_colored_polygon(PackedVector2Array([top, center, left]), Color("#ead7fb"))
+		draw_colored_polygon(PackedVector2Array([center, right, bottom]), Color("#6746b0"))
+		draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#e0cefb"), 1.3, true)
+		if radius > 15.0:
+			draw_line(top.lerp(left, 0.28), top.lerp(left, 0.7), Color("#fff7ff"), 2.4, true)
 
 
 class PopulationIcon extends Control:
+	var ink := Color("#4f7669")
+
 	func _draw() -> void:
-		var ink := Color("#4f7669")
 		draw_circle(Vector2(7, 8), 4, ink, true, -1, true)
 		draw_circle(Vector2(18, 7), 5, ink, true, -1, true)
 		draw_line(Vector2(7, 16), Vector2(7, 21), ink, 9, true)
 		draw_line(Vector2(18, 16), Vector2(18, 22), ink, 11, true)
-
-
-class SwitchMark extends Control:
-	var on := false:
-		set(value):
-			if on != value:
-				on = value
-				queue_redraw()
-
-	func _draw() -> void:
-		var radius := size.y * 0.5
-		var left := Vector2(radius, radius)
-		var right := Vector2(size.x - radius, radius)
-		var shade := Color("#277e5a") if on else Color("#7a827f")
-		draw_line(left, right, shade, size.y)
-		draw_circle(left, radius, shade, true, -1, true)
-		draw_circle(right, radius, shade, true, -1, true)
-		draw_circle(right if on else left, radius - 3.0, Color.WHITE, true, -1, true)
 
 
 ## Painted above the illustration and labels; the entire underlying card is the hit target.
@@ -76,6 +70,7 @@ class CardState extends Control:
 	var looping := false
 	var glow := 0.0
 	var rim := StyleBoxFlat.new()
+	var slanted := false
 
 	func _init() -> void:
 		rim.draw_center = false
@@ -86,13 +81,13 @@ class CardState extends Control:
 		preschool = true
 		state_symbol = Symbol.new()
 		state_symbol.name = "StateSymbol"
-		state_symbol.position = Vector2(103, 54)
+		state_symbol.position = Vector2(19, 55) if slanted else Vector2(103, 54)
 		state_symbol.size = Vector2(22, 22)
 		add_child(state_symbol)
 		auto_symbol = Symbol.new()
 		auto_symbol.name = "AutoSymbol"
 		auto_symbol.symbol = &"auto"
-		auto_symbol.position = Vector2(91, 82)
+		auto_symbol.position = Vector2(117, 57) if slanted else Vector2(91, 82)
 		auto_symbol.size = Vector2(18, 18)
 		add_child(auto_symbol)
 
@@ -114,6 +109,8 @@ class CardState extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
+		if slanted:
+			return
 		var area := Rect2(101, 51, 46, 28)
 		var center := area.get_center()
 		if locked:
@@ -152,18 +149,13 @@ class CardState extends Control:
 
 var _model
 var _population_labels: Array[Label] = []
-var _display_age := [-1, -1]
 var _touch_buttons: Dictionary[int, Button] = {}
 var _buttons: Array[Button] = []
 var _stock_labels: Array[Label] = []
 var _cards: Array[Button] = []
 var _states: Array[CardState] = []
-var _auto_toggles: Array[Button] = []
-var _switch_marks: Array[SwitchMark] = []
-var _target_buttons: Array[Button] = []
-var _target_names: Array[Label] = []
-var _target_portraits: Array[Portrait] = []
-var _picking := [false, false]
+var _art := RecruitArt.new()
+var _wallet_motion: Array[Tween] = [null, null]
 var _cost_labels: Array[Label] = []
 var _feedback: Array[Label] = []
 var _shortage := [false, false]
@@ -204,24 +196,11 @@ func card_for(side: int, kind: int) -> Button:
 
 
 func _build_bench(side: int, x: int) -> void:
-	var bench := _panel(self, Rect2(x, 1, 936, 220), TEAM_PALE[side], TEAM_EDGE[side], 14)
+	var bench := Control.new()
+	_place(self, bench, Rect2(x, 1, 936, 219))
 	var prefix := "Blue" if side == 0 else "Red"
 	var title: String = SIDE_NAMES[side] if _model.is_human(side) else "电脑"
-	_label(bench, Rect2(9, 2, 60, 30), title, 22, TEAM_INK[side])
-	_place(bench, CrystalIcon.new(), Rect2(10, 35, 23, 30))
-	var balance := _label(bench, Rect2(38, 31, 111, 38), "", 30, PURPLE)
-	balance.name = prefix + "Stock"
-	balance.clip_text = true
-	_stock_labels.append(balance)
-	_place(bench, PopulationIcon.new(), Rect2(9, 73, 28, 28))
-	var population := _label(bench, Rect2(39, 66, 111, 38), "", 26, TEAM_INK[side])
-	population.name = prefix + "Population"
-	population.accessibility_name = title + "人口"
-	_population_labels.append(population)
-	var feedback := _label(bench, Rect2(60, 1, 90, 31), "", 16, MUTED)
-	feedback.name = prefix + "Feedback"
-	_feedback.append(feedback)
-	_build_auto_controls(bench, side)
+	_build_wallet(bench, side, prefix, title)
 	for age in EraArt.NAMES.size():
 		var ordinary: Array[int] = []
 		var heroes: Array[int] = []
@@ -241,91 +220,51 @@ func _build_bench(side: int, x: int) -> void:
 			return lhs.display_order < rhs.display_order if lhs.display_order != rhs.display_order else a < b)
 		for index in ordinary.size():
 			_build_card(bench, side, ordinary[index], index)
-		var hero_start := CARD_COLUMNS * CARD_ROWS - heroes.size()
+		var hero_start := ordinary.size() if age == 0 else CARD_COLUMNS * CARD_ROWS - heroes.size()
 		for index in heroes.size():
 			_build_card(bench, side, heroes[index], hero_start + index)
 
 
-func _build_auto_controls(bench: Panel, side: int) -> void:
-	var prefix := "Blue" if side == 0 else "Red"
-	var toggle := Button.new()
-	toggle.name = prefix + "AutoToggle"
-	toggle.toggle_mode = true
-	toggle.accessibility_name = SIDE_NAMES[side] + "自动召唤开关"
-	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle.add_theme_font_size_override("font_size", 21)
-	_place(bench, toggle, Rect2(6, 105, 145, 49))
-	_style_card(toggle, side)
-	toggle.pressed.connect(_toggle_auto.bind(side))
-	_auto_toggles.append(toggle)
-	var mark := SwitchMark.new()
-	_place(toggle, mark, Rect2(93, 13, 42, 24))
-	_switch_marks.append(mark)
-
-	var target := Button.new()
-	target.name = prefix + "AutoTarget"
-	target.toggle_mode = true
-	target.accessibility_name = SIDE_NAMES[side] + "选择自动召唤的兵种"
-	_place(bench, target, Rect2(6, 159, 145, 56))
-	_style_card(target, side)
-	var reserve: int = _model.rules.auto_crystal_reserve
-	var caption := _label(target, Rect2(2, 1, 141, 24), "选兵 · 留%d星晶" % reserve, 15, MUTED)
-	caption.name = prefix + "AutoReserve"
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	target.accessibility_description = "自动召唤保留 %d 星晶" % reserve
-	var selected := _label(target, Rect2(2, 24, 141, 28), "", 22, TEAM_INK[side])
-	selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	target.pressed.connect(_toggle_picker.bind(side))
-	_target_buttons.append(target)
-	_target_names.append(selected)
-	if _model.rules.is_preschool():
-		toggle.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var cycle := Symbol.new()
-		cycle.symbol = &"auto"
-		_place(toggle, cycle, Rect2(6, 6, 36, 36))
-		var pointer := Symbol.new()
-		pointer.symbol = &"pick"
-		_place(target, pointer, Rect2(4, 0, 23, 23))
-		var portrait := Portrait.new()
-		portrait.name = "SelectedPortrait"
-		portrait.side = side
-		_set_portrait(portrait, _model.auto_kind[side])
-		_place(target, portrait, Rect2(8, 18, 42, 38))
-		_target_portraits.append(portrait)
-		caption.position.x = 29
-		caption.size.x = 115
-		selected.position.x = 48
-		selected.size.x = 94
-		selected.add_theme_font_size_override("font_size", 18)
+func _draw() -> void:
+	var source := MEADOW.get_size()
+	var crop := Landscape.source_crop(source, Landscape.PLAY_RECT.size)
+	var ground_height := size.y * crop.size.x / size.x
+	var sample_region := Rect2(crop.position.x, source.y - ground_height, crop.size.x, ground_height)
+	draw_texture_rect_region(MEADOW, Rect2(Vector2.ZERO, size), sample_region)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#202b40ad"))
 
 
-func _toggle_auto(side: int) -> void:
-	_model.set_auto_enabled(side, not _model.auto_enabled[side])
-	_picking[side] = false
-	refresh()
+func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> void:
+	var ink: Color = GLASS_TEAM[side].lightened(0.37)
+	var wallet := _panel(bench, Rect2(0, 6, 140, 204), Color("#151c33bb"), Color(ink, 0.68), 12)
+	var heading := _label(wallet, Rect2(8, 12, 124, 22), title, 19, ink)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(wallet, CrystalIcon.new(), Rect2(46, 33, 48, 57))
+	var stock := _label(wallet, Rect2(9, 85, 122, 61), "", STOCK_FONT_SIZE, CREAM)
+	stock.name = prefix + "Stock"
+	stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stock.pivot_offset = stock.size * 0.5
+	stock.clip_text = true
+	_stock_labels.append(stock)
+	var population_icon := PopulationIcon.new()
+	population_icon.ink = ink
+	_place(wallet, population_icon, Rect2(21, 151, 28, 28))
+	var population := _label(wallet, Rect2(50, 147, 81, 34), "", 24, ink)
+	population.name = prefix + "Population"
+	population.accessibility_name = title + "人口"
+	_population_labels.append(population)
+	var feedback := _label(wallet, Rect2(3, 178, 134, 24), "", 16, CREAM)
+	feedback.name = prefix + "Feedback"
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_feedback.append(feedback)
 
 
-func _toggle_picker(side: int) -> void:
-	_picking[side] = not _picking[side]
-	clear_feedback(side)
-	refresh()
-
-
-func _card_pressed(side: int, kind: int) -> void:
-	if _picking[side]:
-		if not _model.is_auto_eligible(side, kind):
-			return
-		_model.set_auto_kind(side, kind)
-		_picking[side] = false
-		clear_feedback(side)
-		refresh()
-	else:
-		summon_requested.emit(side, kind)
-
-
-func _build_card(bench: Panel, side: int, kind: int, seat: int) -> void:
+func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 	var slot: int = side * _model.unit_types.size() + kind
 	var profile: Stats = _model.unit_types[kind]
+	if profile.minimum_age == 0:
+		_build_knight_card(bench, side, kind, seat, slot, profile)
+		return
 	var card := Button.new()
 	card.name = ("Blue" if side == 0 else "Red") + String(profile.id).to_pascal_case()
 	card.accessibility_name = "%s召唤%s，%d星晶，%d人口" % [SIDE_NAMES[side], profile.display_name, profile.cost, profile.population_cost]
@@ -333,14 +272,14 @@ func _build_card(bench: Panel, side: int, kind: int, seat: int) -> void:
 	_place(bench, card, Rect2(158 + (seat % CARD_COLUMNS) * CARD_STEP,
 		3 if seat < CARD_COLUMNS else 112, CARD_WIDTH, CARD_HEIGHT))
 	_style_card(card, side, profile.is_hero())
-	card.pressed.connect(_card_pressed.bind(side, kind))
+	card.pressed.connect(func(): summon_requested.emit(side, kind))
 	_cards[slot] = card
 
 	var portrait := Portrait.new()
 	portrait.name = "Portrait"
 	portrait.side = side
 	_place(card, portrait, PORTRAIT_BOX)
-	_set_portrait(portrait, kind, true)
+	_set_portrait(portrait, kind)
 	var title := _label(card, Rect2(4, 80, 86, 23), profile.display_name, 17, INK)
 	title.name = "UnitName"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -394,14 +333,58 @@ func _build_card(bench: Panel, side: int, kind: int, seat: int) -> void:
 		state.update_state(true, "", 0.0, 1.0, false, 0.0, &"")
 
 
-func _set_portrait(portrait: Portrait, kind: int, for_card := false) -> void:
+func _build_knight_card(bench: Control, side: int, kind: int, seat: int, slot: int, profile: Stats) -> void:
+	var card := RecruitSlot.new()
+	card.name = ("Blue" if side == 0 else "Red") + String(profile.id).to_pascal_case()
+	card.accessibility_name = "%s召唤%s，%d星晶，%d人口" % [SIDE_NAMES[side], profile.display_name, profile.cost, profile.population_cost]
+	var second_row := seat >= CARD_COLUMNS
+	var x := 151 + (seat % CARD_COLUMNS) * 155 + (74 if second_row else 0)
+	_place(bench, card, Rect2(x, 6 if not second_row else 113, 154, 105))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	card.pressed.connect(func(): summon_requested.emit(side, kind))
+	card.configure(GLASS_TEAM[side], profile.is_hero(), _art.portrait_for(profile.id),
+			_art.focus_for(profile.id), _art.zoom_for(profile.id))
+	_buttons.append(card)
+	_cards[slot] = card
+
+	# The narrow price plaque is upright and sits inside both sloping edges.
+	_panel(card, Rect2(94, 6, 51, 31), Color("#171b30ed"), Color("#aeb4cd88"), 8)
+	var crystal := CrystalIcon.new()
+	crystal.name = "CrystalIcon"
+	_place(card, crystal, Rect2(98, 9, 17, 23))
+	var price := _label(card, Rect2(116, 6, 26, 31), str(profile.cost), 25, CREAM)
+	price.name = "CrystalCost"
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cost_labels[slot] = price
+	var title := _label(card, Rect2(13, 81, 122, 21), profile.display_name, 16, CREAM)
+	title.name = "UnitName"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var status := _label(card, Rect2(36, 47, 82, 29), "", 19, CREAM)
+	status.name = "CardStatus"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_color_override("font_outline_color", Color("#172039"))
+	status.add_theme_constant_override("outline_size", 6)
+	_state_labels[slot] = status
+	var count := _label(card, Rect2(117, 37, 25, 19), "", 15, CREAM)
+	count.name = "UnitCount"
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count.add_theme_color_override("font_outline_color", Color("#172039"))
+	count.add_theme_constant_override("outline_size", 5)
+	_count_labels[slot] = count
+	var state := CardState.new()
+	state.name = "Status"
+	state.slanted = true
+	_place(card, state, Rect2(Vector2.ZERO, card.size))
+	_states[slot] = state
+	if _model.rules.is_preschool():
+		state.add_preschool_symbols()
+
+
+func _set_portrait(portrait: Portrait, kind: int) -> void:
 	portrait.kind = kind
-	portrait.visible = kind >= 0
-	if kind < 0:
-		portrait.set_artwork(null)
-		return
 	var profile := Animator.profile_for(_model.unit_types[kind].id)
-	portrait.card_zoom = profile.standee_card_zoom if for_card else 0.0
+	portrait.card_zoom = profile.standee_card_zoom
 	if ArtClip.usable_texture(profile.summon_portrait):
 		portrait.set_artwork(profile.summon_portrait)
 	else:
@@ -460,7 +443,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _contains(button: Button, point: Vector2) -> bool:
-	return Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * point)
+	var local := button.get_global_transform_with_canvas().affine_inverse() * point
+	if button is RecruitSlot:
+		return button._has_point(local)
+	return Rect2(Vector2.ZERO, button.size).has_point(local)
 
 
 func _notification(what: int) -> void:
@@ -480,46 +466,19 @@ func refresh() -> void:
 		if balance != _last_stock[side]:
 			var stock := _stock_labels[side]
 			stock.text = str(balance)
-			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-			stock.add_theme_font_size_override("font_size", floori(30.0 * minf(1.0, stock.size.x / maxf(text_width, 1.0))))
+			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, STOCK_FONT_SIZE).x
+			stock.add_theme_font_size_override("font_size", floori(STOCK_FONT_SIZE * minf(1.0, stock.size.x / maxf(text_width, 1.0))))
+			if _last_stock[side] >= 0:
+				_animate_wallet(side, balance > _last_stock[side])
 			_last_stock[side] = balance
 		var occupied: int = _model.population_used(side)
 		var limit: int = _model.population_limit(side)
 		_population_labels[side].text = "%d/%d" % [occupied, limit]
 		_population_labels[side].modulate = Color("#b98744") if occupied >= limit else Color.WHITE
-		if _display_age[side] != _model.ages[side]:
-			_picking[side] = false
-			_display_age[side] = _model.ages[side]
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
-		if locked:
-			_picking[side] = false
 		var enabled: bool = _model.auto_enabled[side]
 		var target: int = _model.auto_kind[side]
-		var toggle := _auto_toggles[side]
-		toggle.disabled = locked or (not enabled and not _model.is_unlocked(side, target))
-		toggle.set_pressed_no_signal(enabled)
-		if _model.rules.is_preschool():
-			toggle.text = "开" if enabled else "关"
-		else:
-			toggle.text = " 自动 开" if enabled else " 自动 关"
-		_switch_marks[side].on = enabled
-		var picker := _target_buttons[side]
-		picker.disabled = locked
-		picker.set_pressed_no_signal(_picking[side])
-		var selected := "选兵"
-		var auto_needed := 0
-		if target >= 0:
-			selected = _model.unit_types[target].display_name
-			auto_needed = _model.unit_types[target].cost + _model.rules.auto_crystal_reserve - balance
-		if _model.rules.is_preschool() and _target_portraits[side].kind != target:
-			_set_portrait(_target_portraits[side], target)
-		_target_names[side].text = "点兵牌" if _picking[side] else selected
-		if enabled and auto_needed > 0 and not locked:
-			_feedback[side].text = "自动还差 %d" % auto_needed
-		elif _shortage[side]:
-			_feedback[side].text = "答题攒星晶"
-		else:
-			_feedback[side].text = ""
+		_feedback[side].text = "答题攒星晶" if _shortage[side] else ""
 		for kind in _model.unit_types.size():
 			var slot: int = side * _model.unit_types.size() + kind
 			var profile: Stats = _model.unit_types[kind]
@@ -533,9 +492,14 @@ func refresh() -> void:
 			var fits := occupied + profile.population_cost <= limit
 			var deployed := profile.is_hero() and _counts[slot] > 0
 			var blocked := not unlocked or not fits or deployed or left > 0.0
-			card.disabled = locked or (not _model.is_auto_eligible(side, kind) if _picking[side] else blocked)
-			card.modulate = Color.WHITE if affordable or _picking[side] else Color("#b9c2cb")
-			_cost_labels[slot].modulate = PURPLE if affordable else MUTED
+			card.disabled = locked or blocked
+			if card is RecruitSlot:
+				var duration: float = _model.cooldown_duration(kind)
+				card.sync_face(affordable, unlocked and not locked and fits and not deployed,
+						clampf(left / maxf(duration, 0.01), 0, 1) if not deployed else 0.0)
+			else:
+				card.modulate = Color.WHITE if affordable else Color("#b9c2cb")
+				_cost_labels[slot].modulate = PURPLE if affordable else MUTED
 			var status := "英雄" if profile.is_hero() else "在场"
 			if deployed:
 				status = "英雄在场"
@@ -559,8 +523,31 @@ func refresh() -> void:
 				face = &"population"
 			elif not affordable:
 				face = &"crystals"
+			if card is RecruitSlot:
+				card.set_attention(pulse)
+				if left > 0.0 and not deployed:
+					_state_labels[slot].text = str(ceili(left - 0.000001))
+					_state_labels[slot].show()
+				elif not unlocked and not locked:
+					_state_labels[slot].text = "未解锁"
+					_state_labels[slot].show()
+				elif locked or face in [&"ready", &"crystals"]:
+					_state_labels[slot].hide()
+				_count_labels[slot].visible = _counts[slot] > 0
 			_states[slot].update_state(not unlocked, "", 0.0 if deployed else left, _model.cooldown_duration(kind),
 				enabled and target == kind, pulse, face)
+
+
+func _animate_wallet(side: int, gaining: bool) -> void:
+	var stock := _stock_labels[side]
+	if _wallet_motion[side]:
+		_wallet_motion[side].kill()
+	stock.scale = Vector2.ONE * (1.10 if gaining else 0.96)
+	stock.modulate = Color("#cfecff") if gaining else Color("#ffbf8d")
+	var motion := create_tween().set_parallel(true)
+	_wallet_motion[side] = motion
+	motion.tween_property(stock, "scale", Vector2.ONE, 0.27).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.tween_property(stock, "modulate", Color.WHITE, 0.31)
 
 
 func show_shortage(side: int) -> void:
@@ -579,12 +566,14 @@ func show_new_era(side: int) -> void:
 
 
 func reset_feedback() -> void:
-	_display_age.fill(-1)
 	_touch_buttons.clear()
 	_changed_age_until.fill(0.0)
 	_last_stock.fill(-1)
 	for side in 2:
-		_picking[side] = false
+		if _wallet_motion[side]:
+			_wallet_motion[side].kill()
+		_stock_labels[side].modulate = Color.WHITE
+		_stock_labels[side].scale = Vector2.ONE
 		clear_feedback(side)
 
 
