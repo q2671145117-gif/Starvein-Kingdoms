@@ -9,6 +9,7 @@ const FADE_SECONDS := 0.7
 const FACE := preload("res://assets/fonts/interface.otf")
 const ARCANE := Color("#ad91ff")
 const CELESTIAL := Color("#ffde84")
+const DURABILITY_TINT := [Color("#93dcf8"), Color("#ff9c96")]
 
 var _images: Array[Array] = [[], []]
 var _feedback := Node2D.new()
@@ -118,9 +119,11 @@ func _draw_feedback() -> void:
 		var profile := CastleLayout.PROFILES[age]
 		var transform_art := CastleLayout.art_transform(side, age)
 		if _health[side] < 1.0:
-			var at := transform_art * profile.durability - Vector2(32, 0)
-			_feedback.draw_rect(Rect2(at, Vector2(64, 8)), Color("#302e42"))
-			_feedback.draw_rect(Rect2(at + Vector2(2, 2), Vector2(60 * _health[side], 4)), Color("#8ee8b7"))
+			var bar := CastleLayout.durability_rect(side, age)
+			_feedback.draw_rect(bar, Color("#302e42"))
+			var fill := bar.grow(-2)
+			fill.size.x *= _health[side]
+			_feedback.draw_rect(fill, DURABILITY_TINT[side])
 		if _health[side] <= 0.0:
 			var at := transform_art * profile.collapse
 			_feedback.draw_arc(at, 28.0, PI * 1.08, PI * 1.92, 20, Color("#fff0b3cf"), 3, true)
@@ -160,11 +163,13 @@ func _draw_evolution(side: int, age: int, t: float) -> void:
 			_feedback.draw_circle(point, 2.5 + phase * 2.0, ink, true, -1, true)
 	if age == 2:
 		var crest := art * profile.crest
+		# Keep the evolution ring visible when the temple's high dome is off-frame.
+		crest.y = maxf(crest.y, 174.0)
 		_feedback.draw_set_transform(crest + Vector2(0, 48 - 10 * t), 0.0, Vector2(1, 0.40))
 		_feedback.draw_arc(Vector2.ZERO, 39 + 20 * t, 0, TAU, 64, Color(Color("#fff5cf"), 0.85 * alpha), 3, true)
 		_feedback.draw_set_transform(Vector2.ZERO)
 	var title := announcement(age)
-	var label_at := Vector2(bounds.get_center().x - 137, bounds.position.y - 8)
+	var label_at := CastleLayout.evolution_title(side, age) - Vector2(137, 0)
 	_feedback.draw_string_outline(FACE, label_at, title, HORIZONTAL_ALIGNMENT_CENTER, 274, 24,
 		4, Color(Color("#51475f"), alpha))
 	_feedback.draw_string(FACE, label_at, title, HORIZONTAL_ALIGNMENT_CENTER, 274, 24,

@@ -213,17 +213,17 @@ func _check_castle_projection(figures: Figures, resolution: Vector2i) -> void:
 	var guard: CastleDefense = current_scene.get_node("BattleView/CastleDefense")
 	var projection := root.get_final_transform() * guard.get_global_transform_with_canvas()
 	var playable := root.get_final_transform() * Rect2(0, 64, 1920, 666)
-	var expected_scale := 1.22
+	var expected_scale := 2.85
 	var blue := projection * CastleLayout.bounds(BattleModel.BLUE)
 	var red := projection * CastleLayout.bounds(BattleModel.RED)
-	# Compare projected edges at their native precision. Subtracting the right
-	# edge from 1280 loses precision relative to the small left margin.
-	var left_margin := blue.position.x - playable.position.x
-	var right_margin := playable.end.x - red.end.x
-	_check(blue.size.is_equal_approx(red.size) and playable.encloses(blue) and playable.encloses(red)
-			and is_equal_approx(red.end.x, playable.end.x - left_margin)
-			and roundi(left_margin) == roundi(right_margin),
-			"both forts and their outer towers fit inside the visible meadow, symmetrically at %s" % resolution)
+	var blue_visible := blue.intersection(playable)
+	var red_visible := red.intersection(playable)
+	_check(blue.size.is_equal_approx(red.size) and blue_visible.size.is_equal_approx(red_visible.size)
+			and blue.position.x < playable.position.x and red.end.x > playable.end.x
+			and blue.position.y < playable.position.y and red.position.y < playable.position.y
+			and red_visible.position.x - blue_visible.end.x > playable.size.x * 0.4
+			and blue.end.y < playable.end.y and red.end.y < playable.end.y,
+			"both forts are clipped symmetrically and leave the center and touch controls clear at %s" % resolution)
 	for side in 2:
 		var facing := 1.0 if side == BattleModel.BLUE else -1.0
 		var profile := CastleLayout.PROFILES[0]

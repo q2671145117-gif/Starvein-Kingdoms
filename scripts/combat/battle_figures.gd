@@ -247,7 +247,7 @@ func _on_recruited(side: int) -> void:
 	# The signal follows a successful purchase and append. Only the drawing
 	# travels from the painted doorway to the existing free spawn position.
 	var unit := _model.units.back() as Unit
-	_gate_offsets[unit] = CastleLayout.gate_floor(side, _model.ages[side]) - Basin.ground(unit.position)
+	_gate_offsets[unit] = CastleLayout.gate_floor(side, _model.ages[side]) - CastleLayout.ground_in_front_of_castles(unit.position)
 	_gate_start[unit] = _clock
 
 
@@ -261,11 +261,11 @@ func _gate_offset(unit: Unit) -> Vector2:
 
 
 func _ground_foot(unit: Unit) -> Vector2:
-	return Basin.ground(unit.position) + _gate_offset(unit)
+	return CastleLayout.ground_in_front_of_castles(unit.position) + _gate_offset(unit)
 
 
 func _body_foot(unit: Unit) -> Vector2:
-	return Basin.unit_foot(unit) + _gate_offset(unit)
+	return _ground_foot(unit) + (unit.visual_position() - unit.position)
 
 
 func _on_removed(unit: Unit) -> void:
@@ -330,7 +330,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var profile := Animator.profile_for(stats.id)
 	var source := _at_position(origin, side, kind)
 	var facing := 1.0 if target.x > origin.x or (target.x == origin.x and side == Simulation.BLUE) else -1.0
-	var body := _unit_attachment(source) if source else _attachment_transform(stats, Basin.ground(origin), facing)
+	var body := _unit_attachment(source) if source else _attachment_transform(stats, CastleLayout.ground_in_front_of_castles(origin), facing)
 	var contact := _target_contact(target, 1 - side, type == Effect.SLAM)
 	var weapon_point := profile.weapon_anchor
 	var motion := profile.active_motion()
@@ -379,11 +379,11 @@ func _on_sword_landed(shot: Simulation.SwordFlight.Shot) -> void:
 func _sword_destination(shot: Simulation.SwordFlight.Shot) -> Vector2:
 	if shot.target:
 		return visual_hit_point(shot.target)
-	return CastleLayout.gate_impact(shot.castle_side, shot.goal, _model.ages[shot.castle_side]) if shot.castle_side >= 0 else Basin.ground(shot.goal)
+	return CastleLayout.gate_impact(shot.castle_side, shot.goal, _model.ages[shot.castle_side]) if shot.castle_side >= 0 else CastleLayout.ground_in_front_of_castles(shot.goal)
 
 
 func _sword_origin(shot: Simulation.SwordFlight.Shot) -> Vector2:
-	var start := Basin.ground(shot.start)
+	var start := CastleLayout.ground_in_front_of_castles(shot.start)
 	if shot.wave == 0:
 		var profile := Animator.profile_for(shot.source.stats.id)
 		# The shooter can move or die during flight. Sample its original release
@@ -404,8 +404,8 @@ func _draw_sword(shot: Simulation.SwordFlight.Shot) -> void:
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
 	var body := _unit_attachment(unit)
-	var start := Basin.ground(origin)
-	var end := Basin.ground(target)
+	var start := CastleLayout.ground_in_front_of_castles(origin)
+	var end := CastleLayout.ground_in_front_of_castles(target)
 	match skill:
 		&"sword_array":
 			start = end
@@ -530,7 +530,8 @@ func _target_contact(at: Vector2, side: int, on_ground := false) -> Vector2:
 		return _ground_foot(unit) if on_ground else visual_hit_point(unit)
 	if at == _model._castle_edge(side, at.y):
 		return CastleLayout.gate_impact(side, at, _model.ages[side])
-	return Basin.ground(at) if on_ground else Basin.ground(at) - IMPACT_HEIGHT
+	var ground := CastleLayout.ground_in_front_of_castles(at)
+	return ground if on_ground else ground - IMPACT_HEIGHT
 
 
 func _draw() -> void:
@@ -605,20 +606,16 @@ func _drawing_order() -> Array[Unit]:
 	# A fading rear soldier stays behind the front row. Never reorder the model.
 	var ordered: Array[Unit] = _model.units.duplicate()
 	ordered.append_array(_departing.keys())
-	ordered.sort_custom(_by_depth)
+	var depth_by_unit: Dictionary[Unit, float] = {}
+	for unit in ordered:
+		depth_by_unit[unit] = _ground_foot(unit).y
+	ordered.sort_custom(func(a: Unit, b: Unit) -> bool:
+		if a.stats.layer != b.stats.layer:
+			return a.stats.layer < b.stats.layer
+		var a_y := depth_by_unit[a]
+		var b_y := depth_by_unit[b]
+		return a.serial < b.serial if a_y == b_y else a_y < b_y)
 	return ordered
-
-
-func _by_depth(a: Unit, b: Unit) -> bool:
-	if a.stats.layer != b.stats.layer:
-		return a.stats.layer < b.stats.layer
-	if _gate_offsets.has(a) or _gate_offsets.has(b):
-		var a_y := _ground_foot(a).y
-		var b_y := _ground_foot(b).y
-		return a.serial < b.serial if a_y == b_y else a_y < b_y
-	if a.position.y == b.position.y:
-		return a.serial < b.serial
-	return a.position.y < b.position.y
 
 
 static func sword_pose_for(unit: Unit) -> float:

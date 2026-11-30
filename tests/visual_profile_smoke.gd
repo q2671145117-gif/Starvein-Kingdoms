@@ -431,11 +431,13 @@ func _test_skill_artwork() -> void:
 			"real concurrent effects resolve by caster and skill, with only the unconfigured templar drawing procedurally")
 	if effects.size() == 3:
 		var caster_zoom := Figures.battle_zoom(caster.stats) * profile.scale_factor
-		_check(effects[0].artwork_transform.origin.is_equal_approx(Figures.Basin.unit_foot(caster) + barrier.offset * caster_zoom)
+		var painted_foot := figures._body_foot(caster)
+		_check(painted_foot.y > Figures.Basin.unit_foot(caster).y
+				and effects[0].artwork_transform.origin.is_equal_approx(painted_foot + barrier.offset * caster_zoom)
 				and effects[0].artwork_transform.x.is_equal_approx(Vector2(2, 0) * caster_zoom)
 				and effects[0].artwork_transform.y.is_equal_approx(Vector2(0, 3) * caster_zoom)
 				and effects[0].duration == barrier.effect_clip.duration(),
-				"authored effect uses caster anchoring, local offset, scale and native duration")
+				"authored effect follows the castle frontage projection with its original local offset, scale and duration")
 	figures.advance_visuals(0.01)
 	var actor := figures._actors[caster]
 	_check(actor.action == &"attack" and actor.pending_skills == [&"barrier", &"storm"],

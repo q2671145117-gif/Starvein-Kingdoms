@@ -4,6 +4,7 @@ const Layout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const Era := preload("res://scripts/combat/kingdom_eras.gd")
 const DefenseView := preload("res://scripts/combat/castle_defense_view.gd")
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
+const PLAY_WINDOW := Rect2(0, 122, 1920, 666)
 
 
 func _run() -> void:
@@ -34,24 +35,38 @@ func _check_profile(age: int, eras: Era) -> void:
 		var art := Layout.art_transform(side, age)
 		var bounds := Layout.bounds(side, age)
 		var direction := 1.0 if side == 0 else -1.0
+		var visible_part := bounds.intersection(PLAY_WINDOW)
 		_check(sprite.texture == profile.texture and sprite.transform.is_equal_approx(art)
 			and signf(art.x.x) == direction and is_equal_approx(art.x.length(), art.y.length())
-			and Rect2(0, 122, 1920, 666).encloses(bounds),
-			"entire age %d side %d artwork is visible with uniform scale and correct facing" % [age, side])
+			and (bounds.position.x < -250 if side == 0 else bounds.end.x > 2170)
+			and bounds.position.y < PLAY_WINDOW.position.y and bounds.end.y < PLAY_WINDOW.end.y
+			and visible_part.size.x >= 500 and visible_part.size.y >= 460
+			and visible_part.size.x * 2 <= PLAY_WINDOW.size.x - 770,
+			"age %d side %d is enlarged uniformly and clipped at the outer edge while preserving an open center" % [age, side])
 		_check(sprite.material == null if side == 0 else (sprite.material as ShaderMaterial).get_shader_parameter("heraldry_mask") == profile.heraldry_mask,
 			"only the red side uses its age-specific spatial mask")
 		_check(Layout.gate_floor(side, age).is_equal_approx(art * profile.threshold)
 			and bounds.has_point(art * profile.ground) and bounds.has_point(art * profile.durability)
-			and bounds.has_point(art * profile.collapse) and bounds.has_point(art * profile.crest),
+			and bounds.has_point(art * profile.collapse) and bounds.has_point(art * profile.crest)
+			and PLAY_WINDOW.has_point(Layout.gate_floor(side, age))
+			and PLAY_WINDOW.encloses(Layout.durability_rect(side, age))
+			and PLAY_WINDOW.has_point(Layout.evolution_title(side, age) - Vector2(137, 24))
+			and PLAY_WINDOW.has_point(Layout.evolution_title(side, age) + Vector2(137, 0)),
 			"building, gate, HP, crest and destruction anchors are registered")
 		var near := Layout.gate_impact(side, current_scene.model._castle_edge(side, 545), age)
 		var far := Layout.gate_impact(side, current_scene.model._castle_edge(side, 650), age)
 		_check(near.is_equal_approx(art * profile.hit_top) and far.is_equal_approx(art * profile.hit_bottom)
+			and visible_part.has_point(near) and visible_part.has_point(far)
 			and near.y < far.y and far.y < Layout.gate_floor(side, age).y, "siege effects stay inside the era-specific arch")
 		for post in 2:
 			var feet := Layout.post_position(side, age, post)
-			_check(bounds.has_point(feet) and feet.y < near.y and profile.posts[0] != profile.posts[1],
-				"two distinct defender platforms above the gate, age %d side %d" % [age, side])
+			var facing := Vector2(direction, 1) * DefenseView.GUARD_SCALE
+			var guard_transform := Transform2D(0.0, facing, 0.0, feet)
+			var archer := guard_transform * DefenseView.ARCHER.standee_rect()
+			var bow := guard_transform * DefenseView.ARCHER.weapon_anchor
+			_check(visible_part.has_point(feet) and PLAY_WINDOW.encloses(archer) and PLAY_WINDOW.has_point(bow)
+				and feet.y < near.y and profile.posts[0] != profile.posts[1],
+				"both defenders and bow origins are visible on separate platforms, age %d side %d" % [age, side])
 
 
 func _check_events(eras: Era) -> void:
