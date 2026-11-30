@@ -59,7 +59,7 @@ func _run() -> void:
 		var blue_glass := (blue.get_child(0) as ColorRect).material as ShaderMaterial
 		var red_glass := (red.get_child(0) as ColorRect).material as ShaderMaterial
 		_check(blue_glass.get_shader_parameter("illustration") == red_glass.get_shader_parameter("illustration")
-			and CardArtwork.knight_ink_ratio(blue, &"swordsman") >= 0.40 and CardArtwork.knight_ink_ratio(red, &"swordsman") >= 0.40,
+			and CardArtwork.ink_ratio(blue, &"swordsman") >= 0.40 and CardArtwork.ink_ratio(red, &"swordsman") >= 0.40,
 			"both teams share the independent official swordsman UI texture and its framing")
 		_check(blue_glass.get_shader_parameter("team_color") != red_glass.get_shader_parameter("team_color"),
 			"the frame identifies the team without replacing the UI portrait")
@@ -146,11 +146,9 @@ func _test_pages(resolution: Vector2i) -> void:
 		var card := _find("Blue" + String(stats.id).to_pascal_case())
 		if stats.minimum_age == Match.Rules.Age.KNIGHT:
 			var rect := card.get_global_rect()
-			for previous in card_rects:
-				geometry_ok = geometry_ok and not previous.intersects(rect)
+			geometry_ok = geometry_ok and CardArtwork.distinct_row_slot(rect, card_rects)
 			card_rects.append(rect)
 			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(rect)
-			geometry_ok = geometry_ok and rect.size.x >= 150 and rect.size.y >= 105
 			if stats.is_hero():
 				heroes += 1
 			else:
@@ -160,7 +158,7 @@ func _test_pages(resolution: Vector2i) -> void:
 	var option: Button = current_scene.panels[0].get_node("Choice0")
 	_check(geometry_ok and ordinary == 7 and heroes == 2 and not questions.get_global_rect().intersects(battlefield.get_global_rect())
 		and not questions.get_global_rect().intersects(dock.get_global_rect()) and option.size.x >= 136 and option.size.y >= 106
-		and option.get_theme_font_size("font_size") >= 64, "%s shows two separate control rows and nine large knight cards" % str(resolution))
+		and option.get_theme_font_size("font_size") >= 64, "%s shows separate quiz and single-row targets for nine knights" % str(resolution))
 	_check(_find("BlueEra1") == null and _find("RedEra2") == null, "neither kingdom requires manual paging or upgrade controls")
 	var population := current_scene.find_child("BluePopulation", true, false) as Label
 	var events := []
@@ -189,11 +187,9 @@ func _test_pages(resolution: Vector2i) -> void:
 			offered += 1
 			var rect := card.get_global_rect()
 			order.append(card)
-			for previous in card_rects:
-				geometry_ok = geometry_ok and not previous.intersects(rect)
+			geometry_ok = geometry_ok and CardArtwork.distinct_row_slot(rect, card_rects)
 			card_rects.append(rect)
 			geometry_ok = geometry_ok and card.is_visible_in_tree() and dock.get_global_rect().encloses(rect)
-			geometry_ok = geometry_ok and rect.size.x >= 150 and rect.size.y >= 105
 		else:
 			geometry_ok = geometry_ok and not card.is_visible_in_tree()
 	order.sort_custom(func(a: Button, b: Button) -> bool:
@@ -212,7 +208,8 @@ func _test_pages(resolution: Vector2i) -> void:
 		"one child can answer while the other uses the newly opened magic roster")
 	model.rules.army_limit = 1
 	dock.refresh()
-	_check(_find("BlueGolem").disabled and dock._state_labels[Match.Stats.Kind.GOLEM].text == "人口不足",
+	_check(_find("BlueGolem").disabled and _find("BlueGolem").get_node("Status/StateSymbol").is_visible_in_tree()
+		and _find("BlueGolem").get_node("Status/StateSymbol").symbol == &"population",
 		"full population visibly prevents another purchase")
 	_click_button("%RestartButton")
 	_check(_find("BlueKnight").visible and _find("RedKnight").visible and not _find("BlueMage").visible
@@ -241,18 +238,14 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 			if not legendary:
 				continue
 			var rect := card.get_global_rect()
-			var clear := true
-			for previous in rects:
-				clear = clear and not rect.intersects(previous)
+			var clear := CardArtwork.distinct_row_slot(rect, rects)
 			rects.append(rect)
-			_check(clear and dock.get_global_rect().encloses(rect) and rect.size.x >= 150 and rect.size.y >= 105,
-				"%s has its own two-row touch target at %s" % [card.name, resolution])
-			var pop: Label = card.get_node("PopulationCost")
-			var price: Label = dock._cost_labels[side * model.unit_types.size() + kind]
-			_check(price.text == str(stats.cost) and rect.encloses(price.get_global_rect())
-				and (pop.visible and pop.text == str(stats.population_cost) and rect.encloses(pop.get_global_rect())
-					if stats.recruitable else not pop.visible and card.disabled),
-				"crystal price is visible and population is shown only for playable " + String(card.name))
+			_check(clear and dock.get_global_rect().encloses(rect),
+				"%s has its own single-row touch target at %s" % [card.name, resolution])
+			var price := card.get_node("CrystalCost") as Label
+			_check(price.text == str(stats.cost) and price.is_visible_in_tree() and rect.encloses(price.get_global_rect())
+					and stats.display_name in card.accessibility_name and stats.population_cost == 1,
+					"the correct legendary price and accessible unit identity are retained on " + String(card.name))
 	_check(rects.size() == 20 and model.active_questions[0].token == question_id,
 		"both legendary pages have ten cards and keep the original question")
 	var blue_before := model.crystals[0]
@@ -285,7 +278,7 @@ func _test_card_portraits(artwork: Texture2D, resolution: Vector2i) -> void:
 			var id := model.unit_types[kind].id
 			var card := _find(prefix + String(id).to_pascal_case())
 			var material := (card.get_child(0) as ColorRect).material as ShaderMaterial
-			_check(material.get_shader_parameter("illustration") != artwork and CardArtwork.knight_ink_ratio(card, id) >= 0.40,
+			_check(material.get_shader_parameter("illustration") != artwork and CardArtwork.ink_ratio(card, id) >= 0.40,
 				"%s keeps its dedicated illustration with a custom, missing or invalid combat portrait at %s" % [card.name, resolution])
 	var blue := _center(_find("BlueKnight"))
 	var red := _center(_find("RedKnight"))

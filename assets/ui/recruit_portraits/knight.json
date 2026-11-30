@@ -1,11 +1,11 @@
 {
-  "swordsman": {"file": "knight/swordsman.png", "focus": [0.54, 0.28], "zoom": 1.08},
-  "knight": {"file": "knight/knight.png", "focus": [0.57, 0.41], "zoom": 1.05},
-  "archer": {"file": "knight/archer.png", "focus": [0.42, 0.42], "zoom": 1.12},
-  "spearman": {"file": "knight/spearman.png", "focus": [0.53, 0.53], "zoom": 1.13},
-  "light_cavalry": {"file": "knight/light_cavalry.png", "focus": [0.52, 0.34], "zoom": 1.07},
-  "crossbowman": {"file": "knight/crossbowman.png", "focus": [0.50, 0.33], "zoom": 1.00},
-  "catapult": {"file": "knight/catapult.png", "focus": [0.46, 0.53], "zoom": 1.13},
-  "captain": {"file": "knight/captain.png", "focus": [0.52, 0.30], "zoom": 1.14},
-  "sharpshooter": {"file": "knight/sharpshooter.png", "focus": [0.48, 0.34], "zoom": 1.13}
+  "swordsman": {"file": "knight/swordsman.png", "focus": [0.575, 0.153], "zoom": 3.00},
+  "knight": {"file": "knight/knight.png", "focus": [0.604, 0.226], "zoom": 1.49},
+  "archer": {"file": "knight/archer.png", "focus": [0.385, 0.318], "zoom": 2.65},
+  "spearman": {"file": "knight/spearman.png", "focus": [0.505, 0.418], "zoom": 2.02},
+  "light_cavalry": {"file": "knight/light_cavalry.png", "focus": [0.472, 0.200], "zoom": 1.53},
+  "crossbowman": {"file": "knight/crossbowman.png", "focus": [0.419, 0.215], "zoom": 1.46},
+  "catapult": {"file": "knight/catapult.png", "focus": [0.224, 0.285], "zoom": 1.58},
+  "captain": {"file": "knight/captain.png", "focus": [0.598, 0.166], "zoom": 3.12},
+  "sharpshooter": {"file": "knight/sharpshooter.png", "focus": [0.428, 0.201], "zoom": 3.27}
 }

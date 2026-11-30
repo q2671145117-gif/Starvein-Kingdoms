@@ -225,30 +225,16 @@ func _test_bench(solo: bool, resolution: Vector2i) -> void:
 					continue
 				shown += 1
 				var area := card.get_global_rect()
-				var title := card.get_node("UnitName") as Label
-				var artwork_ok: bool
-				if era == AGE.KNIGHT:
-					artwork_ok = CardArtwork.knight_ink_ratio(card, stats.id) >= 0.40
-				else:
-					var portrait := card.get_node("Portrait") as TextureRect
-					var profile := Animator.profile_for(stats.id)
-					var source := profile.summon_portrait if profile.summon_portrait else profile.standee_for(side)
-					artwork_ok = portrait.flip_h == (side == 1) and CardArtwork.visible_rect(portrait, source).has_area()
-					artwork_ok = artwork_ok and area.encloses(portrait.get_global_rect())
-				var fits := area.size.x >= 150.0 and area.size.y >= 105.0 and dock.get_global_rect().encloses(area)
-				for prior in seats:
-					fits = fits and not prior.intersects(area)
+				var fits := dock.get_global_rect().encloses(area) and CardArtwork.distinct_row_slot(area, seats)
 				seats.append(area)
-				_check(fits and card.is_visible_in_tree() and artwork_ok
-						and area.encloses(title.get_global_rect()) and title.text == stats.display_name,
-						"%s has distinct readable artwork, name and touch bounds for side %s in %s" % [stats.id, side, resolution])
+				var cost := card.get_node("CrystalCost") as Label
+				_check(fits and card.is_visible_in_tree() and CardArtwork.ink_ratio(card, stats.id, era) >= 0.40
+						and stats.display_name in card.accessibility_name and cost.text == str(stats.cost),
+						"%s has prominent dedicated artwork, its true price and a distinct single-row hit surface for side %d at %s" % [stats.id, side, resolution])
 				if kind == SWORD_IMMORTAL:
-					var status := card.get_node("CardStatus") as Label
-					var cost := card.get_node("CrystalCost") as Label
-					var population := card.get_node("PopulationCost") as Label
-					_check(card.disabled == (not model.is_human(side)) and status.text == "英雄"
-						and cost.text == "8" and population.is_visible_in_tree() and population.text == "1",
-						"the legendary hero card shows its real price, population and normal player access")
+					_check(card.disabled == (not model.is_human(side)) and stats.is_hero()
+							and cost.text == "8" and stats.population_cost == 1,
+							"the eight-crystal legendary hero remains human-recruitable for one population")
 			_check(shown == (10 if era == AGE.LEGENDARY else 9)
 					and current_scene.panels[side].is_visible_in_tree() == model.is_human(side),
 					"%s mode %s shows its age roster and gives math only to humans, team %d" % [resolution, solo, side])

@@ -1,7 +1,7 @@
 extends Button
 ## The glass, artwork and hit shape use the same slant. Text remains upright.
 const SHADER := preload("res://assets/ui/recruit_slot.gdshader")
-const SLANT := 20.0
+const SLANT := 30.0
 
 var _plate := ColorRect.new()
 var _glass := ShaderMaterial.new()
@@ -12,12 +12,12 @@ var _attention := 0.0
 
 func _ready() -> void:
 	_glass.shader = SHADER
-	_glass.set_shader_parameter("card_size", size)
 	_glass.set_shader_parameter("slant", SLANT)
+	resized.connect(_update_size)
+	_update_size()
 	_plate.material = _glass
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_plate.pivot_offset = size * 0.5
 	add_child(_plate)
 	move_child(_plate, 0)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -27,6 +27,11 @@ func _ready() -> void:
 	focus_entered.connect(_feedback.bind(0.3))
 	focus_exited.connect(_feedback.bind(0.0))
 	pressed.connect(_pulse.bind(1.0, 0.98))
+
+
+func _update_size() -> void:
+	_glass.set_shader_parameter("card_size", size)
+	_plate.pivot_offset = size * 0.5
 
 
 func configure(team: Color, hero: bool, texture: Texture2D, focus_point: Vector2, zoom: float) -> void:

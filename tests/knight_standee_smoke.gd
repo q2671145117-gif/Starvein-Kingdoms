@@ -185,8 +185,8 @@ func _test_arena() -> void:
 				and current_scene.get_node("PauseButton").size.y == 60
 				and quiz.global_position.y == 732 and quiz.size == Vector2(952, 128)
 				and quiz.get_node("Choice0").size.is_equal_approx(Vector2(136, 106))
-				and example_card.size == Vector2(154, 105),
-				"the original toolbar and quiz fit above the wider knight cards at %s" % resolution)
+				and CardArtwork.distinct_row_slot(example_card.get_global_rect(), []),
+				"the original toolbar and quiz fit above the tall single-row knight slots at %s" % resolution)
 		_check(figures.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 				"battlefield samples the filtered artwork at %s" % resolution)
 		_check_castle_projection(figures, resolution)
@@ -196,7 +196,7 @@ func _test_arena() -> void:
 		for id in IDS:
 			for side in 2:
 				var card := _card(id, side)
-				_check(card.is_visible_in_tree() and CardArtwork.knight_ink_ratio(card, id) >= 0.40,
+				_check(card.is_visible_in_tree() and CardArtwork.ink_ratio(card, id) >= 0.40,
 					"%s team %d displays the dedicated large illustration at %s" % [id, side, resolution])
 				_check_card_labels(card, side, id)
 			if resolution.x == 1280:
@@ -307,17 +307,14 @@ func _check_battle_size(figures: Figures, stats: BattleModel.Stats, resolution: 
 
 
 func _check_card_labels(card: Button, side: int, id: StringName) -> void:
-	var card_name := card.get_node("UnitName") as Label
 	var price := card.get_node("CrystalCost") as Label
 	var crystal := card.get_node("CrystalIcon") as Control
-	var clear := true
-	for label in [card_name, price, crystal]:
-		clear = clear and label.is_visible_in_tree() and card.get_global_rect().encloses(label.get_global_rect())
 	var stats := load("res://resources/units/%s.tres" % id) as BattleModel.Stats
-	_check(clear and card_name.text == stats.display_name and price.text == str(stats.cost)
-			and not card_name.get_global_rect().intersects(price.get_global_rect())
-			and not price.get_global_rect().intersects(crystal.get_global_rect()),
-			"%s team %d keeps an upright, separate price and name inside the card" % [id, side])
+	_check(stats.display_name in card.accessibility_name and card.get_node_or_null("UnitName") == null
+			and price.text == str(stats.cost) and price.is_visible_in_tree() and price.rotation == 0.0
+			and card.get_global_rect().encloses(price.get_global_rect()) and crystal.is_visible_in_tree()
+			and card.get_global_rect().encloses(crystal.get_global_rect()) and not crystal.get_global_rect().intersects(price.get_global_rect()),
+			"%s team %d has a prominent upright price and retains its accessible name" % [id, side])
 
 
 func _card(id: StringName, side: int) -> Button:

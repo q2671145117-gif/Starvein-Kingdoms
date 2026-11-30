@@ -102,11 +102,11 @@ func _run() -> void:
 		model._gain_experience(0, 50 if successor == BattleModel.Stats.Kind.GOLEM else 100, &"math")
 		arena._refresh(0)
 		var target_card: Button = dock.card_for(0, successor)
-		var marker: Control = target_card.get_node("Status/AutoSymbol")
+		var marker := target_card.get_node_or_null("Status/AutoSymbol")
 		_check(model.auto_kind == [successor, BattleModel.Stats.Kind.KNIGHT]
-			and marker.is_visible_in_tree() and marker.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and target_card.is_visible_in_tree() and marker == null
 			and model.auto_enabled == [true,false] and model.active_questions[0] == pending,
-			"the passive marker follows blue's real target through both upgrades while its question stays open")
+			"the unlabelled automatic target advances on blue only through both upgrades while its question stays open")
 	arena.free()
 	var solo = _arena(true, true)
 	_check(solo.has_node("BlueGuide") and not solo.has_node("RedGuide"), "computer opponents never receive the teaching overlay")

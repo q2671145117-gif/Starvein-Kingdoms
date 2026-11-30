@@ -1,32 +1,24 @@
 extends RefCounted
-## Measure the pixels displayed by an aspect-fitted summon portrait.
 
-static func visible_rect(picture: TextureRect, source: Texture2D) -> Rect2:
-	if not source or not picture.texture:
-		return Rect2()
-	var pixels := source.get_image()
-	if not pixels:
-		return Rect2()
-	var ink: Rect2
-	if picture.texture == source:
-		ink = Rect2(pixels.get_used_rect())
-	else:
-		var crop := picture.texture as AtlasTexture
-		if not crop or crop.atlas != source or not crop.region.has_area():
-			return Rect2()
-		ink = Rect2(pixels.get_region(Rect2i(crop.region)).get_used_rect())
-		ink.position += crop.margin.position
-	var frame := picture.texture.get_size()
-	var fit := minf(picture.size.x / frame.x, picture.size.y / frame.y)
-	var region := Rect2((picture.size - frame * fit) * 0.5 + ink.position * fit, ink.size * fit)
-	if picture.flip_h:
-		region.position.x = picture.size.x - region.end.x
-	return region
+const Slot := preload("res://scripts/ui/recruit_slot.gd")
 
 
-## Sample authored UI ink through the knight card's actual material parameters
+## Adjacent slanted slots can share an AABB corner. At a given y their true
+## horizontal spans have constant width. This holds for both sides and all ages.
+static func distinct_row_slot(area: Rect2, previous: Array[Rect2]) -> bool:
+	if area.size.y < 200.0 or (area.size.x - Slot.SLANT) * area.size.y < 150.0 * 105.0:
+		return false
+	for other in previous:
+		if not is_equal_approx(area.position.y, other.position.y) or not area.size.is_equal_approx(other.size):
+			return false
+		if absf(area.position.x - other.position.x) < area.size.x - Slot.SLANT:
+			return false
+	return true
+
+
+## Sample authored UI ink through the recruit card's actual material parameters
 ## and interactive shape. The dedicated recruit illustration is shared by both teams.
-static func knight_ink_ratio(button: Button, id: StringName) -> float:
+static func ink_ratio(button: Button, id: StringName, era := 0) -> float:
 	var pane := button.get_child(0) as ColorRect
 	if not pane or pane.mouse_filter != Control.MOUSE_FILTER_IGNORE or pane.size != button.size:
 		return 0.0
@@ -34,7 +26,8 @@ static func knight_ink_ratio(button: Button, id: StringName) -> float:
 	if not material or not material.get_shader_parameter("has_art"):
 		return 0.0
 	var texture := material.get_shader_parameter("illustration") as Texture2D
-	if not texture or texture.resource_path != "res://assets/ui/recruit_portraits/knight/%s.png" % id:
+	var expected := "res://assets/ui/recruit_portraits/%s/%s.png" % [["knight", "magic", "legendary"][era], id]
+	if not texture or texture.resource_path != expected:
 		return 0.0
 	var pixels := texture.get_image()
 	var extent: Vector2 = material.get_shader_parameter("art_size")
@@ -52,7 +45,7 @@ static func knight_ink_ratio(button: Button, id: StringName) -> float:
 			if not button._has_point(at):
 				continue
 			sampled += 1
-			var pixel := Vector2i(((at - card_size * Vector2(0.44, 0.52)) / fit + focus * extent).floor())
+			var pixel := Vector2i(((at - card_size * Vector2(0.50, 0.43)) / fit + focus * extent).floor())
 			if Rect2i(Vector2i.ZERO, pixels.get_size()).has_point(pixel) and pixels.get_pixelv(pixel).a > 0.12:
 				solid += 1
 	return float(solid) / maxi(1, sampled)

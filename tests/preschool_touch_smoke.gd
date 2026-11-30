@@ -2,6 +2,7 @@ extends "res://tests/smoke.gd"
 ## Indexed touches go through the scene viewport. Verify both ownership and resulting transactions.
 
 const ARENA := "res://scenes/combat/kingdom_battle.tscn"
+const CardArtwork := preload("res://tests/fixtures/card_artwork.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 const Rules := preload("res://scripts/combat/battle_rules.gd")
 
@@ -80,7 +81,6 @@ func _check_controls(resolution: Vector2i) -> void:
 		header_ok = header_ok and control.is_visible_in_tree() and toolbar.encloses(control.get_global_rect())
 	_check(header_ok, "castle status, age, experience and match controls fit inside the top bar")
 	var card_rects: Array[Rect2] = []
-	var preschool: bool = current_scene.model.rules.is_preschool()
 	for side in 2:
 		var panel: Control = current_scene.panels[side]
 		var human: bool = current_scene.model.is_human(side)
@@ -99,23 +99,14 @@ func _check_controls(resolution: Vector2i) -> void:
 				continue
 			visible_count += 1
 			var region := card.get_global_rect()
-			valid = valid and region.size.x * scale >= 100 and region.size.y * scale >= 70 and bounds.encloses(region)
+			valid = valid and bounds.encloses(region) and CardArtwork.distinct_row_slot(region, card_rects)
 			valid = valid and not region.intersects(panel.get_global_rect()) and not region.intersects(battle.get_global_rect())
-			for other in card_rects:
-				valid = valid and not region.intersects(other)
-			if preschool:
-				var state: Control = card.get_node("Status/StateSymbol")
-				var auto: Control = card.get_node_or_null("Status/AutoSymbol")
-				valid = valid and region.encloses(state.get_global_rect())
-				if auto:
-					valid = valid and auto.mouse_filter == Control.MOUSE_FILTER_IGNORE and region.encloses(auto.get_global_rect())
-					valid = valid and not state.get_global_rect().intersects(auto.get_global_rect())
-			else:
-				var status: Label = card.get_node("CardStatus")
-				valid = valid and card.get_node_or_null("Status/StateSymbol") == null
-				valid = valid and region.encloses(status.get_global_rect())
+			var state: Control = card.get_node("Status/StateSymbol")
+			var status: Label = card.get_node("CardStatus")
+			valid = valid and region.encloses(state.get_global_rect()) and region.encloses(status.get_global_rect())
+			valid = valid and not state.is_visible_in_tree() and card.get_node_or_null("Status/AutoSymbol") == null
 			card_rects.append(region)
-		_check(valid and visible_count == 9, "%s side %d has nine independent card targets with its preset's status indicators" % [resolution, side])
+		_check(valid and visible_count == 9, "%s side %d has nine independent card targets with quiet available states" % [resolution, side])
 
 
 func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: float) -> void:
@@ -222,8 +213,8 @@ func _check_fingers() -> void:
 	dock.refresh()
 	var marker: Control = blue_bow.get_node_or_null("Status/AutoSymbol")
 	_check(model.auto_enabled == [true, false] and model.auto_kind == [bow, Stats.Kind.KNIGHT]
-		and (not marker or (marker.is_visible_in_tree() and marker.mouse_filter == Control.MOUSE_FILTER_IGNORE)),
-		"a configured target belongs to its side and its optional badge accepts no input")
+		and marker == null,
+		"a configured target belongs to its side without adding a badge to the portrait")
 	var blue_stock := model.crystals[0]
 	var manual_card: Button = dock.card_for(0, Stats.Kind.LIGHT_CAVALRY)
 	_tap(3, manual_card)
@@ -232,7 +223,7 @@ func _check_fingers() -> void:
 		"a tap still purchases the named troop without retargeting automatic recruitment")
 	model.set_auto_enabled(0, false)
 	dock.refresh()
-	_check(not model.auto_enabled[0] and (not marker or not marker.is_visible_in_tree()),
+	_check(not model.auto_enabled[0] and marker == null,
 		"inactive automatic recruitment leaves no visible loop badge")
 	var requests: Array = []
 	var panel: Control = current_scene.panels[0]
@@ -254,26 +245,27 @@ func _check_card_states() -> void:
 	var dock := current_scene.get_node("SummonDock")
 	var bow: Button = dock.card_for(0, Stats.Kind.ARCHER)
 	var status := bow.get_node("Status/StateSymbol")
+	var glass := (bow.get_child(0) as ColorRect).material as ShaderMaterial
 	model.crystals[0] = 10
 	dock.refresh()
-	_check(status.symbol == &"ready", "available state shows a check mark")
+	_check(not status.is_visible_in_tree() and not glass.get_shader_parameter("waiting") and not bow.disabled, "available art stays bright without a ready badge")
 	model.crystals[0] = 0
 	dock.refresh()
 	_tap(12, bow)
-	_check(status.symbol == &"crystals" and model.crystals[0] == 0, "missing crystals have their own symbol and a tap leaves the wallet intact")
+	_check(not status.is_visible_in_tree() and glass.get_shader_parameter("waiting") and model.crystals[0] == 0, "missing crystals soften the art and a tap leaves the wallet intact")
 	model.crystals[0] = 10
 	dock.refresh()
 	_tap(12, bow)
-	_check(status.symbol == &"cooldown" and bow.get_node("Status").seconds > 0 and bow.disabled,
-		"successful summon changes its badge to a clock with a real countdown")
+	_check(float(glass.get_shader_parameter("cooldown")) > 0 and bow.get_node("CardStatus").text.to_int() > 0 and bow.disabled,
+		"successful summon overlays the real remaining cooldown on its portrait")
 	var hero: Button = dock.card_for(0, Stats.Kind.CAPTAIN)
 	model.crystals[0] = 10
 	dock.refresh()
 	_tap(12, hero)
-	_check(hero.get_node("Status/StateSymbol").symbol == &"hero" and hero.disabled,
+	_check(hero.get_node("Status/StateSymbol").symbol == &"hero" and hero.get_node("Status/StateSymbol").is_visible_in_tree() and hero.disabled,
 		"deployed hero has a distinct single-crown limit mark")
 	model.rules.population_limits_by_age[model.ages[0]] = model.population_used(0)
 	dock.refresh()
 	var spear: Button = dock.card_for(0, Stats.Kind.SPEARMAN)
-	_check(spear.get_node("Status/StateSymbol").symbol == &"population" and spear.disabled,
+	_check(spear.get_node("Status/StateSymbol").symbol == &"population" and spear.get_node("Status/StateSymbol").is_visible_in_tree() and spear.disabled,
 		"full population uses its own group mark")

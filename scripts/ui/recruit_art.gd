@@ -1,18 +1,20 @@
 extends RefCounted
 ## Portrait registration is independent from battlefield sprites and animation.
-## The pilot reads a hand-checked filename and local framing for each enabled ID.
+## Each era supplies a hand-checked filename and local framing per unit ID.
 const ROOT := "res://assets/ui/recruit_portraits/"
-const CATALOG := ROOT + "knight.json"
+const CATALOGS := ["knight.json", "magic.json", "legendary.json"]
 
 var _entries: Dictionary = {}
 var _loaded: Dictionary[StringName, Texture2D] = {}
 
 
 func _init() -> void:
-	if FileAccess.file_exists(CATALOG):
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG))
-		if data is Dictionary:
-			_entries = data
+	for catalog: String in CATALOGS:
+		var path := ROOT + catalog
+		if FileAccess.file_exists(path):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if data is Dictionary:
+				_entries.merge(data)
 
 
 func portrait_for(id: StringName) -> Texture2D:

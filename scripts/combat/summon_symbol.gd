@@ -23,6 +23,9 @@ func _draw() -> void:
 	draw_set_transform(size * 0.5, 0, Vector2.ONE * radius)
 	draw_circle(Vector2.ZERO, 15, COLORS.get(symbol, INK), true, -1, true)
 	match symbol:
+		&"locked":
+			draw_arc(Vector2(0, -3), 5.0, PI, TAU, 16, PAPER, 2.5, true)
+			draw_rect(Rect2(-7, -3, 14, 12), PAPER)
 		&"ready":
 			draw_polyline(PackedVector2Array([Vector2(-8,0), Vector2(-2,6), Vector2(8,-6)]), PAPER, 4, true)
 		&"cooldown":

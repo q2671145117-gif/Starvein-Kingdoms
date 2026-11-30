@@ -371,7 +371,10 @@ func _test_duel_ui() -> void:
 	_check(blue.get_node("Feedback").text.is_empty(), "teacher hint waits for a wrong answer")
 	var cavalry := current_scene.find_child("BlueLightCavalry", true, false) as Button
 	var knight := current_scene.find_child("BlueKnight", true, false) as Button
-	_check(cavalry.modulate != knight.modulate, "currently unaffordable rider is visibly dimmed")
+	var rider_face := (cavalry.get_child(0) as ColorRect).material as ShaderMaterial
+	var knight_face := (knight.get_child(0) as ColorRect).material as ShaderMaterial
+	_check(rider_face.get_shader_parameter("waiting") and not knight_face.get_shader_parameter("waiting"),
+			"the unaffordable rider alone uses the softened portrait treatment")
 	_click_named("BlueLightCavalry")
 	var shortage := current_scene.find_child("BlueFeedback", true, false) as Label
 	_check(model.units.is_empty() and model.active_questions[0].token == q.token and model.crystals == [2, 2]

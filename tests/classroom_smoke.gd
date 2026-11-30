@@ -270,7 +270,7 @@ func _test_controls() -> void:
 				"manual cards spend the exact cost without changing the teacher's automatic target")
 			for id in ["BlueArcher", "BlueSwordsman", "RedSwordsman"]:
 				var card := current_scene.find_child(id, true, false) as Button
-				_check(card.get_node("Status").seconds > 0 and card.disabled, "several cards show simultaneous non-interactive cooldowns")
+				_check(card.get_node("CardStatus").is_visible_in_tree() and card.get_node("CardStatus").text.to_int() > 0 and card.disabled, "several cards show simultaneous non-interactive cooldowns")
 			var red_card := current_scene.find_child("RedKnight", true, false) as Button
 			var dock: Control = current_scene.get_node("SummonDock")
 			var questions: Control = current_scene.get_node("Questions")

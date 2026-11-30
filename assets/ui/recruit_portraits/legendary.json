@@ -1,0 +1,12 @@
+{
+  "templar": {"file": "legendary/templar.png", "focus": [0.561, 0.171], "zoom": 2.73},
+  "frost_giant": {"file": "legendary/frost_giant.png", "focus": [0.575, 0.23], "zoom": 2.15},
+  "wyvern": {"file": "legendary/wyvern.png", "focus": [0.743, 0.25], "zoom": 1.78},
+  "sky_warrior": {"file": "legendary/sky_warrior.png", "focus": [0.488, 0.283], "zoom": 2.24},
+  "thunder_giant": {"file": "legendary/thunder_giant.png", "focus": [0.553, 0.269], "zoom": 2.23},
+  "phoenix": {"file": "legendary/phoenix.png", "focus": [0.545, 0.241], "zoom": 1.87},
+  "star_cannon": {"file": "legendary/star_cannon.png", "focus": [0.583, 0.462], "zoom": 1.48},
+  "dragon_king": {"file": "legendary/dragon_king.png", "focus": [0.318, 0.263], "zoom": 2.02},
+  "star_queen": {"file": "legendary/star_queen.png", "focus": [0.535, 0.243], "zoom": 2.72},
+  "wuji_sword_immortal": {"file": "legendary/wuji_sword_immortal.png", "focus": [0.503, 0.316], "zoom": 3.66}
+}
