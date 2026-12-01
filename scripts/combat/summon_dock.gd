@@ -12,14 +12,14 @@ const Landscape := preload("res://scripts/combat/kingdom_landscape.gd")
 const MEADOW := preload("res://assets/art/battlefields/emerald_plain/panorama.png")
 const GLASS_TEAM := [Color("#82bce7"), Color("#e68e88")]
 const CREAM := Color("#fff3d6")
-const STOCK_FONT_SIZE := 25
+const STOCK_FONT_SIZE := 23
 const SIDE_NAMES := ["蓝方", "红方"]
 
 const BENCH_WIDTH := 948.0
 const ROW_LEFT := 76.0
 const SLOT_GAP := 3.0
 const SLOT_HEIGHT := 206.0
-const WALLET_WIDTH := 428.0
+const WALLET_WIDTH := 539.0
 
 class CrystalIcon extends Control:
 	func _draw() -> void:
@@ -75,6 +75,78 @@ class CrystalMeter extends Control:
 				draw_colored_polygon(points, Color("#65647d"))
 
 
+class CrystalEnergyBar extends Control:
+	var capacity := Rules.CRYSTAL_LIMIT
+	var filled := 0
+	var team_tint := Color.WHITE
+	var number: Label
+	var _frame := StyleBoxFlat.new()
+	var _motion: Tween
+	var _gain_start := 0
+	var _shine := 0.0:
+		set(value):
+			_shine = value
+			queue_redraw()
+
+	func _ready() -> void:
+		_frame.bg_color = Color("#15182c")
+		_frame.border_color = team_tint.darkened(0.22)
+		_frame.set_border_width_all(1)
+		_frame.set_corner_radius_all(6)
+		_frame.anti_aliasing = true
+
+	func sync(amount: int, animate_gain: bool) -> void:
+		_gain_start = filled
+		filled = clampi(amount, 0, capacity)
+		number.text = "%d/%d" % [filled, capacity]
+		accessibility_description = number.text
+		reset_flash()
+		if animate_gain and filled > _gain_start:
+			_shine = 1.0
+			_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_motion.tween_property(self, "_shine", 0.0, 0.42)
+
+	func reset_flash() -> void:
+		if _motion:
+			_motion.kill()
+			_motion = null
+		_shine = 0.0
+
+	func _draw() -> void:
+		draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+		var slot := Rect2(4, 4, size.x - 8, size.y - 8)
+		var pitch := slot.size.x / capacity
+		var ridge := slot.position.y + slot.size.y * 0.42
+		var full := filled == capacity
+		for index in capacity:
+			var left := slot.position.x + index * pitch
+			var active := index < filled
+			var top := Color("#414961")
+			var middle := Color("#292d45")
+			var bottom := Color("#21263c")
+			var gleam := _shine * 0.42 if index >= _gain_start else 0.0
+			if active:
+				var light := maxf(gleam, 0.14 if full else 0.0)
+				top = Color("#bda8fa").lerp(team_tint, 0.2).lightened(light)
+				middle = Color("#866bdb").lerp(team_tint, 0.18).lightened(light)
+				bottom = Color("#5643a6").lerp(team_tint, 0.13).lightened(light)
+			_draw_facet(left, left + pitch, slot.position.y, ridge, top, middle)
+			_draw_facet(left, left + pitch, ridge, slot.end.y, middle.darkened(0.12), bottom)
+			if active:
+				var highlight := Color(top.lightened(0.42), 0.45 + (0.42 * gleam))
+				draw_line(Vector2(left + 2, slot.position.y + 1), Vector2(left + pitch - 2, slot.position.y + 1), highlight, 1.0)
+		for index in range(1, capacity):
+			var x := slot.position.x + index * pitch
+			draw_line(Vector2(x, slot.position.y), Vector2(x, slot.end.y), Color("#1b1a32"), 2.0)
+			draw_line(Vector2(x + 1.5, slot.position.y + 1), Vector2(x + 1.5, slot.end.y - 1), Color("#deceff3b"), 1.0)
+		draw_rect(slot, Color(team_tint, 0.5 if full else 0.29), false, 1.0)
+
+	func _draw_facet(left: float, right: float, top: float, bottom: float, light: Color, shade: Color) -> void:
+		draw_polygon(PackedVector2Array([
+			Vector2(left, top), Vector2(right, top), Vector2(right, bottom), Vector2(left, bottom),
+		]), PackedColorArray([light, light, shade, shade]))
+
+
 var _model
 var _art := RecruitArt.new()
 var _cards: Array[RecruitSlot] = []
@@ -85,10 +157,8 @@ var _seats := PackedInt32Array()
 var _roster_sizes := PackedInt32Array([0, 0, 0])
 var _row_capacity := 0
 var _touch_buttons: Dictionary[int, RecruitSlot] = {}
-var _stock_labels: Array[Label] = []
-var _crystal_meters: Array[CrystalMeter] = []
+var _crystal_meters: Array[CrystalEnergyBar] = []
 var _population_labels: Array[Label] = []
-var _wallet_motion: Array[Tween] = [null, null]
 var _feedback: Array[Label] = []
 var _shortage := [false, false]
 var _last_stock := [-1, -1]
@@ -165,22 +235,23 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	wallet.name = prefix + "Resources"
 	wallet.accessibility_name = title + "资源"
 	_place(wallet, CrystalIcon.new(), Rect2(7, 2, 43, 44))
-	var meter := CrystalMeter.new()
+	var meter := CrystalEnergyBar.new()
 	meter.name = prefix + "CrystalSlots"
-	meter.capacity = Rules.CRYSTAL_LIMIT
+	meter.team_tint = GLASS_TEAM[side]
 	meter.accessibility_name = title + "星晶"
-	_place(wallet, meter, Rect2(55, 9, 193, 30))
+	_place(wallet, meter, Rect2(56, 7, 376, 34))
 	_crystal_meters.append(meter)
-	var stock := _label(wallet, Rect2(253, 0, 73, 48), "", STOCK_FONT_SIZE, CREAM)
+	var stock := _label(meter, Rect2(Vector2.ZERO, meter.size), "", STOCK_FONT_SIZE, Color("#faf6ff"))
 	stock.name = prefix + "Stock"
 	stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stock.pivot_offset = stock.size * 0.5
-	stock.clip_text = true
-	_stock_labels.append(stock)
+	stock.add_theme_color_override("font_outline_color", Color("#111526"))
+	stock.add_theme_constant_override("outline_size", 5)
+	stock.modulate.a = 0.86
+	meter.number = stock
 	var people := Symbol.new()
 	people.symbol = &"population"
-	_place(wallet, people, Rect2(331, 11, 26, 26))
-	var population := _label(wallet, Rect2(360, 0, 61, 48), "", 20, ink)
+	_place(wallet, people, Rect2(446, 11, 26, 26))
+	var population := _label(wallet, Rect2(475, 0, 61, 48), "", 20, ink)
 	population.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	population.name = prefix + "Population"
 	population.accessibility_name = title + "人口"
@@ -340,13 +411,7 @@ func refresh() -> void:
 func _refresh_stock(side: int, balance: int) -> void:
 	if balance == _last_stock[side]:
 		return
-	var stock := _stock_labels[side]
-	stock.text = "%d/%d" % [balance, Rules.CRYSTAL_LIMIT]
-	_crystal_meters[side].sync(balance)
-	var width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, STOCK_FONT_SIZE).x
-	stock.add_theme_font_size_override("font_size", floori(STOCK_FONT_SIZE * minf(1.0, stock.size.x / maxf(width, 1.0))))
-	if _last_stock[side] >= 0:
-		_animate_wallet(side, balance > _last_stock[side])
+	_crystal_meters[side].sync(balance, _last_stock[side] >= 0)
 	_last_stock[side] = balance
 
 
@@ -386,18 +451,6 @@ func _refresh_card(side: int, kind: int, slot: int, balance: int, space: int, ma
 		marker.symbol = &"hero" if deployed else (&"population" if not fits else &"locked")
 
 
-func _animate_wallet(side: int, gaining: bool) -> void:
-	var stock := _stock_labels[side]
-	if _wallet_motion[side]:
-		_wallet_motion[side].kill()
-	stock.scale = Vector2.ONE * (1.10 if gaining else 0.96)
-	stock.modulate = Color("#cfecff") if gaining else Color("#ffbf8d")
-	var motion := create_tween().set_parallel(true)
-	_wallet_motion[side] = motion
-	motion.tween_property(stock, "scale", Vector2.ONE, 0.27).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	motion.tween_property(stock, "modulate", Color.WHITE, 0.31)
-
-
 func show_shortage(side: int) -> void:
 	_shortage[side] = true
 	refresh()
@@ -418,10 +471,7 @@ func reset_feedback() -> void:
 	_changed_age_until.fill(0.0)
 	_last_stock.fill(-1)
 	for side in 2:
-		if _wallet_motion[side]:
-			_wallet_motion[side].kill()
-		_stock_labels[side].modulate = Color.WHITE
-		_stock_labels[side].scale = Vector2.ONE
+		_crystal_meters[side].reset_flash()
 		clear_feedback(side)
 
 

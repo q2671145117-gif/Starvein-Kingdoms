@@ -144,23 +144,77 @@ func _check_wallet_text() -> void:
 	var model: BattleModel = current_scene.model
 	var dock: Control = current_scene.get_node("SummonDock")
 	var questions := current_scene.get_node("Questions") as Control
-	for balances in [[0, 8], [1, 9], [4, 10]]:
-		model.crystals.assign(balances)
+	var meters: Array[Control] = []
+	var labels: Array[Label] = []
+	for side in 2:
+		var prefix := "Blue" if side == 0 else "Red"
+		var meter := dock.find_child(prefix + "CrystalSlots", true, false) as Control
+		var stock := dock.find_child(prefix + "Stock", true, false) as Label
+		var population := dock.find_child(prefix + "Population", true, false) as Label
+		var wallet := dock.find_child(prefix + "Resources", true, false) as Control
+		if not _check(meter != null and stock != null and population != null and wallet != null,
+				"%s has its own complete resource strip" % prefix):
+			return
+		meters.append(meter)
+		labels.append(stock)
+		var bounds := meter.get_global_rect()
+		var strip := Rect2(side * 960.0, 679, 960, 48)
+		_check(strip.encloses(wallet.get_global_rect()) and wallet.get_global_rect().encloses(bounds)
+				and bounds.size.x >= 193.0 * 1.8 and bounds.size.y >= 33
+				and not bounds.intersects(population.get_global_rect()) and not bounds.intersects(questions.get_global_rect()),
+				"%s has a wider ten-cell bar within its own foreground strip, clear of population and math" % prefix)
+		_check(stock.get_parent() == meter and bounds.encloses(stock.get_global_rect())
+				and bounds.get_center().distance_to(stock.get_global_rect().get_center()) <= 1.0
+				and stock.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and stock.vertical_alignment == VERTICAL_ALIGNMENT_CENTER
+				and stock.modulate.a >= 0.80 and stock.modulate.a <= 0.90
+				and stock.mouse_filter == Control.MOUSE_FILTER_IGNORE and meter.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+				"%s centers the translucent count inside the energy bar without taking touch input" % prefix)
+	_check(meters[0].size.is_equal_approx(meters[1].size), "both kingdoms have equal-sized energy bars")
+	for amount in range(11):
+		model.crystals.assign([amount, 10 - amount])
 		dock.refresh()
 		for side in 2:
-			var prefix := "Blue" if side == 0 else "Red"
-			var stock := dock.find_child(prefix + "Stock", true, false) as Label
-			var population := dock.find_child(prefix + "Population", true, false) as Label
-			var crystals := dock.find_child(prefix + "CrystalSlots", true, false) as Control
-			var font_size := stock.get_theme_font_size("font_size")
-			var ink_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			_check(stock.text == "%d/10" % balances[side] and ink_width <= stock.size.x + 0.01
-					and crystals.get("capacity") == 10 and crystals.get("filled") == balances[side]
-					and not stock.get_global_rect().intersects(crystals.get_global_rect())
-					and not stock.get_global_rect().intersects(population.get_global_rect())
-					and not questions.get_global_rect().intersects(crystals.get_global_rect())
-					and not questions.get_global_rect().intersects(stock.get_global_rect()),
-					"%s renders its independent %s balance in full with room for population" % [prefix, stock.text])
+			var value := model.crystals[side]
+			var stock := labels[side]
+			var meter := meters[side]
+			var size_of_font := stock.get_theme_font_size("font_size")
+			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_font).x
+			_check(meter.get("capacity") == 10 and meter.get("filled") == value
+					and stock.text == "%d/10" % value and stock.text == meter.accessibility_description
+					and stock.is_visible_in_tree() and stock.get_line_count() == 1 and text_width <= stock.size.x,
+					"team %d displays its exact balance %d, including the accessible count" % [side, value])
+
+	# Exercise the signals that the real math panel and troop cards send. A purchase
+	# during a glow must clear the spent segments immediately, on that side only.
+	current_scene._restart()
+	_check(model.crystals == [4, 4] and meters[0].get("_shine") == 0.0 and meters[1].get("_shine") == 0.0,
+			"the initial four crystals carry no reward flash after restart")
+	var question := model.active_questions[0]
+	var answer := current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct)) as Button
+	var at := answer.get_global_transform_with_canvas() * (answer.size * 0.5)
+	_touch(5, at, true)
+	_touch(5, at, false)
+	_check(model.crystals == [6, 4] and meters[0].get("filled") == 6 and meters[0].get("_gain_start") == 4
+			and float(meters[0].get("_shine")) > 0.0 and meters[1].get("_shine") == 0.0,
+			"a real first answer highlights only the two new blue crystal segments")
+	var knight := dock.card_for(0, K.KNIGHT) as Button
+	at = knight.get_global_transform_with_canvas() * (knight.size * 0.5)
+	_touch(6, at, true)
+	_touch(6, at, false)
+	_check(model.units.size() == 1 and model.crystals == [4, 4] and meters[0].get("filled") == 4
+			and meters[0].get("_shine") == 0.0 and labels[0].text == "4/10" and meters[1].get("_shine") == 0.0,
+			"spending immediately removes two segments and cancels the gain highlight")
+	model.step(model.preparation_left + BattleModel.Rules.PASSIVE_CRYSTAL_SECONDS)
+	dock.refresh()
+	for side in 2:
+		_check(meters[side].get("filled") == 5 and meters[side].get("_gain_start") == 4
+				and float(meters[side].get("_shine")) > 0.0 and labels[side].text == "5/10",
+				"the actual ten-second recovery highlights one new segment on team %d" % side)
+	current_scene._restart()
+	_check(meters[0].get("filled") == 4 and meters[1].get("filled") == 4
+			and labels[0].text == "4/10" and labels[1].text == "4/10"
+			and meters[0].get("_shine") == 0.0 and meters[1].get("_shine") == 0.0,
+			"restarting during recovery clears both animations and restores the starting balance")
 
 
 func _exercise_initial_purchases() -> void:
