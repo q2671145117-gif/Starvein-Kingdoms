@@ -27,7 +27,7 @@ const REPLAY_BYTES := 32 * (FROST_STEPS + MIXED_STEPS)
 const COVERAGE_SEED := 972682
 
 ## The historical inputs supplied a question on demand. Deliver real ore at
-## those same test steps so the replay still compares identical combat orders.
+## those same test steps, settling its return before the next recorded combat order.
 class RecordedMovementReplay extends OriginalMovement:
 	func _advance_collection(_delta: float) -> void:
 		pass
@@ -205,12 +205,10 @@ func _spawn_fixture(m: M, side: int, kind: int, x: float, y: float) -> U:
 
 
 func _answer_replayed_question(m: M, side: int) -> void:
-	m._next_ore_id += 1
-	var duration := m.rules.collection_seconds
-	m._collections[side].advance(duration, duration, m._next_ore_id)
-	m._bind_prepared_question(side)
+	m._advance_miner(side, m.rules.collection_seconds)
 	var question := m.begin_question(side)
 	m.answer_question(side, question.token, question.correct, question.ore_id)
+	m._advance_miner(side, M.OreCollection.RETURN_SECONDS)
 
 
 func _frost_trace(m: M) -> void:
@@ -275,6 +273,8 @@ func _mixed_trace(m: M) -> void:
 	# roster-size limit. Each purchase still passes the simulation's normal gate.
 	m.rules = m.rules.duplicate(true) as M.Rules
 	m.rules.army_limit = 120
+	# The setup grants exactly the recorded study XP before buying each era.
+	m.rules.magic_experience = 50
 	for era in 3:
 		for side in 2:
 			m._gain_experience(side, m.rules.experience_for_age(era) - m.experience[side], &"study")
@@ -284,9 +284,9 @@ func _mixed_trace(m: M) -> void:
 				if m.unit_types[kind].minimum_age != era:
 					continue
 				m.crystals[side] = m.unit_types[kind].cost
-				# The same recorder can run verbatim on d083e61, where heroes took crystals.
+				# Fund the historical hero recruitment through the current opportunity gate.
 				if m.unit_types[kind].is_hero() and "hero_progress" in m:
-					m.get("hero_progress")[side] = 4
+					m.get("hero_progress")[side] = M.Rules.HERO_PROGRESS_LIMIT
 				if _check(m.summon(side, kind), "paid %s enters mixed roster on side %d" % [m.unit_types[kind].id, side]):
 					var u := m.units.back() as U
 					var direction := 1 if side == 0 else -1

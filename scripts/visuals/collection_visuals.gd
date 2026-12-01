@@ -1,16 +1,19 @@
 extends Node2D
-## Temporary collection props use the existing painted rocks and crystal prints.
-## The component reads the simulation, holds only visual clocks and owns no inputs.
+## Collectors use the simulation's actual ore phase and phase progress.
+## The component only draws; it does not create timers, ore or combat units.
 
 const Simulation := preload("res://scripts/combat/simulation.gd")
 const SiteArt := preload("res://scripts/visuals/collection_site_art.gd")
+const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const FONT := preload("res://assets/fonts/interface.otf")
+const CHIPPING_STONE := preload("res://assets/art/units/golem/terra/rock_chip.png")
 const PROFILES: Array[SiteArt] = [preload("res://resources/visuals/collection/knight.tres"),
 	preload("res://resources/visuals/collection/magic.tres"), preload("res://resources/visuals/collection/legendary.tres")]
 
 const ARC_SECONDS := 0.59
 const ARC_LAG := 0.09
 const FLASH_SECONDS := 0.86
+const WORKER_HEIGHT := 82.0
 const INK := Color("#242a43e8")
 const BLUE := Color("#a7e8ff")
 const RED := Color("#ffd1b3")
@@ -96,7 +99,7 @@ func _on_refined(side: int, _ore_id: int, result: StringName, crystals_added: in
 		flight.side = side
 		flight.segment = first_segment + index
 		flight.began = _time + ARC_LAG * index
-		flight.from = to_global(refinery_anchor(side) + Vector2(0, -35))
+		flight.from = to_global(delivery_anchor(side) + Vector2(0, -33))
 		flight.texture = profile.refined_crystal
 		flight.strength = 0.72 if result == &"corrected" else 1.0
 		_flights.append(flight)
@@ -107,8 +110,24 @@ static func deposit_anchor(side: int) -> Vector2:
 	return Vector2(342.0 if side == Simulation.BLUE else 1578.0, 707.0)
 
 
-static func refinery_anchor(side: int) -> Vector2:
-	return Vector2(492.0 if side == Simulation.BLUE else 1428.0, 707.0)
+func delivery_anchor(side: int) -> Vector2:
+	var facing := 1.0 if side == Simulation.BLUE else -1.0
+	return CastleLayout.gate_floor(side, _model.ages[side]) + Vector2(facing * 18, 12)
+
+
+func worker_foot(side: int) -> Vector2:
+	var progress := _model.collection_phase_progress(side)
+	var facing := 1.0 if side == Simulation.BLUE else -1.0
+	var threshold := delivery_anchor(side)
+	var mine := deposit_anchor(side) + Vector2(-facing * 45, -1)
+	match _model.collection_phase(side):
+		&"outbound": return threshold.lerp(mine, progress)
+		&"returning": return mine.lerp(threshold, progress)
+	return mine
+
+
+func worker_has_ore(side: int) -> bool:
+	return _model.collection_phase(side) in [&"question", &"returning"]
 
 
 func _draw() -> void:
@@ -120,47 +139,68 @@ func _draw() -> void:
 
 func _draw_site(side: int, profile: SiteArt) -> void:
 	var deposit := deposit_anchor(side)
-	var refinery := refinery_anchor(side)
-	var ready := _model.has_prepared_ore(side)
-	var progress := clampf(_model.collection_progress(side), 0.0, 1.0)
+	var phase := _model.collection_phase(side)
+	var stage_progress := _model.collection_phase_progress(side)
 	var tint := (BLUE if side == Simulation.BLUE else RED).lerp(profile.accent, 0.45)
 	var harvest := 1.0 - clampf((_time - _collected_at[side]) / FLASH_SECONDS, 0.0, 1.0)
-	var refined := 1.0 - clampf((_time - _refined_at[side]) / FLASH_SECONDS, 0.0, 1.0)
-	var refining := refined > 0 and _result[side] in [&"correct", &"corrected"]
 	_paint(self, profile.stone, deposit - Vector2(0, 19), 96)
-	if ready or harvest > 0:
-		var ore_alpha := 1.0 if ready else harvest
-		_paint(self, profile.raw_ore, deposit + Vector2(19, -43), 28 + harvest * 4, Color(tint, ore_alpha))
-	# Optional original worker animation is separate from the army roster.
-	if profile.worker_frames:
-		var action: StringName = &"idle" if ready else &"collect"
-		var elapsed := _time
-		if harvest > 0:
-			action = &"carry"
-			elapsed -= _collected_at[side]
-		_paint(self, _frame(profile.worker_frames, action, elapsed), deposit - Vector2(34, 40), 46)
+	var facing := 1.0 if side == Simulation.BLUE else -1.0
+	if harvest > 0:
+		_paint(self, profile.raw_ore, deposit + Vector2(facing * 16, -49 - 9 * (1.0 - harvest)),
+				24, Color(tint, harvest))
+	if phase == &"mining":
+		var strike := fposmod(_time * 1.25, 1.0)
+		var chip := deposit + Vector2(-facing * (21 + 22 * strike), -30 - sin(strike * PI) * 26)
+		_paint(self, CHIPPING_STONE, chip, 16 - 6 * strike, Color(Color.WHITE, 1.0 - strike))
+	_draw_worker(side, profile, phase, stage_progress)
+	_draw_legend(deposit, profile.deposit_name, tint, _model.collection_progress(side))
+	_draw_delivery_feedback(side, profile, tint)
 
-	_paint(self, profile.stone, refinery - Vector2(0, 14), 72, Color("#c8c2cf"))
-	var rim := profile.refinery
-	if profile.refinery_frames:
-		var action: StringName = &"refine" if refining else &"idle"
-		rim = _frame(profile.refinery_frames, action, _time - _refined_at[side] if refining else _time)
-	var gain := 0.0
-	if refining:
-		gain = refined * (0.38 if _result[side] == &"corrected" else 0.57)
-	_paint(self, rim, refinery - Vector2(0, 30), 74 + gain * 8, Color(tint.lightened(gain * 0.45), 0.71 + gain * 0.49))
-	_paint(self, profile.refined_crystal, refinery - Vector2(0, 39), 27, Color(Color.WHITE, 0.32 + gain))
-	if not _model.active_questions[side].is_empty():
-		_paint(self, profile.raw_ore, refinery + Vector2(27, -19), 22, Color(tint, 0.95))
-	_draw_legend(deposit, profile.deposit_name, tint, progress)
-	_draw_legend(refinery, profile.refinery_name, tint, -1)
-	if refined > 0.0:
-		var label := ""
-		match _result[side]:
-			&"corrected": label = "做对了"
-			&"missed": label = "再试一次"
-		if not label.is_empty():
-			_text(refinery + Vector2(-70, -75 - 8 * (1.0 - refined)), label, 140, 21, Color(Color("#fff2d3"), refined))
+
+func _draw_worker(side: int, profile: SiteArt, phase: StringName, progress: float) -> void:
+	var art := profile.worker_still
+	var step := 0.0
+	var action: StringName = &"idle"
+	if phase == &"outbound" or phase == &"returning":
+		step = sin(PI * progress) * (1.8 + absf(sin(TAU * progress * 4.0)) * 3.0)
+		action = &"carry" if phase == &"returning" else &"walk"
+	elif phase == &"mining":
+		step = absf(sin(_time * 5.5)) * 2.4
+		action = &"collect"
+	elif phase == &"question":
+		action = &"carry"
+	if profile.worker_frames:
+		var frame := _frame(profile.worker_frames, action, _time)
+		if frame:
+			art = frame
+	if not art:
+		return
+	var foot := worker_foot(side)
+	var facing := 1.0 if side == Simulation.BLUE else -1.0
+	if phase == &"returning":
+		facing = -facing
+	var size := art.get_size() * (WORKER_HEIGHT / art.get_height())
+	draw_set_transform(foot, 0.0, Vector2(1, 0.27))
+	draw_circle(Vector2.ZERO, 21, Color("#24233370"), true, -1, true)
+	draw_set_transform(foot - Vector2(0, step), 0.0, Vector2(facing, 1))
+	draw_texture_rect(art, Rect2(Vector2(-size.x * 0.5, -size.y), size), false)
+	if worker_has_ore(side):
+		_paint(self, profile.raw_ore, Vector2(19, -39), 28, Color(Color.WHITE, 0.99))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_delivery_feedback(side: int, profile: SiteArt, tint: Color) -> void:
+	var alpha := 1.0 - clampf((_time - _refined_at[side]) / FLASH_SECONDS, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var at := delivery_anchor(side)
+	match _result[side]:
+		&"correct", &"corrected":
+			var strength := 0.69 if _result[side] == &"corrected" else 1.0
+			var center := at - Vector2(0, 33 + (1.0 - alpha) * 13)
+			_paint(self, profile.refined_crystal, center, 22 + 6 * alpha, Color(tint.lightened(0.35), alpha * strength))
+		&"missed":
+			_text(deposit_anchor(side) - Vector2(70, 63), "再试一次", 140, 21, Color(Color("#fff2d3"), alpha))
 
 
 func _draw_legend(at: Vector2, name: String, tint: Color, progress: float) -> void:

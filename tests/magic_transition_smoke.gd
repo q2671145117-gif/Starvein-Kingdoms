@@ -17,7 +17,10 @@ func _run() -> void:
 
 
 func _test_side_transition() -> void:
-	var m := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.army_limit = 2 # Keep auto enabled but occupied throughout the delivery.
+	var m := Sim.new(rules)
+	m.step(rules.collection_seconds)
 	var transitions: Array = []
 	m.age_advanced.connect(func(side, before, after): transitions.append([side, before, after]))
 	var red_question := m.begin_question(1)
@@ -26,19 +29,22 @@ func _test_side_transition() -> void:
 	var guard := m.units[0]
 	var old_ready := m.cooldown_left(0, K.KNIGHT)
 	m.set_auto_enabled(0, true)
-	m._gain_experience(0, 48, &"combat")
+	m._gain_experience(0, rules.magic_experience - 2, &"combat")
 	var q := m.begin_question(0)
 	var stock := m.crystals.duplicate()
-	_check(m.ages == [AGE.KNIGHT, AGE.KNIGHT] and m.experience == [49, 0], "49 XP buys from the knight roster")
+	_check(m.ages == [AGE.KNIGHT, AGE.KNIGHT] and m.experience == [rules.magic_experience - 1, 0], "One XP below the threshold buys from the knight roster")
 	m.answer_question(0, q.token, q.correct)
-	_check(m.crystals[0] == stock[0] + 2 and m.experience[0] == 59 and m.ages == [AGE.MAGIC, AGE.KNIGHT], "one first-correct answer pays two crystals and 10 XP; only the answering side evolves")
-	_check(m.units == [guard] and m.castle_hp == [241, 300] and m.cooldown_left(0, K.KNIGHT) == old_ready, "transition retains the old living unit, cooldown and castle damage")
+	_check(m.ages == [AGE.KNIGHT, AGE.KNIGHT] and m.crystals == stock, "the ore in transit cannot trigger an early evolution")
+	m.step(Sim.OreCollection.RETURN_SECONDS)
+	_check(m.crystals[0] == stock[0] + 2 and m.experience[0] == rules.magic_experience + 9 and m.ages == [AGE.MAGIC, AGE.KNIGHT], "one first-correct answer pays two crystals and 10 XP; only the answering side evolves")
+	_check(m.units == [guard] and m.castle_hp == [241, 300] and is_equal_approx(m.cooldown_left(0, K.KNIGHT), old_ready - Sim.OreCollection.RETURN_SECONDS), "transition retains the old living unit, cooldown and castle damage")
 	_check(m.auto_kind[0] == K.GOLEM and m.auto_enabled[0] and m.auto_kind[1] == K.KNIGHT, "selected shield maps to the magic front line")
 	_check(m.active_questions[1].token == red_question.token and not m.paused, "opponent's question stays playable")
+	rules.army_limit = 30
 	m.crystals[0] = 10
 	_check(not m.summon(0, K.SWORDSMAN) and m.summon(0, K.PRIEST) and m.units.has(guard), "the current and veteran armies coexist without buying from the old roster")
 	m._gain_experience(0, 200, &"combat")
-	_check(m.experience[0] == 260 and m.ages[0] == AGE.LEGENDARY and transitions == [[0,0,1], [0,1,2]], "150+ XP unlocks the final roster and retains all earned XP")
+	_check(m.experience[0] == rules.magic_experience + 210 and m.ages[0] == AGE.LEGENDARY and transitions == [[0,0,1], [0,1,2]], "150+ XP unlocks the final roster and retains all earned XP")
 	_check(m.summon(0, K.STAR_CANNON) and m.population_used(0) == 8 and m.units[1].kind == K.PRIEST, "deployed troops from all three eras share one battlefield")
 	m.set_auto_enabled(0, false)
 	m.step(m.preparation_left + 1)
@@ -62,7 +68,7 @@ func _test_side_transition() -> void:
 	m.step(absf(sword_hit - guard_hit))
 	_check(guard.hp == guard.stats.max_hp - 6 and enemy.hp == enemy.stats.max_hp - guard.stats.damage,
 		"veterans exchange the same physical and armored damage at their respective impact points")
-	m._gain_experience(1, 51, &"combat")
+	m._gain_experience(1, m.rules.magic_experience, &"combat")
 	_check(not m.auto_enabled[1] and m.auto_kind[1] == K.GOLEM and m.ages[1] == AGE.MAGIC, "the second player advances later and retains the off switch")
 	m.reset()
 	_check(m.ages == [0, 0] and m.experience == [0, 0] and m.units.is_empty() and m.auto_kind == [K.KNIGHT,K.KNIGHT], "restart clears transitions, armies, and remapped auto targets")
@@ -70,7 +76,8 @@ func _test_side_transition() -> void:
 
 func _test_banked_experience() -> void:
 	var m := Sim.new()
-	m._gain_experience(0, 50, &"study")
+	m.step(m.rules.collection_seconds)
+	m._gain_experience(0, m.rules.magic_experience, &"study")
 	var events: Array = []
 	m.age_advanced.connect(func(side, before, after): events.append([side,before,after]))
 	m.experience[0] = 193 # A magic kingdom that banked XP under the previous limit.
@@ -96,7 +103,7 @@ func _test_population() -> void:
 	m.step(FRAME)
 	_check(m.population_used(0) == 6 and m.population_used(1) == 0 and not m.summon(0,K.ARCHER)
 		and m.crystals[0] == credit and m.cooldown_left(0,K.ARCHER) == 0, "full population blocks manual and automatic purchases without side effects")
-	m._gain_experience(0, 50, &"combat")
+	m._gain_experience(0, m.rules.magic_experience, &"combat")
 	_check(m.population_limit(0) == 10 and m.population_used(0) == 6 and m.population_limit(1) == 6, "per-era capacity preserves old occupied slots")
 	m.step(FRAME)
 	_check(m.population_used(0) == 10 and m.units.back().kind == K.GOLEM and m.crystals[0] == credit - 2, "mapped auto purchase pays normally and uses exactly the newly available space")
@@ -124,7 +131,7 @@ func _test_population() -> void:
 func _test_paid_transition() -> void:
 	var m := Sim.new()
 	m.crystals[0] = 10
-	m._gain_experience(0, 49, &"study")
+	m._gain_experience(0, m.rules.magic_experience - 1, &"study")
 	m.set_auto_enabled(0, true)
 	m.step(FRAME)
 	_check(m.units.size() == 1 and m.units[0].kind == K.KNIGHT and m.auto_kind[0] == K.GOLEM
@@ -137,7 +144,7 @@ func _test_paid_transition() -> void:
 			m.rules.locked_unit_ids.append(profile.id)
 	m.reset()
 	m.set_auto_enabled(0,true)
-	m._gain_experience(0, 50, &"combat")
+	m._gain_experience(0, m.rules.magic_experience, &"combat")
 	_check(not m.auto_enabled[0] and m.auto_kind[0] == -1, "locking all successor troops safely stops automation")
 
 
@@ -147,7 +154,7 @@ func _test_computer_transition() -> void:
 	rules.ai_study_seconds = Vector3(600, 600, 600)
 	var model := Sim.new(rules, true)
 	model.crystals[1] = 10
-	model._gain_experience(1, 49, &"study")
+	model._gain_experience(1, rules.magic_experience - 1, &"study")
 	model.step(8.1)
 	_check(model.ages == [AGE.KNIGHT, AGE.MAGIC] and model.units.size() == 1
 		and model.units[0].kind == K.KNIGHT and model.crystals[1] == 8,

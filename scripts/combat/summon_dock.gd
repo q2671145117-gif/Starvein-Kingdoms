@@ -19,7 +19,9 @@ const BENCH_WIDTH := 948.0
 const ROW_LEFT := 76.0
 const SLOT_GAP := 3.0
 const SLOT_HEIGHT := 206.0
-const WALLET_WIDTH := 539.0
+const ENERGY_BAR_WIDTH := 560.0
+const BAR_LEFT := 56.0
+const WALLET_WIDTH := BAR_LEFT + ENERGY_BAR_WIDTH + 107.0
 
 class CrystalIcon extends Control:
 	func _draw() -> void:
@@ -82,6 +84,10 @@ class CrystalEnergyBar extends Control:
 	var team_tint := Color.WHITE
 	var number: Label
 	var _frame := StyleBoxFlat.new()
+	var _track := StyleBoxFlat.new()
+	var _fill := StyleBoxFlat.new()
+	var _gloss := StyleBoxFlat.new()
+	var _pulse := StyleBoxFlat.new()
 	var _motion: Tween
 	var _gain_start := 0
 	var _shine := 0.0:
@@ -93,8 +99,14 @@ class CrystalEnergyBar extends Control:
 		_frame.bg_color = Color("#15182c")
 		_frame.border_color = team_tint.darkened(0.22)
 		_frame.set_border_width_all(1)
-		_frame.set_corner_radius_all(6)
-		_frame.anti_aliasing = true
+		_frame.set_corner_radius_all(17)
+		_track.bg_color = Color("#2e334a")
+		_track.set_corner_radius_all(13)
+		_fill.bg_color = Color("#7864c8").lerp(team_tint, 0.18)
+		_fill.set_corner_radius_all(13)
+		_gloss.bg_color = Color("#e3d5ff8a")
+		_gloss.set_corner_radius_all(5)
+		_pulse.set_corner_radius_all(10)
 
 	func sync(amount: int, animate_gain: bool) -> void:
 		_gain_start = filled
@@ -125,35 +137,22 @@ class CrystalEnergyBar extends Control:
 		draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 		var slot := _inner_rect()
 		var pitch := slot.size.x / capacity
-		var ridge := slot.position.y + slot.size.y * 0.42
-		var full := filled == capacity
-		for index in capacity:
-			var left := slot.position.x + index * pitch
-			var active := index < filled
-			var top := Color("#414961")
-			var middle := Color("#292d45")
-			var bottom := Color("#21263c")
-			var gleam := _shine * 0.42 if index >= _gain_start else 0.0
-			if active:
-				var light := maxf(gleam, 0.14 if full else 0.0)
-				top = Color("#bda8fa").lerp(team_tint, 0.2).lightened(light)
-				middle = Color("#866bdb").lerp(team_tint, 0.18).lightened(light)
-				bottom = Color("#5643a6").lerp(team_tint, 0.13).lightened(light)
-			_draw_facet(left, left + pitch, slot.position.y, ridge, top, middle)
-			_draw_facet(left, left + pitch, ridge, slot.end.y, middle.darkened(0.12), bottom)
-			if active:
-				var highlight := Color(top.lightened(0.42), 0.45 + (0.42 * gleam))
-				draw_line(Vector2(left + 2, slot.position.y + 1), Vector2(left + pitch - 2, slot.position.y + 1), highlight, 1.0)
+		draw_style_box(_track, slot)
+		if filled > 0:
+			var energy := Rect2(slot.position, Vector2(pitch * filled, slot.size.y))
+			draw_style_box(_fill, energy)
+			if _shine > 0.0:
+				_pulse.bg_color = Color("#fff4cd", 0.62 * _shine)
+				for index in range(_gain_start, filled):
+					var cell := Rect2(slot.position + Vector2(pitch * index, 0), Vector2(pitch, slot.size.y))
+					draw_style_box(_pulse, cell.grow(-1.0))
+			# A rounded reflected strip gives the continuous fill a glass surface.
+			var reflection := Rect2(energy.position + Vector2(8, 2), Vector2(energy.size.x - 16, energy.size.y * 0.34))
+			draw_style_box(_gloss, reflection)
 		for index in range(1, capacity):
 			var x := slot.position.x + index * pitch
-			draw_line(Vector2(x, slot.position.y), Vector2(x, slot.end.y), Color("#1b1a32"), 2.0)
-			draw_line(Vector2(x + 1.5, slot.position.y + 1), Vector2(x + 1.5, slot.end.y - 1), Color("#deceff3b"), 1.0)
-		draw_rect(slot, Color(team_tint, 0.5 if full else 0.29), false, 1.0)
-
-	func _draw_facet(left: float, right: float, top: float, bottom: float, light: Color, shade: Color) -> void:
-		draw_polygon(PackedVector2Array([
-			Vector2(left, top), Vector2(right, top), Vector2(right, bottom), Vector2(left, bottom),
-		]), PackedColorArray([light, light, shade, shade]))
+			draw_line(Vector2(x, slot.position.y + 1), Vector2(x, slot.end.y - 1), Color("#1b1a32"), 2.0, true)
+			draw_line(Vector2(x + 1.5, slot.position.y + 2), Vector2(x + 1.5, slot.end.y - 2), Color("#deceff42"), 1, true)
 
 
 var _model
@@ -256,7 +255,7 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	meter.name = prefix + "CrystalSlots"
 	meter.team_tint = GLASS_TEAM[side]
 	meter.accessibility_name = title + "星晶"
-	_place(wallet, meter, Rect2(56, 7, 376, 34))
+	_place(wallet, meter, Rect2(BAR_LEFT, 7, ENERGY_BAR_WIDTH, 34))
 	_crystal_meters.append(meter)
 	var stock := _label(meter, Rect2(Vector2.ZERO, meter.size), "", STOCK_FONT_SIZE, Color("#faf6ff"))
 	stock.name = prefix + "Stock"
@@ -267,8 +266,8 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	meter.number = stock
 	var people := Symbol.new()
 	people.symbol = &"population"
-	_place(wallet, people, Rect2(446, 11, 26, 26))
-	var population := _label(wallet, Rect2(475, 0, 61, 48), "", 20, ink)
+	_place(wallet, people, Rect2(WALLET_WIDTH - 93, 11, 26, 26))
+	var population := _label(wallet, Rect2(WALLET_WIDTH - 64, 0, 61, 48), "", 20, ink)
 	population.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	population.name = prefix + "Population"
 	population.accessibility_name = title + "人口"

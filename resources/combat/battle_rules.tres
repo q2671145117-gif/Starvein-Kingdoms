@@ -31,6 +31,6 @@ hero_summon_experience = 3
 hero_defeat_experience = 5
 ordinary_defeat_experience = 1
 heavy_defeat_experience = 2
-magic_experience = 50
+magic_experience = 70
 legendary_experience = 150
 ai_study_seconds = Vector3(14, 10, 7)

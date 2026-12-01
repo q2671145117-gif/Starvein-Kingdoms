@@ -13,9 +13,16 @@ func _run() -> void:
 	_finish()
 
 
+func _ready_question(m: Sim, side: int) -> Dictionary:
+	if m.active_questions[side].is_empty():
+		m.step(m.rules.collection_seconds)
+	return m.begin_question(side)
+
+
 func _correct(m: Sim, side: int) -> void:
-	var q := m.begin_question(side)
+	var q := _ready_question(m, side)
 	m.answer_question(side, q.token, q.correct)
+	m.step(Sim.OreCollection.RETURN_SECONDS)
 
 
 func _wrong(m: Sim, side: int, q: Dictionary) -> void:
@@ -23,28 +30,32 @@ func _wrong(m: Sim, side: int, q: Dictionary) -> void:
 
 
 func _learning() -> void:
-	var m := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 120.0 # Observe answer income separately from formal passive income.
+	var m := Sim.new(rules)
 	for i in 4:
 		_correct(m, 0)
-	var q := m.begin_question(0)
+	var q := _ready_question(m, 0)
 	_wrong(m, 0, q)
 	_check(m.first_correct_count == [4, 0] and m.experience == [40, 0], "a mistake retains cumulative learning")
 	m.step(5)
 	m.answer_question(0, q.token, q.correct)
-	_check(m.experience == [41, 0] and m.first_correct_count[0] == 4, "a correction earns one XP without a milestone count")
-	q = m.begin_question(0)
+	m.step(Sim.OreCollection.RETURN_SECONDS)
+	_check(m.experience == [45, 0] and m.first_correct_count[0] == 4, "a delivered correction earns five XP without a milestone count")
+	q = _ready_question(m, 0)
 	_wrong(m, 0, q)
 	m.step(5)
 	_wrong(m, 0, q)
 	m.step(1.2)
-	_check(m.crystals == [10, 4] and m.experience == [41, 0], "two misses leave both ledgers intact")
-	q = m.begin_question(0)
+	_check(m.crystals == [10, 4] and m.experience == [45, 0], "two misses leave both ledgers intact")
+	q = _ready_question(m, 0)
 	m.answer_question(0, q.token, q.correct)
 	m.answer_question(0, q.token, q.correct)
-	_check(m.experience == [51, 0] and m.crystals == [10, 4], "fifth first-try answer pays the same ten XP exactly once at the crystal cap")
+	m.step(Sim.OreCollection.RETURN_SECONDS)
+	_check(m.experience == [55, 0] and m.crystals == [10, 4], "fifth first-try answer pays the same ten XP exactly once at the crystal cap")
 	for i in 5:
 		_correct(m, 0)
-	_check(m.experience == [101, 0] and m.first_correct_count == [10, 0] and m.hero_progress == [4, 0], "ten first answers pay ten identical rewards and store only one hero opportunity")
+	_check(m.experience == [105, 0] and m.first_correct_count == [10, 0] and m.hero_progress == [6, 0], "ten first answers pay ten identical rewards and store only one hero opportunity")
 	_correct(m, 1)
 	_check(m.first_correct_count == [10, 1] and m.experience[1] == 10, "learning progress belongs to each kingdom")
 	m.reset()
@@ -52,7 +63,9 @@ func _learning() -> void:
 
 
 func _military() -> void:
-	var m := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 120.0
+	var m := Sim.new(rules)
 	m.crystals[0] = 10
 	m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT
 	_check(m.summon(0, K.SPEARMAN) and m.crystals[0] == 8 and m.experience[0] == 1, "paid ordinary recruit adds one military XP")
@@ -63,7 +76,8 @@ func _military() -> void:
 	m.set_auto_enabled(1, true)
 	m.step(TICK)
 	_check(m.crystals[1] == 2 and m.experience[1] == 1, "automated purchase pays the ordinary price and also credits XP")
-	for i in 4:
+	m.set_auto_enabled(1, false)
+	for i in 6:
 		_correct(m, 1)
 	_check(m.ages[1] == Sim.Rules.Age.KNIGHT, "below threshold during preparation")
 	_correct(m, 1)
@@ -128,11 +142,11 @@ func _defenders() -> void:
 	m.step(0.65)
 	_check(is_equal_approx(flying.hp, 92.5), "second post fires half an interval later")
 	var timers := m.defense._timers.duplicate()
-	m._gain_experience(0, 50, &"math")
+	m._gain_experience(0, m.rules.magic_experience, &"math")
 	_check(m.defense._timers == timers and m.castle_hp == [300, 300], "advancing age preserves garrison clocks and castle HP")
 	m.step(1.5)
 	_check(is_equal_approx(flying.hp, 80.5), "two magic arrows land per 1.5 seconds regardless of soldier attack multiplier")
-	m._gain_experience(0, 100, &"math")
+	m._gain_experience(0, m.rules.legendary_experience - m.experience[0], &"math")
 	m.step(1.5)
 	_check(is_equal_approx(flying.hp, 66.5) and is_equal_approx(m.defense_damage[0], 33.5), "legendary arrows each deal seven magic damage")
 	flying.hp = 1

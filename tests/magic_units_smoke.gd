@@ -64,7 +64,7 @@ func _test_recruitment() -> void:
 		var stats := m.unit_types[kind]
 		_check(not m.summon(0, kind) and m.units.is_empty(),
 			"%s belongs exclusively to the magic roster" % stats.id)
-		m._gain_experience(0, 50, &"math")
+		m._gain_experience(0, m.rules.magic_experience, &"math")
 		var short_stock := maxi(0, prices[i] - 1)
 		m.crystals[0] = short_stock
 		m.hero_progress[0] = Sim.Rules.HERO_PROGRESS_LIMIT - 1
@@ -327,7 +327,7 @@ func _test_castle_and_lifecycle() -> void:
 	_check(m.winner == Sim.BLUE and frost.cooldown == left, "castle settlement freezes combat updates")
 	m.reset()
 	_check(m.units.is_empty() and m.winner == -1 and m.ages == [0,0] and m.crystals == [4,4] and m.castle_hp == [300,300], "restart removes combatants, effects and match state")
-	m._gain_experience(0, 50, &"math")
+	m._gain_experience(0, m.rules.magic_experience, &"math")
 	m.summon(0, K.FROST_MAGE)
 	_check(m.units[0].effects.frost_left == 0 and m.units[0].effects.burn_left == 0 and m.units[0].effects.ward_left == 0, "recruit in the new game starts without stale statuses")
 
@@ -343,7 +343,7 @@ func _pick(model: Sim, stock: int, hero_ready := false) -> int:
 
 func _test_computer_tactics() -> void:
 	var m := _battle()
-	m._gain_experience(1, 50, &"study")
+	m._gain_experience(1, m.rules.magic_experience, &"study")
 	_check(_pick(m, 2) == K.GOLEM and _pick(m, 1) == K.MAGIC_SWORDSMAN, "CPU chooses a frontline within its crystal budget")
 	_place(m, 0, K.GRIFFIN, 700)
 	_check(_pick(m, 3) == K.FROST_MAGE, "CPU responds to air threats with an affordable anti-air mage")

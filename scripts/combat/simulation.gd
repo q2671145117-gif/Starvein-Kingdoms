@@ -21,6 +21,8 @@ signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
 signal hero_recruited(unit: Unit)
 signal ore_collected(side: int, ore_id: int)
+## A correct answer loads the cart. Rewards are credited only on arrival.
+signal refinement_started(side: int, ore_id: int, result: StringName)
 signal refinement_finished(side: int, ore_id: int, result: StringName, crystals_added: int)
 signal experience_gained(side: int, amount: int, source: StringName)
 signal age_advanced(side: int, from_age: int, to_age: int)
@@ -187,12 +189,25 @@ func is_human(side: int) -> bool:
 	return side == BLUE or (side == RED and not solo)
 
 
+func collection_phase(side: int) -> StringName:
+	return _collections[side].phase
+
+
+func collection_phase_progress(side: int) -> float:
+	if collection_phase(side) == OreCollection.REVEAL:
+		return clampf(1.0 - answer_reveal_left(side) / rules.answer_reveal_seconds, 0.0, 1.0)
+	return _collections[side].phase_progress(rules.collection_seconds)
+
+
 func collection_progress(side: int) -> float:
-	return _collections[side].progress(rules.collection_seconds)
+	return _collections[side].collection_progress(rules.collection_seconds)
 
 
-func has_prepared_ore(side: int) -> bool:
-	return _collections[side].prepared_id != 0
+## Readable inside refinement_finished. The hero meter may have changed during
+## the journey (e.g. a hero was recruited), so report its actual deposit delta.
+func refinement_hero_added(side: int, ore_id: int) -> int:
+	var miner := _collections[side]
+	return miner.last_hero_gain if miner.last_deposit_id == ore_id else 0
 
 
 func answer_reveal_left(side: int) -> float:
@@ -207,12 +222,10 @@ func begin_question(side: int) -> Dictionary:
 	return active_questions[side].duplicate(true)
 
 
-func _bind_prepared_question(side: int) -> void:
-	if not active_questions[side].is_empty() or answer_reveal_left(side) > 0.0:
-		return
-	var ore_id := _collections[side].bind_prepared()
-	if ore_id == 0:
-		return
+func _bind_mined_ore(side: int) -> void:
+	_next_ore_id += 1
+	var ore_id := _next_ore_id
+	_collections[side].active_id = ore_id
 	_next_token += 1
 	var question := _banks[side].make_question(rules.math_level, rules.question_forms)
 	question.token = _next_token
@@ -220,17 +233,50 @@ func _bind_prepared_question(side: int) -> void:
 	question.errors = 0
 	question.retry_at = 0.0
 	active_questions[side] = question
+	ore_collected.emit(side, ore_id)
 
 
 func _advance_collection(delta: float) -> void:
 	for side in 2:
-		var ore_id := _next_ore_id + 1
-		var collected := _collections[side].advance(delta, rules.collection_seconds, ore_id)
-		if collected:
-			_next_ore_id = ore_id
-		_bind_prepared_question(side)
-		if collected:
-			ore_collected.emit(side, ore_id)
+		_advance_miner(side, delta)
+
+
+func _advance_miner(side: int, delta: float) -> void:
+	var miner := _collections[side]
+	match miner.phase:
+		OreCollection.OUTBOUND, OreCollection.MINING:
+			if miner.advance_to_ore(delta, rules.collection_seconds):
+				_bind_mined_ore(side)
+		OreCollection.RETURNING:
+			if miner.advance_return(delta):
+				_deposit_ore(side)
+		OreCollection.REVEAL:
+			if answer_reveal_left(side) == 0.0:
+				var ore_id := miner.active_id
+				miner.resume_mining(rules.collection_seconds)
+				refinement_finished.emit(side, ore_id, &"missed", 0)
+
+
+## Consume the cargo before emitting any signals. Delivery uses the balances
+## at the castle now, allowing the child to spend resources during the journey.
+func _deposit_ore(side: int) -> void:
+	var miner := _collections[side]
+	var ore_id := miner.active_id
+	var result := miner.result
+	miner.depart()
+	miner.last_deposit_id = ore_id
+	miner.last_hero_gain = 0
+	var amount := Rules.RETRY_ANSWER_CRYSTALS
+	var xp := Rules.RETRY_ANSWER_EXPERIENCE
+	if result == &"correct":
+		amount = Rules.FIRST_ANSWER_CRYSTALS
+		xp = Rules.FIRST_ANSWER_EXPERIENCE
+		if hero_progress[side] < Rules.HERO_PROGRESS_LIMIT:
+			hero_progress[side] += 1
+			miner.last_hero_gain = 1
+	var added := _add_crystals(side, amount)
+	_gain_experience(side, xp, &"math" if is_human(side) else &"study")
+	refinement_finished.emit(side, ore_id, result, added)
 
 
 func question_lock_left(side: int) -> float:
@@ -263,32 +309,24 @@ func _answer_bound_ore(side: int, token: int, ore_id: int, answer: int) -> Strin
 		question.retry_at = match_time + rules.first_error_lock_seconds
 		return &"wrong"
 
-	# Invalidate both handles before sending any reward or age signals.
-	_collections[side].active_id = 0
+	# A spent question cannot accept another touch, even while its cargo still
+	# carries the same ore ID. Teaching statistics describe the answer itself.
 	active_questions[side] = {}
 	var result: StringName
-	var added := 0
 	if answer != question.correct:
 		result = &"missed"
 		_answer_reveal_until[side] = match_time + rules.answer_reveal_seconds
+	elif question.errors > 0:
+		result = &"corrected"
+		if human:
+			_corrected_count[side] += 1
 	else:
-		var xp: int
-		if question.errors > 0:
-			result = &"corrected"
-			added = _add_crystals(side, Rules.RETRY_ANSWER_CRYSTALS)
-			xp = Rules.RETRY_ANSWER_EXPERIENCE
-			if human:
-				_corrected_count[side] += 1
-		else:
-			result = &"correct"
-			added = _add_crystals(side, Rules.FIRST_ANSWER_CRYSTALS)
-			xp = Rules.FIRST_ANSWER_EXPERIENCE
-			hero_progress[side] = mini(Rules.HERO_PROGRESS_LIMIT, hero_progress[side] + 1)
-			if human:
-				first_correct_count[side] += 1
-		_gain_experience(side, xp, &"math" if human else &"study")
-		_bind_prepared_question(side)
-	refinement_finished.emit(side, ore_id, result, added)
+		result = &"correct"
+		if human:
+			first_correct_count[side] += 1
+	_collections[side].finish_question(result)
+	if result != &"missed":
+		refinement_started.emit(side, ore_id, result)
 	return result
 
 

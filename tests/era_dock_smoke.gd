@@ -175,7 +175,7 @@ func _test_pages(resolution: Vector2i) -> void:
 		and model.crystals == [4, 4], "the existing model selects one ordinary target without paying or changing red")
 	var old_touch := _center(_find("BlueSwordsman"))
 	_touch(2, old_touch, true)
-	model._gain_experience(0, 50, &"combat")
+	model._gain_experience(0, model.rules.magic_experience, &"combat")
 	_touch(2, old_touch, false)
 	_check(not _find("BlueKnight").visible and _find("RedKnight").visible and _find("BlueMage").visible
 		and not _find("RedMage").visible and model.units.size() == 2 and events == [[0,1]], "automatic transition updates only one side and invalidates a held old card")
@@ -201,11 +201,14 @@ func _test_pages(resolution: Vector2i) -> void:
 		and model.auto_kind[1] == Match.Stats.Kind.KNIGHT
 		and dock.card_for(0, model.auto_kind[0]) == _find("BlueMage"),
 		"the current magic roster includes the independently remapped target at " + str(resolution))
-	model._gain_experience(1, 50, &"combat")
+	model._gain_experience(1, model.rules.magic_experience, &"combat")
 	current_scene._physics_process(model.rules.collection_seconds)
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
 	_touch_together(answer, _find("RedMage"))
+	_check(model.crystals == [4, 2] and model.collection_phase(0) == &"returning",
+		"the other player can buy immediately while the blue ore is still travelling")
+	current_scene._physics_process(Match.OreCollection.RETURN_SECONDS)
 	_check(model.crystals == [6, 2] and model.units.size() == 3 and events == [[0,1],[1,1]],
 		"one child can answer while the other uses the newly opened magic roster")
 	model.rules.army_limit = 1
@@ -270,6 +273,9 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	var blue: int = model.crystals[0]
 	var red: int = model.crystals[1]
 	_touch_together(answer, _find("RedPhoenix"))
+	_check(model.crystals[0] == blue and model.collection_phase(0) == &"returning",
+		"the legendary quiz closes before the blue transport credits its crystals")
+	current_scene._physics_process(Match.OreCollection.RETURN_SECONDS)
 	_check(model.crystals[0] == blue + Match.Rules.FIRST_ANSWER_CRYSTALS and model.crystals[1] == red - model.unit_types[Match.Stats.Kind.PHOENIX].cost
 		and model.units.size() == 5, "one child answers while the other recruits a phoenix")
 	_click_button("%RestartButton")

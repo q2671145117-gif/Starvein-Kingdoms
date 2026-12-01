@@ -54,6 +54,7 @@ func _ready() -> void:
 	model.recruited.connect(_on_recruited)
 	model.age_advanced.connect(_on_age_advanced)
 	model.reminder_requested.connect(_on_reminder)
+	model.refinement_finished.connect(_on_refinement_finished)
 	for panel in panels:
 		panel.configure_preschool(model.rules.is_preschool())
 		panel.answer_chosen.connect(_answer)
@@ -142,7 +143,7 @@ func _sync_question(side: int, keep_reward := true) -> void:
 	var question := model.active_questions[side]
 	var panel := panels[side]
 	if question.is_empty():
-		panel.wait_for_ore(model.collection_progress(side), keep_reward)
+		panel.wait_for_ore(model.collection_phase_progress(side), model.collection_phase(side), keep_reward)
 	elif not panel.shows_question(question.token):
 		panel.present(model.begin_question(side), GameSettings.hints_enabled, GameSettings.voice_enabled, keep_reward)
 
@@ -150,9 +151,6 @@ func _sync_question(side: int, keep_reward := true) -> void:
 func _answer(side: int, token: int, choice: int, ore_id := -1) -> void:
 	if not model.is_human(side):
 		return
-	var balance := model.crystals[side]
-	var hero_progress := model.hero_progress[side]
-	var experience := model.experience[side]
 	var result := model.answer_question(side, token, choice, ore_id)
 	match result:
 		&"wrong":
@@ -160,17 +158,19 @@ func _answer(side: int, token: int, choice: int, ore_id := -1) -> void:
 		&"missed":
 			panels[side].reveal_answer()
 		&"correct", &"corrected":
-			var amount := model.crystals[side] - balance
-			var progress_gain := model.hero_progress[side] - hero_progress
-			var math_xp := Simulation.Rules.FIRST_ANSWER_EXPERIENCE if result == &"correct" else Simulation.Rules.RETRY_ANSWER_EXPERIENCE
-			var experience_gain := mini(model.experience[side] - experience, math_xp)
 			_sync_question(side)
-			panels[side].reward(amount, progress_gain, experience_gain, result == &"corrected")
-			if side < _guides.size():
-				_guides[side].earned(amount)
-			if amount > 0:
-				$SummonDock.clear_feedback(side)
-			$SummonDock.refresh()
+
+
+func _on_refinement_finished(side: int, ore_id: int, result: StringName, crystals_added: int) -> void:
+	if not model.is_human(side) or result not in [&"correct", &"corrected"]:
+		return
+	var corrected := result == &"corrected"
+	var xp := Simulation.Rules.RETRY_ANSWER_EXPERIENCE if corrected else Simulation.Rules.FIRST_ANSWER_EXPERIENCE
+	panels[side].reward(crystals_added, model.refinement_hero_added(side, ore_id), xp, corrected)
+	if side < _guides.size():
+		_guides[side].earned(crystals_added)
+	if crystals_added > 0:
+		$SummonDock.clear_feedback(side)
 
 
 func _read_question(side: int, text: String) -> void:

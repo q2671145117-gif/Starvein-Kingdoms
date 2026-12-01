@@ -19,8 +19,10 @@ func _run() -> void:
 
 
 func _correct(model: Sim, side: int) -> void:
+	model.step(model.rules.collection_seconds)
 	var question := model.begin_question(side)
 	model.answer_question(side, question.token, question.correct)
+	model.step(Sim.OreCollection.RETURN_SECONDS)
 
 
 func _wrong_answer(question: Dictionary) -> int:
@@ -28,10 +30,12 @@ func _wrong_answer(question: Dictionary) -> int:
 
 
 func _correct_after_retry(model: Sim, side: int) -> void:
+	model.step(model.rules.collection_seconds)
 	var question := model.begin_question(side)
 	model.answer_question(side, question.token, _wrong_answer(question))
 	model.step(5.0)
 	model.answer_question(side, question.token, question.correct)
+	model.step(Sim.OreCollection.RETURN_SECONDS)
 
 
 func _test_math_and_ages() -> void:
@@ -48,26 +52,26 @@ func _test_math_and_ages() -> void:
 			"an age lock leaves the roster, wallet and cooldown untouched")
 	model.set_auto_kind(0, KIND.MAGE)
 	_check(model.auto_kind[0] == KIND.KNIGHT, "auto target selection rejects a locked age")
+	model.step(rules.collection_seconds)
 	var q := model.begin_question(0)
 	_check(model.answer_question(0, q.token, q.correct) == &"correct"
 		and model.answer_question(0, q.token, q.correct) == &"invalid"
-		and model.crystals == [6, 4] and model.experience == [10, 0] and model.hero_progress == [1, 0],
-		"the fixed first-answer reward settles once")
+		and model.crystals == [4, 4] and model.experience == [0, 0] and model.hero_progress == [0, 0],
+		"answering closes the ore before any reward is credited")
+	model.step(Sim.OreCollection.RETURN_SECONDS)
+	_check(model.crystals == [6, 4] and model.experience == [10, 0] and model.hero_progress == [1, 0],
+		"the first correct cargo grants its three rewards at the castle")
 	_correct_after_retry(model, Sim.BLUE)
-	_check(model.crystals == [7, 4] and model.experience == [11, 0] and model.hero_progress == [1, 0],
-		"one successful correction grants exactly one crystal and one XP")
-	for trial in 7:
-		_correct_after_retry(model, Sim.BLUE)
-	for trial in 3:
+	_check(model.crystals == [7, 4] and model.experience == [15, 0] and model.hero_progress == [1, 0],
+		"one corrected delivery grants exactly one crystal and five XP")
+	for trial in 5:
 		_correct(model, Sim.BLUE)
-	_check(model.experience[0] == 48 and model.ages[0] == AGE.KNIGHT, "48 XP still belongs to the knight age")
-	_correct_after_retry(model, Sim.BLUE)
-	_check(model.experience[0] == 49 and model.ages[0] == AGE.KNIGHT and model.crystals[0] == 10,
-		"one successful correction at full stock still grants XP and stops one point below the age gate")
+	_check(model.experience[0] == 65 and model.ages[0] == AGE.KNIGHT and model.crystals[0] == 10
+		and model.hero_progress[0] == 6, "six first-correct deliveries unlock a hero before the magic-age threshold")
 	var original_health := [210, 242]
 	model.castle_hp.assign(original_health)
 	_correct_after_retry(model, Sim.BLUE)
-	_check(model.experience == [50, 0] and model.ages == [AGE.MAGIC, AGE.KNIGHT]
+	_check(model.experience == [70, 0] and model.ages == [AGE.MAGIC, AGE.KNIGHT]
 		and model.crystals == [10, 4] and model.castle_hp == original_health and model.units.is_empty(),
 		"the threshold upgrades immediately without spending resources or healing, spawning or upgrading the opponent")
 	_check(advancements == [[0, AGE.KNIGHT, AGE.MAGIC]], "magic age emits one transition")
@@ -80,7 +84,7 @@ func _test_math_and_ages() -> void:
 		"automatic recruitment uses a newly unlocked unit and pays two crystals")
 	model.set_auto_enabled(0, false)
 	_check(not model.is_unlocked(0, KIND.TEMPLAR), "legendary recruits wait for their gate")
-	model._gain_experience(0, 98, &"math") # The successful mage summon contributed one XP.
+	model._gain_experience(0, 78, &"math") # The successful mage summon contributed one XP.
 	_check(model.experience[0] == 149 and model.ages[0] == AGE.MAGIC, "legendary age waits for its full threshold")
 	model._gain_experience(0, 1, &"combat")
 	_check(model.experience[0] == 150 and model.ages[0] == AGE.LEGENDARY
@@ -95,6 +99,7 @@ func _test_math_and_ages() -> void:
 		"a multi-threshold grant emits each crossed era exactly once in order")
 
 	model.reset()
+	model.step(rules.collection_seconds)
 	q = model.begin_question(0)
 	var wrong := _wrong_answer(q)
 	model.answer_question(0, q.token, wrong)
@@ -170,24 +175,26 @@ func _test_computer() -> void:
 	for profile in model.unit_types:
 		if profile.id != &"mage":
 			rules.locked_unit_ids.append(profile.id)
-	model.step(4.99)
-	_check(model.experience == [0, 40] and model.ages[1] == AGE.KNIGHT
+	var cycle := rules.collection_seconds + rules.ai_study_seconds.z + Sim.OreCollection.RETURN_SECONDS
+	model.step(7.0 * cycle - TICK)
+	_check(model.experience == [0, 60] and model.ages[1] == AGE.KNIGHT
 		and model.units.is_empty() and model.cooldown_left(1, KIND.MAGE) == 0,
-		"computer cannot buy the only available roster entry while its age is locked")
+		"computer waits for its seventh delivery to unlock the magic roster")
 	model.paused = true
 	model.step(20.0)
-	_check(model.experience == [0, 40], "pause stops simulated studying")
+	_check(model.experience == [0, 60], "pause freezes the pending delivery")
 	model.paused = false
-	model.step(0.01)
-	_check(model.experience == [0, 50] and model.ages[1] == AGE.MAGIC, "the configurable clock levels the CPU independently")
+	model.step(TICK)
+	_check(model.experience == [0, 70] and model.ages[1] == AGE.MAGIC, "the seventh deposit levels the CPU independently")
 	var stock := model.crystals[1]
-	model.step(0.6) # Hard AI evaluates recruitment at 5.5 s, before the sixth virtual answer.
+	# The next hard AI decision falls before the next ore can reach the castle.
+	model.step(2.6)
 	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE
 		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - 2,
 		"CPU pays for the magic unit and starts its original cooldown on unlock")
 	model.winner = 0
 	model.step(20.0)
-	_check(model.experience[1] == 51 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
+	_check(model.experience[1] == 71 and model.units.size() == 1, "settlement freezes CPU studies and recruitment")
 	model.reset()
 	model.step(0.99)
 	_check(model.experience == [0, 0] and model.ages == [AGE.KNIGHT, AGE.KNIGHT], "reset clears the computer study timer")
@@ -237,8 +244,11 @@ func _test_ui() -> void:
 			and current_scene.get_global_rect().encloses(readout.get_global_rect())
 			and not readout.get_global_rect().intersects(quiz.get_global_rect())
 			and not red_readout.get_global_rect().intersects(quiz.get_global_rect()), "progress readouts fit at %s" % str(resolution))
+	current_scene.set_physics_process(false)
+	model.step(model.rules.collection_seconds)
+	current_scene._refresh(0.0)
 	var magic_tab := current_scene.find_child("BlueEra1", true, false) as Button
-	_check(not card.is_visible_in_tree() and magic_tab == null and "50" in readout.text, "locked era is explained by the read-only XP meter")
+	_check(not card.is_visible_in_tree() and magic_tab == null and "70" in readout.text, "locked era is explained by the read-only XP meter")
 	var points: Array[Vector2] = []
 	for side in 2:
 		var question := model.active_questions[side]
@@ -248,8 +258,11 @@ func _test_ui() -> void:
 	for pressed: bool in [true, false]:
 		for side in 2:
 			_touch(side, points[side], pressed)
+	_check(model.hero_progress == [0, 0] and model.experience == [0, 0], "simultaneous answers leave both cargos in transit")
+	current_scene._physics_process(Sim.OreCollection.RETURN_SECONDS)
 	_check(model.experience == [10, 10] and model.crystals == [6, 6] and model.hero_progress == [1, 1], "simultaneous touches grant XP and crystals once for each player")
-	model._gain_experience(0, 40, &"combat")
+	model._gain_experience(0, 60, &"combat")
+	current_scene._refresh(0.0)
 	await process_frame
 	await physics_frame
 	await process_frame

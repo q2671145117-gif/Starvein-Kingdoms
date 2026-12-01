@@ -80,7 +80,7 @@ func _check_events(eras: Era) -> void:
 	var arrow: BattleModel.Defense.Arrow = model.defense.arrows.back()
 	var release := guard.arrow_start(arrow)
 	var duration := arrow.duration
-	model._gain_experience(0, 50, &"combat")
+	model._gain_experience(0, model.rules.magic_experience, &"combat")
 	model.match_time += 0.35
 	current_scene._refresh(0.0)
 	var old_img: Sprite2D = eras._images[0][0]
@@ -100,7 +100,7 @@ func _check_events(eras: Era) -> void:
 	_check(new_img.visible and is_equal_approx(new_img.self_modulate.a, 1.0) and not old_img.visible,
 		"the fade settles on the new castle")
 	model._gain_experience(1, 150, &"combat")
-	model._gain_experience(0, 100, &"combat")
+	model._gain_experience(0, model.rules.legendary_experience - model.experience[0], &"combat")
 	current_scene._refresh(0.0)
 	_check(eras._ages == [2,2] and model.castle_hp[0] == 173, "both simultaneous events and a double-threshold crossing preserve HP")
 	model.castle_hp[1] = 0

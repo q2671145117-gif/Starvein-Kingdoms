@@ -36,6 +36,7 @@ func _question_sequence(level: int, preschool: bool) -> Array:
 		var q := model.begin_question(BattleModel.BLUE)
 		sequence.append(q)
 		model.answer_question(BattleModel.BLUE, q.token, q.correct)
+		model.step(BattleModel.OreCollection.RETURN_SECONDS)
 	return sequence
 
 
@@ -63,6 +64,8 @@ func _run() -> void:
 	arena._answer(0, q.token, q.correct)
 	arena._answer(0, q.token, q.correct)
 	arena._refresh(0)
+	_check(blue.step == Guide.Step.ANSWER and model.crystals == [4,4], "the stock cue waits while the miner carries the ore")
+	arena._physics_process(BattleModel.OreCollection.RETURN_SECONDS)
 	_check(blue.step == Guide.Step.CRYSTAL and red.step == Guide.Step.ANSWER, "only a real positive answer advances its own player's cue")
 	_check(model.crystals == [6, 4] and model.hero_progress == [1, 0], "changing the cue and pressing a retired answer produce no additional crystals")
 	model.set_auto_enabled(0, true)
@@ -98,7 +101,7 @@ func _run() -> void:
 	_check(not blue.visible and blue.step == Guide.Step.DONE, "the short tutorial retires for that player")
 	_check(_voices.filter(func(pair): return pair[0] == 0).size() == 5, "exactly five blue cues in a complete guide")
 	arena._answer(1, manual.token, manual.correct)
-	arena._refresh(0)
+	arena._physics_process(BattleModel.OreCollection.RETURN_SECONDS)
 	_check(red.visible and red.step == Guide.Step.CRYSTAL, "a slower player may resume their own guide on a correction")
 	arena._restart()
 	_check(blue.step == Guide.Step.ANSWER and red.step == Guide.Step.ANSWER and model.crystals == [4,4],
@@ -108,7 +111,8 @@ func _run() -> void:
 	arena._physics_process(model.rules.collection_seconds)
 	var pending: Dictionary = model.active_questions[0].duplicate(true)
 	for successor in [BattleModel.Stats.Kind.GOLEM, BattleModel.Stats.Kind.FROST_GIANT]:
-		model._gain_experience(0, 50 if successor == BattleModel.Stats.Kind.GOLEM else 100, &"math")
+		var threshold := model.rules.experience_for_age(model.unit_types[successor].minimum_age)
+		model._gain_experience(0, threshold - model.experience[0], &"math")
 		arena._refresh(0)
 		var target_card: Button = dock.card_for(0, successor)
 		var marker := target_card.get_node_or_null("Status/AutoSymbol")

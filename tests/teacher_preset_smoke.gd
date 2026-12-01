@@ -50,7 +50,9 @@ func _test_profiles() -> void:
 	var original_answer := legacy_match.begin_question(0)
 	_check(not original_answer.is_empty() and legacy_match.crystals == [4, 4]
 		and legacy_match.answer_question(0, original_answer.token, original_answer.correct) == &"correct"
-		and legacy_match.crystals == [6, 4], "retired teacher income and starting stock cannot override the fixed economy")
+		and legacy_match.crystals == [4, 4], "retired teacher starting stock does not override the opening wallet or prepay a transport")
+	legacy_match.step(Simulation.OreCollection.RETURN_SECONDS)
+	_check(legacy_match.crystals == [6, 4], "legacy teacher reward values cannot override the castle delivery")
 	_check(is_equal_approx(rules.first_error_lock_seconds, 5.0)
 		and is_equal_approx(rules.answer_reveal_seconds, 1.2), "legacy settings inherit safe timing defaults")
 	var preschool := settings.profile_values(Preset.PRESCHOOL)

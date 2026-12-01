@@ -3,16 +3,15 @@
 [ext_resource type="Script" path="res://scripts/visuals/collection_site_art.gd" id="Art"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/boulder.png" id="Stone"]
 [ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/cyan_facet.png" id="Ore"]
-[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png" id="Refinery"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="Crystal"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/magic/worker.png" id="Worker"]
 
 [resource]
 script = ExtResource("Art")
+worker_still = ExtResource("Worker")
 worker_name = "魔力采集者"
 deposit_name = "晶石矿"
-refinery_name = "炼晶台"
 stone = ExtResource("Stone")
 raw_ore = ExtResource("Ore")
-refinery = ExtResource("Refinery")
 refined_crystal = ExtResource("Crystal")
 accent = Color(0.8, 0.72, 1, 1)

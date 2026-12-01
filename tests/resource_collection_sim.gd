@@ -1,5 +1,6 @@
 extends SceneTree
 ## Replay real ore collection, questions, purchases and combat at the production physics rate.
+## Add --sample to run one fixed seed per mode.
 ## godot --headless --path . --script res://tests/resource_collection_sim.gd -- --output=/tmp/collection.json
 
 const Sim := preload("res://scripts/combat/simulation.gd")
@@ -77,6 +78,7 @@ class Human:
 class TrialLedger:
 	var clock: WeakRef
 	var collected: Array[Dictionary] = [{}, {}]
+	var dispatched: Array[Dictionary] = [{}, {}]
 	var resolved: Array[Dictionary] = [{}, {}]
 	var bound: Array[Dictionary] = [{}, {}]
 	var outcomes := [{"correct": 0, "corrected": 0, "missed": 0}, {"correct": 0, "corrected": 0, "missed": 0}]
@@ -93,11 +95,12 @@ class TrialLedger:
 	func _init(m: Sim) -> void:
 		clock = weakref(m)
 		m.ore_collected.connect(_collected)
+		m.refinement_started.connect(_dispatched)
 		m.refinement_finished.connect(_refined)
 		m.recruited.connect(_recruited)
 		m.age_advanced.connect(_advanced)
 
-	# Binding can happen after collection, after settlement or when a reveal expires.
+	# Observe each real question and its bound ore, including those answered by the CPU.
 	func observe_question(m: Sim, side: int) -> void:
 		var q := m.active_questions[side]
 		if q.is_empty():
@@ -108,17 +111,30 @@ class TrialLedger:
 
 	func _collected(side: int, ore_id: int) -> void:
 		var m := clock.get_ref() as Sim
-		if collected[side].has(ore_id):
-			errors.append("duplicate ore %d/%d" % [side, ore_id])
+		if collected[side].size() != resolved[side].size() or collected[side].has(ore_id):
+			errors.append("new ore overlaps an unresolved cycle on side %d, ore %d" % [side, ore_id])
 		collected[side][ore_id] = true
 		observe_question(m, side)
 		events.append([snappedf(m.match_time, 0.001), "collect", side, ore_id])
+
+	func _dispatched(side: int, ore_id: int, result: StringName) -> void:
+		var m := clock.get_ref() as Sim
+		if not bound[side].has(ore_id) or dispatched[side].has(ore_id) or m.collection_phase(side) != &"returning":
+			errors.append("invalid ore departure %d/%d" % [side, ore_id])
+		dispatched[side][ore_id] = {"time": m.match_time, "result": result}
+		events.append([snappedf(m.match_time, 0.001), "return", side, ore_id, result])
 
 	func _refined(side: int, ore_id: int, result: StringName, added: int) -> void:
 		var m := clock.get_ref() as Sim
 		if not collected[side].has(ore_id) or not bound[side].has(ore_id) or resolved[side].has(ore_id) or not outcomes[side].has(String(result)):
 			errors.append("unexpected refinement %d/%d %s" % [side, ore_id, result])
 			return
+		var cargo: Dictionary = dispatched[side].get(ore_id, {})
+		if result == &"missed":
+			if not cargo.is_empty() or added != 0:
+				errors.append("missed question dispatched a reward")
+		elif cargo.is_empty() or cargo.result != result or m.match_time - cargo.time < Sim.OreCollection.RETURN_SECONDS - 0.000001:
+			errors.append("missing, early or mismatched castle delivery")
 		resolved[side][ore_id] = true
 		observe_question(m, side)
 		outcomes[side][String(result)] += 1
@@ -136,6 +152,8 @@ class TrialLedger:
 
 	func _advanced(side: int, _previous: int, next: int) -> void:
 		var m := clock.get_ref() as Sim
+		if m.experience[side] < m.rules.experience_for_age(next) or ages[side][next - 1] != null:
+			errors.append("early or duplicate evolution")
 		ages[side][next - 1] = snappedf(m.match_time, 0.001)
 		events.append([ages[side][next - 1], "age", side, next])
 
@@ -157,16 +175,19 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var output_path := ""
+	var trial_count := SEEDS.size()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
 			output_path = arg.trim_prefix("--output=")
+		if arg == "--sample":
+			trial_count = 1
 	var runs := []
 	var failed := false
 	var durations := []
 	for mode in MODES.size():
 		var finished := 0
 		var completed_seconds := 0.0
-		for trial in SEEDS.size():
+		for trial in trial_count:
 			var result := _trial(mode, trial)
 			runs.append(result)
 			if result.winner != "unfinished":
@@ -179,15 +200,17 @@ func _run() -> void:
 				[result.mode, result.seed, result.seconds, result.winner, result.resolved, result.refined_crystals,
 				result.passive_crystals, result.hero_entrances, result.age_seconds, result.peak_population])
 		var mean_seconds: Variant = completed_seconds / finished if finished > 0 else null
-		durations.append({"mode": MODES[mode], "finished": finished, "unfinished": SEEDS.size() - finished,
+		durations.append({"mode": MODES[mode], "finished": finished, "unfinished": trial_count - finished,
 			"mean_completed_seconds": mean_seconds})
-		print("%s finished=%d/%d mean_completed_seconds=%s" % [MODES[mode], finished, SEEDS.size(), mean_seconds])
+		print("%s finished=%d/%d mean_completed_seconds=%s" % [MODES[mode], finished, trial_count, mean_seconds])
 	if not output_path.is_empty():
 		var file := FileAccess.open(output_path, FileAccess.WRITE)
 		if file:
 			file.store_string(JSON.stringify({"physics_hz": 60, "poll_seconds": CONTROL_STEP,
 				"limit_seconds": OBSERVATION_SECONDS, "includes_preparation": true, "preparation_seconds": RULES.preparation_seconds,
-				"collection_seconds": RULES.collection_seconds, "passive_seconds": Sim.Rules.PASSIVE_CRYSTAL_SECONDS, "seeds": SEEDS,
+				"collection_seconds": RULES.collection_seconds, "passive_seconds": Sim.Rules.PASSIVE_CRYSTAL_SECONDS, "seeds": SEEDS.slice(0, trial_count),
+				"return_seconds": Sim.OreCollection.RETURN_SECONDS, "hero_threshold": Sim.Rules.HERO_PROGRESS_LIMIT,
+				"age_thresholds": [RULES.magic_experience, RULES.legendary_experience],
 				"human_policy": "First choice 6–8s after a question appears. Every fifth question starts wrong; every tenth ends wrong. Second choice 2s after lock. Red ordinal offset 2. Try one legal purchase every 3s, prioritizing eligible heroes.",
 				"input_scope": "Human selections. The solo opponent uses the production AI and its own real ore and question.",
 				"age_seconds_origin": "match start, including preparation; null means unreached",
@@ -233,6 +256,7 @@ func _trial(mode: int, trial: int) -> Dictionary:
 	return {"mode": MODES[mode], "seed": SEEDS[trial], "human_think_seconds": think_seconds, "seconds": snappedf(m.match_time, 0.001), "winner": winner,
 		"collected": [book.collected[0].size(), book.collected[1].size()], "bound_questions": [book.bound[0].size(), book.bound[1].size()],
 		"resolved": [book.resolved[0].size(), book.resolved[1].size()],
+		"dispatched": [book.dispatched[0].size(), book.dispatched[1].size()],
 		"outcomes": book.outcomes, "refined_crystals": book.refined, "passive_crystals": book.passive, "spent": book.spent,
 		"final_wallet": m.crystals.duplicate(), "hero_entrances": book.heroes, "age_seconds": book.ages, "peak_population": book.peak_population,
-		"castle_hp": m.castle_hp.duplicate(), "errors": book.errors, "inputs": book.inputs, "events": book.events}
+		"castle_hp": m.castle_hp.duplicate(), "errors": book.errors, "inputs": book.inputs, "events": book.events, "final_phase": [m.collection_phase(0), m.collection_phase(1)]}

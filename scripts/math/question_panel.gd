@@ -16,6 +16,11 @@ const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const READER_SLOT := 3
 const SUCCESS := Color("#286b49")
+const COLLECTION_CAPTIONS := {
+	&"outbound": "前往矿点",
+	&"mining": "正在采矿",
+	&"returning": "运回城堡",
+}
 
 class SpeakerMark extends Control:
 	func _draw() -> void:
@@ -42,6 +47,7 @@ var _blocked := false
 var _retrying := false
 var _revealing := false
 var _waiting_for_ore := false
+var _collection_phase: StringName
 var _lock_seconds := 0
 var _show_hints := true
 var _voice_available := true
@@ -138,8 +144,13 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 		_read()
 
 
-func wait_for_ore(progress: float, keep_reward := true) -> void:
+func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> void:
 	_collection_progress.value = clampf(progress, 0.0, 1.0)
+	if not _waiting_for_ore or phase != _collection_phase:
+		_collection_phase = phase
+		_visual.text = COLLECTION_CAPTIONS.get(phase, "正在采集")
+		_collection_progress.accessibility_name = _visual.text
+		_fit_line(_visual, 46, 40)
 	if _waiting_for_ore:
 		if not keep_reward:
 			_reset_question_feedback(false)
@@ -150,8 +161,6 @@ func wait_for_ore(progress: float, keep_reward := true) -> void:
 	_retrying = false
 	_revealing = false
 	_prompt.text = ""
-	_visual.text = "正在采集"
-	_fit_line(_visual, 46, 40)
 	_collection_progress.show()
 	_hint_dots.hide()
 	_reader.hide()
@@ -199,7 +208,7 @@ func reveal_answer() -> void:
 	_set_feedback("答案是 %d，下题再试！" % _question.correct, MUTED)
 
 
-## Feedback belongs to the completed ore and never locks the next question.
+## Display settlement only after the miner has actually reached the castle.
 func reward(amount: int, hero_progress := 0, experience := 0, corrected := false) -> void:
 	_clear_confirmation()
 	var feedback := PackedStringArray(["部分提炼！" if corrected else "完美提炼！"])

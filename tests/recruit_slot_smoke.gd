@@ -45,7 +45,10 @@ func _check_match(resolution: Vector2i) -> void:
 	for answer in BattleModel.Rules.HERO_PROGRESS_LIMIT:
 		model.step(model.rules.collection_seconds)
 		var question := model.begin_question(0)
-		_check(model.answer_question(0, question.token, question.correct) == &"correct", "a real answer charges the hero for the held-touch check")
+		_check(not question.is_empty() and model.answer_question(0, question.token, question.correct) == &"correct",
+				"a real first answer starts a delivery for the held-touch check")
+		model.step(BattleModel.OreCollection.RETURN_SECONDS)
+		_check(model.hero_progress[0] == answer + 1, "each delivered ore fills one of the six hero segments")
 	dock.refresh()
 	var last := dock.card_for(0, K.SHARPSHOOTER) as Slot
 	var old_at := last.get_global_transform_with_canvas() * (last.size * 0.5)
@@ -53,7 +56,7 @@ func _check_match(resolution: Vector2i) -> void:
 	model._gain_experience(1, rules.experience_for_age(BattleModel.Rules.Age.LEGENDARY), &"study")
 	var stock := model.crystals.duplicate()
 	_touch(4, old_at, false)
-	_check(model.units.is_empty() and model.crystals == stock and model.hero_progress[0] == 4,
+	_check(model.units.is_empty() and model.crystals == stock and model.hero_progress[0] == BattleModel.Rules.HERO_PROGRESS_LIMIT,
 			"an opposite-side age reflow cancels a held outdated position without spending the hero charge")
 	_check_geometry(resolution)
 	var current_at := last.get_global_transform_with_canvas() * (last.size * 0.5)
@@ -105,7 +108,7 @@ func _check_geometry(resolution: Vector2i) -> void:
 			if stats.is_hero():
 				presentation_ok = not price and charge and charge.is_visible_in_tree() and area.encloses(charge.get_global_rect()) \
 						and charge.mouse_filter == Control.MOUSE_FILTER_IGNORE and charge.rotation == 0 \
-						and charge.get("capacity") == 4 and charge.get("filled") == model.hero_progress[side]
+						and charge.get("capacity") == BattleModel.Rules.HERO_PROGRESS_LIMIT and charge.get("filled") == model.hero_progress[side]
 			else:
 				presentation_ok = not charge and price and price.text == str(stats.cost) and price.get_theme_font_size("font_size") >= 25 \
 						and price.is_visible_in_tree() and price.mouse_filter == Control.MOUSE_FILTER_IGNORE and price.rotation == 0 \
@@ -161,9 +164,19 @@ func _check_wallet_text() -> void:
 		var bounds := meter.get_global_rect()
 		var strip := Rect2(side * 960.0, 679, 960, 48)
 		_check(strip.encloses(wallet.get_global_rect()) and wallet.get_global_rect().encloses(bounds)
-				and bounds.size.x >= 193.0 * 1.8 and bounds.size.y >= 33
+				and bounds.size == Vector2(560, 34) and bounds.position.y == 686
 				and not bounds.intersects(population.get_global_rect()) and not bounds.intersects(questions.get_global_rect()),
 				"%s has a wider ten-cell bar within its own foreground strip, clear of population and math" % prefix)
+		var frame := meter.get("_frame") as StyleBoxFlat
+		var track := meter.get("_track") as StyleBoxFlat
+		_check(frame.get_corner_radius(CORNER_TOP_LEFT) == 17 and frame.get_corner_radius(CORNER_BOTTOM_RIGHT) == 17
+				and track.get_corner_radius(CORNER_TOP_LEFT) == 13 and track.get_corner_radius(CORNER_BOTTOM_RIGHT) == 13,
+				"%s keeps both ends round down to the ten-segment track" % prefix)
+		for segment in BattleModel.Rules.CRYSTAL_LIMIT:
+			var anchor: Vector2 = dock.crystal_feedback_position(side, segment)
+			var pitch := (bounds.size.x - 8.0) / BattleModel.Rules.CRYSTAL_LIMIT
+			var expected_center := Vector2(bounds.position.x + 4.0 + (segment + 0.5) * pitch, bounds.get_center().y)
+			_check(anchor.is_equal_approx(expected_center), "%s gains point to the actual segment center %d" % [prefix, segment])
 		_check(stock.get_parent() == meter and bounds.encloses(stock.get_global_rect())
 				and bounds.get_center().distance_to(stock.get_global_rect().get_center()) <= 1.0
 				and stock.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and stock.vertical_alignment == VERTICAL_ALIGNMENT_CENTER
@@ -196,9 +209,12 @@ func _check_wallet_text() -> void:
 	var at := answer.get_global_transform_with_canvas() * (answer.size * 0.5)
 	_touch(5, at, true)
 	_touch(5, at, false)
+	_check(model.crystals == [4, 4] and meters[0].get("filled") == 4 and meters[0].get("_shine") == 0.0,
+			"answering starts the miner's return without lighting a segment")
+	current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS)
 	_check(model.crystals == [6, 4] and meters[0].get("filled") == 6 and meters[0].get("_gain_start") == 4
 			and float(meters[0].get("_shine")) > 0.0 and meters[1].get("_shine") == 0.0,
-			"a real first answer highlights only the two new blue crystal segments")
+			"delivering a first-answer ore highlights only the two new blue crystal segments")
 	var knight := dock.card_for(0, K.KNIGHT) as Button
 	at = knight.get_global_transform_with_canvas() * (knight.size * 0.5)
 	_touch(6, at, true)

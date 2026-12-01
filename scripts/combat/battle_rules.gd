@@ -11,7 +11,7 @@ const FIRST_ANSWER_CRYSTALS := 2
 const FIRST_ANSWER_EXPERIENCE := 10
 const RETRY_ANSWER_CRYSTALS := 1
 const RETRY_ANSWER_EXPERIENCE := 5
-const HERO_PROGRESS_LIMIT := 4
+const HERO_PROGRESS_LIMIT := 6
 const DEFAULT_COLLECTION_SECONDS := 5.0
 const MIN_COLLECTION_SECONDS := 1.0
 const MAX_COLLECTION_SECONDS := 120.0
@@ -75,7 +75,7 @@ const MAX_ANSWER_REVEAL := 5.0
 @export_range(0, 100) var hero_defeat_experience := 5
 @export_range(0, 100) var ordinary_defeat_experience := 1
 @export_range(0, 100) var heavy_defeat_experience := 2
-@export_range(1, 10000) var magic_experience := 50
+@export_range(1, 10000) var magic_experience := 70
 @export_range(2, 10000) var legendary_experience := 150
 ## Components are easy, normal and hard, respectively.
 @export var ai_study_seconds := Vector3(14.0, 10.0, 7.0)
