@@ -12,9 +12,9 @@ target_rule = 1
 
 [sub_resource type="Resource" id="ability_piercing_arrow"]
 script = ExtResource("piercing_arrow")
-piercing_interval = 8.0
-piercing_targets = 3
-piercing_damage = 18.0
+piercing_interval = 9.0
+piercing_targets = 4
+piercing_damage = 32.0
 
 [resource]
 script = ExtResource("Stats")
@@ -23,8 +23,8 @@ attack_timing = SubResource("NormalAttack")
 id = &"sharpshooter"
 display_name = "神射手"
 role = 2
-max_hp = 100
-damage = 18
+max_hp = 155
+damage = 24
 reach = 285.0
 speed = 111.0
 interval = 1.1

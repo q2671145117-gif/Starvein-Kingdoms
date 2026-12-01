@@ -223,8 +223,6 @@ func _build_bench(side: int, x: int) -> void:
 		ordinary.sort_custom(func(a: int, b: int) -> bool:
 			var lhs: Stats = _model.unit_types[a]
 			var rhs: Stats = _model.unit_types[b]
-			if lhs.cost != rhs.cost:
-				return lhs.cost < rhs.cost
 			return lhs.display_order < rhs.display_order if lhs.display_order != rhs.display_order else a < b)
 		ordinary.append_array(heroes)
 		_roster_sizes[age] = ordinary.size()
@@ -318,6 +316,15 @@ func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 		price.name = "CrystalCost"
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_anchor_horizontal(price, 1.0, -40)
+
+	var people := _chip(card, Rect2(7, 173, 28, 23), Color("#161b30ed"))
+	people.name = "PopulationCost"
+	var symbol := Symbol.new()
+	symbol.symbol = &"population"
+	_place(people, symbol, Rect2(1, 3, 15, 16))
+	var count := _label(people, Rect2(14, 0, 13, 23), str(profile.population_cost), 16, CREAM)
+	count.name = "Count"
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var status := _label(card, Rect2(-19, 163, 38, 32), "", 22, CREAM)
 	status.name = "CardStatus"

@@ -479,6 +479,9 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 		&"storm", &"cleave":
 			start = _target_contact(target, 1 - unit.side, true)
 			end = start
+		&"royal_judgment":
+			start = body * profile.weapon_anchor
+			end = _target_contact(target, 1 - unit.side)
 		&"piercing", &"siege":
 			var timing := unit.stats.attack_timing
 			var anchor := profile.weapon_anchor
@@ -532,6 +535,7 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 		&"breath": type = Effect.BREATH
 		&"siege": type = Effect.SIEGE
 		&"piercing": type = Effect.PIERCING
+		&"royal_judgment": type = Effect.SLASH
 	var effect: VisualEffect
 	if type in [Effect.MAGIC_RING, Effect.SWORD_ARRAY, Effect.SWORD_GUARD]:
 		effect = VisualEffect.new(type, side, origin, target, 0.65)
@@ -542,7 +546,7 @@ static func make_skill_effect(profile: Animator.Profile, skill: StringName, side
 	effect.skill_key = skill
 	if not force_vector and profile:
 		var motion := profile.active_motion()
-		if motion and motion.has_method(&"draw_skill_effect"):
+		if motion and (motion.has_method(&"draw_skill_effect") or (type == Effect.SLASH and motion.has_method(&"draw_impact"))):
 			effect.motion = motion
 	match skill:
 		&"rebirth": effect.tint = Color("#ffcc74")
@@ -676,26 +680,12 @@ func _draw_protection_marks() -> void:
 		return
 	var quality := _accent_quality()
 	for ally in _model.units:
-		var source := protection_source(ally, bearers, _model.rules.physical_reduction_cap)
+		var source := Simulation.Abilities.aura_source(ally, bearers)
 		if source:
 			var motion := Animator.profile_for(source.stats.id).active_motion()
 			if motion and motion.has_method(&"draw_protection"):
 				motion.draw_protection(self, _ground_foot(ally), _clock, ally.side, quality)
 	draw_set_transform(Vector2.ZERO)
-
-
-static func protection_source(ally: Unit, bearers: Array[Unit], cap: float) -> Unit:
-	if ally.hp <= 0.0 or ally.stats.physical_reduction >= cap:
-		return null
-	var strongest: Unit
-	for source in bearers:
-		if source == ally or source.side != ally.side or source.hp <= 0.0 or source.stats.aura_reduction <= 0.0:
-			continue
-		if strongest and strongest.stats.aura_reduction >= source.stats.aura_reduction:
-			continue
-		if source.position.distance_squared_to(ally.position) <= source.stats.aura_radius ** 2:
-			strongest = source
-	return strongest
 
 
 func _drawing_order() -> Array[Unit]:

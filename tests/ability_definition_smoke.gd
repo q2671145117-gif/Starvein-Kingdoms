@@ -14,6 +14,36 @@ const Figures := preload("res://scripts/combat/battle_figures.gd")
 const AUTHORED_FROST := preload("res://resources/units/frost_mage.tres")
 const STEP := 1.0 / 60.0
 
+# V3's approved basic values, plus the ordinary card order from the audio candidate.
+# The archive remains authoritative for every other pre-existing field.
+const ROSTER_FIELDS := ["cost", "population_cost", "max_hp", "damage", "interval", "display_order"]
+const ROSTER_V3 := {
+	"swordsman": [2, 1, 44, 8, 0.8, 0], "knight": [3, 2, 110, 6, 1.2, 1],
+	"archer": [3, 2, 40, 10, 1.2, 2], "spearman": [3, 2, 65, 10, 1.1, 3],
+	"light_cavalry": [4, 3, 85, 13, 1.2, 4], "crossbowman": [5, 3, 55, 22, 2.0, 5],
+	"catapult": [6, 4, 75, 24, 3.0, 6],
+	"magic_swordsman": [2, 1, 85, 14, 1.2, 0], "golem": [5, 4, 180, 18, 2.0, 1],
+	"mage": [3, 2, 55, 15, 2.0, 2], "frost_mage": [3, 2, 75, 13, 1.8, 3],
+	"griffin": [4, 3, 110, 18, 1.5, 4], "priest": [4, 2, 65, 0, 1.5, 5],
+	"fire_spirit": [5, 3, 85, 17, 1.8, 6],
+	"templar": [2, 1, 100, 12, 1.1, 0], "frost_giant": [5, 4, 230, 18, 1.8, 1],
+	"wyvern": [4, 3, 125, 18, 1.4, 2], "sky_warrior": [3, 2, 100, 15, 1.25, 3],
+	"thunder_giant": [5, 4, 185, 19, 1.9, 4], "phoenix": [5, 4, 100, 17, 1.7, 5],
+	"star_cannon": [6, 4, 90, 23, 2.8, 6],
+	"captain": [0, 5, 260, 22, 1.2, 0], "sharpshooter": [0, 5, 155, 24, 1.1, 0],
+	"archmage": [0, 6, 235, 30, 1.8, 0], "elf_queen": [0, 6, 260, 18, 1.8, 0],
+	"dragon_king": [0, 7, 300, 30, 2.0, 0], "star_queen": [0, 7, 290, 24, 1.7, 0],
+	"wuji_sword_immortal": [0, 7, 300, 28, 1.2, 0],
+}
+const HERO_V3 := {
+	"captain": {"aura_reduction": 0.18},
+	"sharpshooter": {"piercing_damage": 32.0, "piercing_interval": 9.0, "piercing_targets": 4},
+	"archmage": {"barrier_hp": 65.0, "storm_damage": 42.0, "storm_limit": 5, "storm_min_targets": 2, "storm_radius": 100.0},
+	"elf_queen": {"blessing_heal": 42.0},
+	"dragon_king": {"breath_cooldown": 11.0, "breath_damage": 45.0, "breath_limit": 5, "breath_radius": 150.0},
+	"star_queen": {"blessing_charges": -1, "blessing_cooldown": 0.0, "blessing_heal": 0.0, "blessing_shield": 0.0,
+		"blessing_shield_duration": 0.0, "blessing_threshold": 0.0, "support_limit": 4, "support_radius": 175.0},
+}
 
 enum RenderCase { MODEL_ONLY, DEFAULT_ART, FORCE_VECTOR, SPRITES }
 
@@ -188,12 +218,19 @@ func _test_frozen_catalog() -> void:
 		&"sky_warrior": "神谕天卫", &"thunder_giant": "雷霆泰坦", &"phoenix": "曜日神凰",
 		&"star_cannon": "天穹裁决者", &"dragon_king": "太古龙神", &"star_queen": "永恒星神",
 	}
-	for i in rows.size():
+	for i in m.unit_types.size():
 		var profile := m.unit_types[i]
-		var expected := defaults.duplicate()
-		expected.merge(rows[i], true)
+		var expected := {}
+		if i < rows.size():
+			expected = defaults.duplicate()
+			expected.merge(rows[i], true)
 		if renamed.has(profile.id):
 			expected["display_name"] = Parameters.scalar(renamed[profile.id])
+		for field in ROSTER_FIELDS.size():
+			expected[ROSTER_FIELDS[field]] = Parameters.scalar(ROSTER_V3[profile.id][field])
+		var ability_changes: Dictionary = HERO_V3.get(profile.id, {})
+		for key in ability_changes:
+			expected[key] = Parameters.scalar(ability_changes[key])
 		_check(profile.recruitable, "%s remains recruitable" % profile.id)
 		var actual := Parameters.parameters(profile)
 		for key in expected:
@@ -242,7 +279,7 @@ func _test_equipped_families() -> void:
 	for id: StringName in [&"frost_on_hit", &"area_hit", &"secondary_hit", &"burn_on_hit", &"chain_lightning",
 			&"charge", &"healing_attack", &"protection_aura", &"piercing_arrow", &"dragon_breath", &"barrier",
 			&"arcane_storm", &"forest_blessing", &"forest_ward", &"siege_charge", &"rebirth",
-			&"wuji_sword_art", &"sword_volley", &"sword_aegis"]:
+			&"wuji_sword_art", &"sword_volley", &"sword_aegis", &"royal_judgment", &"star_dome"]:
 		_check(seen.has(id), "authored roster actually equips " + String(id))
 
 
@@ -302,8 +339,10 @@ func _rendered_duel(mode: RenderCase, art: Profile) -> Array[PackedByteArray]:
 	var saw_effect := false
 	for tick in 155:
 		if tick == 10:
+			m._advance_miner(0, m.rules.collection_seconds)
 			var q := m.begin_question(0)
-			m.answer_question(0, q.token, q.correct)
+			_check(not q.is_empty() and m.answer_question(0, q.token, q.correct, q.ore_id) == &"correct",
+					"render comparison submits one real bound ore")
 		m.step(STEP)
 		if figures:
 			figures.advance_visuals(STEP)

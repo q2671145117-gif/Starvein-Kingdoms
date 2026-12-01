@@ -11,7 +11,7 @@ signal sword_landed(shot: SwordFlight.Shot)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
 signal health_restored(patient: Unit, amount: float)
-## The blessing's shield was actually accepted; healing is still reported after settlement.
+## Attach the caster's shield artwork only when the recipient actually accepts protection.
 signal blessing_shield_applied(caster: Unit, recipient: Unit)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
@@ -577,7 +577,10 @@ func _tick(delta: float) -> void:
 	# Eligibility is shared by every backliner and is stable throughout movement.
 	var screens: Array[Array] = [[], []]
 	var hits: Dictionary[Unit, float] = {}
+	var protectors: Array[Unit] = []
 	for unit in units:
+		if unit.stats.aura_reduction > 0.0:
+			protectors.append(unit)
 		teams[unit.side].append(unit)
 		var role := unit.stats.role
 		if role == Stats.Role.GUARD or role == Stats.Role.MELEE or role == Stats.Role.SIEGE:
@@ -626,11 +629,15 @@ func _tick(delta: float) -> void:
 		var target := targets[i]
 		if unit.sword_art and unit.hp > 0.0:
 			sword_flight.advance_formation(unit, target, teams[1 - unit.side], delta, skill_performed, skill_effect)
+		if unit.stats.judgment_limit > 0 and unit.effects.judgment_left <= 0.000001:
+			_try_royal_judgment(unit, teams[1 - unit.side], hits)
 		if unit.stats.breath_limit > 0:
 			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed)
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
 			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed)
-		if unit.stats.support_radius > 0:
+		if unit.stats.dome_cooldown > 0:
+			Magic.star_dome(unit, teams[unit.side], _show_skill_area, skill_performed, blessing_shield_applied)
+		elif unit.stats.support_radius > 0:
 			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed, blessing_shield_applied)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
@@ -664,9 +671,17 @@ func _tick(delta: float) -> void:
 	if defense and castle_hp[BLUE] > 0 and castle_hp[RED] > 0:
 		for arrow in defense.advance(delta, teams, ages):
 			var damage_type := Stats.Damage.PHYSICAL if arrow.age == Rules.Age.KNIGHT else Stats.Damage.MAGIC
-			var dealt := _damage_to(arrow.target, arrow.damage, damage_type)
+			var dealt := _damage_after_armor(arrow.target, arrow.damage, damage_type)
 			defense_hits[arrow.target] = defense_hits.get(arrow.target, 0.0) + dealt
 			hits[arrow.target] = hits.get(arrow.target, 0.0) + dealt
+	# Resolve coverage before removing any simultaneous casualties. All incoming
+	# damage, including direct spells and burns, receives the strongest aura once.
+	if not protectors.is_empty():
+		for victim: Unit in hits:
+			var before_aura := hits[victim]
+			hits[victim] = _protected_damage(victim, before_aura, protectors)
+			if defense_hits.has(victim) and before_aura > 0.0:
+				defense_hits[victim] *= hits[victim] / before_aura
 	for victim: Unit in hits:
 		var before := victim.hp
 		var was_alive := before > 0.0
@@ -907,8 +922,13 @@ func _front_in_contact(unit: Unit, guard: Unit, target: Unit, forward: int, scre
 	return minf(distance, guard.position.distance_squared_to(target.position)) <= lookout * lookout
 
 
-func _damage_to(victim: Unit, base: float, type: int, penetration := 0.0) -> float:
-	return Abilities.damage_to(victim, base, type, penetration, units, rules.physical_reduction_cap)
+func _damage_after_armor(victim: Unit, base: float, type: int, penetration := 0.0) -> float:
+	return Abilities.after_armor(victim, base, type, penetration, rules.physical_reduction_cap)
+
+
+func _protected_damage(victim: Unit, amount: float, protectors: Array[Unit]) -> float:
+	var source := Abilities.aura_source(victim, protectors)
+	return amount * (1.0 - source.stats.aura_reduction) if source else amount
 
 
 func normal_attack_cycle(profile: Stats) -> float:
@@ -995,7 +1015,7 @@ func _settle_sword(shot: SwordFlight.Shot, valid: bool, hits: Dictionary[Unit, f
 			raw *= stats.damage_multiplier_against(shot.target.stats.tags)
 			if shot.target.stats.layer & Stats.AIR:
 				raw *= stats.air_multiplier
-		hits[shot.target] = hits.get(shot.target, 0.0) + _damage_to(shot.target, raw, stats.damage_type, stats.armor_penetration)
+		hits[shot.target] = hits.get(shot.target, 0.0) + _damage_after_armor(shot.target, raw, stats.damage_type, stats.armor_penetration)
 	else:
 		var damage := roundi(shot.damage * stats.castle_multiplier)
 		castle_hp[shot.castle_side] = maxi(0, castle_hp[shot.castle_side] - damage)
@@ -1068,7 +1088,20 @@ func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats, mul
 	var raw := attack.damage * multiplier * attack.damage_multiplier_against(victim.stats.tags)
 	if victim.stats.layer & Stats.AIR:
 		raw *= attack.air_multiplier
-	hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, raw, attack.damage_type, attack.armor_penetration)
+	hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, raw, attack.damage_type, attack.armor_penetration)
+
+
+func _try_royal_judgment(unit: Unit, enemies: Array, hits: Dictionary[Unit, float]) -> void:
+	var stats := unit.stats
+	var targets := Magic.nearby(unit.position, enemies, stats.judgment_radius, stats.target_mask)
+	if targets.is_empty():
+		return
+	for index in mini(targets.size(), stats.judgment_limit):
+		var victim := targets[index]
+		hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, stats.judgment_damage, stats.damage_type, stats.armor_penetration)
+		skill_effect.emit(unit, &"royal_judgment", unit.visual_position(), victim.visual_position(), 0.0)
+	unit.effects.judgment_left = stats.judgment_cooldown
+	skill_performed.emit(unit, &"royal_judgment")
 
 
 func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float]) -> void:
@@ -1078,7 +1111,7 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 	if victims.is_empty():
 		return
 	for victim in victims:
-		hits[victim] = hits.get(victim, 0.0) + _damage_to(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
+		hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
 	unit.skill_left = unit.stats.piercing_interval
 	skill_performed.emit(unit, &"piercing")
 	var end: Vector2 = victims.back().visual_position()

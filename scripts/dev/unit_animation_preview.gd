@@ -94,7 +94,7 @@ func _select_unit(index: int) -> void:
 	unit_skills.clear()
 	if stats.recruitable:
 		for skill: StringName in SkillFields:
-			if stats.get(SkillFields[skill]) > 0:
+			if stats.get(SkillFields[skill]) > 0 or (skill == &"blessing" and stats.dome_cooldown > 0):
 				unit_skills.append(skill)
 	%Action.clear()
 	for key: StringName in ActionNames:

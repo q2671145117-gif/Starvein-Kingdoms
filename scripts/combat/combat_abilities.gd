@@ -4,18 +4,25 @@ const Unit := preload("res://scripts/combat/unit.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
 
 
-static func damage_to(target: Unit, base: float, type: int, penetration: float,
-		units: Array[Unit], physical_cap: float) -> float:
+static func after_armor(target: Unit, base: float, type: int, penetration: float, physical_cap: float) -> float:
 	if type != Stats.Damage.PHYSICAL:
 		return base
-	var aura := 0.0
-	for source in units:
-		if source.side != target.side or source == target or source.hp <= 0.0 or source.stats.aura_reduction <= aura:
+	var armor := clampf(target.stats.physical_reduction, 0.0, physical_cap)
+	return base * (1.0 - armor * (1.0 - penetration))
+
+
+static func aura_source(target: Unit, candidates: Array[Unit]) -> Unit:
+	if target.hp <= 0.0:
+		return null
+	var strongest: Unit
+	for source in candidates:
+		if source.side != target.side or source == target or source.hp <= 0.0 or source.stats.aura_reduction <= 0.0:
+			continue
+		if strongest and source.stats.aura_reduction <= strongest.stats.aura_reduction:
 			continue
 		if source.position.distance_squared_to(target.position) <= source.stats.aura_radius ** 2:
-			aura = source.stats.aura_reduction
-	var resistance := clampf(target.stats.physical_reduction + aura, 0.0, physical_cap)
-	return base * (1.0 - resistance * (1.0 - penetration))
+			strongest = source
+	return strongest
 
 
 ## First contacts along a finite straight projectile, including the target's body radius.

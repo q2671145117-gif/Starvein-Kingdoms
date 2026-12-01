@@ -68,27 +68,27 @@ func _blessing(side: int, stronger: bool) -> void:
 	patient.hp = 40
 	flyer.hp = 30
 	if stronger:
-		patient.effects.shield(44, 6)
+		patient.effects.shield(65, 6)
 	_step()
 	var effect := _effect(&"blessing")
 	if not effect:
 		return
 	var painter := Art.profile_for(queen.stats.id).active_motion()
-	_check(queen.blessings_remaining == 5 and patient.hp == 66 and flyer.hp == 52,
-			"healing, cap and one use of the blessing stay independent of shield acceptance")
+	_check(queen.effects.dome_left == 12 and patient.hp == 40 and flyer.hp == 30,
+			"successful star dome starts its cooldown without healing recipients")
 	_check(effect.motion != null and effect.motion == painter and effect.end.is_equal_approx(picture._ground_foot(queen)),
 			"one celestial cast at its real support area")
 	if stronger:
-		_check(accepted.is_empty() and patient.effects.shield_hp == 44
+		_check(accepted == [[queen, flyer]] and patient.effects.shield_hp == 65
 				and picture._state_for(patient).blessing_shield_motion == null,
 				"a stronger shield keeps its material and receives no false stellar shield")
 	else:
-		_check(accepted == [[queen, patient]] and patient.effects.shield_hp == 20
+		_check(accepted.has([queen, patient]) and patient.effects.shield_hp == 55
 				and picture._state_for(patient).blessing_shield_motion == painter, "the true shield recipient receives its own mark")
-		_check(picture._state_for(flyer).blessing_shield_motion == null and flyer.effects.shield_hp == 0,
-				"a second healed ally has no fictitious shield")
+		_check(accepted.has([queen, flyer]) and picture._state_for(flyer).blessing_shield_motion == painter and flyer.effects.shield_hp == 55,
+				"the second real shield recipient also receives the stellar mark")
 		picture.advance_visuals(DT)
-		_check(accepted.size() == 1, "view time cannot repeat a grant")
+		_check(accepted.size() == 2, "view time cannot repeat a grant")
 
 
 func _strike(attacker: U, victim: U) -> void:
@@ -107,7 +107,7 @@ func _bird(side: int) -> void:
 	var flame := _effect(&"rebirth")
 	if not flame:
 		return
-	_check(flame.rebirth_unit == bird and flame.motion != null and bird.reborn and bird.hp == 18,
+	_check(flame.rebirth_unit == bird and flame.motion != null and bird.reborn and bird.hp == roundi(bird.stats.max_hp * bird.stats.rebirth_ratio),
 			"rebirth starts on the actual lethal hit while the bird is already alive")
 	bird.position += Vector2(17, 8)
 	picture.advance_visuals(DT)
@@ -135,7 +135,7 @@ func _dragon(side: int) -> void:
 	if not ray:
 		return
 	var profile := Art.profile_for(dragon.stats.id)
-	_check(ray.motion != null and ray.motion.has_method(&"skill_release_anchor") and target.hp == target.stats.max_hp - 26,
+	_check(ray.motion != null and ray.motion.has_method(&"skill_release_anchor") and target.hp == target.stats.max_hp - dragon.stats.breath_damage,
 			"dragon uses a painted mouth for a real nonzero cone hit")
 	# The unit can move/bob after the event, so compare against a second observation at the current pose.
 	var origin := dragon.visual_position()
@@ -165,8 +165,8 @@ func _gate(side: int) -> void:
 		var profile := Art.profile_for(engine.stats.id)
 		var timing := engine.stats.attack_timing
 		var core := Art.weapon_point(profile, 0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
-		_check(beam.motion != null and arena.castle_hp[castle_side] == 256,
-				"one charged beam accompanies the existing 44 castle damage")
+		_check(beam.motion != null and arena.castle_hp[castle_side] == 300 - roundi(engine.stats.damage * engine.stats.castle_multiplier) - engine.stats.siege_charge_damage,
+				"one charged beam accompanies the actual charged castle damage")
 		_check(beam.start.distance_to(picture._unit_attachment(engine) * core) < 1 and
 				beam.end == Figures.CastleLayout.gate_impact(castle_side,gate,arena.ages[castle_side]),
 				"beam travels from the floating core to the correct door")
@@ -187,7 +187,7 @@ func _aim(side: int) -> void:
 	var muzzle := Art.weapon_point(profile,0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio,state.release_aim)
 	var shot: Figures.VisualEffect = picture._effects.back()
 	_check(shot.start.distance_to(picture._unit_attachment(guard) * muzzle) < 1 and
-			shot.end.distance_to(picture.visual_hit_point(flyer)) < 1 and flyer.hp == flyer.stats.max_hp-15,
+			shot.end.distance_to(picture.visual_hit_point(flyer)) < 1 and flyer.hp == flyer.stats.max_hp - guard.stats.damage * guard.stats.air_multiplier,
 			"the tilted golden spear reaches this flying target on the damaging frame")
 	var upper := Art.weapon_point(profile,0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio,Vector2(100,-110))
 	var lower := Art.weapon_point(profile,0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio,Vector2(100,18))

@@ -62,17 +62,17 @@ func _armed_contacts(side: int) -> void:
 		model.step(DT)
 		match kind:
 			K.FROST_GIANT:
-				_check(main.hp == 4990 and main.effects.frost_left == 2.0
+				_check(main.hp == 4982 and main.effects.frost_left == 2.0
 						and main.effects.frost_speed == 0.75 and is_equal_approx(main.effects.frost_interval, 1.1),
 						label + ": the actual physical contact applies the original two-second chill")
 			K.WYVERN:
-				_check(main.hp == 4982 and source.charge_run == 0.0 and source.charge_left == 6.0,
+				_check(main.hp == 4973 and source.charge_run == 0.0 and source.charge_left == 6.0,
 						label + ": the real dive consumes one banked charge at contact")
 			K.SKY_WARRIOR:
-				_check(main.hp == 4985 and source.stats.layer == Sim.Stats.GROUND,
-						label + ": a grounded attacker deals exactly fifteen to airborne prey")
+				_check(main.hp == 4977.5 and source.stats.layer == Sim.Stats.GROUND,
+						label + ": a grounded attacker deals 22.5 damage to airborne prey")
 			K.THUNDER_GIANT:
-				_check(main.hp == 4987 and second.hp == 4991 and third.hp == 4994
+				_check(main.hp == 4981 and second.hp == 4991 and third.hp == 4994
 						and jumps == [second.visual_position(), third.visual_position()]
 						and casts == [&"chain"] and source.effects.chain_left == 6.0,
 						label + ": exactly two hops settle their own recipients on ordinary release")
@@ -94,10 +94,10 @@ func _gate(side: int) -> void:
 	_to_contact(model, cannon, null, 1-side)
 	_check(model.castle_hp[1-side] == 300 and draws.is_empty(), "gate %d retains HP before charged contact" % side)
 	model.step(DT)
-	_check(model.castle_hp[1-side] == 256 and cannon.effects.siege_left == 8.0 and draws == [&"siege"],
-			"gate %d takes the ordinary 28 plus the single ready 16 bonus" % side)
+	_check(model.castle_hp[1-side] == 244 and cannon.effects.siege_left == 8.0 and draws == [&"siege"],
+			"gate %d takes the ordinary 40 plus the single ready 16 bonus" % side)
 	model.step(DT)
-	_check(model.castle_hp[1-side] == 256 and draws.size() == 1, "the painted gate beam cannot repeat its bonus")
+	_check(model.castle_hp[1-side] == 244 and draws.size() == 1, "the painted gate beam cannot repeat its bonus")
 
 
 func _skill_in_windup(side: int, kind: int) -> void:
@@ -131,10 +131,10 @@ func _skill_in_windup(side: int, kind: int) -> void:
 	var base_hp := enemy.hp
 	match kind:
 		K.DRAGON_KING:
-			_check(base_hp == 4974 and caster.effects.breath_left == 10, label + ": one real breath before ordinary contact")
+			_check(base_hp == 4955 and caster.effects.breath_left == 11, label + ": one real breath before ordinary contact")
 		K.STAR_QUEEN:
-			_check(guard.hp == 66 and guard.effects.shield_hp == 20 and caster.blessings_remaining == 5
-					and caster.effects.blessing_left == 7.5, label + ": the actual recipient gains one heal and one shield")
+			_check(guard.hp == 40 and guard.effects.shield_hp == 55
+					and caster.effects.dome_left == 12, label + ": the actual recipient gains the stellar shield without healing")
 		K.TEMPLAR:
 			_check(caster.hp == 30 and caster.effects.shield_hp == 16 and caster.effects.barrier_left == 12,
 					label + ": the independently raised shield applies exactly once")
@@ -164,10 +164,10 @@ func _two_lives(side: int) -> void:
 	phoenix.begin_attack(foe, -1, model.normal_attack_cycle(phoenix.stats))
 	phoenix.effects.ignite(foe, DT, DT, 2.0)
 	model.step(DT)
-	_check(phoenix.reborn and phoenix.hp == 18 and not phoenix.is_attacking() and births == [phoenix]
-			and deaths.is_empty() and model.population_used(side) == 1 and foe.hp == 5000,
+	_check(phoenix.reborn and phoenix.hp == 35 and not phoenix.is_attacking() and births == [phoenix]
+			and deaths.is_empty() and model.population_used(side) == 4 and foe.hp == 5000,
 			"phoenix %d: first lethal step cancels the wing strike and consumes its only rebirth" % side)
-	phoenix.effects.ignite(foe, DT, DT, 20.0)
+	phoenix.effects.ignite(foe, DT, DT, 40.0)
 	model.step(DT)
 	_check(births == [phoenix] and deaths == [phoenix] and model.population_used(side) == 0,
 			"phoenix %d: second lethal step releases its slot and only the real death fires" % side)

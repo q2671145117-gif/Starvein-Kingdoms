@@ -80,8 +80,8 @@ func _test_math_and_ages() -> void:
 	model.set_auto_kind(0, KIND.MAGE)
 	model.set_auto_enabled(0, true)
 	model.step(TICK)
-	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 8,
-		"automatic recruitment uses a newly unlocked unit and pays two crystals")
+	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE and model.crystals[0] == 7,
+		"automatic recruitment uses a newly unlocked unit and pays three crystals")
 	model.set_auto_enabled(0, false)
 	_check(not model.is_unlocked(0, KIND.TEMPLAR), "legendary recruits wait for their gate")
 	model._gain_experience(0, 78, &"math") # The successful mage summon contributed one XP.
@@ -89,7 +89,7 @@ func _test_math_and_ages() -> void:
 	model._gain_experience(0, 1, &"combat")
 	_check(model.experience[0] == 150 and model.ages[0] == AGE.LEGENDARY
 		and advancements.back() == [0, AGE.MAGIC, AGE.LEGENDARY] and model.units.size() == 1
-		and model.castle_hp == original_health and model.crystals == [8, 4], "legendary age advances existing units without healing or free rewards")
+		and model.castle_hp == original_health and model.crystals == [7, 4], "legendary age advances existing units without healing or free rewards")
 	_check(model.is_unlocked(0, KIND.TEMPLAR) and not model.is_unlocked(0, KIND.GOLEM), "the third roster replaces the second at 150 XP")
 	model._gain_experience(0, 1, &"combat")
 	_check(advancements.size() == 2 and model.units.size() == 1, "further XP cannot replay upgrades or spawn units")
@@ -190,7 +190,7 @@ func _test_computer() -> void:
 	# The next hard AI decision falls before the next ore can reach the castle.
 	model.step(2.6)
 	_check(model.units.size() == 1 and model.units[0].kind == KIND.MAGE
-		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - 2,
+		and model.cooldown_left(1, KIND.MAGE) > 0.0 and model.crystals[1] == stock - model.unit_types[KIND.MAGE].cost,
 		"CPU pays for the magic unit and starts its original cooldown on unlock")
 	model.winner = 0
 	model.step(20.0)

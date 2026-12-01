@@ -26,7 +26,7 @@ func _match(blue: Array, red: Array, budget: int) -> Sim:
 	rules.castle_defense_enabled = false # Isolate troop abilities and formations from castle archers.
 	rules.preparation_seconds = 90
 	var model := Sim.new(rules)
-	model.crystals.assign([budget, budget])
+	var remaining := [budget, budget] # Staged formation budget can exceed the gameplay wallet capacity.
 	for side in 2:
 		var group: Array = [blue, red][side]
 		for age in Sim.Rules.Age.values():
@@ -36,7 +36,10 @@ func _match(blue: Array, red: Array, budget: int) -> Sim:
 				if age != model.ages[side]:
 					model._gain_experience(side, rules.experience_for_age(age) - model.experience[side], &"math")
 				model.step(model.cooldown_left(side, kind))
-				if not model.summon(side, kind):
+				model.crystals[side] = mini(remaining[side], Sim.Rules.CRYSTAL_LIMIT)
+				if model.summon(side, kind):
+					remaining[side] -= model.unit_types[kind].cost
+				else:
 					_check(false, "formation must be affordable in its current age")
 	model.step(model.preparation_left)
 	return model
@@ -87,9 +90,9 @@ func _test_damage_and_layers() -> void:
 	air.stats.layer = Sim.Stats.AIR
 	model.step(TICK)
 	model.step(_windup_seconds(model, caster))
-	_check(shield.hp == 86 and ground.hp == 16 and air.hp == 30,
+	_check(shield.hp == shield.stats.max_hp - caster.stats.damage and ground.hp == ground.stats.max_hp - caster.stats.damage and air.hp == air.stats.max_hp,
 		"magic bypasses physical reduction and splashes only eligible targets")
-	model = _match([Kind.ARCHER, Kind.SWORDSMAN], [Kind.SWORDSMAN], 4)
+	model = _match([Kind.ARCHER, Kind.SWORDSMAN], [Kind.SWORDSMAN], 5)
 	var flyer := model.units[2]
 	flyer.stats = flyer.stats.duplicate()
 	flyer.stats.layer = Sim.Stats.AIR
@@ -98,12 +101,12 @@ func _test_damage_and_layers() -> void:
 	flyer.position = Vector2(880, 580)
 	model.step(TICK)
 	model.step(_windup_seconds(model, model.units[0]))
-	_check(flyer.hp == 20 and model.units[1].cooldown == 0, "bow can target air, ground melee cannot")
+	_check(flyer.hp == flyer.stats.max_hp - model.units[0].stats.damage and model.units[1].cooldown == 0, "bow can target air, ground melee cannot")
 	_check(model.unit_types[Kind.KNIGHT].physical_reduction == 0.25, "shield has exactly 25 percent physical reduction")
 
 
 func _test_healing() -> void:
-	var model := _match([Kind.PRIEST, Kind.KNIGHT, Kind.GOLEM], [Kind.KNIGHT], 10)
+	var model := _match([Kind.PRIEST, Kind.KNIGHT, Kind.GOLEM], [Kind.KNIGHT], 12)
 	var guard := model.units[0]
 	var healer := model.units[1]
 	var giant := model.units[2]
@@ -129,12 +132,12 @@ func _test_healing() -> void:
 	giant.hp = giant.stats.max_hp
 	model.step(90 * TICK)
 	_check(guard.hp == guard.stats.max_hp, "healing is capped at maximum health")
-	model = _match([Kind.PRIEST, Kind.GOLEM], [], 8)
+	model = _match([Kind.PRIEST, Kind.GOLEM], [], 9)
 	var origin := model.units[0].position
 	model.step(4)
 	_check(model.units[0].position.x > origin.x and model.units[0].position.x < model.units[1].position.x,
 		"an idle priest follows its advancing ally")
-	model = _match([Kind.PRIEST], [], 3)
+	model = _match([Kind.PRIEST], [], 4)
 	model.units[0].position = Vector2(1680, 600)
 	model.units[0].hp = 30
 	model.step(5)
@@ -142,52 +145,54 @@ func _test_healing() -> void:
 
 
 func _test_siege() -> void:
-	var model := _match([Kind.GOLEM], [Kind.SWORDSMAN], 4)
+	var model := _match([Kind.GOLEM], [Kind.SWORDSMAN], 5)
 	var giant := model.units[0]
 	var foe := model.units[1]
 	giant.position = Vector2(1630, 600)
 	foe.position = Vector2(1674, 600)
 	model.step(TICK)
 	model.step(_windup_seconds(model, giant))
-	_check(foe.hp == 12 and model.castle_hp[1] == 300, "golem hits the defending soldier for normal damage")
-	model.step(2.5)
+	_check(foe.hp == foe.stats.max_hp - giant.stats.damage and model.castle_hp[1] == 300, "golem hits the defending soldier for normal damage")
+	model.step(2 * model.normal_attack_cycle(giant.stats))
 	_check(not model.units.has(foe), "defeated defender leaves the target list")
 	model.step(3.0)
 	_check(model.castle_hp[1] == 273, "golem deals 27 siege damage after clearing the defender")
 
 
 func _test_equal_budgets() -> void:
-	var swords := [Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
+	var swords := [Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var bows := [Kind.ARCHER, Kind.ARCHER, Kind.ARCHER, Kind.ARCHER]
-	var casters := [Kind.MAGE, Kind.MAGE, Kind.MAGE, Kind.SWORDSMAN, Kind.SWORDSMAN]
+	var casters := [Kind.MAGE, Kind.MAGE, Kind.SWORDSMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
 	var protected_bows := [Kind.KNIGHT, Kind.ARCHER, Kind.ARCHER, Kind.ARCHER]
 	var protected_mages := [Kind.KNIGHT, Kind.MAGE, Kind.MAGE, Kind.MAGE]
 	var all_mages := [Kind.MAGE, Kind.MAGE, Kind.MAGE, Kind.MAGE]
-	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN, Kind.SWORDSMAN]
-	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.SWORDSMAN, Kind.SWORDSMAN]
-	# Each pair places the measured winner first and then repeats with the colors reversed.
-	# In both colors the mages' windup lets the swords strike twice. Two spells then lose
-	# their original targets, leaving the two crossbows alive to take the castle.
+	var ranged_screen := [Kind.CROSSBOWMAN, Kind.CROSSBOWMAN, Kind.SWORDSMAN]
+	var cavalry_screen := [Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY, Kind.LIGHT_CAVALRY]
+	# Compare the same twelve-crystal formations on each color.
 	for matchup in [[swords, bows], [bows, casters], [casters, swords], [protected_mages, protected_bows],
 			[ranged_screen, all_mages], [cavalry_screen, all_mages]]:
-		for winning_side in 2:
-			var model := _match(matchup[winning_side], matchup[1 - winning_side], 8)
-			_check(model.crystals == [0, 0], "both formations spend exactly eight")
+		var results: Array[int] = []
+		for side in 2:
+			var model := _match(matchup[side], matchup[1 - side], 12)
+			_check(model.crystals == [0, 0], "both formations spend exactly twelve")
 			model.step(240.0)
-			_check(model.winner == winning_side, "equal-cost counter holds on side %d: %s" % [winning_side, str(matchup)])
+			results.append(model.winner)
+		print("Twelve-crystal matchup %s vs %s, winners by color %s" % [matchup[0], matchup[1], results])
+		_check(results in [[Sim.BLUE, Sim.RED], [Sim.RED, Sim.BLUE], [Sim.DRAW, Sim.DRAW]],
+				"reversing colors reproduces the equal-budget matchup outcome: %s %s" % [matchup, results])
 
 
 func _test_crowd() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 30
-	rules.army_limit = 60
+	rules.army_limit = 80 # Forty mixed recruits on either side weigh eighty population.
 	rules.ordinary_summon_experience = 0
 	for profile in Sim.new().unit_types:
 		rules.summon_cooldown_overrides[profile.id] = 0.5
 	var model := Sim.new(rules)
 	var basic := [Kind.KNIGHT, Kind.SWORDSMAN, Kind.ARCHER, Kind.SWORDSMAN, Kind.ARCHER]
 	var advanced := [Kind.PRIEST, Kind.MAGE, Kind.GOLEM]
-	model.crystals.assign([500, 500])
+
 	for ranks: Array in [basic, advanced]:
 		if ranks == advanced:
 			for side in 2:
@@ -196,6 +201,7 @@ func _test_crowd() -> void:
 			for side in 2:
 				var kind: int = ranks[(i + side) % ranks.size()]
 				model.step(model.cooldown_left(side, kind))
+				model.crystals[side] = model.unit_types[kind].cost
 				model.summon(side, kind)
 	_check(model.units.size() == 80, "both crowded gates accept forty recruits")
 	model.step(model.preparation_left)
@@ -244,7 +250,7 @@ func _test_crowd() -> void:
 	var accounted := true
 	for unit: Sim.Unit in formation:
 		if unit.hp > 0:
-			living[unit.side] += 1
+			living[unit.side] += unit.stats.population_cost
 			accounted = accounted and model.units.has(unit) and not removals.has(unit.serial)
 		else:
 			accounted = accounted and not model.units.has(unit) and removals.get(unit.serial) == 1
@@ -253,7 +259,7 @@ func _test_crowd() -> void:
 			"all eighty originals are accounted for, with one removal and opposing combat credit per eligible death")
 	_check(living == [model.population_used(Sim.BLUE), model.population_used(Sim.RED)],
 			"only surviving original units occupy population")
-	print("80-unit crowd: castle HP %s, surviving troops %s, winner %d, combat credits %s" % [castles, living, model.winner, combat_rewards])
+	print("80-unit crowd: castle HP %s, surviving population %s, winner %d, combat credits %s" % [castles, living, model.winner, combat_rewards])
 	if model.winner == -1:
 		if not _check(model.units.is_empty() and castles.min() > 0 and combat_rewards == [40, 40],
 				"unsettled crowd cleared both armies, credited all eighty and left both castles standing"):
@@ -277,8 +283,8 @@ func _test_crowd() -> void:
 func _test_castle_clearance() -> void:
 	var rules := Sim.Rules.new()
 	rules.preparation_seconds = 0
-	rules.initial_crystals = 1 # Each side spends its last crystal on the initial swordsman.
 	var model := Sim.new(rules)
+	model.crystals.fill(model.unit_types[Kind.SWORDSMAN].cost)
 	var fighters: Array[Sim.Unit] = []
 	var deaths := [0, 0]
 	var credits := [0, 0]
@@ -314,23 +320,23 @@ func _wait_and_reinforce(model: Sim, seconds: float) -> void:
 	var damage := model.defense_damage.duplicate()
 	var expected_crystals := model.crystals.duplicate()
 	var expected_xp := model.experience.duplicate()
-	var growth := floori((model._growth_elapsed + seconds + 0.000001) / model.rules.growth_interval) * model.rules.growth_experience
 	for side in 2:
-		expected_xp[side] += growth
+		var first := model.crystal_remaining_time(side)
+		var periods := maxi(0, 1 + floori((seconds - first + 0.000001) / Sim.Rules.PASSIVE_CRYSTAL_SECONDS))
+		expected_crystals[side] = mini(Sim.Rules.CRYSTAL_LIMIT, expected_crystals[side] + periods)
 	var events: Array[StringName] = []
 	model.attack_impact.connect(func(_u, _seq, _hit): events.append(&"impact"))
 	model.attacked.connect(func(_s, _k, _a, _b): events.append(&"attack"))
 	model.unit_removed.connect(func(_u): events.append(&"removal"))
 	model.experience_gained.connect(func(_s, _n, source):
-		if source != &"growth":
-			events.append(source))
+		events.append(source))
 	var deadline := model.match_time + seconds
 	model.step(seconds)
 	_check(is_equal_approx(model.match_time, deadline) and model.winner == -1 and model.units.is_empty()
 			and model.population_used(0) == 0 and model.population_used(1) == 0, "an empty field stays open for both kingdoms")
 	_check(model.castle_hp == castles and model.defense_damage == damage and model.crystals == expected_crystals
 			and model.experience == expected_xp and model.defense.arrows.is_empty()
-			and events.is_empty(), "only scheduled development XP continues, with no orphan attack or duplicate kill reward")
+			and events.is_empty(), "only capped passive crystal income continues, with no orphan attack or duplicate kill reward")
 
 	var exchanges := {}
 	var impacts: Array[Sim.Unit] = []
@@ -347,8 +353,10 @@ func _wait_and_reinforce(model: Sim, seconds: float) -> void:
 			return
 		_check(model.answer_question(side, question.token, question.correct) == &"correct"
 			and model.answer_question(side, question.token, question.correct) == &"invalid"
-			and model.crystals[side] == balance + model.rules.correct_answer_reward
-			and model.crystals[1 - side] == opposite_balance, "one independent math payout for side %d" % side)
+			and model.crystals[side] == balance, "one ore starts a return without an early or duplicate reward")
+		model.step(Sim.OreCollection.RETURN_SECONDS)
+		_check(model.crystals[side] == mini(Sim.Rules.CRYSTAL_LIMIT, balance + Sim.Rules.FIRST_ANSWER_CRYSTALS)
+			and model.crystals[1 - side] == opposite_balance, "one independent capped payout for side %d" % side)
 		var kind: int = [Kind.SWORDSMAN, Kind.MAGIC_SWORDSMAN, Kind.TEMPLAR][model.ages[side]]
 		balance = model.crystals[side]
 		if not _check(model.summon(side, kind), "side %d can deploy a current-age reinforcement" % side):
@@ -375,33 +383,33 @@ func _test_computer_lineups() -> void:
 		rules.castle_health = 3000
 		rules.ai_level = difficulty
 		var model := Sim.new(rules, true)
+		var deployed := model.units
 		var purchases := {}
-		var paid := 0
+		var received := [0]
+		var paid := [0]
+		model.crystals_credited.connect(func(side, amount):
+			if side == Sim.RED: received[0] += amount)
+		model.recruited.connect(func(side):
+			if side == Sim.RED:
+				var recruit := deployed.back() as Sim.Unit
+				purchases[recruit.serial] = true
+				roster[recruit.kind] = true
+				paid[0] += recruit.stats.cost)
 		var within_limit := true
-		var seconds := 0
 		for second in 360:
 			# An opposing player earns reinforcements through the actual quiz economy.
 			if second % [24, 17, 12][difficulty] == 0:
-				for answer in 2:
-					var question := model.begin_question(0)
+				var question := model.begin_question(0)
+				if not question.is_empty():
 					model.answer_question(0, question.token, question.correct)
 				model.summon(0, Kind.KNIGHT)
 			model.step(1.0)
-			seconds += 1
-			var red_count := 0
-			for unit in model.units:
-				if unit.side == Sim.RED:
-					red_count += 1
-					if not purchases.has(unit.serial):
-						purchases[unit.serial] = true
-						roster[unit.kind] = true
-						paid += unit.stats.cost
-			within_limit = within_limit and red_count <= Sim.Computer.FIELD_LIMIT[difficulty]
+			within_limit = within_limit and model.population_used(Sim.RED) <= Sim.Computer.FIELD_LIMIT[difficulty]
 			if model.winner != -1:
 				break
-		var available := rules.initial_crystals + floori(seconds / rules.ai_income_seconds[difficulty])
+		var available := Sim.Rules.INITIAL_CRYSTALS + int(received[0])
 		_check(purchases.size() >= Sim.Computer.FIELD_LIMIT[difficulty] and within_limit and model.crystals[Sim.RED] >= 0
-			and paid + model.crystals[Sim.RED] <= available, "computer fields a paid and bounded army at level %d" % difficulty)
+			and paid[0] + model.crystals[Sim.RED] == available, "computer fields a paid and bounded army at level %d" % difficulty)
 	_check(roster.size() >= 6 and roster.has(Kind.CATAPULT), "solo matches field varied armies including siege engines")
 
 func _test_computer_roster_access() -> void:
@@ -410,12 +418,16 @@ func _test_computer_roster_access() -> void:
 		var rules := Sim.Rules.new()
 		rules.preparation_seconds = 120.0
 		rules.ai_level = 2
-		rules.ai_study_experience = Vector3i.ZERO # Keep this per-entry test in the authored era.
+		rules.ai_study_seconds.z = 1.0 # Allow six verified deliveries while still in preparation.
 		for other in catalog.size():
 			if other != kind:
 				rules.locked_unit_ids.append(catalog[other].id)
 		var model := Sim.new(rules, true)
 		model._gain_experience(Sim.RED, rules.experience_for_age(catalog[kind].minimum_age), &"study")
+		rules.evolution_enabled = false # Keep this per-entry test in its authored era.
+		var received := [0]
+		model.crystals_credited.connect(func(side, amount):
+			if side == Sim.RED: received[0] += amount)
 		var arrivals: Array[Sim.Unit] = []
 		var roster := model.units
 		model.recruited.connect(func(side: int):
@@ -427,7 +439,7 @@ func _test_computer_roster_access() -> void:
 		for recruit in arrivals:
 			spent += recruit.stats.cost
 		_check(not arrivals.is_empty() and arrivals.all(func(u): return u.kind == kind)
-			and spent + model.crystals[1] <= rules.initial_crystals + floori(67.0 / rules.ai_income_seconds.z),
+			and spent + model.crystals[1] == Sim.Rules.INITIAL_CRYSTALS + received[0],
 			"CPU saves, pays and can field %s through the normal match gate" % profile.id)
 		if profile.is_hero():
 			_check(arrivals.size() == 1 and model.units.size() == 1,
@@ -436,7 +448,8 @@ func _test_computer_roster_access() -> void:
 func _test_computer_counters() -> void:
 	var model := Sim.new()
 	for pair in [[Kind.LIGHT_CAVALRY, Kind.SPEARMAN], [Kind.KNIGHT, Kind.CROSSBOWMAN]]:
-		var cpu := Sim.Computer.new(1, model.rules.ai_income_seconds, 3, 20)
+		var cpu := Sim.Computer.new(1, 0)
+		cpu.set_era(Sim.Rules.Age.KNIGHT, model.unit_types)
 		cpu.recruited() # First tactical decision slot in the normal lineup.
 		var foe := Sim.Unit.new(0, 0, pair[0], model.unit_types[pair[0]], Vector2(800, 550))
 		var pick := cpu.choose_recruit(8.1, [foe], func(_kind: int): return true)

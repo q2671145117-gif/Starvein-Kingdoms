@@ -14,7 +14,8 @@ target_rule = 1
 [sub_resource type="Resource" id="ability_forest_blessing"]
 script = ExtResource("forest_blessing")
 blessing_cooldown = 12.0
-blessing_heal = 30.0
+blessing_heal = 42.0
+blessing_limit = 5
 blessing_threshold = 0.75
 
 [sub_resource type="Resource" id="ability_forest_ward"]
@@ -30,15 +31,15 @@ attack_timing = SubResource("NormalAttack")
 id = &"elf_queen"
 display_name = "精灵女王"
 role = 2
-max_hp = 220
-damage = 15
+max_hp = 260
+damage = 18
 interval = 1.8
 reach = 177.0
 speed = 109.0
 summon_cooldown = 40.0
 minimum_age = 1
 cost = 0
-population_cost = 5
+population_cost = 6
 damage_type = 1
 tags = 16
 target_mask = 3

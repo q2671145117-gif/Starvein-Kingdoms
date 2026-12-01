@@ -21,10 +21,10 @@ func _run() -> void:
 		_check(rig.unit_id==id and rig.canvas_size==profile.standee_for(0).get_size(),"%s registers its unmodified right-facing source painting" % id)
 		_check(stats.layer==Sim.Stats.AIR and stats.can_target(Sim.Stats.GROUND) and stats.can_target(Sim.Stats.AIR)==(i!=0),"%s painted silhouette preserves the actual air/ground masks" % id)
 		_check(rig.parts.size()==[3,9,4][i] and rig.parts.has("near") and rig.parts.has("far") and rig.parts.has("body"),"%s has the expected registered planes" % id)
-		var instant: int=[21,32,42][i]
 		var hit:=stats.attack_timing.hit_ratio
 		var end:=stats.attack_timing.follow_through_end_ratio
 		var step:=1.0/(60*sim.normal_attack_cycle(stats))
+		var instant := ceili(hit / step - 0.000001)
 		_check(Anim.frame_for(profile,&"attack",0,(instant-1)*step,hit,end)<Wings.CONTACT,"%s cannot enter the contact pose one tick early" % id)
 		_check(Anim.frame_for(profile,&"attack",0,instant*step,hit,end)==Wings.CONTACT,"%s contact synchronized to physical step %d" % [id,instant])
 		_check(motion.release_anchor(profile).is_equal_approx(Anim.weapon_point(profile,0,instant*step,hit,end)),"%s registered mouth is attached to the real reached key" % id)
@@ -64,7 +64,7 @@ func _run() -> void:
 					[0,0,1,1,2,2,3,3],"one real rebirth has four successive phases without repeated triggers")
 			var feather:=Sim.Unit.new(1,0,KINDS[i],stats,Vector2(700,600))
 			feather.hp=0
-			_check(feather.try_rebirth(sim.rules.attack_interval_scale) and feather.hp==18 and feather.reborn,"actual first lethal damage begins new life at 18 HP without waiting for its artwork")
+			_check(feather.try_rebirth(sim.rules.attack_interval_scale) and feather.hp==roundi(stats.max_hp * stats.rebirth_ratio) and feather.reborn,"actual first lethal damage restores the configured share of maximum HP without waiting for its artwork")
 			feather.hp=0
 			_check(not feather.try_rebirth(sim.rules.attack_interval_scale) and feather.hp==0,"the following lethal strike takes the true death path")
 		if id==&"dragon_king":
@@ -72,7 +72,7 @@ func _run() -> void:
 			var mouth:=rect.position+Wings.body(rig,rig.mouth,Wings.posture(rig,&"breath",0))*rect.size/rig.canvas_size
 			_check(motion.skill_release_anchor(profile,&"breath").is_equal_approx(mouth) and not mouth.is_equal_approx(profile.effect_anchor),
 					"heavenly fan uses the actual registered and extended muzzle instead of the old fixed anchor")
-			_check(stats.breath_limit==4 and stats.breath_damage==26 and stats.breath_radius==140 and stats.breath_half_angle==35 and stats.breath_cooldown==10, "fan reuses the exact authored cone, damage cap and timer")
+			_check(stats.breath_limit==5 and stats.breath_damage==45 and stats.breath_radius==150 and stats.breath_half_angle==35 and stats.breath_cooldown==11, "fan reuses the exact authored cone, damage cap and timer")
 	for texture: Texture2D in [Wings.WIND,Wings.CLAW,Wings.SUN,Wings.EGG,Wings.FEATHER,Wings.BOLT,Wings.BREATH,Wings.STAR]:
 		var img:=texture.get_image()
 		_check(img.get_used_rect().size.x>95 and img.get_used_rect().size.y>57 and img.get_pixel(0,0).a<.19,
@@ -103,7 +103,7 @@ func _check_moving_mouth(side: int) -> void:
 	view.advance_visuals(STEP)
 	var rays := view._effects.filter(func(e): return e.skill_key == &"breath")
 	if not _check(rays.size()==1 and emitted.size()==1 and view._state_for(dragon).action==&"attack"
-			and rock.hp==rock.stats.max_hp-26, "real breath, regular windup and damage in one tick, side %d" % side):
+			and rock.hp==rock.stats.max_hp-dragon.stats.breath_damage, "real breath, regular windup and damage in one tick, side %d" % side):
 		view.free()
 		return
 	var fx: Figures.VisualEffect = rays.front()
@@ -120,7 +120,7 @@ func _check_moving_mouth(side: int) -> void:
 		view.advance_visuals(STEP)
 	_check(exact, "plume stays attached to the actual winding-up jaw for 16 steps, side %d" % side)
 	_check(reach_stable, "mouth motion keeps the original cone direction and length on side %d" % side)
-	_check(emitted.size()==1 and rock.hp==rock.stats.max_hp-26,
+	_check(emitted.size()==1 and rock.hp==rock.stats.max_hp-dragon.stats.breath_damage,
 			"painting a moving plume produces no extra skill or ordinary damage, side %d" % side)
 	view.free()
 

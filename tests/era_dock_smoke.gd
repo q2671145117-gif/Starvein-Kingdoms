@@ -206,10 +206,10 @@ func _test_pages(resolution: Vector2i) -> void:
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
 	_touch_together(answer, _find("RedMage"))
-	_check(model.crystals == [4, 2] and model.collection_phase(0) == &"returning",
+	_check(model.crystals == [4, 1] and model.collection_phase(0) == &"returning",
 		"the other player can buy immediately while the blue ore is still travelling")
 	current_scene._physics_process(Match.OreCollection.RETURN_SECONDS)
-	_check(model.crystals == [6, 2] and model.units.size() == 3 and events == [[0,1],[1,1]],
+	_check(model.crystals == [6, 1] and model.units.size() == 3 and events == [[0,1],[1,1]],
 		"one child can answer while the other uses the newly opened magic roster")
 	model.rules.army_limit = 1
 	dock.refresh()
@@ -250,9 +250,12 @@ func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 			_check(clear and dock.get_global_rect().encloses(rect),
 				"%s has its own single-row touch target at %s" % [card.name, resolution])
 			var entry := card.get_node("HeroCharge" if stats.is_hero() else "CrystalCost") as Control
+			var population := card.get_node("PopulationCost/Count") as Label
 			var amount_ok: bool = entry.get("filled") == Match.Rules.HERO_PROGRESS_LIMIT if stats.is_hero() else entry.get("text") == str(stats.cost)
 			_check(amount_ok and entry.is_visible_in_tree() and rect.encloses(entry.get_global_rect())
-					and stats.display_name in card.accessibility_name and str(stats.population_cost) in card.accessibility_name,
+					and population.is_visible_in_tree() and rect.encloses(population.get_global_rect())
+					and not population.get_parent().get_global_rect().intersects(card.get_node("CardStatus").get_global_rect())
+					and population.text == str(stats.population_cost) and stats.display_name in card.accessibility_name and str(stats.population_cost) in card.accessibility_name,
 					"the correct economy and accessible unit identity are retained on " + String(card.name))
 	_check(rects.size() == 20 and model.active_questions[0].token == question_id,
 		"both legendary pages have ten cards and keep the original question")

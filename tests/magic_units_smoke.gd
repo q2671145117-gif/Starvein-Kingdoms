@@ -52,11 +52,11 @@ func _act(m: Sim, caster: U) -> void:
 
 
 func _test_recruitment() -> void:
-	var prices := [1, 2, 3, 4, 0, 0]
-	var populations := [1, 2, 3, 3, 5, 5]
+	var prices := [2, 3, 4, 5, 0, 0]
+	var populations := [1, 2, 3, 3, 6, 6]
 	var cooldowns := [6.0, 8.0, 12.0, 10.0, 40.0, 40.0]
-	var health := [110, 65, 100, 75, 200, 220]
-	var attacks := [18, 12, 18, 14, 25, 15]
+	var health := [85, 75, 110, 85, 235, 260]
+	var attacks := [14, 13, 18, 17, 30, 18]
 	var intervals := [1.2, 1.8, 1.5, 1.8, 1.8, 1.8]
 	for i in NEW_ROSTER.size():
 		var kind: int = NEW_ROSTER[i]
@@ -108,13 +108,13 @@ func _test_sword() -> void:
 	var flyer := _place(m, 1, K.GRIFFIN, 860)
 	for i in 3:
 		_act(m, sword)
-	_check(main.hp == 46 and neighbors.all(func(u): return u.hp == 100), "three normal sword hits bypass armor and do not activate the cleave early")
+	_check(main.hp == 68 and neighbors.all(func(u): return u.hp == 110), "three normal sword hits bypass armor and do not activate the cleave early")
 	_act(m, sword)
-	_check(main.hp == 28 and neighbors.filter(func(u): return u.hp == 88).size() == 3
-		and neighbors.filter(func(u): return u.hp == 100).size() == 1, "the fourth hit cleaves three distinct other ground troops exactly once")
-	_check(friendly.hp == 100 and flyer.hp == 100, "sword wave ignores friendlies and air")
+	_check(main.hp == 54 and neighbors.filter(func(u): return u.hp == 98).size() == 3
+		and neighbors.filter(func(u): return u.hp == 110).size() == 1, "the fourth hit cleaves three distinct other ground troops exactly once")
+	_check(friendly.hp == 110 and flyer.hp == 110, "sword wave ignores friendlies and air")
 	_act(m, sword)
-	_check(main.hp == 10 and neighbors.filter(func(u): return u.hp == 88).size() == 3, "the fifth hit starts a new charge cycle")
+	_check(main.hp == 40 and neighbors.filter(func(u): return u.hp == 98).size() == 3, "the fifth hit starts a new charge cycle")
 
 
 func _test_frost() -> void:
@@ -123,10 +123,10 @@ func _test_frost() -> void:
 	var second := _place(m, 0, K.FROST_MAGE, 760, 625)
 	var horse := _place(m, 1, K.LIGHT_CAVALRY, 900)
 	_act(m, frost)
-	_check(horse.hp == 63 and horse.effects.frost_left > 2.95, "frost deals twelve magic damage and applies the three-second slow")
+	_check(horse.hp == 72 and horse.effects.frost_left > 2.95, "frost deals thirteen magic damage and applies the three-second slow")
 	m.step(0.5)
 	_act(m, second)
-	_check(horse.hp == 51 and horse.effects.frost_left > 2.95, "a second frost caster refreshes the same effect")
+	_check(horse.hp == 59 and horse.effects.frost_left > 2.95, "a second frost caster refreshes the same effect")
 	frost.cooldown = 300
 	second.cooldown = 300
 	m.units.erase(frost)
@@ -169,15 +169,15 @@ func _test_flight() -> void:
 	_check(foot.position == old and sky.position.distance_to(griffin.position) >= U.BODY_DIAMETER - 0.01
 		and griffin.visual_position().y < griffin.position.y, "air bodies separate from each other and can overlap the ground projection")
 	_act(m, griffin)
-	_check(foot.hp == 86.5, "griffin prefers the close enemy over the castle and attacks from the air")
+	_check(foot.hp == 96.5, "griffin prefers the close enemy over the castle and attacks from the air")
 	m.units.erase(foot)
 	_act(m, griffin)
-	_check(sky.hp == 82, "a griffin can strike another airborne opponent")
+	_check(sky.hp == 92, "a griffin can strike another airborne opponent")
 	m = _battle(true)
 	griffin = _place(m, 1, K.GRIFFIN, 270)
 	_act(m, griffin)
 	m.step(2.0)
-	_check(m.castle_hp[0] == 264 and griffin.hp < 100, "a flying raid can attack a castle and take damage from its garrison")
+	_check(m.castle_hp[0] == 264 and griffin.hp < griffin.stats.max_hp, "a flying raid can attack a castle and take damage from its garrison")
 
 
 func _test_fire() -> void:
@@ -189,10 +189,10 @@ func _test_fire() -> void:
 	var flyer := _place(m, 1, K.GRIFFIN, 850)
 	_act(m, fire)
 	fire.cooldown = 300
-	_check(main.hp == 86 and neighbors.filter(func(u): return u.hp == 93 and u.effects.burn_left > 0).size() == 3
-		and neighbors.filter(func(u): return u.hp == 100 and u.effects.burn_left == 0).size() == 1,
+	_check(main.hp == 93 and neighbors.filter(func(u): return u.hp == 103 and u.effects.burn_left > 0).size() == 3
+		and neighbors.filter(func(u): return u.hp == 110 and u.effects.burn_left == 0).size() == 1,
 		"fireball hits its primary once, splashes and ignites at most three other ground enemies")
-	_check(ally.hp == 100 and flyer.hp == 100 and flyer.effects.burn_left == 0, "fireball and burn never spread to allies or air")
+	_check(ally.hp == 110 and flyer.hp == 110 and flyer.effects.burn_left == 0, "fireball and burn never spread to allies or air")
 	var fire2 := _place(m, 0, K.FIRE_SPIRIT, 735, 627)
 	# Land the refresh 0.8s after the original release, before the first one-second pulse.
 	m.step(0.8 - DT - _windup_seconds(m, fire2))
@@ -229,22 +229,22 @@ func _test_storm_and_barrier() -> void:
 	for u in ring:
 		enemy_hp += u.hp
 	m.step(DT)
-	var damage: float = enemy_hp - ring.reduce(func(total: float, u: U): return total + u.hp, 0.0) + 100.0 - center.hp
-	_check(is_equal_approx(damage, 32.0 * 6) and ally.hp == 30, "automatic storm uses six enemy slots and leaves nearby friends safe")
-	_check(mage.effects.shield_hp == 60 and mage.effects.storm_left == 14 and mage.effects.barrier_left == 20,
+	var damage: float = enemy_hp - ring.reduce(func(total: float, u: U): return total + u.hp, 0.0) + center.stats.max_hp - center.hp
+	_check(is_equal_approx(damage, 42.0 * 5) and ally.hp == ally.stats.max_hp, "automatic storm uses five enemy slots and leaves nearby friends safe")
+	_check(mage.effects.shield_hp == 65 and mage.effects.storm_left == 14 and mage.effects.barrier_left == 20,
 		"threatened hero below half health casts the barrier independently of storm")
 	mage.receive_hit(45.0)
-	_check(mage.hp == 99 and mage.effects.shield_hp == 15, "barrier absorbs damage before health")
+	_check(mage.hp == 99 and mage.effects.shield_hp == 20, "barrier absorbs damage before health")
 	m.paused = true
 	m.step(10.0)
-	_check(mage.effects.shield_hp == 15 and mage.effects.shield_left == 6 and mage.effects.storm_left == 14, "pause freezes ability and shield clocks")
+	_check(mage.effects.shield_hp == 20 and mage.effects.shield_left == 6 and mage.effects.storm_left == 14, "pause freezes ability and shield clocks")
 	m.paused = false
 	mage.receive_hit(22)
-	_check(mage.hp == 92 and mage.effects.shield_hp == 0, "a broken barrier passes overflow to health")
+	_check(mage.hp == 97 and mage.effects.shield_hp == 0, "a broken barrier passes overflow to health")
 	m.step(1.0)
 	_check(mage.effects.shield_hp == 0 and center.hp >= 68, "multiple enemies do not bypass storm or barrier cooldowns")
 	m.step(19.1)
-	_check(mage.effects.shield_hp == 60, "surviving threatened hero can shield again after twenty seconds")
+	_check(mage.effects.shield_hp == 65, "surviving threatened hero can shield again after twenty seconds")
 	m.step(6.1)
 	_check(mage.effects.shield_hp == 0, "intact shield expires after six seconds")
 	var quiet := _battle()
@@ -259,7 +259,7 @@ func _test_storm_and_barrier() -> void:
 	_place(quiet, 1, K.GRIFFIN, 905)
 	_place(quiet, 1, K.KNIGHT, 940)
 	quiet.step(DT)
-	_check(lone.effects.storm_left == 0, "storm waits for a third target")
+	_check(lone.effects.storm_left == 14, "storm activates when two enemies share the impact area")
 
 
 func _test_blessing_and_ward() -> void:
@@ -279,7 +279,7 @@ func _test_blessing_and_ward() -> void:
 	far.hp = 9
 	m.castle_hp[0] = 240
 	m.step(DT)
-	_check(friends[0].hp == 38 and friends[5].hp == 43 and friends[6].hp == 14, "blessing selects the six lowest ratios")
+	_check(friends[0].hp == 50 and friends[4].hp == 54 and friends[5].hp == 13 and friends[6].hp == 14, "blessing selects the five lowest ratios")
 	_check(dead.hp == 0 and far.hp == 9 and enemy.hp == 80 and m.castle_hp[0] == 240, "healing excludes fallen, distant, enemy and castle targets")
 	_check(friends.filter(func(u): return u.effects.ward_left > 0).size() == 6 and queen.effects.ward_left == 0 and enemy.effects.ward_left == 0, "support ward affects at most six nearby teammates")
 	var warded: U
@@ -295,11 +295,11 @@ func _test_blessing_and_ward() -> void:
 	m.step(5.1)
 	_check(friends.all(func(u): return u.effects.ward_left == 0), "ward expires while its independent skill clock continues")
 	_act(m, queen)
-	_check(enemy.hp == 65, "queen's ranged basic attack also hits air while her skills recharge")
+	_check(enemy.hp == 62, "queen's ranged basic attack also hits air while her skills recharge")
 	for u in friends:
 		u.hp = 31
 	m.step(7.1)
-	_check(friends.filter(func(u): return u.hp == 45).size() == 6, "second blessing waits twelve seconds and clamps HP to maximum")
+	_check(friends.filter(func(u): return u.hp == 55).size() == 5, "second blessing waits twelve seconds and clamps HP to maximum")
 
 
 func _test_castle_and_lifecycle() -> void:
@@ -344,7 +344,7 @@ func _pick(model: Sim, stock: int, hero_ready := false) -> int:
 func _test_computer_tactics() -> void:
 	var m := _battle()
 	m._gain_experience(1, m.rules.magic_experience, &"study")
-	_check(_pick(m, 2) == K.GOLEM and _pick(m, 1) == K.MAGIC_SWORDSMAN, "CPU chooses a frontline within its crystal budget")
+	_check(_pick(m, 5) == K.GOLEM and _pick(m, 2) == K.MAGIC_SWORDSMAN and _pick(m, 1) == -1, "CPU chooses a frontline within its crystal budget")
 	_place(m, 0, K.GRIFFIN, 700)
 	_check(_pick(m, 3) == K.FROST_MAGE, "CPU responds to air threats with an affordable anti-air mage")
 	m.units.clear()
@@ -353,13 +353,13 @@ func _test_computer_tactics() -> void:
 	m.units.clear()
 	for i in 3:
 		_place(m, 0, K.KNIGHT, 700 + i * 36)
-	_check(_pick(m, 0, true) == K.ARCHMAGE and _pick(m, 4) == K.FIRE_SPIRIT, "CPU chooses an area caster for a tight cluster with hero or ordinary budgets")
+	_check(_pick(m, 0, true) == K.ARCHMAGE and _pick(m, 5) == K.FIRE_SPIRIT, "CPU chooses an area caster for a tight cluster with hero or ordinary budgets")
 	m.units.back().position.x = 1160
-	_check(_pick(m, 4) == K.GOLEM, "three separated enemies are not treated as a cluster")
+	_check(_pick(m, 5) == K.GOLEM, "three separated enemies are not treated as a cluster")
 	m.units.clear()
 	_place(m, 1, K.SWORDSMAN, 800).hp = 15
 	_place(m, 1, K.MAGIC_SWORDSMAN, 840).hp = 51
-	_check(_pick(m, 0, true) == K.ELF_QUEEN and _pick(m, 3) == K.PRIEST, "CPU can choose a healer or support hero for its wounded troops")
+	_check(_pick(m, 0, true) == -1 and _pick(m, 4, true) == K.PRIEST, "CPU with two wounded troops lacks six free population and selects an affordable priest")
 
 
 func _test_queen_march() -> void:

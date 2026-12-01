@@ -9,18 +9,18 @@ const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
 
 
 func _run() -> void:
-	_test_guard(Knight, KnightStats, 18)
-	_test_guard(Captain, CaptainStats, 22)
+	_test_guard(Knight, KnightStats)
+	_test_guard(Captain, CaptainStats)
 	var flower := Captain.pilot_motion.Rig.crest.get_image()
 	_check(flower.get_used_rect().has_area() and flower.get_pixel(0,0).a == 0 and flower.get_pixel(20,32).a > 0.7, "royal fleur has genuine painted and transparent regions")
 	_check(not Knight.active_motion().has_method(&"draw_protection") and Captain.active_motion().has_method(&"draw_protection"), "only the captain carries the protection standard")
 	var model := BattleModel.new()
 	var captain_stats := model.unit_types[BattleModel.Stats.Kind.CAPTAIN]
-	_check(KnightStats.physical_reduction == 0.25 and is_equal_approx(captain_stats.aura_reduction,0.1) and captain_stats.aura_radius == 145, "physical armour and allied aura are unchanged")
+	_check(KnightStats.physical_reduction == 0.25 and is_equal_approx(captain_stats.aura_reduction,0.18) and captain_stats.aura_radius == 145, "shield armor and V3 allied aura match authored values")
 	_finish()
 
 
-func _test_guard(profile: Resource, stats: Resource, contact_step: int) -> void:
+func _test_guard(profile: Resource, stats: Resource) -> void:
 	var motion: Script = profile.active_motion()
 	_check(motion != null and motion.has_method(&"draw_actor"), "%s exposes the original-art action renderer" % stats.id)
 	if not motion:
@@ -28,7 +28,8 @@ func _test_guard(profile: Resource, stats: Resource, contact_step: int) -> void:
 	var rig: Guard.Rig = motion.Rig
 	var hit: float = stats.attack_timing.hit_ratio
 	var end: float = stats.attack_timing.follow_through_end_ratio
-	var cycle: float = stats.interval * 1.25
+	var cycle: float = BattleModel.new().normal_attack_cycle(stats)
+	var contact_step := ceili(hit * cycle * 60.0 - 0.000001)
 	_check(rig.guard_poses.size() == 8 and rig.weight_poses.size() == 8, "eight authored body and arm poses")
 	for side in 2:
 		var tex: Texture2D = rig.blue_atlas if side == 0 else rig.red_atlas

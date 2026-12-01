@@ -21,10 +21,11 @@ intent_limit = 6
 script = ExtResource("Volley")
 volley_waves = 3
 volley_per_wave = 4
+volley_target_limit = 3
 volley_radius = 150.0
 volley_duration = 1.8
-volley_damage = 18.0
-volley_cooldown = 12.0
+volley_damage = 20.0
+volley_cooldown = 14.0
 
 [sub_resource type="Resource" id="Aegis"]
 script = ExtResource("Aegis")
@@ -38,9 +39,9 @@ id = &"wuji_sword_immortal"
 display_name = "无极剑仙"
 minimum_age = 2
 cost = 0
-population_cost = 5
-max_hp = 220
-damage = 24
+population_cost = 7
+max_hp = 300
+damage = 28
 interval = 1.2
 reach = 280.0
 speed = 100.0

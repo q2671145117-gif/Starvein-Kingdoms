@@ -1,6 +1,6 @@
 extends "res://tests/smoke.gd"
 ## Presentation-only correspondences. A model damage query verifies that the
-## lily can only appear on a real beneficiary of the captain's physical aura.
+## lily can only appear on a real beneficiary of the captain's protection aura.
 const Figures := preload("res://scripts/combat/battle_figures.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const K := BattleModel.Stats.Kind
@@ -24,27 +24,26 @@ func _guard(model: BattleModel, side: int) -> void:
 	var opponent := U.new(3, 1 - side, K.CAPTAIN, captain.stats, captain.position)
 	var bearers: Array[U] = [captain, opponent]
 	model.units.assign([captain, ally, opponent])
-	var cap := model.rules.physical_reduction_cap
 	var damage_without := 100.0 * (1.0 - ally.stats.physical_reduction)
-	var damage_with := damage_without - 100.0 * captain.stats.aura_reduction
+	var damage_with := damage_without * (1.0 - captain.stats.aura_reduction)
 	var protection := Animator.profile_for(captain.stats.id).active_motion()
 	_check(protection != null and protection.has_method(&"draw_protection"), "original shield badge can be drawn")
-	_check(not Figures.protection_source(captain, bearers, cap), "captain's badge excludes its own aura and enemy captains")
+	_check(not BattleModel.Abilities.aura_source(captain, bearers), "captain's badge excludes its own aura and enemy captains")
 	ally.position.x += captain.stats.aura_radius
-	_check(Figures.protection_source(ally, bearers, cap) == captain and
-			is_equal_approx(model._damage_to(ally, 100, BattleModel.Stats.Damage.PHYSICAL), damage_with),
+	_check(BattleModel.Abilities.aura_source(ally, bearers) == captain and
+			is_equal_approx(model._protected_damage(ally, damage_without, bearers), damage_with),
 			"coverage includes exact radius and corresponds to real physical protection")
-	_check(is_equal_approx(model._damage_to(ally, 100, BattleModel.Stats.Damage.MAGIC), 100),
-			"badge has no effect on a magic hit")
+	_check(is_equal_approx(model._protected_damage(ally, 100, bearers), 82),
+			"badge grants the same protection on a magic hit")
 	ally.position.x += 0.01
-	_check(not Figures.protection_source(ally, bearers, cap) and
-			is_equal_approx(model._damage_to(ally, 100, BattleModel.Stats.Damage.PHYSICAL), damage_without),
+	_check(not BattleModel.Abilities.aura_source(ally, bearers) and
+			is_equal_approx(model._protected_damage(ally, damage_without, bearers), damage_without),
 			"leaving real coverage removes the visual insignia")
 	ally.position = captain.position
-	_check(not Figures.protection_source(ally, bearers, ally.stats.physical_reduction), "cap prevents an ineffectual badge")
+	_check(BattleModel.Abilities.aura_source(ally, bearers) == captain, "universal protection is independent of innate armor")
 	captain.hp = 0
-	_check(not Figures.protection_source(ally, bearers, cap) and
-			is_equal_approx(model._damage_to(ally, 100, BattleModel.Stats.Damage.PHYSICAL), damage_without),
+	_check(not BattleModel.Abilities.aura_source(ally, bearers) and
+			is_equal_approx(model._protected_damage(ally, damage_without, bearers), damage_without),
 			"deceased bearer cannot leave lingering protection")
 
 
@@ -119,12 +118,12 @@ func _mount(model: BattleModel, side: int) -> void:
 	var heals: Dictionary[U, float] = {}
 	model._resolve_normal_attack(rider, victim, victim.position, teams, hits, heals)
 	var charged: Figures.VisualEffect = figures._effects.back()
-	_check(charged.charged_contact and hits[victim] == 18 and charged.motion.has_method(&"draw_charged_impact"),
+	_check(charged.charged_contact and hits[victim] == rider.stats.damage * rider.stats.charge_multiplier and charged.motion.has_method(&"draw_charged_impact"),
 			"only a consumed mounted charge selects the accented contact")
 	rider.charge_left -= model.normal_attack_cycle(rider.stats)
 	hits.clear()
 	model._resolve_normal_attack(rider, victim, victim.position, teams, hits, heals)
-	_check(not figures._effects.back().charged_contact and hits[victim] == 12, "ordinary thrust keeps its own feedback")
+	_check(not figures._effects.back().charged_contact and hits[victim] == rider.stats.damage, "ordinary thrust keeps its own feedback")
 	figures.free()
 
 

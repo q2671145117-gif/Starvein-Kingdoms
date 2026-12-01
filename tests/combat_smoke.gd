@@ -37,7 +37,7 @@ func _test_economy_and_pause() -> void:
 		var balance := model.crystals[BLUE]
 		if kind == MAGE:
 			model._gain_experience(BLUE, model.rules.magic_experience, &"math")
-		var cost: int = [2, 2, 2][kind]
+		var cost: int = model.unit_types[kind].cost
 		_check(model.summon(BLUE, kind) and model.crystals[BLUE] == balance - cost,
 			"blue pays the cost for type %d" % kind)
 	_check(model.crystals[RED] == 10, "red balance is independent of blue purchases")
@@ -46,12 +46,12 @@ func _test_economy_and_pause() -> void:
 	var position: Vector2 = model.units[0].position
 	model.paused = true
 	_advance(model, 360)
-	_check(model.crystals == [4, 8] and model.units[0].position == position,
+	_check(model.crystals == [1, 7] and model.units[0].position == position,
 		"pause freezes both accounts and units")
 	_check(not model.summon(RED, KNIGHT), "pause rejects a summon")
 	model.paused = false
 	_advance(model, 360)
-	_check(model.crystals == [4, 8], "six seconds of resumed battle cannot yet award a ten-second crystal")
+	_check(model.crystals == [1, 7], "six seconds of resumed battle cannot yet award a ten-second crystal")
 	model.reset()
 	_check(model.crystals == [4, 4] and model.units.is_empty(), "reset restores the four starting crystals")
 
@@ -180,16 +180,16 @@ func _test_match_controls() -> void:
 	if not await _expect_scene(ARENA):
 		return
 	var model = current_scene.model
+	model.rules.preparation_seconds = 120.0 # Let both children fund the formation before any combat losses.
 	for wave in [["Swordsman", "Knight", "Archer"], ["Mage", "Priest", "Golem"]]:
 		if not _click_named("RestartButton"):
 			return
-		_fund_from_quiz(model)
 		for side in ["Blue", "Red"]:
 			if wave[0] == "Mage":
 				model._gain_experience(BLUE if side == "Blue" else RED, model.rules.magic_experience, &"math")
 			for kind: String in wave:
 				var previous_count: int = model.units.size()
-				if not _click_named(side + kind):
+				if not _buy_from_dock(model, side, kind):
 					return
 				_check(model.units.size() == previous_count + 1, side + kind + " recruits one unit")
 	if not _click_named("PauseButton"):
@@ -202,9 +202,8 @@ func _test_match_controls() -> void:
 		return
 	model = current_scene.model
 	_check(model.units.is_empty() and model.crystals == [4, 4], "restart clears both rosters")
-	_fund_from_quiz(model)
 	# Play a complete battle from the gates with regular purchases. Advance only the clock.
-	if not _click_named("BlueKnight") or not _click_named("BlueArcher") or not _click_named("BlueCatapult") or not _click_named("RedKnight"):
+	if not _buy_from_dock(model, "Blue", "Knight") or not _buy_from_dock(model, "Blue", "Archer") or not _buy_from_dock(model, "Blue", "Catapult") or not _buy_from_dock(model, "Red", "Knight"):
 		return
 	var red_eliminated := false
 	var initial_health: int = model.castle_hp[RED]
@@ -232,12 +231,20 @@ func _test_match_controls() -> void:
 		await _expect_scene(MODE_SELECT)
 
 
-func _fund_from_quiz(model: Simulation) -> void:
-	for side in 2:
-		for i in 3:
-			var q := model.begin_question(side)
-			model.answer_question(side, q.token, q.correct)
+func _buy_from_dock(model: Simulation, prefix: String, kind: String) -> bool:
+	var side := BLUE if prefix == "Blue" else RED
+	var card := current_scene.find_child(prefix + kind, true, false) as Button
+	var price := int((card.get_node("CrystalCost") as Label).text)
+	while model.crystals[side] < price:
+		if model.begin_question(side).is_empty():
+			model.step(model.rules.collection_seconds)
+		var q := model.begin_question(side)
+		if not _check(not q.is_empty(), "a real ore can fund the next recruit"):
+			return false
+		model.answer_question(side, q.token, q.correct)
+		model.step(Simulation.OreCollection.RETURN_SECONDS)
 	current_scene._refresh(0)
+	return _click_named(prefix + kind)
 
 
 func _has_visible_label(value: String) -> bool:

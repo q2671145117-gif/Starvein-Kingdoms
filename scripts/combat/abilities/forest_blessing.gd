@@ -4,6 +4,8 @@ extends StarveinAbilityDefinition
 @export_range(-1, 32) var blessing_charges: int = -1
 @export_range(0.0, 120.0) var blessing_cooldown := 0.0
 @export_range(0.0, 100.0) var blessing_heal := 0.0
+## Zero uses the unit's shared support limit for legacy profiles.
+@export_range(0, 20) var blessing_limit := 0
 @export_range(0.0, 1.0) var blessing_threshold := 0.0
 @export_range(0.0, 100.0) var blessing_shield := 0.0
 @export_range(0.0, 60.0) var blessing_shield_duration := 0.0

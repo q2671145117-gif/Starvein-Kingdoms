@@ -85,6 +85,7 @@ func advance_formation(caster: Unit, primary: Unit, enemies: Array, delta: float
 		if not primary or primary.hp <= 0 or caster.position.distance_squared_to(primary.position) > (stats.reach + 0.5) ** 2:
 			return
 		state.casting = true
+		state.blades_assigned.clear()
 		state.center = primary.position
 		state.elapsed = 0.0
 		state.waves_released = 0
@@ -99,6 +100,7 @@ func advance_formation(caster: Unit, primary: Unit, enemies: Array, delta: float
 		state.waves_released += 1
 	if state.elapsed + EPSILON >= stats.volley_duration:
 		state.casting = false
+		state.blades_assigned.clear()
 		state.elapsed = 0.0
 		state.intent = 0
 		state.cooldown_left = stats.volley_cooldown
@@ -110,7 +112,19 @@ func _release_wave(caster: Unit, enemies: Array, wave_index: int) -> void:
 	var choices := Magic.nearby(state.center, enemies, stats.volley_radius, stats.target_mask)
 	for blade in stats.volley_per_wave:
 		var ordinal := wave_index * stats.volley_per_wave + blade
-		var target: Unit = null if choices.is_empty() else choices[ordinal % choices.size()]
+		# Count at launch so outstanding flights cannot overbook an enemy. Break ties
+		# by the distance/serial order supplied by nearby().
+		var target: Unit
+		var fewest := stats.volley_target_limit
+		for candidate in choices:
+			var assigned: int = state.blades_assigned.get(candidate.serial, 0)
+			if assigned < fewest:
+				target = candidate
+				fewest = assigned
+				if assigned == 0:
+					break
+		if target:
+			state.blades_assigned[target.serial] = fewest + 1
 		var angle := TAU * ordinal / (stats.volley_per_wave * stats.volley_waves)
 		var offset := Vector2(cos(angle) * 0.75, sin(angle) * 0.32 - 0.62) * stats.volley_radius
 		# An emptied area still receives the four visible blades. Unassigned blades

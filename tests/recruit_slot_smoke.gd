@@ -219,14 +219,14 @@ func _check_wallet_text() -> void:
 	at = knight.get_global_transform_with_canvas() * (knight.size * 0.5)
 	_touch(6, at, true)
 	_touch(6, at, false)
-	_check(model.units.size() == 1 and model.crystals == [4, 4] and meters[0].get("filled") == 4
-			and meters[0].get("_shine") == 0.0 and labels[0].text == "4/10" and meters[1].get("_shine") == 0.0,
-			"spending immediately removes two segments and cancels the gain highlight")
+	_check(model.units.size() == 1 and model.crystals == [3, 4] and meters[0].get("filled") == 3
+			and meters[0].get("_shine") == 0.0 and labels[0].text == "3/10" and meters[1].get("_shine") == 0.0,
+			"spending immediately removes three segments and cancels the gain highlight")
 	model.step(model.preparation_left + BattleModel.Rules.PASSIVE_CRYSTAL_SECONDS)
 	dock.refresh()
 	for side in 2:
-		_check(meters[side].get("filled") == 5 and meters[side].get("_gain_start") == 4
-				and float(meters[side].get("_shine")) > 0.0 and labels[side].text == "5/10",
+		_check(meters[side].get("filled") == 4 + side and meters[side].get("_gain_start") == 3 + side
+				and float(meters[side].get("_shine")) > 0.0 and labels[side].text == "%d/10" % (4 + side),
 				"the actual ten-second recovery highlights one new segment on team %d" % side)
 	current_scene._restart()
 	_check(meters[0].get("filled") == 4 and meters[1].get("filled") == 4
@@ -250,7 +250,7 @@ func _exercise_initial_purchases() -> void:
 	for pressed in [true, false]:
 		_touch(2, inside, pressed)
 		_touch(3, red_center, pressed)
-	_check(model.units.size() == 2 and model.crystals == [3, 2] and blue.disabled and red.disabled,
+	_check(model.units.size() == 2 and model.crystals == [2, 1] and blue.disabled and red.disabled,
 			"independent touch contacts charge the normal cost and set each cooldown")
 	_check(float(blue._glass.get_shader_parameter("cooldown")) > 0.0
 			and blue.get_node("CardStatus").visible, "cooldown overlays the correct artwork")

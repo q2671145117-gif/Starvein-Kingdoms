@@ -19,7 +19,7 @@ const AIR := 2
 @export var display_name: String
 ## Draft entries can appear in the roster without exposing unapproved combat defaults.
 @export var recruitable := true
-## Order within one price group on the summon bench.
+## Fixed seat among ordinary troops of this era on the summon bench.
 @export_range(0, 8) var display_order := 0
 @export var role: Role = Role.MELEE
 @export_flags("Large", "Cavalry", "Heavy armor", "Siege", "Hero") var tags := 0
@@ -60,9 +60,13 @@ const AIR := 2
 @export_storage var charge_multiplier := 1.0
 @export_storage var charge_cooldown := 0.0
 
-@export_group("Allied physical protection")
+@export_group("Royal protection and judgment")
 @export_storage var aura_radius := 0.0
 @export_storage var aura_reduction := 0.0
+@export_storage var judgment_cooldown := 0.0
+@export_storage var judgment_radius := 0.0
+@export_storage var judgment_limit := 0
+@export_storage var judgment_damage := 0.0
 
 @export_group("Periodic piercing projectile")
 @export_storage var piercing_interval := 0.0
@@ -106,10 +110,14 @@ const AIR := 2
 @export_storage var blessing_charges: int = -1
 @export_storage var blessing_cooldown := 0.0
 @export_storage var blessing_heal := 0.0
+@export_storage var blessing_limit := 0
 @export_storage var blessing_threshold := 0.0
 @export_storage var ward_cooldown := 0.0
 @export_storage var ward_duration := 0.0
 @export_storage var ward_reduction := 0.0
+@export_storage var dome_cooldown := 0.0
+@export_storage var dome_shield := 0.0
+@export_storage var dome_duration := 0.0
 
 @export_group("Legendary targeting and skills")
 @export_range(0.0, 500.0) var backline_priority_radius := 0.0
@@ -136,6 +144,7 @@ const AIR := 2
 @export_storage var intent_limit := 0
 @export_storage var volley_waves := 0
 @export_storage var volley_per_wave := 0
+@export_storage var volley_target_limit := 0
 @export_storage var volley_radius := 0.0
 @export_storage var volley_duration := 0.0
 @export_storage var volley_damage := 0.0

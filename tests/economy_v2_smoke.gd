@@ -6,19 +6,36 @@ const K := Sim.Stats.Kind
 const AGE := Sim.Rules.Age
 const DT := 1.0 / 60.0
 const RETURN_SECONDS := 1.5
-# Each entry gives the authored crystal price and the occupied population.
+# Each entry gives crystal price, population, max HP, base damage and base attack interval.
 const ROSTER := {
-	&"swordsman": Vector2i(1, 1), &"knight": Vector2i(2, 2), &"archer": Vector2i(2, 1),
-	&"spearman": Vector2i(2, 2), &"light_cavalry": Vector2i(3, 2),
-	&"crossbowman": Vector2i(3, 3), &"catapult": Vector2i(4, 4),
-	&"captain": Vector2i(0, 5), &"sharpshooter": Vector2i(0, 5),
-	&"magic_swordsman": Vector2i(1, 1), &"golem": Vector2i(2, 4), &"mage": Vector2i(2, 2),
-	&"frost_mage": Vector2i(2, 2), &"griffin": Vector2i(3, 3), &"priest": Vector2i(3, 2),
-	&"fire_spirit": Vector2i(4, 3), &"archmage": Vector2i(0, 5), &"elf_queen": Vector2i(0, 5),
-	&"templar": Vector2i(1, 1), &"frost_giant": Vector2i(2, 4), &"wyvern": Vector2i(2, 3),
-	&"sky_warrior": Vector2i(2, 2), &"thunder_giant": Vector2i(3, 4), &"phoenix": Vector2i(3, 3),
-	&"star_cannon": Vector2i(4, 4), &"dragon_king": Vector2i(0, 5),
-	&"star_queen": Vector2i(0, 5), &"wuji_sword_immortal": Vector2i(0, 5),
+	&"swordsman": [2, 1, 44, 8, 0.8],
+	&"knight": [3, 2, 110, 6, 1.2],
+	&"archer": [3, 2, 40, 10, 1.2],
+	&"spearman": [3, 2, 65, 10, 1.1],
+	&"light_cavalry": [4, 3, 85, 13, 1.2],
+	&"crossbowman": [5, 3, 55, 22, 2.0],
+	&"catapult": [6, 4, 75, 24, 3.0],
+	&"captain": [0, 5, 260, 22, 1.2],
+	&"sharpshooter": [0, 5, 155, 24, 1.1],
+	&"magic_swordsman": [2, 1, 85, 14, 1.2],
+	&"golem": [5, 4, 180, 18, 2.0],
+	&"mage": [3, 2, 55, 15, 2.0],
+	&"frost_mage": [3, 2, 75, 13, 1.8],
+	&"griffin": [4, 3, 110, 18, 1.5],
+	&"priest": [4, 2, 65, 0, 1.5],
+	&"fire_spirit": [5, 3, 85, 17, 1.8],
+	&"archmage": [0, 6, 235, 30, 1.8],
+	&"elf_queen": [0, 6, 260, 18, 1.8],
+	&"templar": [2, 1, 100, 12, 1.1],
+	&"frost_giant": [5, 4, 230, 18, 1.8],
+	&"wyvern": [4, 3, 125, 18, 1.4],
+	&"sky_warrior": [3, 2, 100, 15, 1.25],
+	&"thunder_giant": [5, 4, 185, 19, 1.9],
+	&"phoenix": [5, 4, 100, 17, 1.7],
+	&"star_cannon": [6, 4, 90, 23, 2.8],
+	&"dragon_king": [0, 7, 300, 30, 2.0],
+	&"star_queen": [0, 7, 290, 24, 1.7],
+	&"wuji_sword_immortal": [0, 7, 300, 28, 1.2],
 }
 
 
@@ -67,8 +84,9 @@ func _test_catalog() -> void:
 	var m := Sim.new()
 	var ids := {}
 	for unit in m.unit_types:
-		_check(not ids.has(unit.id) and ROSTER.get(unit.id) == Vector2i(unit.cost, unit.population_cost)
-			and unit.is_hero() == (unit.cost == 0), "authored price, population and hero status for %s" % unit.id)
+		var values := [unit.cost, unit.population_cost, unit.max_hp, unit.damage, unit.interval]
+		_check(not ids.has(unit.id) and ROSTER.get(unit.id) == values
+			and unit.is_hero() == (unit.cost == 0), "compiled balance and hero status for %s" % unit.id)
 		ids[unit.id] = true
 	_check(ids.size() == 28 and ids.size() == ROSTER.size(), "all 28 entries have independent expected data")
 	_check(m.crystals == [4, 4] and m.experience == [0, 0] and m.hero_progress == [0, 0],
@@ -160,14 +178,14 @@ func _test_passive_clock() -> void:
 	m.step(25.0 - (m.match_time - window_start)) # Gathering the third ore uses part of this window.
 	_check(m.crystals == [10, 7] and m.experience == [30, 0]
 		and is_equal_approx(m.crystal_remaining_time(0), 5.0), "a capped kingdom discards overflows while red keeps receiving income")
-	_check(m.summon(0, K.CATAPULT) and m.crystals == [6, 7], "spending breaks the crystal cap without cashing out missed periods")
+	_check(m.summon(0, K.CATAPULT) and m.crystals == [4, 7], "spending breaks the crystal cap without cashing out missed periods")
 	m.step(4.9)
-	_check(m.crystals == [6, 7], "no stockpiled payout and no immediate recovery after spending")
+	_check(m.crystals == [4, 7], "no stockpiled payout and no immediate recovery after spending")
 	m.step(0.1)
-	_check(m.crystals == [7, 8] and m.experience == [31, 0], "spending preserves the shared ten-second cadence and its military XP")
+	_check(m.crystals == [5, 8] and m.experience == [31, 0], "spending preserves the shared ten-second cadence and its military XP")
 	m.winner = Sim.RED
 	m.step(40.0)
-	_check(m.crystals == [7, 8] and not m.summon(0, K.ARCHER) and m.begin_question(0).is_empty(),
+	_check(m.crystals == [5, 8] and not m.summon(0, K.ARCHER) and m.begin_question(0).is_empty(),
 		"settlement freezes income, answers and purchases")
 	m.reset()
 	_check(m.crystals == [4, 4] and m.experience == [0, 0] and m.hero_progress == [0, 0] and m.units.is_empty()
@@ -177,18 +195,19 @@ func _test_passive_clock() -> void:
 
 func _test_ordinary_recruitment() -> void:
 	var m := Sim.new()
+	m.crystals.assign([8, 6]) # Fund the V3 catapult on both sides.
 	# Hold the first real question before deploying. Its return and one full second
 	# trip then finish inside the catapult's existing twelve-second cooldown.
 	m.step(m.rules.collection_seconds)
 	m.set_auto_kind(0, K.CATAPULT)
 	m.set_auto_enabled(0, true)
 	m.step(DT)
-	_check(m.crystals == [0, 4] and m.population_used(0) == 4 and m.experience == [1, 0]
-		and m.units.size() == 1 and m.units[0].kind == K.CATAPULT, "auto can spend the entire wallet on its selected troop")
+	_check(m.crystals == [2, 6] and m.population_used(0) == 4 and m.experience == [1, 0]
+		and m.units.size() == 1 and m.units[0].kind == K.CATAPULT, "auto spends the selected catapult price once")
 	_correct(m, 0, 2)
 	var cooling := m.cooldown_left(0, K.CATAPULT)
 	_check(cooling > 0.0 and not m.summon(0, K.CATAPULT) and is_equal_approx(m.cooldown_left(0, K.CATAPULT), cooling)
-		and m.crystals == [4, 4] and m.experience[0] == 21, "manual press during auto cooldown cannot charge, spawn or renew the clock")
+		and m.crystals == [6, 6] and m.experience[0] == 21, "manual press during auto cooldown cannot charge, spawn or renew the clock")
 	m.set_auto_enabled(0, false)
 	_check(m.summon(0, K.CROSSBOWMAN) and m.summon(1, K.CATAPULT) and m.crystals == [1, 0]
 		and m.population_used(0) == 7 and m.population_used(1) == 4, "cooldowns, payments and weighted limits belong to each side and kind")
@@ -197,6 +216,7 @@ func _test_ordinary_recruitment() -> void:
 	var r := Sim.Rules.new()
 	r.army_limit = 5
 	m = Sim.new(r)
+	m.crystals[0] = m.unit_types[K.CATAPULT].cost
 	_check(m.summon(0, K.CATAPULT), "a four-population purchase leaves one free place")
 	_correct(m, 0, 2)
 	m.set_auto_kind(0, K.KNIGHT)
@@ -204,7 +224,7 @@ func _test_ordinary_recruitment() -> void:
 	m.step(DT)
 	_check(not m.summon(0, K.KNIGHT) and m.crystals[0] == 4 and m.population_used(0) == 4
 		and m.cooldown_left(0, K.KNIGHT) == 0, "auto and manual share the weighted population check")
-	_check(m.summon(0, K.ARCHER) and not m.summon(0, K.SWORDSMAN) and m.population_used(0) == 5
+	_check(m.summon(0, K.SWORDSMAN) and not m.summon(0, K.ARCHER) and m.population_used(0) == 5
 		and m.crystals[0] == 2, "two presses for the last free place settle exactly one purchase")
 
 
@@ -254,7 +274,7 @@ func _test_hero_opportunities() -> void:
 		and m.crystals[0] == 10 and m.cooldown_left(0, K.CAPTAIN) == 0 and heroes.size() == 3,
 		"twenty-six occupied places refuse a hero without a debit, cue or cooldown")
 	m.units.erase(guard)
-	m.summon(0, K.ARCHER)
+	m.summon(0, K.SWORDSMAN)
 	_check(m.population_used(0) == 25 and m.summon(0, K.CAPTAIN) and m.population_used(0) == 30
 		and m.crystals[0] == 8 and m.hero_progress[0] == 0 and heroes.size() == 4,
 		"a hero can fill exactly the last five available places")
@@ -274,7 +294,7 @@ func _test_hero_roster() -> void:
 		m.crystals[0] = 0
 		_check(m.ages[0] == profile.minimum_age and m.summon(0, kind)
 			and m.units.size() == 1 and m.units[0].kind == kind and m.crystals == [0, 4]
-			and m.experience[0] == xp + 3 and m.hero_progress == [0, 0] and m.population_used(0) == 5,
+			and m.experience[0] == xp + 3 and m.hero_progress == [0, 0] and m.population_used(0) == profile.population_cost,
 			"%s fields in its own era for one opportunity and zero crystals" % profile.id)
 
 

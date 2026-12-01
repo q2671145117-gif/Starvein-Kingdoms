@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/combat/unit_stats.gd" id="Stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_timing.gd" id="Timing"]
 [ext_resource type="Script" path="res://scripts/combat/abilities/protection_aura.gd" id="protection_aura"]
+[ext_resource type="Script" path="res://scripts/combat/abilities/royal_judgment.gd" id="royal_judgment"]
 
 [sub_resource type="Resource" id="NormalAttack"]
 script = ExtResource("Timing")
@@ -13,17 +14,24 @@ anticipate_retreat = true
 [sub_resource type="Resource" id="ability_protection_aura"]
 script = ExtResource("protection_aura")
 aura_radius = 145.0
-aura_reduction = 0.1
+aura_reduction = 0.18
+
+[sub_resource type="Resource" id="ability_royal_judgment"]
+script = ExtResource("royal_judgment")
+judgment_cooldown = 12.0
+judgment_radius = 85.0
+judgment_limit = 3
+judgment_damage = 30.0
 
 [resource]
 script = ExtResource("Stats")
-abilities = [SubResource("ability_protection_aura")]
+abilities = [SubResource("ability_protection_aura"), SubResource("ability_royal_judgment")]
 attack_timing = SubResource("NormalAttack")
 id = &"captain"
 display_name = "皇家骑士长"
 role = 1
-max_hp = 180
-damage = 16
+max_hp = 260
+damage = 22
 reach = 58.0
 speed = 97.0
 interval = 1.2

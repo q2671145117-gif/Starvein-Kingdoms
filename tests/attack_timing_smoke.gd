@@ -53,6 +53,7 @@ func _dummy(m: Sim, side: int, x: float) -> U:
 
 func _test_contact_and_poses() -> void:
 	var m := _battle()
+	m.step(m.rules.collection_seconds)
 	var blue := _place(m, Sim.BLUE, K.SWORDSMAN, 900)
 	var red := _place(m, Sim.RED, K.SWORDSMAN, 940)
 	var started: Array = []
@@ -74,30 +75,31 @@ func _test_contact_and_poses() -> void:
 				and blue.facing == 1 and red.facing == -1, "both facing directions sample the expected sword pose on step %d" % frame)
 		match frame:
 			0:
-				_check(started == [[0,1],[1,1]] and impacts.is_empty() and blue.hp == 30 and red.hp == 30
+				_check(started == [[0,1],[1,1]] and impacts.is_empty() and blue.hp == 44 and red.hp == 44
 					and blue.attack_phase == U.AttackPhase.WINDUP and blue.attack_result == U.AttackResult.PENDING
 					and is_equal_approx(blue.attack_cycle, 1.0) and is_zero_approx(blue.attack_progress()), "raising the sword starts one full cycle without damage")
 			17:
-				_check(blue.hp == 30 and red.hp == 30 and swings.is_empty() and impacts.is_empty(), "no damage or impact effect through step 17")
+				_check(blue.hp == 44 and red.hp == 44 and swings.is_empty() and impacts.is_empty(), "no damage or impact effect through step 17")
 				_check(m.answer_question(Sim.BLUE, blue_question.token, blue_question.correct) == &"correct"
-					and m.answer_question(Sim.RED, red_question.token, red_question.correct) == &"correct" and m.crystals == [6,6],
+					and m.answer_question(Sim.RED, red_question.token, red_question.correct) == &"correct" and m.crystals == [4,4]
+					and m.collection_phase(Sim.BLUE) == &"returning" and m.collection_phase(Sim.RED) == &"returning",
 					"both sides can answer independently during an active swing")
 				_check_pause(m, blue, red)
 			18:
-				_check(blue.hp == 22 and red.hp == 22 and impacts == [[0,1,true],[1,1,true]] and swings == [0,1]
+				_check(blue.hp == 36 and red.hp == 36 and impacts == [[0,1,true],[1,1,true]] and swings == [0,1]
 					and blue.attack_phase == U.AttackPhase.FOLLOW_THROUGH and blue.attack_result == U.AttackResult.HIT,
 					"the fifth pose and both eight-damage impacts coincide at step 18")
 			19:
-				_check(blue.hp == 22 and red.hp == 22 and swings.size() == 2 and impacts.size() == 2, "step 19 cannot repeat the hit")
+				_check(blue.hp == 36 and red.hp == 36 and swings.size() == 2 and impacts.size() == 2, "step 19 cannot repeat the hit")
 				_check_pause(m, blue, red)
 			39:
 				_check(blue.attack_phase == U.AttackPhase.RECOVERY and red.attack_phase == U.AttackPhase.RECOVERY, "both recover at 0.65 seconds")
 			60:
 				_check(finished == [[0,1,false],[1,1,false]] and started == [[0,1],[1,1],[0,2],[1,2]], "cycle completion and the next allowed start share a step")
 			77:
-				_check(blue.hp == 22 and red.hp == 22 and impacts.size() == 2, "second windup retains HP through step 77")
+				_check(blue.hp == 36 and red.hp == 36 and impacts.size() == 2, "second windup retains HP through step 77")
 			78:
-				_check(blue.hp == 14 and red.hp == 14 and impacts.slice(2) == [[0,2,true],[1,2,true]] and swings.size() == 4,
+				_check(blue.hp == 28 and red.hp == 28 and impacts.slice(2) == [[0,2,true],[1,2,true]] and swings.size() == 4,
 					"second simultaneous impact lands exactly one second after the first")
 
 
@@ -424,6 +426,7 @@ func _test_roster_actions() -> void:
 		# Only ordinary actions are being sampled. Independent area spells have their own fixtures.
 		unit.effects.breath_left = 30
 		unit.effects.storm_left = 30
+		unit.effects.judgment_left = 30
 		var healer := unit.stats.role == Sim.Stats.Role.HEALER
 		var patient := _dummy(m, Sim.BLUE if healer else Sim.RED, 940)
 		if healer:

@@ -61,12 +61,20 @@ class Human:
 		if m.match_time + 0.000001 < next_purchase:
 			return
 		next_purchase += 3.0
+		purchase(m)
+
+	func try_hero(m: Sim) -> bool:
 		var heroes: Array = HEROES[m.ages[side]]
 		for offset in heroes.size():
 			var kind: int = heroes[(hero_rotation + offset) % heroes.size()]
 			if m.summon(side, kind):
 				hero_rotation += offset + 1
-				return
+				return true
+		return false
+
+	func purchase(m: Sim) -> void:
+		if try_hero(m):
+			return
 		var plan: Array = ORDINARY[m.ages[side]]
 		for offset in plan.size():
 			var kind: int = plan[(rotation + offset) % plan.size()]

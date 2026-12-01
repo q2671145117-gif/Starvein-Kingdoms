@@ -60,12 +60,12 @@ func _cleave(side: int) -> void:
 	for charge in 3:
 		view._effects.clear()
 		var hits := _resolve(blade, first)
-		_check(blade.effects.sword_hits == charge + 1 and hits.size() == 1 and hits[first] == 18,
+		_check(blade.effects.sword_hits == charge + 1 and hits.size() == 1 and hits[first] == 14,
 				"three ordinary blade strikes build the real count")
 		_check(view._effects.size() == 1 and not view._effects[0].ground_burst.is_finite(), "no false splash on a charging hit")
 	view._effects.clear()
 	var hits := _resolve(blade, first)
-	_check(blade.effects.sword_hits == 0 and hits[second] == 12 and hits[first] == 18, "fourth strike applies secondary once")
+	_check(blade.effects.sword_hits == 0 and hits[second] == 12 and hits[first] == 14, "fourth strike applies secondary once")
 	var events := view._effects.filter(func(effect): return effect.skill_key == &"cleave")
 	_check(events.size() == 1 and view._effects.size() == 2, "one resolved slash and one bounded secondary effect")
 	if events.size() == 1:
@@ -163,7 +163,7 @@ func _restoration(side: int) -> void:
 	ally.hp = 60
 	model.step(STEP)
 	var bird_effect := view._effects.filter(func(e): return e.patient == bird)
-	if _check(bird_effect.size() == 1 and bird.hp == 42, "one genuine blessing on the wounded flyer"):
+	if _check(bird_effect.size() == 1 and bird.hp == 54, "one genuine blessing on the wounded flyer"):
 		bird.hp = 0
 		_check(bird.try_rebirth(model.rules.attack_interval_scale), "fixture consumes the real one-time rebirth")
 		view.advance_visuals(STEP)
@@ -195,9 +195,9 @@ func _hero_casts(side: int) -> void:
 		var effects := view._effects.filter(func(event): return event.skill_key == key)
 		_check(effects.size() == 1 and effects[0].motion != null and effects[0].motion.has_method(&"draw_skill_effect"),
 				"%s: enabled once by its genuine skill" % key)
-	_check(ally.hp == 62 and escort.hp == 62 and ally.effects.ward_left == 5 and ally.effects.shield_hp == 0,
+	_check(ally.hp == 74 and escort.hp == 74 and ally.effects.ward_left == 5 and ally.effects.shield_hp == 0,
 			"queen heals and wards without painting a fictitious absorb shield")
-	_check(arch.effects.shield_hp == 60 and arch.effects.shield_left == 6, "archmage alone gains the absorb shield")
+	_check(arch.effects.shield_hp == 65 and arch.effects.shield_left == 6, "archmage alone gains the absorb shield")
 	for hero in [arch, queen]:
 		var state := view._state_for(hero)
 		_check(state.pending_skills.size() == 2 and hero.attack_phase == U.AttackPhase.WINDUP,

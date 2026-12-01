@@ -5,8 +5,10 @@ extends "res://tests/smoke.gd"
 ## detached 1b6b15c. We verified its unchanged historical replay matched all 1,200
 ## original digests, then disabled the old objective through the rules and removed only
 ## its listener and state fields from the recorder before recording both movement modes.
-## Economy V2 compares combat against a separate projection of the two d083e61
-## simulations. Both original fixtures remain immutable and checksum-verified.
+## All three historical archives stay immutable. For Balance V3 the four compact
+## SHA-256 baselines cover the ordered per-tick digests of each movement/scenario.
+## Recorded twice with Godot 4.7.2, seed 972682, from the V3 candidate based on
+## 018a36b. Record diagnostics out-of-tree only after checking ability semantics.
 ## -- --parity-record=/tmp/file writes the combat projection outside the project.
 ## -- --parity-detail=mixed:12 prints the named step's complete state and ordered events.
 
@@ -25,6 +27,12 @@ const COMBAT_FIXTURE := "res://tests/fixtures/ability_combat_d083e61.bin"
 const COMBAT_SHA256 := "f2a9d5a6d28ef412ec1bdecb1d59ea9d1a7fc084e8f4cc2bb39326e9cb9b632d"
 const REPLAY_BYTES := 32 * (FROST_STEPS + MIXED_STEPS)
 const COVERAGE_SEED := 972682
+const V3_TRACE := {
+	"historical/frost": "258a25e6a30490dc43c29dc37d4cd9c5e703385b881ed14384012b75f8597674",
+	"historical/mixed": "9e1f08fc0699c63e9509a78514a6d1cebe99cc1e6b4516453217ae8609172087",
+	"production/frost": "c7c18c4716cf31df047b4ee161247941bf5912c70e9459ef398a85b66fd34699",
+	"production/mixed": "6a7f6f3b1b7f933ba288a9428855f59fc43c3e2c4869b568ba0057cebe06a1f0",
+}
 
 ## The historical inputs supplied a question on demand. Deliver real ore at
 ## those same test steps, settling its return before the next recorded combat order.
@@ -36,16 +44,12 @@ class ProductionMovementReplay extends M:
 	func _advance_collection(_delta: float) -> void:
 		pass
 
-var golden := PackedByteArray()
 var produced := PackedByteArray()
 var record_path := ""
 var detail := ""
 var events: Array = []
 var observed := {}
-var offset := 0
-var differences := {"frost": 0, "mixed": 0}
-var original_movement := true
-var replay_start := 0
+var movement := ""
 var unrecruited_hero_cooldown_stays_zero := true
 
 
@@ -71,14 +75,11 @@ func _run() -> void:
 				not record_path.to_lower().begins_with(project_path.to_lower()), "record diagnostics outside the project"):
 			_finish()
 			return
-	# A historical checkout can export the combat projection before that fixture exists.
-	# Normal regression runs always require and compare the verified baseline.
-	if record_path.is_empty() or FileAccess.file_exists(COMBAT_FIXTURE):
-		golden = FileAccess.get_file_as_bytes(COMBAT_FIXTURE)
-		if not _check(golden.size() == REPLAY_BYTES * 2 and FileAccess.get_sha256(COMBAT_FIXTURE) == COMBAT_SHA256,
-				"the independent pre-V2 combat projection has its verified checksum and every frame"):
-			_finish()
-			return
+	if not _check(FileAccess.get_file_as_bytes(COMBAT_FIXTURE).size() == REPLAY_BYTES * 2
+			and FileAccess.get_sha256(COMBAT_FIXTURE) == COMBAT_SHA256,
+			"the independent pre-V2 combat projection has its verified checksum and every frame"):
+		_finish()
+		return
 	_run_replay(true)
 	_run_replay(false)
 	if not record_path.is_empty():
@@ -90,22 +91,27 @@ func _run() -> void:
 
 
 func _run_replay(use_original_movement: bool) -> void:
-	original_movement = use_original_movement
+	movement = "historical" if use_original_movement else "production"
 	unrecruited_hero_cooldown_stays_zero = true
-	replay_start = 0 if use_original_movement else REPLAY_BYTES
-	offset = replay_start
-	differences = {"frost": 0, "mixed": 0}
+	var start := produced.size()
 	seed(COVERAGE_SEED)
-	_frost_trace(RecordedMovementReplay.new() if original_movement else ProductionMovementReplay.new())
+	_frost_trace(RecordedMovementReplay.new() if use_original_movement else ProductionMovementReplay.new())
+	_verify_trace("frost", start, FROST_STEPS)
 	seed(COVERAGE_SEED)
-	_mixed_trace(RecordedMovementReplay.new() if original_movement else ProductionMovementReplay.new())
+	_mixed_trace(RecordedMovementReplay.new() if use_original_movement else ProductionMovementReplay.new())
+	_verify_trace("mixed", start + FROST_STEPS * 32, MIXED_STEPS)
 	_check(unrecruited_hero_cooldown_stays_zero, "the new hero is never purchased in the historical fixture and has no cooldown on either side of either replay")
-	_check(offset == replay_start + REPLAY_BYTES, "every fixed physics step is accounted for")
-	if golden.is_empty():
-		print("Recorded %d combat steps (historical movement=%s)" % [FROST_STEPS + MIXED_STEPS, original_movement])
-		return
-	print("Parity movement=%s; differing steps frost=%d/%d mixed=%d/%d" % [
-		"7495f1a" if original_movement else "production", differences.frost, FROST_STEPS, differences.mixed, MIXED_STEPS])
+
+
+func _verify_trace(scenario: String, start: int, steps: int) -> void:
+	var frames := produced.slice(start)
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(frames)
+	var actual := digest.finish().hex_encode()
+	var key := movement + "/" + scenario
+	_check(frames.size() == steps * 32, "%s includes all %d ordered physics steps" % [key, steps])
+	_check(actual == V3_TRACE[key], "%s expects %s, actual %s" % [key, V3_TRACE[key], actual])
 
 
 func _serial(ref: WeakRef) -> int:
@@ -136,6 +142,9 @@ func _listen(m: M) -> void:
 	m.health_restored.connect(func(u, amount):
 		events.append(["heal", u.serial, amount])
 		_observe("heal"))
+	m.blessing_shield_applied.connect(func(caster, ally):
+		events.append(["shield", caster.serial, ally.serial, ally.effects.shield_hp, ally.effects.shield_left])
+		_observe("shield/" + String(caster.stats.id)))
 	m.defeated.connect(func(s, p): events.append(["defeat", s, p]))
 	m.recruited.connect(func(s): events.append(["recruit", s]))
 	m.experience_gained.connect(func(s, amount, source):
@@ -155,7 +164,8 @@ func _unit_state(u: U) -> Array:
 		u.reborn, u.blessings_remaining, u.hurt_flash, e.frost_left, e.frost_speed, e.frost_interval,
 		e.shield_hp, e.shield_left, e.ward_left, e._ward_reduction, e.storm_left, e.barrier_left, e.blessing_left,
 		e.shelter_left, e.sword_hits, e.chain_left, e.breath_left, e.siege_left, e.threat_left, e.engaged_left,
-		e.burn_left, _serial(e._burn_source), e._burn_tick_left, e._burn_interval, e._burn_damage]
+		e.burn_left, _serial(e._burn_source), e._burn_tick_left, e._burn_interval, e._burn_damage,
+		e.judgment_left, e.dome_left]
 
 
 func _snapshot(m: M, scenario: String, tick: int) -> void:
@@ -183,17 +193,9 @@ func _snapshot(m: M, scenario: String, tick: int) -> void:
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(bytes)
 	var sum := digest.finish()
-	if not record_path.is_empty():
-		produced.append_array(sum)
-	var expected := golden.slice(offset, offset + 32)
-	if not golden.is_empty() and sum != expected:
-		if differences[scenario] == 0:
-			print("First difference movement=%s %s step %d expected %s actual %s; use --parity-detail=%s:%d" % [
-				"7495f1a" if original_movement else "production", scenario, tick, expected.hex_encode(), sum.hex_encode(), scenario, tick])
-		differences[scenario] += 1
+	produced.append_array(sum)
 	if detail == "%s:%d" % [scenario, tick]:
-		print("PARITY ", detail, " movement=", "7495f1a" if original_movement else "production", " hash=", sum.hex_encode(), " state=", var_to_str(state))
-	offset += 32
+		print("PARITY ", detail, " movement=", movement, " hash=", sum.hex_encode(), " state=", var_to_str(state))
 	events.clear()
 
 
@@ -262,8 +264,6 @@ func _frost_trace(m: M) -> void:
 	_check(seen_casters.size() == 4, "both independent mages on both sides land a real ordinary attack")
 	_check(refreshed and expired and moved_while_chilled and paused_with_frost, "recorded frost refresh, expiry, slowed motion, pause and resume")
 	_check(m.winner == M.BLUE and m.castle_hp[1] == 0, "recorded restart, victory and frozen post-settlement steps")
-	if not golden.is_empty():
-		_check(differences.frost == 0, "every frost and lifecycle step matches the pre-V2 combat projection")
 
 
 func _mixed_trace(m: M) -> void:
@@ -303,8 +303,7 @@ func _mixed_trace(m: M) -> void:
 				_answer_replayed_question(m, side)
 		m.step(DT)
 		_snapshot(m, "mixed", tick)
-	var required := ["death", "heal", "skill/storm", "skill/barrier", "skill/blessing", "skill/ward", "skill/chain", "skill/breath", "skill/piercing"]
+	var required := ["death", "heal", "skill/storm", "skill/barrier", "skill/blessing", "skill/ward",
+		"skill/chain", "skill/breath", "skill/piercing", "shield/star_queen", "skill/royal_judgment"]
 	for key in required:
 		_check(observed.has(key), "mixed trace contains " + key)
-	if not golden.is_empty():
-		_check(differences.mixed == 0, "every mixed-army step matches the pre-V2 combat projection")

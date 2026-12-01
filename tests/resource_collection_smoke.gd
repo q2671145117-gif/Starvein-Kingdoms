@@ -127,13 +127,13 @@ func _test_same_step_returns() -> void:
 			and m.answer_question(side, q.token, q.correct, q.ore_id) == &"invalid",
 			"two releases from one side in the same step still dispatch only one shipment")
 	_check(m.summon(0, Sim.Stats.Kind.CAPTAIN) and m.summon(0, Sim.Stats.Kind.ARCHER)
-		and m.crystals == [8, 10] and m.hero_progress == [0, 6], "already-held crystals and hero readiness remain spendable in transit")
+		and m.crystals == [7, 10] and m.hero_progress == [0, 6], "already-held crystals and hero readiness remain spendable in transit")
 	m.step(RETURN_SECONDS - DT)
-	_check(e.deliveries == [[], []] and m.experience == [4, 0] and m.crystals == [8, 10] and m.hero_progress == [0, 6],
+	_check(e.deliveries == [[], []] and m.experience == [4, 0] and m.crystals == [7, 10] and m.hero_progress == [0, 6],
 		"simultaneous shipments cannot spend or credit each other's wallets; only the two summons have earned XP")
 	m.step(DT)
 	_check(e.deliveries == [[[ores[0].ore_id, &"correct", 2]], [[ores[1].ore_id, &"correct", 0]]]
-		and e.accounts_at_delivery == [[[10, 14, 1]], [[10, 10, 6]]],
+		and e.accounts_at_delivery == [[[9, 14, 1]], [[10, 10, 6]]],
 		"simultaneous castle arrivals each settle once with the headroom remaining at arrival")
 	_check(m.refinement_hero_added(0, ores[0].ore_id) == 1 and m.refinement_hero_added(1, ores[1].ore_id) == 0
 		and m.refinement_hero_added(0, ores[1].ore_id) == 0, "per-ore feedback reports the actual delivered hero progress on the matching side")

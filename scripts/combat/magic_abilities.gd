@@ -61,8 +61,6 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 	if s.storm_cooldown <= 0 or not in_reach or e.storm_left > 0.000001:
 		return
 	var aims := nearby(unit.position, enemies, s.reach, s.target_mask)
-	if aims.size() < s.storm_min_targets:
-		return
 	var victims: Array[Unit] = []
 	var center: Unit
 	for aim in aims:
@@ -72,6 +70,8 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 			victims = group
 		if victims.size() >= s.storm_limit:
 			break
+	if victims.is_empty() or victims.size() < s.storm_min_targets:
+		return
 	for i in mini(s.storm_limit, victims.size()):
 		hits[victims[i]] = hits.get(victims[i], 0.0) + s.storm_damage
 	e.storm_left = s.storm_cooldown
@@ -107,7 +107,8 @@ static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], ca
 			var a_ratio := a.hp / a.stats.max_hp
 			var b_ratio := b.hp / b.stats.max_hp
 			return a.serial < b.serial if a_ratio == b_ratio else a_ratio < b_ratio)
-		for i in mini(s.support_limit, wounded.size()):
+		var limit := s.blessing_limit if s.blessing_limit > 0 else s.support_limit
+		for i in mini(limit, wounded.size()):
 			heals[wounded[i]] = heals.get(wounded[i], 0.0) + s.blessing_heal
 		if s.blessing_shield > 0 and wounded[0].effects.shield(s.blessing_shield, s.blessing_shield_duration):
 			if not shield_applied.is_null():
@@ -124,6 +125,32 @@ static func forest(unit: Unit, allies: Array, heals: Dictionary[Unit, float], ca
 		e.shelter_left = s.ward_cooldown
 		performed.emit(unit, &"ward")
 		cast.call(unit, &"ward", unit.visual_position(), s.support_radius)
+
+
+static func star_dome(unit: Unit, allies: Array, cast: Callable, performed: Signal, shield_applied: Signal) -> void:
+	if unit.effects.dome_left > 0.000001:
+		return
+	var s := unit.stats
+	var frontline: Array[Unit] = []
+	var reserves: Array[Unit] = []
+	for ally in nearby(unit.position, allies, s.support_radius, Stats.GROUND | Stats.AIR, unit):
+		if ally.hp < ally.stats.max_hp or ally.effects.engaged_left > 0 or ally.effects.threat_left > 0:
+			frontline.append(ally)
+		else:
+			reserves.append(ally)
+	frontline.append_array(reserves)
+	var protected_count := 0
+	for ally in frontline:
+		if ally.effects.shield(s.dome_shield, s.dome_duration):
+			shield_applied.emit(unit, ally)
+			protected_count += 1
+			if protected_count == s.support_limit:
+				break
+	if protected_count > 0:
+		unit.effects.dome_left = s.dome_cooldown
+		# The existing celestial animation and sound both use this presentation key.
+		performed.emit(unit, &"blessing")
+		cast.call(unit, &"blessing", unit.visual_position(), s.support_radius)
 
 
 static func is_frontliner(ally: Unit, supporter: Unit) -> bool:

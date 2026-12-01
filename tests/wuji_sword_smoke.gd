@@ -13,6 +13,8 @@ func _run() -> void:
 	_phoenix_and_swords()
 	_natural_charge()
 	_wave_assignment()
+	_cap_with_outstanding_flights()
+	_replacement_during_formation()
 	_empty_waves_and_lost_caster()
 	_shield_and_redeployment()
 	_two_casters()
@@ -50,24 +52,26 @@ func _landed(m: Sim) -> Array:
 func _recruitment() -> void:
 	var m := _battle()
 	var s := m.unit_types[WUJI]
-	_check(s.max_hp == 220 and s.damage == 24 and is_equal_approx(s.interval, 1.2)
-			and is_equal_approx(s.reach, 280.0) and is_equal_approx(s.volley_damage, 18.0),
-			"the released hero uses the approved first-playtest values, independently of the comparison profiles")
+	_check(s.max_hp == 300 and s.damage == 28 and is_equal_approx(s.interval, 1.2)
+			and is_equal_approx(s.reach, 280.0) and is_equal_approx(s.volley_damage, 20.0)
+			and s.volley_target_limit == 3, "the V3 hero preserves sword reach and caps each enemy at three 20-damage blades")
 	_check(m.unit_types.size() == 28 and s.recruitable and s.is_hero() and s.minimum_age == Sim.Rules.Age.LEGENDARY
-			and s.cost == 8 and s.population_cost == 1, "the tenth legendary seat is a fully recruitable eight-crystal hero")
+			and s.cost == 0 and s.population_cost == 7, "the tenth legendary seat uses seven population and zero crystals")
 	_check(s.layer == GROUND and s.can_target(GROUND) and s.can_target(AIR) and s.attack_timing != null,
 			"hovering art leaves the combat layer grounded; both enemy layers are valid")
-	m.crystals[0] = 8
+	m.crystals[0] = 0
+	m.hero_progress[0] = 6
 	_check(not m.summon(0, WUJI), "knight age cannot recruit the sword immortal")
 	m._gain_experience(0, 150, &"study")
-	m.crystals[0] = 7
-	_check(not m.summon(0, WUJI) and m.cooldown_left(0, WUJI) == 0, "short by one crystal preserves the cooldown")
-	m.crystals[0] = 8
-	_check(m.summon(0, WUJI) and m.crystals[0] == 0 and m.population_used(0) == 1, "a paid hero consumes one slot")
-	m.crystals[0] = 8
+	m.hero_progress[0] = 5
+	_check(not m.summon(0, WUJI) and m.cooldown_left(0, WUJI) == 0, "five perfect answers preserve the opportunity and cooldown")
+	m.hero_progress[0] = 6
+	_check(m.summon(0, WUJI) and m.crystals[0] == 0 and m.population_used(0) == 7 and m.hero_progress[0] == 0,
+			"a successful manual summon spends the six-answer opportunity")
+	m.hero_progress[0] = 6
 	m.preparation_left = 55
 	m.step(s.summon_cooldown + DT)
-	_check(not m.summon(0, WUJI) and m.crystals[0] == 8 and not m.is_auto_eligible(0, WUJI),
+	_check(not m.summon(0, WUJI) and m.hero_progress[0] == 6 and not m.is_auto_eligible(0, WUJI),
 			"the existing same-hero and ordinary-only auto rules remain active")
 
 
@@ -176,9 +180,10 @@ func _phoenix_and_swords() -> void:
 	var hits := _landed(m)
 	_place(m, 0, K.DRAGON_KING, 815)
 	m.step(DT)
-	_check(bird.reborn and bird.hp == 18 and m.sword_flight.shots.is_empty(), "rebirth immediately invalidates the former life's sword")
+	var reborn_hp := roundi(bird.stats.max_hp * bird.stats.rebirth_ratio)
+	_check(bird.reborn and bird.hp == reborn_hp and m.sword_flight.shots.is_empty(), "rebirth immediately invalidates the former life's sword")
 	m.step(0.8)
-	_check(hits.is_empty() and actor.sword_art.intent == 0 and bird.hp == 18, "the returning phoenix cannot be hit by the stale flight")
+	_check(hits.is_empty() and actor.sword_art.intent == 0 and bird.hp == reborn_hp, "the returning phoenix cannot be hit by the stale flight")
 	m = _battle()
 	actor = _hero(m, 0, 700)
 	var target := _dummy(m, 1, 895)
@@ -247,8 +252,8 @@ func _wave_assignment() -> void:
 			_check(actor.sword_art.casting and actor.sword_art.intent == 6 and actor.sword_art.cooldown_left == 0,
 					"cast resources are not reset a physics tick early")
 		if tick < 108: m.step(DT)
-	_check(not actor.sword_art.casting and actor.sword_art.intent == 0 and is_equal_approx(actor.sword_art.cooldown_left, 12),
-			"after precisely 1.8 combat seconds the array clears intent and begins the 12-second clock")
+	_check(not actor.sword_art.casting and actor.sword_art.intent == 0 and is_equal_approx(actor.sword_art.cooldown_left, 14),
+			"after precisely 1.8 combat seconds the array clears intent and begins the 14-second clock")
 	_check(launch_ticks == {1: 0, 2: 36, 3: 72}, "the three real wave launches are 0.6 seconds apart")
 	for wave in range(1, 4):
 		var assigned := []
@@ -274,6 +279,43 @@ func _wave_assignment() -> void:
 	_check(not actor.sword_art.casting and m.sword_flight.shots.is_empty(), "a fully charged hero waits the entire cooldown")
 	m.step(DT)
 	_check(actor.sword_art.casting and m.sword_flight.shots.size() == 4, "the next eligible tick starts a new three-wave cast")
+	m.step(2.5)
+	for target in targets:
+		_check(target.hp == 5000 - 6 * actor.stats.volley_damage, "a second cast grants each enemy a fresh three-blade allowance")
+
+
+func _cap_with_outstanding_flights() -> void:
+	var m := _battle()
+	var actor := _hero(m, 0, 1500)
+	var target := _dummy(m, 1, 1620)
+	actor.stats.sword_speed = 12.0 # All waves are airborne together, beside the enemy gate.
+	actor.sword_art.intent = 6
+	var hits := _landed(m)
+	m.step(1.9)
+	var blades := m.sword_flight.shots
+	_check(not actor.sword_art.casting and blades.size() == 12 and hits.is_empty()
+			and blades.filter(func(shot): return shot.target == target).size() == 3
+			and blades.all(func(shot): return shot.castle_side == -1),
+			"pending and later waves share a per-cast limit even after the channel ends")
+	m.step(18.0)
+	_check(hits.size() == 3 and target.hp == 4940 and m.castle_hp[1] == 300,
+			"exactly three independent swords land for 60 total; surplus flights never damage the adjacent gate")
+
+
+func _replacement_during_formation() -> void:
+	var m := _battle()
+	var actor := _hero(m, 0, 800)
+	var retired := _dummy(m, 1, 985)
+	var next := _dummy(m, 1, 1370)
+	actor.sword_art.intent = 6
+	var hits := _landed(m)
+	m.step(DT)
+	m.units.erase(retired)
+	next.position = retired.position
+	m.step(2.5)
+	_check(retired.hp == 5000 and hits.size() == 3 and next.hp == 4940
+			and hits.all(func(shot): return shot.wave > 1 and shot.target == next),
+			"invalidated first-wave swords miss; later waves give a new arrival its own three-blade allowance")
 
 
 func _empty_waves_and_lost_caster() -> void:
@@ -286,7 +328,7 @@ func _empty_waves_and_lost_caster() -> void:
 	var target := _dummy(m, 1, 980)
 	var hits := _landed(m)
 	m.step(DT)
-	if not _check(m.sword_flight.shots.size() == 4, "a single available enemy can receive the four first-wave blades"): return
+	if not _check(m.sword_flight.shots.size() == 4, "a single available enemy still triggers all four first-wave blades"): return
 	target.position.x = 1550
 	var harmless := {}
 	for frame in 120:
@@ -299,8 +341,8 @@ func _empty_waves_and_lost_caster() -> void:
 	_check(harmless.size() == 8 and harmless.values().count(2) == 4 and harmless.values().count(3) == 4
 			and harmless.keys().all(func(shot): return shot.target == null and shot.castle_side == -1),
 			"both empty waves display four ground-bound swords; none converts into a new lock or a siege shot")
-	_check(hits.size() == 4 and hits.all(func(shot): return shot.wave == 1 and shot.target == target)
-			and target.hp == 5000 - 4 * actor.stats.volley_damage and m.sword_flight.shots.is_empty(),
+	_check(hits.size() == 3 and hits.all(func(shot): return shot.wave == 1 and shot.target == target)
+			and target.hp == 5000 - 3 * actor.stats.volley_damage and m.sword_flight.shots.is_empty(),
 			"launched blades follow their locks; later empty waves cannot chase outside the fixed area")
 	_check(not actor.sword_art.casting and actor.sword_art.intent == 0 and actor.sword_art.cooldown_left > 0,
 			"an emptied casting zone cannot keep the hero channeling indefinitely")
@@ -317,8 +359,8 @@ func _empty_waves_and_lost_caster() -> void:
 	_check(not m.units.has(actor) and (not actor.sword_art or not actor.sword_art.casting),
 			"lethal damage cancels the unfinished casting state")
 	m.step(3)
-	_check(first_wave.size() == 4 and hits.size() == 4 and hits.all(func(shot): return first_wave.has(shot))
-			and target.hp == 5000 - 4 * actor.stats.volley_damage, "death cancels future waves, not the four swords already in flight")
+	_check(first_wave.size() == 4 and hits.size() == 3 and hits.all(func(shot): return first_wave.has(shot))
+			and target.hp == 5000 - 3 * actor.stats.volley_damage, "death cancels future waves; the three locked swords still land")
 
 
 func _shield_and_redeployment() -> void:
@@ -365,10 +407,10 @@ func _shield_and_redeployment() -> void:
 	m.step(DT)
 	_check(not m.units.has(actor) and m.population_used(0) == 0, "true death releases the hero population")
 	m._gain_experience(0, 150, &"study")
-	m.crystals[0] = 8
+	m.hero_progress[0] = 6
 	m.preparation_left = 55
 	m.step(actor.stats.summon_cooldown + DT)
-	if not _check(m.summon(0, WUJI), "a later paid deployment becomes legal after the normal hero cooldown"): return
+	if not _check(m.summon(0, WUJI), "a later special summon becomes legal after the normal hero cooldown"): return
 	var fresh := m.units.back() as U
 	_check(fresh != actor and fresh.sword_art != actor.sword_art and fresh.sword_art.intent == 0
 			and not fresh.sword_art.shield_used and fresh.sword_art.cooldown_left == 0,
@@ -392,9 +434,9 @@ func _two_casters() -> void:
 	m.step(2.5)
 	var blue_hits := hits.filter(func(shot): return shot.side == 0 and shot.target == left)
 	var red_hits := hits.filter(func(shot): return shot.side == 1 and shot.target == right)
-	_check(hits.size() == 24 and blue_hits.size() == 12 and red_hits.size() == 12
-			and left.hp == 5000 - 12 * blue.stats.volley_damage and right.hp == 5000 - 12 * red.stats.volley_damage,
-			"both formations independently resolve twelve projected hits on their own enemy")
+	_check(hits.size() == 6 and blue_hits.size() == 3 and red_hits.size() == 3
+			and left.hp == 5000 - 3 * blue.stats.volley_damage and right.hp == 5000 - 3 * red.stats.volley_damage,
+			"both formations independently resolve three projected hits on their own enemy")
 	_check(blue.sword_art.intent == 0 and red.sword_art.intent == 0 and blue.sword_art.cooldown_left > 0
 			and is_equal_approx(blue.sword_art.cooldown_left, red.sword_art.cooldown_left), "each simultaneous caster runs its own cooldown")
 
@@ -455,9 +497,9 @@ func _last_swords_at_both_gates() -> void:
 			"simultaneous fatal arrivals settle as a single draw even with no remaining units")
 
 
-## Exercise both proposed tunings against the real simulation without touching an authored Resource.
+## Exercise authored and alternate tunings without touching a shared Resource.
 func _compare_profiles() -> void:
-	for tuning in [[220, 24, 1.2, 280, 18], [165, 18, 1.6, 230, 9]]:
+	for tuning in [[300, 28, 1.2, 280, 20], [165, 18, 1.6, 230, 9]]:
 		var m := _battle(true)
 		var actor := _hero(m, 0, 1690 - int(tuning[3]))
 		actor.stats.max_hp = tuning[0]
@@ -482,6 +524,6 @@ func _compare_profiles() -> void:
 		var target := _dummy(duel, 1, 950)
 		duel.step(2.5)
 		var volley_total := 5000 - target.hp
-		_check(volley_total == 12 * int(tuning[4]), "all twelve individual loaded damage values reach a lone durable target")
+		_check(volley_total == 3 * int(tuning[4]), "the three-blade cap applies independently of configured blade damage")
 		print("Wuji tuning hp=%s basic=%s interval=%s reach=%s blade=%s | 4.5s gate damage=%s defender damage=%s | array damage=%s" %
 				[tuning[0], tuning[1], tuning[2], tuning[3], tuning[4], castle_lost, hp_lost, volley_total])

@@ -23,7 +23,7 @@ func _run() -> void:
 		var sample := _reseat(reference,art)
 		_check(sample.x>1080 and sample.y==0,"%s has %d solid samples with matching material on a registered source plane" % [stats.id,sample.x])
 		_check(profile.standee_for(0)==profile.standee_for(1),"%s keeps the actual common source selected by its two team profiles" % stats.id)
-		var contact := 32 if royal else 72
+		var contact := ceili(model.normal_attack_cycle(stats) * stats.attack_timing.hit_ratio / DT - 0.00001)
 		var cycle := model.normal_attack_cycle(stats)
 		var hit := stats.attack_timing.hit_ratio
 		var end := stats.attack_timing.follow_through_end_ratio
@@ -106,17 +106,17 @@ func _settled_shield(side: int) -> void:
 	var queen:=_place(model,K.STAR_QUEEN,side,Vector2(900,620))
 	var patient:=_place(model,K.KNIGHT,side,Vector2(935,620))
 	patient.hp=40
-	patient.effects.shield(37,5)
-	queen.effects.blessing_left=0
+	patient.effects.shield(65,5)
+	queen.effects.dome_left=0
 	model.step(DT)
-	_check(patient.hp==66 and patient.effects.shield_hp==37 and view._state_for(patient).blessing_shield_motion==null,
-			"side %d: genuine healing under a stronger shield does not show a fictitious royal shield" % side)
+	_check(patient.hp==40 and patient.effects.shield_hp==65 and view._state_for(patient).blessing_shield_motion==null,
+			"side %d: a stronger shield keeps its original material and the ally receives no healing" % side)
 	patient.hp=40
 	patient.effects.advance(5.1)
-	queen.effects.blessing_left=0
+	queen.effects.dome_left=0
 	model.step(DT)
-	_check(patient.hp==66 and patient.effects.shield_hp==20 and patient.effects.shield_left==4 and view._state_for(patient).blessing_shield_motion==Crown,
-			"side %d: an accepted 20-point shield alone gets the diadem material" % side)
+	_check(patient.hp==40 and patient.effects.shield_hp==55 and patient.effects.shield_left==6 and view._state_for(patient).blessing_shield_motion==Crown,
+			"side %d: an accepted 55-point shield alone gets the diadem material" % side)
 	var start:=view.presentation_seconds()
 	model.paused=true
 	view.advance_visuals(0.41)

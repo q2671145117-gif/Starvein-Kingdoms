@@ -89,6 +89,7 @@ func _fixture(m: Sim, kind: int, side: int) -> Array[U]:
 	var target := _dummy(m, target_side, actor.position + Vector2(direction * offset, 0))
 	actor.skill_left = 2000.0
 	actor.effects.breath_left = 2000.0
+	actor.effects.judgment_left = 2000.0
 	if actor.sword_art:
 		actor.sword_art.cooldown_left = 2000.0 # Measure ordinary swords independently of the formation.
 	return [actor, target]

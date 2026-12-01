@@ -13,11 +13,11 @@ move_during_swing = true
 
 [sub_resource type="Resource" id="ability_dragon_breath"]
 script = ExtResource("dragon_breath")
-breath_cooldown = 10.0
-breath_radius = 140.0
+breath_cooldown = 11.0
+breath_radius = 150.0
 breath_half_angle = 35.0
-breath_limit = 4
-breath_damage = 26.0
+breath_limit = 5
+breath_damage = 45.0
 
 [resource]
 script = ExtResource("Stats")
@@ -27,9 +27,9 @@ id = &"dragon_king"
 display_name = "太古龙神"
 minimum_age = 2
 cost = 0
-population_cost = 5
-max_hp = 168
-damage = 21
+population_cost = 7
+max_hp = 300
+damage = 30
 interval = 2.0
 reach = 112.0
 speed = 108.0

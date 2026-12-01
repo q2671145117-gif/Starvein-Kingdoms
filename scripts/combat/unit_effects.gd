@@ -19,8 +19,10 @@ var engaged_left := 0.0
 var storm_left := 0.0
 var barrier_left := 0.0
 var blessing_left := 0.0
+var dome_left := 0.0
 var shelter_left := 0.0
 var sword_hits := 0
+var judgment_left := 0.0
 var chain_left := 0.0
 var breath_left := 0.0
 var siege_left := 0.0
@@ -39,12 +41,14 @@ func advance(delta: float) -> float:
 		_ward_reduction = 0.0
 	threat_left = maxf(0.0, threat_left - delta)
 	engaged_left = maxf(0.0, engaged_left - delta)
+	judgment_left = maxf(0.0, judgment_left - delta)
 	chain_left = maxf(0.0, chain_left - delta)
 	breath_left = maxf(0.0, breath_left - delta)
 	siege_left = maxf(0.0, siege_left - delta)
 	storm_left = maxf(0.0, storm_left - delta)
 	barrier_left = maxf(0.0, barrier_left - delta)
 	blessing_left = maxf(0.0, blessing_left - delta)
+	dome_left = maxf(0.0, dome_left - delta)
 	shelter_left = maxf(0.0, shelter_left - delta)
 	if burn_left <= 0.0:
 		return 0.0
