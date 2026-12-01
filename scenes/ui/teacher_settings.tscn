@@ -5,6 +5,22 @@
 
 [ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
 
+[sub_resource type="StyleBoxFlat" id="FormsPanel"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.067, 0.115, 0.176, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.35, 0.41, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
 [node name="TeacherSettings" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -347,3 +363,47 @@ offset_top = 956.0
 offset_right = 770.0
 offset_bottom = 1016.0
 unique_name_in_owner = true
+
+[node name="FormsPanel" type="PanelContainer" parent="."]
+offset_left = 1332.0
+offset_top = 298.0
+offset_right = 1896.0
+offset_bottom = 850.0
+theme_override_styles/panel = SubResource("FormsPanel")
+
+[node name="Forms" type="VBoxContainer" parent="FormsPanel"]
+theme_override_constants/separation = 9
+
+[node name="FormTitle" type="Label" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 34
+text = "中班题型"
+
+[node name="CoreForms" type="GridContainer" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+columns = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 3
+
+[node name="ExtensionLabel" type="Label" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+theme_type_variation = &"Section"
+text = "可选拓展"
+
+[node name="ExtendedForms" type="GridContainer" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+columns = 2
+theme_override_constants/h_separation = 14
+
+[node name="FooterSpace" type="Control" parent="FormsPanel/Forms"]
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="FormStatus" type="Label" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+theme_type_variation = &"Small"
+
+[node name="ClassDefaults" type="Button" parent="FormsPanel/Forms"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "恢复本班题型"

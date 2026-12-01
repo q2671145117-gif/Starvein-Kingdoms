@@ -21,7 +21,7 @@ func _test_preset() -> void:
 	var settings := root.get_node("GameSettings")
 	var original: Sim.Rules = settings.battle_rules
 	var preset := Sim.Rules.new()
-	preset.math_level = 0
+	preset.math_level = 2
 	preset.ai_level = 2
 	preset.preparation_seconds = 15
 	preset.question_forms = Sim.Bank.Form.ADD_SECOND
@@ -29,11 +29,12 @@ func _test_preset() -> void:
 	settings.battle_rules = preset
 	var match_rules: Sim.Rules = settings.make_match_rules()
 	var match_model := Sim.new(match_rules, true)
+	match_model.step(match_rules.collection_seconds)
 	var question := match_model.begin_question(0)
 	_check(match_model.population_limit(0) == 30 and match_model.population_limit(1) == 7,
 		"default human cap and hard computer cap apply independently")
-	_check(" + ? = " in question.visual and question.correct <= 5 and match_model.rules.ai_level == 2
-		and match_model.preparation_left == 15 and match_model.cooldown_duration(Kind.PRIEST) == 9,
+	_check(question.form == Sim.Bank.Form.ADD_SECOND and question.correct <= 10 and match_model.rules.ai_level == 2
+		and is_equal_approx(match_model.preparation_left, 15.0 - match_rules.collection_seconds) and match_model.cooldown_duration(Kind.PRIEST) == 9,
 		"one teacher preset reaches the bank, AI, preparation and unit cooldowns")
 	match_rules.summon_cooldown_overrides[&"priest"] = 2.0
 	_check(preset.summon_cooldown_overrides[&"priest"] == 9.0, "per-match overrides do not mutate the teacher resource")
@@ -78,16 +79,19 @@ func _test_tempo() -> void:
 
 func _test_recruitment() -> void:
 	var rules := Sim.Rules.new()
+	rules.collection_seconds = 1.0
 	rules.army_limit = 5 # Shield (2), swordsman (1) and two archers (1 each).
 	rules.locked_unit_ids.assign([&"golem"])
 	rules.summon_cooldown_overrides[&"priest"] = 12.0
 	var model := Sim.new(rules)
 	_check(model.crystals == [4, 4], "four starting crystals for both kingdoms")
 	for round_index in 3:
+		model.step(rules.collection_seconds)
 		for side in 2:
 			var question := model.begin_question(side)
 			_check(model.answer_question(side, question.token, question.correct) == &"correct",
 				"three first answers fund the recruitment test through the normal economy")
+		model.step(Sim.OreCollection.RETURN_SECONDS)
 	var expected := [5.0, 4.0, 8.0, 2.0, 12.0, 15.0]
 	for kind in expected.size():
 		_check(model.cooldown_duration(kind) == expected[kind], "cooldown comes from profile or teacher override")
@@ -120,7 +124,7 @@ func _test_recruitment() -> void:
 	model.set_auto_enabled(0, false)
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
-	model.step(1)
+	model.step(Sim.OreCollection.RETURN_SECONDS)
 	_check(model.crystals[0] == 5 and model.auto_kind[0] == Kind.ARCHER, "disabled auto preserves savings and selected kind")
 	model.reset()
 	_check(model.match_time == 0.0 and model.preparation_left == 30 and model.auto_enabled == [false, false]
@@ -140,18 +144,19 @@ func _test_recruitment() -> void:
 
 func _test_saving_for_auto() -> void:
 	var rules := Sim.Rules.new()
+	rules.collection_seconds = 1.0
 	rules.preparation_seconds = 0
 	var model := Sim.new(rules)
 	model._gain_experience(0, rules.magic_experience, &"math")
 	_check(model.summon(0, Kind.MAGE), "initial manual purchase leaves two crystals")
 	model.set_auto_kind(0, Kind.PRIEST)
 	model.set_auto_enabled(0, true)
-	model.step(0.5)
+	model.step(rules.collection_seconds)
 	_check(model.units.size() == 1 and model.crystals == [2, 4] and model.cooldown_left(0, Kind.PRIEST) == 0,
 		"waiting for the three-crystal priest leaves both wallet and cooldown untouched")
 	var question := model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
-	model.step(TICK)
+	model.step(Sim.OreCollection.RETURN_SECONDS)
 	_check(model.units.size() == 2 and model.units[1].kind == Kind.PRIEST and model.crystals == [1, 4],
 		"first answer funds the chosen auto troop even when it leaves only one crystal")
 	model.step(10.0)
@@ -160,7 +165,7 @@ func _test_saving_for_auto() -> void:
 	_check(model.summon(0, Kind.MAGE) and model.crystals[0] == 0, "manual recruitment can use the entire wallet")
 	question = model.begin_question(0)
 	model.answer_question(0, question.token, question.correct)
-	model.step(TICK)
+	model.step(Sim.OreCollection.RETURN_SECONDS)
 	_check(model.crystals[0] == 2 and model.units.size() == 3, "a new answer alone is one crystal short")
 	model.step(10.0)
 	_check(model.crystals[0] == 0 and model.units.size() == 4 and model.units[3].kind == Kind.PRIEST,
@@ -210,8 +215,8 @@ func _test_computer_and_end() -> void:
 	model = Sim.new(rules, true)
 	model.step(24)
 	_check(model.units.size() == 1 and model.units[0].kind == Kind.KNIGHT and model.cooldown_left(1, Kind.KNIGHT) > 11
-		and model.crystals[1] == 8 and model.hero_progress[1] == 3 and model.experience[1] == 31,
-		"locked roster allows one paid shield and three study rewards before the first ten post-preparation seconds")
+		and model.crystals[1] == 4 and model.hero_progress[1] == 1 and model.experience[1] == 11,
+		"locked roster allows one paid shield and one ore delivery before the first ten post-preparation seconds")
 
 
 func _test_reminders() -> void:
@@ -252,6 +257,7 @@ func _test_controls() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
 	settings.battle_rules.assist_preset = Sim.Rules.AssistPreset.STANDARD
+	settings.battle_rules.collection_seconds = 1.0
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
 		for automatic in [false, true]:
@@ -275,8 +281,10 @@ func _test_controls() -> void:
 			var stock := 2 if automatic else 4
 			_check(model.units.size() == initial_purchases and model.crystals == [stock, stock]
 				and model.auto_kind == [Kind.KNIGHT, Kind.KNIGHT], "only the enabled preset purchases a shield per side")
+			current_scene._physics_process(model.rules.collection_seconds)
 			var question := model.begin_question(0)
 			current_scene._answer(0, question.token, question.correct)
+			current_scene._physics_process(Sim.OreCollection.RETURN_SECONDS)
 			_check(_click_control("BlueArcher") and _click_control("BlueSwordsman") and _click_control("RedSwordsman"),
 				"each human can still make an immediate manual purchase")
 			_check(model.crystals == [stock + 2 - 3, stock - 1] and model.units.size() == initial_purchases + 3

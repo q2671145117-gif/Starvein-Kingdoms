@@ -54,7 +54,7 @@ class Human:
 				if wrong:
 					choice = q.answers[(q.answers.find(q.correct) + 1) % q.answers.size()]
 				var result := m.answer_question(side, token, choice, q.ore_id)
-				inputs.append([snappedf(m.match_time, 0.001), side, q.ore_id, token, attempt, q.prompt, choice, result])
+				inputs.append([snappedf(m.match_time, 0.001), side, q.ore_id, token, attempt, q.draw, choice, result])
 				if result == &"wrong":
 					ready_at = m.match_time + m.question_lock_left(side) + 2.0
 
@@ -214,7 +214,7 @@ func _run() -> void:
 				"human_policy": "First choice 6–8s after a question appears. Every fifth question starts wrong; every tenth ends wrong. Second choice 2s after lock. Red ordinal offset 2. Try one legal purchase every 3s, prioritizing eligible heroes.",
 				"input_scope": "Human selections. The solo opponent uses the production AI and its own real ore and question.",
 				"age_seconds_origin": "match start, including preparation; null means unreached",
-				"input_columns": ["seconds", "side", "ore_id", "question_token", "attempt", "prompt", "choice", "result"],
+				"input_columns": ["seconds", "side", "ore_id", "question_token", "attempt", "question_graphic", "choice", "result"],
 				"durations": durations, "runs": runs}, "\t"))
 			file.close()
 		else:

@@ -7,8 +7,8 @@ signal read_requested(side: int, text: String)
 @export_enum("Blue", "Red") var side := 0
 
 const DESIGN_SIZE := Vector2(952, 128)
-const FEEDBACK_RIGHT := 514.0
-const HINT_FEEDBACK_RIGHT := 242.0
+const QUESTION_BOUNDS := Rect2(62, 5, 452, 91)
+const TREE_BOUNDS := Rect2(62, 1, 452, 98)
 const INK := Color("#304054")
 const MUTED := Color("#475769")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
@@ -16,6 +16,9 @@ const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const READER_SLOT := 3
 const SUCCESS := Color("#286b49")
+const DISPLAY_MATH_GLYPHS := "0123456789+-−=<>?□ ↑↓·"
+const Graphic := preload("res://scripts/math/question_graphic.gd")
+const Cue := preload("res://scripts/math/question_cue.gd")
 const COLLECTION_CAPTIONS := {
 	&"outbound": "前往矿点",
 	&"mining": "正在采矿",
@@ -51,13 +54,17 @@ var _collection_phase: StringName
 var _lock_seconds := 0
 var _show_hints := true
 var _voice_available := true
-var _prompt: Label
 var _visual: Label
-var _feedback: Label
+var _graphic: Graphic
+var _collection_cue: Cue
+var _ore_badge: Cue
+var _feedback: Cue
 var _collection_progress: ProgressBar
 var _hint_dots: HintDots
 var _reader: Button
 var _choices: Array[Button] = []
+var _choice_graphics: Array[Graphic] = []
+var _choice_marks: Array[Cue] = []
 var _confirmation: Tween
 var _touch_attempts: Dictionary[int, Array] = {}
 
@@ -65,13 +72,17 @@ var _touch_attempts: Dictionary[int, Array] = {}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", _box(TEAM_PAPER[side], TEAM_EDGE[side], 14))
-	var title := _label("TeamLabel", Rect2(14, 0, 155, 28), 19, TEAM_INK[side])
-	title.text = "蓝方星晶问答" if side == 0 else "红方星晶问答"
-	_prompt = _label("Prompt", Rect2(175, 0, 339, 29), 20, INK)
-	_visual = _label("Visual", Rect2(62, 16, 460, 88), 64, INK)
+	accessibility_name = "蓝方星晶问答" if side == 0 else "红方星晶问答"
+	_visual = _label("Visual", QUESTION_BOUNDS, 64, INK)
 	_visual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_feedback = _label("Feedback", Rect2(8, 98, FEEDBACK_RIGHT - 8, 30), 20, MUTED)
-	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_graphic = Graphic.new()
+	_graphic.name = "QuestionGraphic"
+	_graphic.mouse_filter = MOUSE_FILTER_IGNORE
+	_graphic.hide()
+	_place(_graphic, QUESTION_BOUNDS)
+	_collection_cue = _cue("CollectionCue", Rect2(62, 2, 452, 86))
+	_ore_badge = _cue("OreBadge", Rect2(11, 4, 32, 30))
+	_feedback = _cue("Feedback", Rect2(8, 97, 506, 30))
 	_collection_progress = ProgressBar.new()
 	_collection_progress.name = "CollectionProgress"
 	_collection_progress.accessibility_name = "采集进度"
@@ -88,25 +99,51 @@ func _ready() -> void:
 	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
 	_hint_dots.hide()
 	_place(_hint_dots, Rect2(250, 98, 264, 30))
-	_reader = _button("ReadButton", "听题", Rect2(2, 34, 60, 60), 22)
+	_reader = _button("ReadButton", "", Rect2(2, 34, 60, 60), 22)
 	_reader.pressed.connect(_read)
-	for i in 3:
-		var choice := _button("Choice%d" % i, "", Rect2(522 + 146 * i, 11, 136, 106), 64)
-		choice.pressed.connect(_choose.bind(i))
-		_choices.append(choice)
-
-
-## Set once when a battle opens to make the listening control recognizable by its icon.
-func configure_preschool(enabled: bool) -> void:
-	if not enabled:
-		return
-	_reader.text = ""
 	_reader.accessibility_name = "听题"
 	var speaker := SpeakerMark.new()
 	speaker.name = "SpeakerMark"
 	speaker.mouse_filter = MOUSE_FILTER_IGNORE
 	_reader.add_child(speaker)
 	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i in 3:
+		var choice := _button("Choice%d" % i, "", Rect2(522 + 146 * i, 11, 136, 106), 64)
+		choice.pressed.connect(_choose.bind(i))
+		_choices.append(choice)
+		var content := Graphic.new()
+		content.name = "ChoiceGraphic"
+		content.mouse_filter = MOUSE_FILTER_IGNORE
+		content.hide()
+		choice.add_child(content)
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_choice_graphics.append(content)
+		var mark := Cue.new()
+		mark.name = "CorrectMark"
+		mark.mouse_filter = MOUSE_FILTER_IGNORE
+		mark.position = Vector2(107, 5)
+		mark.size = Vector2(24, 24)
+		mark.hide()
+		choice.add_child(mark)
+		_choice_marks.append(mark)
+
+
+func collection_state() -> StringName:
+	if _revealing:
+		return &"reveal"
+	return _collection_phase if _waiting_for_ore else &"question"
+
+
+func feedback_state() -> StringName:
+	return _feedback.state
+
+
+func feedback_rewards() -> Vector3i:
+	return _feedback.rewards
+
+
+func feedback_seconds() -> int:
+	return _feedback.seconds
 
 
 func shows_question(token: int) -> bool:
@@ -121,22 +158,36 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 	_revealing = false
 	_waiting_for_ore = false
 	_collection_progress.hide()
+	_collection_cue.hide()
+	_ore_badge.show_cue(&"holding", "已采到原矿")
 	_lock_seconds = 0
 	_show_hints = hints
 	_voice_available = voice
 	_reader.visible = voice
 	_reader.disabled = not voice
-	_reader.tooltip_text = ""
-	_prompt.text = question.prompt
-	_fit_line(_prompt, 20, 16)
-	_visual.text = question.visual
+	_reader.accessibility_description = ""
+	accessibility_description = question.speech
+	var document: Dictionary = question.get("draw", {})
+	_set_bounds(_graphic, TREE_BOUNDS if document.get("layout") == "part_whole" else QUESTION_BOUNDS)
+	_visual.visible = not _graphic.configure_question(question)
+	_visual.text = _math_only(question.get("visual", "")) if _visual.visible else ""
 	_fit_line(_visual, 64, 40)
 	_hint_dots.hide()
 	_reset_question_feedback(keep_reward)
 	for i in _choices.size():
 		var choice := _choices[i]
-		choice.text = str(question.answers[i])
-		choice.accessibility_name = "选择答案 " + choice.text
+		_choice_marks[i].hide()
+		var answer: int = question.answers[i]
+		var option_document: Dictionary = question.get("choice_graphics", {}).get(answer, {})
+		var tokens: Array = option_document.get("tokens", [])
+		var numeral: bool = tokens.size() == 1 and tokens[0].get("kind") == "number" and tokens[0].get("value") is int
+		choice.text = str(tokens[0].value) if numeral else ""
+		if numeral:
+			_choice_graphics[i].hide()
+		else:
+			_choice_graphics[i].configure_choice(question, answer)
+		var spoken: String = question.get("choice_speech", {}).get(answer, choice.text)
+		choice.accessibility_name = "选择答案 " + spoken if not spoken.is_empty() else "选项 %d" % (i + 1)
 		choice.disabled = false
 		choice.add_theme_color_override("font_disabled_color", MUTED)
 		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
@@ -148,9 +199,10 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_collection_progress.value = clampf(progress, 0.0, 1.0)
 	if not _waiting_for_ore or phase != _collection_phase:
 		_collection_phase = phase
-		_visual.text = COLLECTION_CAPTIONS.get(phase, "正在采集")
-		_collection_progress.accessibility_name = _visual.text
-		_fit_line(_visual, 46, 40)
+		var description: String = COLLECTION_CAPTIONS.get(phase, "正在采集")
+		_collection_cue.show_cue(phase, description)
+		_collection_progress.accessibility_name = description
+		accessibility_description = description
 	if _waiting_for_ore:
 		if not keep_reward:
 			_reset_question_feedback(false)
@@ -160,12 +212,17 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_waiting_for_ore = true
 	_retrying = false
 	_revealing = false
-	_prompt.text = ""
+	_visual.hide()
+	_graphic.hide()
+	_ore_badge.hide()
 	_collection_progress.show()
 	_hint_dots.hide()
 	_reader.hide()
-	for choice in _choices:
+	for i in _choices.size():
+		var choice := _choices[i]
 		choice.text = ""
+		_choice_graphics[i].hide()
+		_choice_marks[i].hide()
 		choice.accessibility_name = "等待题目"
 		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
 	_reset_question_feedback(keep_reward)
@@ -173,12 +230,10 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 
 
 func _reset_question_feedback(keep_reward: bool) -> void:
-	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
-	_feedback.accessibility_description = ""
 	if keep_reward and _confirmation and _confirmation.is_valid():
 		return
 	_clear_confirmation()
-	_set_feedback("", MUTED)
+	_feedback.show_cue(&"none", "")
 
 
 func wrong(remaining: float) -> void:
@@ -186,11 +241,9 @@ func wrong(remaining: float) -> void:
 	_cancel_touch_answers()
 	_retrying = true
 	if _show_hints:
-		_hint_dots.groups.assign(_question.hint_groups)
-		_hint_dots.show()
+		_hint_dots.groups.assign(_question.get("hint_groups", []))
+		_hint_dots.visible = not _hint_dots.groups.is_empty()
 		_hint_dots.queue_redraw()
-		_feedback.anchor_right = HINT_FEEDBACK_RIGHT / DESIGN_SIZE.x
-		_feedback.accessibility_description = _question.hint
 	_update_lock(_blocked, remaining)
 
 
@@ -199,13 +252,15 @@ func reveal_answer() -> void:
 	_retrying = false
 	_revealing = true
 	_hint_dots.hide()
-	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
-	_feedback.accessibility_description = ""
+	_ore_badge.hide()
 	_update_lock(_blocked, 0.0)
-	var correct := _choices[_question.answers.find(_question.correct)]
+	var index: int = _question.answers.find(_question.correct)
+	var correct := _choices[index]
 	correct.add_theme_color_override("font_disabled_color", SUCCESS)
 	correct.add_theme_stylebox_override("disabled", _box(Color("#d9efdf"), SUCCESS, 14))
-	_set_feedback("答案是 %d，下题再试！" % _question.correct, MUTED)
+	_choice_marks[index].show_cue(&"correct_choice", "正确答案")
+	var answer: String = _question.get("choice_speech", {}).get(_question.correct, correct.text)
+	_feedback.show_cue(&"revealed", "正确答案是%s，下题再试" % answer)
 
 
 ## Display settlement only after the miner has actually reached the castle.
@@ -218,11 +273,11 @@ func reward(amount: int, hero_progress := 0, experience := 0, corrected := false
 		feedback.append("英雄进度 +%d" % hero_progress)
 	if experience > 0:
 		feedback.append("经验 +%d" % experience)
-	_set_feedback("  ".join(feedback), SUCCESS)
+	_feedback.show_cue(&"partial" if corrected else &"perfect", "  ".join(feedback), Vector3i(amount, hero_progress, experience))
 	_confirmation = create_tween()
 	_confirmation.tween_interval(0.6)
 	_confirmation.tween_property(_feedback, "modulate:a", 0.0, 0.25)
-	_confirmation.tween_callback(func(): _set_feedback("", MUTED))
+	_confirmation.tween_callback(func(): _feedback.show_cue(&"none", ""))
 
 
 func _clear_confirmation() -> void:
@@ -254,7 +309,10 @@ func _update_lock(blocked: bool, remaining: float) -> void:
 	_reader.disabled = blocked or _waiting_for_ore or _revealing or not _voice_available
 	if _retrying:
 		var message := "稍等 %d 秒" % _lock_seconds if _lock_seconds > 0 else "再试一次吧！"
-		_set_feedback(message, TEAM_INK[side])
+		if _show_hints and not str(_question.get("hint", "")).is_empty():
+			message += "，" + _question.hint
+		_feedback.show_cue(&"retry_locked" if _lock_seconds > 0 else &"retry_ready", message,
+				Vector3i.ZERO, _lock_seconds, _hint_dots.visible)
 
 
 func _shown_seconds(remaining: float) -> int:
@@ -328,13 +386,24 @@ func _read() -> void:
 func voice_unavailable() -> void:
 	_voice_available = false
 	_reader.disabled = true
-	_reader.tooltip_text = "此设备暂无中文语音。"
+	_reader.accessibility_description = "此设备暂无中文语音。"
 
 
-func _set_feedback(value: String, ink: Color) -> void:
-	_feedback.text = value
-	_feedback.add_theme_color_override("font_color", ink)
-	_fit_line(_feedback, 20, 18)
+func _cue(id: String, bounds: Rect2) -> Cue:
+	var cue := Cue.new()
+	cue.name = id
+	cue.mouse_filter = MOUSE_FILTER_IGNORE
+	cue.tint = TEAM_INK[side]
+	cue.show_cue(&"none", "")
+	_place(cue, bounds)
+	return cue
+
+
+func _math_only(text: String) -> String:
+	for character in text:
+		if character not in DISPLAY_MATH_GLYPHS:
+			return ""
+	return text
 
 
 func _fit_line(label: Label, preferred: int, minimum: int) -> void:

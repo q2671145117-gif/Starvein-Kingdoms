@@ -56,7 +56,6 @@ func _ready() -> void:
 	model.reminder_requested.connect(_on_reminder)
 	model.refinement_finished.connect(_on_refinement_finished)
 	for panel in panels:
-		panel.configure_preschool(model.rules.is_preschool())
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
 		panel.read_requested.connect(_read_question)

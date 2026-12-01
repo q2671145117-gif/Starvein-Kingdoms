@@ -25,6 +25,7 @@ func _test_questions() -> void:
 	rules.first_error_lock_seconds = 2.0
 	rules.answer_reveal_seconds = 0.5
 	var model := Sim.new(rules)
+	model.step(rules.collection_seconds)
 	var q := model.begin_question(Sim.BLUE)
 	var zero := model.teaching_summary(Sim.BLUE)
 	_check(zero.attempted == 0 and zero.first_percent == -1 and zero.finally_correct == 0, "displaying a question is not an attempt")
@@ -32,6 +33,7 @@ func _test_questions() -> void:
 		"non-option input does not change statistics")
 	_check(model.answer_question(Sim.BLUE, q.token, q.correct) == &"correct" and model.answer_question(Sim.BLUE, q.token, q.correct) == &"invalid",
 		"first-try success is counted only once")
+	model.step(Sim.OreCollection.RETURN_SECONDS + rules.collection_seconds)
 	var next := model.begin_question(Sim.BLUE)
 	model.paused = true
 	_check(model.answer_question(Sim.BLUE, next.token, next.correct) == &"invalid"
@@ -45,6 +47,7 @@ func _test_questions() -> void:
 	model.step(2.0)
 	_check(model.answer_question(Sim.BLUE, next.token, next.correct) == &"corrected" and model.answer_question(Sim.BLUE, next.token, next.correct) == &"invalid",
 		"successful correction is counted once, separately from first-try success")
+	model.step(Sim.OreCollection.RETURN_SECONDS + rules.collection_seconds)
 	next = model.begin_question(Sim.BLUE)
 	model.answer_question(Sim.BLUE, next.token, _wrong(next))
 	model.step(2.0)
@@ -52,11 +55,13 @@ func _test_questions() -> void:
 	model.step(rules.answer_reveal_seconds - DT)
 	_check(model.begin_question(Sim.BLUE).is_empty(), "reveal remains until the configured duration")
 	model.step(DT)
+	_check(model.begin_question(Sim.BLUE).is_empty(), "the reveal ends before the next ore has been mined")
+	model.step(rules.collection_seconds)
 	var unattempted := model.begin_question(Sim.BLUE)
 	var summary := model.teaching_summary(Sim.BLUE)
 	_check(not unattempted.is_empty() and summary.attempted == 3 and summary.first_correct == 1 and summary.corrected == 1
 		and summary.finally_correct == 2 and summary.first_percent == 33, "a fresh visible question leaves the exact 1/3 first-try rate and two final successes")
-	_check(model.crystals == [7,4] and model.experience == [11,0] and model.hero_progress == [1,0]
+	_check(model.crystals == [7,4] and model.experience == [15,0] and model.hero_progress == [1,0]
 		and model.teaching_summary(Sim.RED).attempted == 1 and model.teaching_summary(Sim.RED).finally_correct == 0,
 		"statistics track the existing economy and each team independently")
 	model.reset()
@@ -74,6 +79,7 @@ func _test_recruits() -> void:
 	model.recruited.connect(func(team): successes[team] += 1)
 	_check(model.summon(Sim.BLUE, Sim.Stats.Kind.SWORDSMAN) and not model.summon(Sim.BLUE, Sim.Stats.Kind.SWORDSMAN),
 		"a failed purchase does not count as an extra summon")
+	model.step(rules.collection_seconds)
 	var budget := model.begin_question(Sim.BLUE)
 	_check(model.answer_question(Sim.BLUE, budget.token, budget.correct) == &"correct",
 		"a real first answer funds blue's automatic recruit")
@@ -81,7 +87,7 @@ func _test_recruits() -> void:
 	_check(successes[Sim.BLUE] >= 2 and successes[Sim.RED] >= 1 and model.teaching_summary(Sim.BLUE).summoned == successes[Sim.BLUE]
 		and model.teaching_summary(Sim.RED).summoned == successes[Sim.RED], "manual, automatic and CPU purchases are counted from successful summons")
 	var ai := model.teaching_summary(Sim.RED)
-	_check(model.begin_question(Sim.RED).is_empty() and ai.attempted == 0 and ai.corrected == 0 and ai.first_percent == -1, "CPU study never fabricates math answers")
+	_check(model.begin_question(Sim.RED).is_empty() and ai.attempted == 0 and ai.corrected == 0 and ai.first_percent == -1, "the computer contributes no answers to the child’s teaching statistics")
 	var ally := model.units[0]
 	var enemy: Sim.Unit = model.units.back()
 	ally.effects.ignite(enemy, DT, DT, ally.hp + 200)
@@ -127,6 +133,7 @@ func _test_result_screen() -> void:
 func _test_outcome(model: Sim, result: Results, winner: int) -> void:
 	model.set_auto_enabled(Sim.BLUE, false)
 	model.set_auto_enabled(Sim.RED, false)
+	model.step(model.rules.collection_seconds)
 	for side in 2:
 		if not model.is_human(side):
 			continue
@@ -134,6 +141,7 @@ func _test_outcome(model: Sim, result: Results, winner: int) -> void:
 		for attempt in side + 1:
 			var q := model.begin_question(side)
 			_check(model.answer_question(side, q.token, q.correct) == &"correct", "real first-try math on side %d" % side)
+			model.step(Sim.OreCollection.RETURN_SECONDS + model.rules.collection_seconds)
 	if model.solo:
 		model.step(10.0) # The computer recruits normally while the castles are preparing.
 	var summaries := [model.teaching_summary(Sim.BLUE), model.teaching_summary(Sim.RED)]

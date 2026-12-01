@@ -200,7 +200,8 @@ func _draw_delivery_feedback(side: int, profile: SiteArt, tint: Color) -> void:
 			var center := at - Vector2(0, 33 + (1.0 - alpha) * 13)
 			_paint(self, profile.refined_crystal, center, 22 + 6 * alpha, Color(tint.lightened(0.35), alpha * strength))
 		&"missed":
-			_text(deposit_anchor(side) - Vector2(70, 63), "再试一次", 140, 21, Color(Color("#fff2d3"), alpha))
+			var ore := deposit_anchor(side) - Vector2(0, 43 + alpha * 8)
+			_paint(self, profile.raw_ore, ore, 20, Color(Color.WHITE, alpha * 0.7))
 
 
 func _draw_legend(at: Vector2, name: String, tint: Color, progress: float) -> void:

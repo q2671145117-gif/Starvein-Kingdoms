@@ -1,11 +1,12 @@
 extends Node
 
 const Rules := preload("res://scripts/combat/battle_rules.gd")
+const Bank := preload("res://scripts/math/question_bank.gd")
 const DEFAULT_RULES := preload("res://resources/combat/battle_rules.tres")
 const FILE := "user://teacher_settings.cfg"
 const PROFILES := {Rules.AssistPreset.STANDARD: "teacher", Rules.AssistPreset.PRESCHOOL: "preschool"}
 const RULE_FIELDS := {
-	"math_level": "math_level", "ai_level": "ai_level", "army_limit": "army_limit",
+	"math_level": "math_level", "question_forms": "question_forms", "ai_level": "ai_level", "army_limit": "army_limit",
 	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
 	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
 	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
@@ -16,7 +17,10 @@ var battle_rules: Rules = DEFAULT_RULES.duplicate(true)
 # Keep the existing teacher form and the editable match preset on the same values.
 var math_level: int:
 	get: return battle_rules.math_level
-	set(value): battle_rules.math_level = value
+	set(value):
+		if value != battle_rules.math_level:
+			battle_rules.math_level = value
+			battle_rules.question_forms = 0
 var ai_level: int:
 	get: return battle_rules.ai_level
 	set(value): battle_rules.ai_level = value
@@ -56,6 +60,7 @@ func load_settings(path: String = FILE) -> void:
 			values.auto_summon_default = battle_rules.get(Rules.auto_default_property(_regular_preset))
 		for key: String in values:
 			values[key] = _validate(key, config.get_value(PROFILES[preset], key, values[key]), values[key])
+		values.question_forms &= Bank.available_mask(values.math_level)
 		_saved_profiles[preset] = values
 	_apply_profile(selected, _saved_profiles[_profile_slot(selected)])
 
@@ -119,6 +124,7 @@ func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
 		"answer_reveal_seconds":
 			return Rules.safe_duration(value, fallback, Rules.MIN_ANSWER_REVEAL, Rules.MAX_ANSWER_REVEAL)
 		"math_level", "ai_level": return clampi(value, 0, 2) if value is int else fallback
+		"question_forms": return value if value is int and value >= 0 else fallback
 		"army_limit": return clampi(value, 1, 120) if value is int else fallback
 		"preparation_seconds": return clampi(value, 0, 120) if value is int else fallback
 		_: return value if value is bool else fallback
@@ -143,11 +149,16 @@ func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> E
 	var profiles := {}
 	for mode: int in PROFILES:
 		var current := profile_values(mode)
-		current.merge(changes.get(mode, {}), true)
+		var updates: Dictionary = changes.get(mode, {})
+		if updates.has("math_level") and current.math_level != updates.math_level:
+			current.question_forms = 0
+		current.merge(updates, true)
 		var defaults := default_profile_values(mode)
 		var values := {}
 		for key: String in defaults:
 			values[key] = _validate(key, current[key], defaults[key])
+		values.question_forms &= Bank.available_mask(values.math_level)
+		for key: String in values:
 			config.set_value(PROFILES[mode], key, values[key])
 		# Remove settings retired by the economy and battlefield revisions on the next save.
 		for retired_key in ["spring_enabled", "starting_crystals", "correct_answer_reward"]:

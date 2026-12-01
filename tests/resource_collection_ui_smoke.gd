@@ -62,14 +62,14 @@ func _test_human_controls(resolution: Vector2i) -> void:
 	_tap(0, _choice(0, 0))
 	_check(_model.active_questions == [{}, {}] and _model.experience == [0, 0], "waiting controls cannot create or settle an ore question")
 	_step(36)
-	_check(_phase_is(&"outbound") and _caption(0) == "前往矿点" and _caption(1) == "前往矿点",
+	_check(_phase_is(&"outbound") and _battle.panels[0].collection_state() == &"outbound" and _battle.panels[1].collection_state() == &"outbound",
 			"both panels identify the trip to the mine")
 	_check(_visuals.worker_foot(0).x > gate_feet[0].x and _visuals.worker_foot(1).x < gate_feet[1].x
 			and not _visuals.worker_has_ore(0) and not _visuals.worker_has_ore(1),
 			"both workers visibly walk from their own gate toward the mine without ore")
 	await _snapshot("outbound", resolution)
 	_step(84)
-	_check(_phase_is(&"mining") and _caption(0) == "正在采矿" and _caption(1) == "正在采矿",
+	_check(_phase_is(&"mining") and _battle.panels[0].collection_state() == &"mining" and _battle.panels[1].collection_state() == &"mining",
 			"both panels follow mining instead of enabling answers on the way")
 	var mine_feet: Array[Vector2] = [_visuals.worker_foot(0), _visuals.worker_foot(1)]
 	await _snapshot("mining", resolution)
@@ -99,11 +99,11 @@ func _test_human_controls(resolution: Vector2i) -> void:
 			and not _model.active_questions[0].is_empty(), "red can send an ore back while blue holds its own answer contact")
 	_touch(4, _center(blue_button), false)
 	_touch(4, _center(blue_button), false)
-	_check(_phase_is(&"returning") and _caption(0) == "运回城堡" and _caption(1) == "运回城堡"
+	_check(_phase_is(&"returning") and _battle.panels[0].collection_state() == &"returning" and _battle.panels[1].collection_state() == &"returning"
 			and _choice(0, 0).disabled and _choice(1, 0).disabled,
 			"each submitted ore disables only its own question and begins return transport")
 	_check(_model.crystals == [4, 4] and _model.hero_progress == [0, 0] and _model.experience == [0, 0]
-			and _stock(0) == "4/10" and _stock(1) == "4/10" and _feedback(0).is_empty() and _feedback(1).is_empty(),
+			and _stock(0) == "4/10" and _stock(1) == "4/10" and _battle.panels[0].feedback_state() == &"none" and _battle.panels[1].feedback_state() == &"none",
 			"answering correctly sends the ore home without showing or crediting rewards early")
 	var halfway := int(RETURN_TICKS / 2.0)
 	_step(halfway)
@@ -120,11 +120,12 @@ func _test_human_controls(resolution: Vector2i) -> void:
 	await _snapshot("return-with-ore", resolution)
 	_step(RETURN_TICKS - halfway - 1)
 	_check(_phase_is(&"returning") and _stock(0) == "4/10" and _stock(1) == "4/10"
-			and _feedback(0).is_empty() and _feedback(1).is_empty(), "even the final step before arrival shows no gain")
+			and _battle.panels[0].feedback_state() == &"none" and _battle.panels[1].feedback_state() == &"none", "even the final step before arrival shows no gain")
 	_step(1)
 	_check(_model.crystals == [6, 6] and _model.hero_progress == [1, 1] and _model.experience == [10, 10]
 			and _stock(0) == "6/10" and _stock(1) == "6/10"
-			and _feedback(0) == "完美提炼！  星晶 +2  英雄进度 +1  经验 +10" and _feedback(1) == _feedback(0)
+			and _battle.panels[0].feedback_state() == &"perfect" and _battle.panels[1].feedback_state() == &"perfect"
+			and _battle.panels[0].feedback_rewards() == Vector3i(2, 1, 10) and _battle.panels[1].feedback_rewards() == Vector3i(2, 1, 10)
 			and _choice(0, 0).disabled and _choice(1, 0).disabled,
 			"both castle arrivals settle once and display only the actual grants")
 	_check(not _visuals.worker_has_ore(0) and not _visuals.worker_has_ore(1)
@@ -144,14 +145,15 @@ func _test_human_controls(resolution: Vector2i) -> void:
 	_tap(2, _choice(1, red_wrong))
 	_check(_model.collection_phase(0) == &"returning" and _model.collection_phase(1) == &"reveal"
 			and _model.crystals == [6, 6] and _model.experience == [10, 10] and _model.hero_progress == [1, 1]
-			and not _feedback(0).contains("星晶 +"), "correction still carries ore home, while two misses only reveal the answer")
+			and _battle.panels[0].feedback_rewards() == Vector3i.ZERO, "correction still carries ore home, while two misses only reveal the answer")
 	_check(_model.answer_reveal_left(1) > 0 and _choice(1, 0).disabled, "the failed ore retains a locked answer reveal")
 	_step(12)
 	await _snapshot("partial-in-transit-and-reveal", resolution)
 	_step(RETURN_TICKS - 12)
 	_check(_model.crystals == [7, 6] and _model.experience == [15, 10] and _model.hero_progress == [1, 1],
 			"a corrected delivery pays one crystal and five XP, while two misses never deliver rewards")
-	_check(_feedback(0) == "部分提炼！  星晶 +1  经验 +5" and not _feedback(1).contains("星晶 +"),
+	_check(_battle.panels[0].feedback_state() == &"partial" and _battle.panels[0].feedback_rewards() == Vector3i(1, 0, 5)
+			and _battle.panels[1].feedback_rewards() == Vector3i.ZERO,
 			"the UI reflects the distinct settlement on each side")
 	_check(_model.collection_phase(1) == &"mining" and _visuals.worker_foot(1) == mine_feet[1],
 			"a twice-missed miner begins digging again at the same mine")
@@ -180,7 +182,7 @@ func _test_human_controls(resolution: Vector2i) -> void:
 			and _choice(0, 0).disabled, "restart returns both miners to the outbound trip and disables stale controls")
 	_step(RETURN_TICKS)
 	_check(_stock(0) == "4/10" and _stock(1) == "4/10" and _model.hero_progress == [0, 0]
-			and _model.experience == [0, 0] and _feedback(0).is_empty(), "a reset transport cannot later credit an old ore")
+			and _model.experience == [0, 0] and _battle.panels[0].feedback_state() == &"none", "a reset transport cannot later credit an old ore")
 
 
 func _check_layout(resolution: Vector2i) -> void:
@@ -202,14 +204,6 @@ func _check_layout(resolution: Vector2i) -> void:
 
 func _phase_is(expected: StringName) -> bool:
 	return _model.collection_phase(0) == expected and _model.collection_phase(1) == expected
-
-
-func _caption(side: int) -> String:
-	return (_battle.panels[side].get_node("Visual") as Label).text
-
-
-func _feedback(side: int) -> String:
-	return (_battle.panels[side].get_node("Feedback") as Label).text
 
 
 func _stock(side: int) -> String:

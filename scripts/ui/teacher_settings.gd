@@ -6,13 +6,19 @@ const COLLECTION_OPTIONS := [5, 8, 10]
 const WARMUPS := [0, 15, 30, 45, 60]
 const CUSTOM_ID := 121
 const Preset := GameSettings.Rules.AssistPreset
+const Bank := preload("res://scripts/math/question_bank.gd")
 var _editing_preset := Preset.STANDARD
 var _drafts: Dictionary = {}
+var _form_level := -1
+var _form_mask := 0
+var _checks: Dictionary[int, CheckBox] = {}
 
 
 func _ready() -> void:
 	for label in ["小班", "中班", "大班"]:
 		%Math.add_item(label)
+	%Math.item_selected.connect(_change_class)
+	%ClassDefaults.pressed.connect(func(): _change_class(%Math.selected))
 	for label in ["简单", "普通", "困难"]:
 		%AI.add_item(label)
 	for limit in POPULATION_OPTIONS:
@@ -43,6 +49,7 @@ func _ready() -> void:
 
 func _fill_form(values: Dictionary) -> void:
 	%Math.select(values.math_level)
+	_show_forms(values.math_level, values.question_forms)
 	%AI.select(values.ai_level)
 	var limit: int = values.army_limit
 	%CustomPopulation.value = limit
@@ -68,6 +75,66 @@ func _fill_form(values: Dictionary) -> void:
 	%CustomSeconds.value = seconds
 	%Preparation.select(%Preparation.get_item_index(seconds if WARMUPS.has(seconds) else CUSTOM_ID))
 	_preparation_selected(%Preparation.selected)
+
+
+func _change_class(level: int) -> void:
+	_show_forms(level, 0)
+
+
+func _show_forms(level: int, mask: int) -> void:
+	_form_level = level
+	_form_mask = mask & Bank.available_mask(level)
+	%CoreForms.columns = 1 if level == Bank.Difficulty.INTERMEDIATE else 2
+	for button: CheckBox in _checks.values():
+		button.get_parent().remove_child(button)
+		button.queue_free()
+	_checks.clear()
+	%FormTitle.text = %Math.get_item_text(level) + "题型"
+	for entry in Bank.menu(level):
+		var button := CheckBox.new()
+		button.name = "Form_" + str(entry.key)
+		button.text = entry.label
+		button.accessibility_name = entry.label
+		button.custom_minimum_size = Vector2(202, 62)
+		button.add_theme_font_size_override("font_size", 24)
+		_checks[entry.mask] = button
+		var group: GridContainer = %CoreForms if entry.weight > 0 else %ExtendedForms
+		group.add_child(button)
+		button.toggled.connect(_toggle_form.bind(entry.mask))
+	%ExtensionLabel.visible = %ExtendedForms.get_child_count() > 0
+	_sync_form_checks()
+
+
+func _toggle_form(enabled: bool, group: int) -> void:
+	var selected := _form_mask if _form_mask else Bank.default_mask(_form_level)
+	var updated := selected | group if enabled else selected & ~group
+	if updated == 0:
+		_sync_form_checks()
+		%FormStatus.text = "至少保留一类题型"
+		return
+	_form_mask = 0 if updated == Bank.default_mask(_form_level) else updated
+	_sync_form_checks()
+
+
+func _sync_form_checks() -> void:
+	var selected := _form_mask if _form_mask else Bank.default_mask(_form_level)
+	var count := 0
+	var partial := false
+	for group: int in _checks:
+		var button := _checks[group]
+		var bits := selected & group
+		button.set_pressed_no_signal(bits != 0)
+		# Resource presets may include just one of the six equation templates.
+		if bits != 0 and bits != group:
+			partial = true
+			button.text = button.accessibility_name + " *"
+		else:
+			button.text = button.accessibility_name
+		if bits != 0:
+			count += 1
+	%FormStatus.text = ("本班默认" if _form_mask == 0 else "自选题型") + " · 已选 %d 类" % count
+	if partial:
+		%FormStatus.text += "  * 部分子题型"
 
 
 func _population_selected(_index: int) -> void:
@@ -118,6 +185,7 @@ func _form_values() -> Dictionary:
 		"preparation_seconds": seconds,
 		"castle_defense_enabled": %Defense.button_pressed,
 		"math_level": %Math.selected,
+		"question_forms": _form_mask if _form_level == %Math.selected else 0,
 		"ai_level": %AI.selected,
 		"army_limit": limit,
 		"hints_enabled": %Hints.button_pressed,

@@ -114,6 +114,10 @@ func _draw() -> void:
 	if not _model or step == Step.DONE:
 		return
 	var panel := Rect2(380 if _side == Sim.BLUE else size.x - 702, 119, 322, 67)
+	var math_cue := step in [Step.ANSWER, Step.CRYSTAL]
+	if math_cue:
+		panel.position.x += (panel.size.x - 100.0) * 0.5
+		panel.size.x = 100.0
 	draw_style_box(_paper, panel)
 	var center := panel.position + Vector2(49, 33)
 	var motion := 0.5 - 0.5 * cos(TAU * _elapsed / 2.4)
@@ -156,8 +160,9 @@ func _draw() -> void:
 			draw_rect(Rect2(center + Vector2(-25, 15), Vector2(50, 5)), INK)
 			draw_rect(Rect2(center + Vector2(-24, 16), Vector2(48 * minf(_elapsed / 2, 1), 3)), GOLD)
 			_highlight(_xp_bar)
-	draw_string(get_theme_default_font(), panel.position + Vector2(99, 43), CAPTIONS[step],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
+	if not math_cue:
+		draw_string(get_theme_default_font(), panel.position + Vector2(99, 43), CAPTIONS[step],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
 
 
 func _highlight(control: Control) -> void:

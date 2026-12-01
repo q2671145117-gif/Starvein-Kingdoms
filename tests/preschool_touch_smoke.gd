@@ -10,6 +10,7 @@ func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.voice_enabled = false
 	settings.battle_rules.preschool_auto_default = false
+	settings.battle_rules.preparation_seconds = 120 # Isolate touch payments from passive income and field losses.
 	for preset in [Rules.AssistPreset.PRESCHOOL, Rules.AssistPreset.STANDARD]:
 		settings.battle_rules.assist_preset = preset
 		for solo in [false, true]:
@@ -20,6 +21,8 @@ func _run() -> void:
 				if not await _expect_scene(ARENA):
 					continue
 				current_scene.set_physics_process(false)
+				current_scene._restart()
+				current_scene._physics_process(current_scene.model.rules.collection_seconds)
 				_check_controls(resolution)
 				if preset == Rules.AssistPreset.PRESCHOOL and not solo:
 					await _check_device_stream()
@@ -106,7 +109,7 @@ func _check_controls(resolution: Vector2i) -> void:
 			if current_scene.model.unit_types[kind].is_hero():
 				var charge := card.get_node("HeroCharge")
 				var reason := &"locked" if current_scene.model.population_fits(side, kind) else &"population"
-				valid = valid and charge.filled == 0 and charge.capacity == 4 and card.disabled
+				valid = valid and charge.filled == 0 and charge.capacity == Rules.HERO_PROGRESS_LIMIT and card.disabled
 				valid = valid and state.is_visible_in_tree() and state.symbol == reason
 			else:
 				valid = valid and not state.is_visible_in_tree()
@@ -117,7 +120,7 @@ func _check_controls(resolution: Vector2i) -> void:
 
 func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: float) -> void:
 	var voice: Button = panel.get_node("ReadButton")
-	var visual: Label = panel.get_node("Visual")
+	var visual: Control = panel.get_node("QuestionGraphic")
 	var panel_rect := panel.get_global_rect()
 	var valid := screen.encloses(panel_rect) and not panel_rect.intersects(battlefield)
 	var previous := Rect2()
@@ -129,10 +132,10 @@ func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: fl
 		valid = valid and (i == 0 or region.position.x - previous.end.x >= 10)
 		valid = valid and not voice.get_global_rect().intersects(region) and not visual.get_global_rect().intersects(region)
 		previous = region
-	_check(valid and visual.size.x >= 460 and visual.get_theme_font_size("font_size") >= 64
+	_check(valid and visual.is_visible_in_tree() and visual.size.x >= 440
 			and voice.size.y * scale >= 40 and panel_rect.encloses(voice.get_global_rect())
 			and not voice.get_global_rect().intersects(visual.get_global_rect()),
-			"three large choices, an equation and a separate listening target fit %s" % panel.name)
+			"three large choices, the graphic prompt and a separate listening target fit %s" % panel.name)
 
 
 func _device_touch(finger: int, button: Button, down: bool) -> void:
@@ -145,7 +148,7 @@ func _device_touch(finger: int, button: Button, down: bool) -> void:
 
 func _check_device_stream() -> void:
 	var model: BattleModel = current_scene.model
-	var tokens := [model.active_questions[0].token, model.active_questions[1].token]
+	var blue_token: int = model.active_questions[0].token
 	var coins := model.crystals.duplicate()
 	var blue := _answer_button(0)
 	var red := _answer_button(1)
@@ -155,13 +158,16 @@ func _check_device_stream() -> void:
 	_device_touch(1, red, false)
 	await process_frame
 	await create_timer(0.8).timeout
-	_check(model.active_questions[0].token == tokens[0] and model.active_questions[1].token != tokens[1],
+	_check(model.active_questions[0].token == blue_token and model.active_questions[1].is_empty() and model.collection_phase(1) == &"returning",
 		"a real device stream can hold one side through the other child's completed answer")
 	_device_touch(0, blue, false)
 	await process_frame
 	await process_frame
-	_check(model.active_questions[0].token != tokens[0] and model.crystals == [coins[0] + Rules.FIRST_ANSWER_CRYSTALS, coins[1] + Rules.FIRST_ANSWER_CRYSTALS],
+	_check(model.active_questions[0].is_empty() and model.crystals == coins, "both taps ship ore before either wallet changes")
+	current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS)
+	_check(model.active_questions[0].is_empty() and model.crystals == [coins[0] + Rules.FIRST_ANSWER_CRYSTALS, coins[1] + Rules.FIRST_ANSWER_CRYSTALS],
 		"native OS-position touches routed by Godot are paid exactly once per side")
+	current_scene._physics_process(model.rules.collection_seconds)
 
 
 func _check_fingers() -> void:
@@ -184,21 +190,22 @@ func _check_fingers() -> void:
 	var b := _answer_button(1)
 	coins = model.crystals.duplicate()
 	var old_blue: int = model.active_questions[0].token
-	var old_red: int = model.active_questions[1].token
 	_touch(4, _center(a), true)
 	_touch(8, _center(b), true)
 	_emulated_mouse(_center(a), true)
 	_touch(8, _center(b), false)
-	_check(model.active_questions[0].token == old_blue and model.active_questions[1].token != old_red,
+	_check(model.active_questions[0].token == old_blue and model.active_questions[1].is_empty(),
 		"holding the blue answer does not delay the red child's release")
 	_touch(4, _center(a), false)
 	_emulated_mouse(_center(a), false)
-	_check(model.active_questions[0].token != old_blue
+	current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS)
+	_check(model.active_questions[0].is_empty()
 		and model.crystals == [coins[0] + Rules.FIRST_ANSWER_CRYSTALS, coins[1] + Rules.FIRST_ANSWER_CRYSTALS],
 		"each native answer pays once even when a synthetic mouse release follows")
 	var blue_bow := dock.card_for(0, bow) as Button
 	var red_bow := dock.card_for(1, bow) as Button
 	var units := model.units.size()
+	current_scene._physics_process(model.rules.collection_seconds)
 	var current_token: int = model.active_questions[0].token
 	_touch(5, _center(blue_bow), true)
 	_drag(5, _center(red_bow))
@@ -212,7 +219,7 @@ func _check_fingers() -> void:
 	_touch(9, _center(_answer_button(0)), true)
 	_tap(10, red_bow)
 	_touch(9, _center(_answer_button(0)), false)
-	_check(model.units.size() == units + 1 and model.active_questions[0].token != current_token,
+	_check(model.units.size() == units + 1 and model.active_questions[0].is_empty() and model.collection_phase(0) == &"returning",
 		"one child can recruit while the other is still holding an answer")
 	model.set_auto_kind(0, bow)
 	model.set_auto_enabled(0, true)
@@ -231,6 +238,7 @@ func _check_fingers() -> void:
 	dock.refresh()
 	_check(not model.auto_enabled[0] and marker == null,
 		"inactive automatic recruitment leaves no visible loop badge")
+	current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS + model.rules.collection_seconds)
 	var requests: Array = []
 	var panel: Control = current_scene.panels[0]
 	panel.read_requested.connect(func(side, words): requests.append([side, words]))
@@ -244,6 +252,10 @@ func _check_fingers() -> void:
 		_touch(11, _center(reader), down)
 		_emulated_mouse(_center(reader), down)
 	_check(requests == [[0, speech]], "native listening touch plus mouse emulation requests one reading of this question")
+	panel.voice_unavailable()
+	_check(reader.disabled and reader.tooltip_text.is_empty() and not reader.accessibility_description.is_empty()
+		and panel.collection_state() == &"question" and not _answer_button(0).disabled,
+		"unavailable speech keeps its accessible explanation and leaves the picture question playable")
 
 
 func _check_card_states() -> void:
@@ -270,9 +282,10 @@ func _check_card_states() -> void:
 		"a hero is visibly charging even when the wallet could afford an ordinary recruit")
 	for missing in Rules.HERO_PROGRESS_LIMIT - model.hero_progress[0]:
 		_tap(12, _answer_button(0))
+		current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS + model.rules.collection_seconds)
 	model.crystals[0] = 0 # Check that a ready hero can be touched with an empty wallet.
 	dock.refresh()
-	_check(not hero.disabled and meter.filled == 4 and meter.capacity == 4, "four real first answers enable a hero at zero crystals")
+	_check(not hero.disabled and meter.filled == Rules.HERO_PROGRESS_LIMIT and meter.capacity == Rules.HERO_PROGRESS_LIMIT, "six real first-answer deliveries enable a hero at zero crystals")
 	var population_before := model.population_used(0)
 	_tap(12, hero)
 	_check(model.hero_progress[0] == 0 and model.crystals[0] == 0 and model.population_used(0) == population_before + 5,
