@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/teacher_settings.gd" id="Page"]
 [ext_resource type="Script" path="res://scripts/ui/star_chart.gd" id="Art"]
+[ext_resource type="Script" path="res://scripts/ui/audio_settings_dialog.gd" id="AudioDialog"]
 
 [ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
 
@@ -20,6 +21,27 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_left = 10
 corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="AudioTrack"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.047, 0.079, 0.12, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="AudioLevel"]
+bg_color = Color(0.83, 0.72, 0.5, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="Theme" id="AudioSliders"]
+HSlider/styles/slider = SubResource("AudioTrack")
+HSlider/styles/grabber_area = SubResource("AudioLevel")
+HSlider/styles/grabber_area_highlight = SubResource("AudioLevel")
 
 [node name="TeacherSettings" type="Control"]
 anchor_right = 1.0
@@ -407,3 +429,84 @@ theme_type_variation = &"Small"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 text = "恢复本班题型"
+
+[node name="AudioSettings" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 1070.0
+offset_top = 865.0
+offset_right = 1310.0
+offset_bottom = 945.0
+text = "音频设置"
+
+[node name="AudioDialog" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_behavior_recursive = 2
+script = ExtResource("AudioDialog")
+
+[node name="Backdrop" type="ColorRect" parent="AudioDialog"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.023, 0.038, 0.06, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="AudioDialog"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -490.0
+offset_top = -309.0
+offset_right = 490.0
+offset_bottom = 309.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("FormsPanel")
+
+[node name="Stack" type="VBoxContainer" parent="AudioDialog/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="AudioDialog/Panel/Stack"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "音频设置"
+
+[node name="AudioRows" type="GridContainer" parent="AudioDialog/Panel/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme = SubResource("AudioSliders")
+theme_override_constants/h_separation = 30
+theme_override_constants/v_separation = 7
+columns = 4
+
+[node name="Actions" type="HBoxContainer" parent="AudioDialog/Panel/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 2
+
+[node name="AudioCancel" type="Button" parent="AudioDialog/Panel/Stack/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(170, 70)
+text = "取消"
+
+[node name="AudioDone" type="Button" parent="AudioDialog/Panel/Stack/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(200, 70)
+theme_type_variation = &"Primary"
+text = "完成"

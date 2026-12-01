@@ -4,6 +4,8 @@ const Rules := preload("res://scripts/combat/battle_rules.gd")
 const Bank := preload("res://scripts/math/question_bank.gd")
 const DEFAULT_RULES := preload("res://resources/combat/battle_rules.tres")
 const FILE := "user://teacher_settings.cfg"
+const AUDIO_SECTION := "audio"
+const DEFAULT_AUDIO_VOLUMES := {&"Master": 0.80, &"BGM": 0.35, &"Combat": 0.30, &"UI": 0.65, &"Voice": 0.70}
 const PROFILES := {Rules.AssistPreset.STANDARD: "teacher", Rules.AssistPreset.PRESCHOOL: "preschool"}
 const RULE_FIELDS := {
 	"math_level": "math_level", "question_forms": "question_forms", "ai_level": "ai_level", "army_limit": "army_limit",
@@ -35,6 +37,7 @@ var castle_defense_enabled: bool:
 	set(value): battle_rules.castle_defense_enabled = value
 var hints_enabled := true
 var voice_enabled := false
+var _audio := default_audio_preferences()
 var _saved_profiles: Dictionary = {}
 var _regular_preset: int = Rules.AssistPreset.STANDARD
 
@@ -45,7 +48,16 @@ func _ready() -> void:
 
 func load_settings(path: String = FILE) -> void:
 	var config := ConfigFile.new()
-	if config.load(path) != OK:
+	var load_error := config.load(path)
+	var saved_audio := default_audio_preferences()
+	if load_error == OK:
+		for bus: StringName in DEFAULT_AUDIO_VOLUMES:
+			var key := String(bus).to_lower()
+			saved_audio.volumes[bus] = config.get_value(AUDIO_SECTION, key + "_volume", saved_audio.volumes[bus])
+			saved_audio.mutes[bus] = config.get_value(AUDIO_SECTION, key + "_muted", false)
+	_audio = _validated_audio(saved_audio)
+	preview_audio_preferences(_audio)
+	if load_error != OK:
 		return
 	var regular := _current_regular_preset()
 	var selected := _read_preset(config.get_value("teacher", "assist_preset", regular), regular)
@@ -63,6 +75,39 @@ func load_settings(path: String = FILE) -> void:
 		values.question_forms &= Bank.available_mask(values.math_level)
 		_saved_profiles[preset] = values
 	_apply_profile(selected, _saved_profiles[_profile_slot(selected)])
+
+
+func default_audio_preferences() -> Dictionary:
+	var mutes := {}
+	for bus: StringName in DEFAULT_AUDIO_VOLUMES:
+		mutes[bus] = false
+	return {"volumes": DEFAULT_AUDIO_VOLUMES.duplicate(), "mutes": mutes}
+
+
+func audio_preferences() -> Dictionary:
+	return _audio.duplicate(true)
+
+
+func preview_audio_preferences(preferences: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var manager := get_node_or_null("/root/AudioManager")
+	if manager:
+		manager.apply_settings(preferences.volumes, preferences.mutes)
+
+
+func _validated_audio(candidate: Dictionary) -> Dictionary:
+	var values := default_audio_preferences()
+	var volumes: Dictionary = candidate.volumes
+	var mutes: Dictionary = candidate.mutes
+	for bus: StringName in DEFAULT_AUDIO_VOLUMES:
+		var gain: Variant = volumes.get(bus)
+		if (gain is float or gain is int) and is_finite(float(gain)):
+			values.volumes[bus] = clampf(float(gain), 0.0, 1.0)
+		var muted: Variant = mutes.get(bus)
+		if muted is bool:
+			values.mutes[bus] = muted
+	return values
 
 
 func make_match_rules() -> Rules:
@@ -136,7 +181,7 @@ func save_settings(changes: Dictionary, path: String = FILE) -> Error:
 
 
 ## Only saving commits the drafts. The standard profile keeps the legacy section name.
-func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> Error:
+func save_profiles(selected: int, changes: Dictionary, path: String = FILE, audio: Dictionary = {}) -> Error:
 	var slot := _profile_slot(selected)
 	var regular := _current_regular_preset()
 	if selected in [Rules.AssistPreset.BEGINNER, Rules.AssistPreset.CHALLENGE]:
@@ -167,9 +212,16 @@ func save_profiles(selected: int, changes: Dictionary, path: String = FILE) -> E
 		profiles[mode] = values
 	config.set_value("teacher", "assist_preset", preset)
 	config.set_value("teacher", "regular_assist_preset", regular)
+	var preferences := _audio if audio.is_empty() else _validated_audio(audio)
+	for bus: StringName in DEFAULT_AUDIO_VOLUMES:
+		var key := String(bus).to_lower()
+		config.set_value(AUDIO_SECTION, key + "_volume", preferences.volumes[bus])
+		config.set_value(AUDIO_SECTION, key + "_muted", preferences.mutes[bus])
 	var error := config.save(path)
 	if error == OK:
 		_saved_profiles = profiles
 		_regular_preset = regular
 		_apply_profile(preset, profiles[slot])
+		_audio = preferences
+		preview_audio_preferences(_audio)
 	return error

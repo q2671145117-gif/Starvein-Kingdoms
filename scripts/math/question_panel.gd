@@ -355,7 +355,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if not _question.is_empty() and not event.is_canceled() and attempt == [_question.token, slot]:
 			if slot == READER_SLOT:
-				_read()
+				_reader.pressed.emit()
 			else:
 				_choose(slot)
 

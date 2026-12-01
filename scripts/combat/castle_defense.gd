@@ -1,6 +1,8 @@
 extends RefCounted
 ## Two archers per castle. Flight and firing clocks use only formal battle time.
 
+signal arrow_fired(side: int)
+
 const Rules := preload("res://scripts/combat/battle_rules.gd")
 const Unit := preload("res://scripts/combat/unit.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
@@ -92,3 +94,4 @@ func _fire(side: int, post: int, age: int, target: Unit) -> void:
 	arrow.start = post_position(side, post) + Vector2(12 if side == 0 else -12, -23)
 	arrow.duration = maxf(0.12, arrow.start.distance_to(target.visual_position() - IMPACT_HEIGHT) / FLIGHT_SPEED)
 	arrows.append(arrow)
+	arrow_fired.emit(side)

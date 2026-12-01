@@ -12,6 +12,7 @@ var _drafts: Dictionary = {}
 var _form_level := -1
 var _form_mask := 0
 var _checks: Dictionary[int, CheckBox] = {}
+var _audio_draft: Dictionary
 
 
 func _ready() -> void:
@@ -43,6 +44,10 @@ func _ready() -> void:
 	%Defaults.pressed.connect(_restore_defaults)
 	%Save.pressed.connect(_save)
 	%Cancel.pressed.connect(_back)
+	_audio_draft = GameSettings.audio_preferences()
+	%AudioSettings.pressed.connect(_open_audio)
+	%AudioDialog.accepted.connect(_keep_audio_draft)
+	%AudioDialog.dismissed.connect(_close_audio)
 	InputRouter.back_requested.connect(_back)
 	%Math.grab_focus()
 
@@ -201,11 +206,32 @@ func _form_values() -> Dictionary:
 
 func _save(path: String = GameSettings.FILE) -> void:
 	_drafts[_editing_preset] = _form_values()
-	if GameSettings.save_profiles(_editing_preset, _drafts, path) == OK:
+	if GameSettings.save_profiles(_editing_preset, _drafts, path, _audio_draft) == OK:
 		_back()
 	else:
 		%Error.text = "设置暂时无法保存，请重试。"
 
 
 func _back() -> void:
+	if %AudioDialog.visible:
+		%AudioDialog.cancel()
+		return
 	get_tree().change_scene_to_file("res://scenes/ui/mode_select.tscn")
+
+
+func _open_audio() -> void:
+	focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	%AudioDialog.open(_audio_draft)
+
+
+func _keep_audio_draft(preferences: Dictionary) -> void:
+	_audio_draft = preferences
+
+
+func _close_audio() -> void:
+	focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
+	%AudioSettings.grab_focus()
+
+
+func _exit_tree() -> void:
+	GameSettings.preview_audio_preferences(GameSettings.audio_preferences())

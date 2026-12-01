@@ -194,5 +194,8 @@ func _timeout() -> void:
 
 
 func _finish() -> void:
+	var audio := root.get_node_or_null("AudioManager")
+	if audio:
+		await audio.drain()
 	print("Smoke: %d passed, %d failed, %d checks" % [_checks - _failures, _failures, _checks])
 	quit(1 if _failures else 0)

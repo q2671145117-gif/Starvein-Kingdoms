@@ -13,6 +13,7 @@ general/text_to_speech=true
 
 [autoload]
 
+AudioManager="*res://scripts/audio/audio_manager.gd"
 GameSettings="*res://scripts/settings/game_settings.gd"
 InputRouter="*res://scripts/input/input_router.gd"
 

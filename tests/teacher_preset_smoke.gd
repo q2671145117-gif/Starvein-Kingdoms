@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_collection_settings()
 	await _test_teacher_page()
 	print("Teacher presets: %d passed, %d failed" % [_passed, _failed])
+	await root.get_node("AudioManager").drain()
 	quit(int(_failed > 0))
 
 

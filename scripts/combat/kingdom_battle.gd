@@ -5,6 +5,7 @@ const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
 const PlayGuide := preload("res://scripts/ui/play_guide.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 const MatchResults := preload("res://scripts/combat/match_results.gd")
+const BattleAudio := preload("res://scripts/audio/battle_audio.gd")
 signal guide_voice_requested(side: int, text: String)
 signal reminder_voice_requested(side: int, text: String)
 ## Consumers may play a local voice or sound without blocking input or advancing the model.
@@ -22,6 +23,7 @@ var _xp_batch_source: Array[StringName] = [&"", &""]
 var _guides: Array[PlayGuide] = []
 var model: Simulation
 var _results := MatchResults.new()
+var _audio := BattleAudio.new()
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
 var _last_experience := [-1, -1]
@@ -34,6 +36,7 @@ var _flash := PackedFloat32Array([0.0, 0.0])
 
 func _ready() -> void:
 	model = Simulation.new(GameSettings.make_match_rules(), GameSettings.solo)
+	_audio.bind(model)
 	add_child(_results)
 	_results.replay_requested.connect(_restart)
 	_results.menu_requested.connect(_main_menu)
@@ -173,19 +176,12 @@ func _on_refinement_finished(side: int, ore_id: int, result: StringName, crystal
 
 
 func _read_question(side: int, text: String) -> void:
-	if not GameSettings.voice_enabled:
-		return
-	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		var voices := DisplayServer.tts_get_voices_for_language("zh")
-		if not voices.is_empty():
-			DisplayServer.tts_speak(text, voices[0], 80, 1.0, 0.92)
-			return
-	panels[side].voice_unavailable()
+	if GameSettings.voice_enabled and not AudioManager.speak_question(text):
+		panels[side].voice_unavailable()
 
 
-func _stop_reading() -> void:
-	if GameSettings.voice_enabled and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		DisplayServer.tts_stop()
+func _exit_tree() -> void:
+	AudioManager.end_match()
 
 
 func _toggle_pause() -> void:
@@ -197,9 +193,9 @@ func _toggle_pause() -> void:
 func _restart() -> void:
 	_results.hide()
 	model.reset()
+	_audio.begin_match()
 	for guide in _guides:
 		guide.reset()
-	_stop_reading()
 	_start_questions()
 	_last_health.clear()
 	_last_experience.fill(-1)
@@ -214,16 +210,15 @@ func _restart() -> void:
 
 
 func _main_menu() -> void:
-	_stop_reading()
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
 func _back() -> void:
-	_stop_reading()
 	get_tree().change_scene_to_file("res://scenes/ui/mode_select.tscn")
 
 
 func _refresh(delta: float) -> void:
+	_audio.update()
 	var fresh := _last_health.is_empty()
 	if fresh:
 		_last_health.assign(model.castle_hp)
@@ -247,7 +242,6 @@ func _refresh(delta: float) -> void:
 		$BattleView/CastleEras.set_castle_state(side, float(hp) / model.rules.castle_health, _flash[side])
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
 	if model.winner != -1 and not _results.visible:
-		_stop_reading()
 		$BattleView/Figures.clear_hero_arrivals()
 		_results.show_result(model)
 	var input_blocked := model.paused or model.winner != -1

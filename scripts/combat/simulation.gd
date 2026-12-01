@@ -21,6 +21,9 @@ signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
 signal hero_recruited(unit: Unit)
 signal ore_collected(side: int, ore_id: int)
+## Only a valid submitted attempt can announce a result, including CPU study.
+signal answer_resolved(side: int, result: StringName)
+signal crystals_credited(side: int, amount: int)
 ## A correct answer loads the cart. Rewards are credited only on arrival.
 signal refinement_started(side: int, ore_id: int, result: StringName)
 signal refinement_finished(side: int, ore_id: int, result: StringName, crystals_added: int)
@@ -307,6 +310,7 @@ func _answer_bound_ore(side: int, token: int, ore_id: int, answer: int) -> Strin
 	if answer != question.correct and question.errors == 0:
 		question.errors = 1
 		question.retry_at = match_time + rules.first_error_lock_seconds
+		answer_resolved.emit(side, &"wrong")
 		return &"wrong"
 
 	# A spent question cannot accept another touch, even while its cargo still
@@ -327,13 +331,17 @@ func _answer_bound_ore(side: int, token: int, ore_id: int, answer: int) -> Strin
 	_collections[side].finish_question(result)
 	if result != &"missed":
 		refinement_started.emit(side, ore_id, result)
+	answer_resolved.emit(side, result)
 	return result
 
 
 func _add_crystals(side: int, amount: int) -> int:
 	var previous := crystals[side]
 	crystals[side] = mini(Rules.CRYSTAL_LIMIT, previous + amount)
-	return crystals[side] - previous
+	var added := crystals[side] - previous
+	if added > 0:
+		crystals_credited.emit(side, added)
+	return added
 
 
 func crystal_remaining_time(side: int) -> float:
