@@ -11,7 +11,10 @@ const BUS_NAMES: Array[StringName] = [&"Master", &"BGM", &"Combat", &"UI", &"Voi
 const VOICE_LIMIT := 10
 const COMBAT_LIMIT := 3
 const COMBAT_INTERVAL := 0.085
-const MUSIC_FADE := 0.65
+const MUSIC_FADE := 2.0
+const DUCK_ATTACK := 0.08
+const DUCK_RELEASE := 0.45
+const HERO_DUCK_DB := {&"BGM": -7.0, &"Combat": -5.0}
 const MIXER_DRAIN := 0.24
 const SILENCE_DB := -80.0
 
@@ -19,6 +22,8 @@ class EffectVoice:
 	var player := AudioStreamPlayer.new()
 	var priority := 0
 	var scope: StringName
+	var hero_intro := false
+	var gain_db := 0.0
 
 var catalog: Catalog
 var _players: Array[EffectVoice] = []
@@ -28,6 +33,8 @@ var _tracks: Dictionary = {}
 var _last_played: Dictionary = {}
 var _last_combat := -INF
 var _pitch_random := RandomNumberGenerator.new()
+var _duck_effects: Dictionary[StringName, AudioEffectAmplify] = {}
+var _duck_weight := 0.0
 var _in_match := false
 var _match_paused := false
 var _match_finished := false
@@ -41,6 +48,13 @@ var _quitting := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process(false)
+	for bus: StringName in HERO_DUCK_DB:
+		var index := AudioServer.get_bus_index(bus)
+		if index >= 0 and AudioServer.get_bus_effect_count(index) > 0:
+			var effect := AudioServer.get_bus_effect(index, 0) as AudioEffectAmplify
+			if effect:
+				_duck_effects[bus] = effect
 	_pitch_random.randomize()
 	for index in VOICE_LIMIT:
 		var voice := EffectVoice.new()
@@ -120,6 +134,8 @@ func apply_settings(volumes: Dictionary, mutes: Dictionary) -> void:
 
 
 func begin_match() -> void:
+	if _in_match:
+		_stop_music()
 	_stop_effects(true)
 	stop_voice()
 	_reset_limits()
@@ -159,6 +175,9 @@ func finish_match(winner: int) -> void:
 
 
 func end_match() -> void:
+	# A scene leaving the tree after shutdown must not restart the menu score.
+	if not _in_match:
+		return
 	_stop_effects(true)
 	stop_voice()
 	_reset_limits()
@@ -188,6 +207,8 @@ func play_event(event: StringName, side: int = -1, hero_id: StringName = &"") ->
 		return false
 	var priority: int = entry["priority"]
 	var group: StringName = entry.get("group", event)
+	if event == &"hero_summon":
+		group = StringName("hero_%s_%d" % [hero_id, side])
 	var now := Time.get_ticks_msec() * 0.001
 	if now - float(_last_played.get(group, -INF)) < float(entry["interval"]):
 		return false
@@ -200,17 +221,54 @@ func play_event(event: StringName, side: int = -1, hero_id: StringName = &"") ->
 	player.stop()
 	player.stream = stream
 	player.bus = bus
-	player.volume_db = entry["gain_db"]
+	voice.gain_db = entry["gain_db"]
+	player.volume_db = voice.gain_db
+	voice.hero_intro = event == &"hero_summon"
 	var variation := float(entry.get("pitch", 0.0))
 	player.pitch_scale = 1.0 + _pitch_random.randf_range(-variation, variation) if variation > 0.0 else 1.0
 	voice.priority = priority
 	voice.scope = scope
 	player.play()
+	if voice.hero_intro:
+		_balance_hero_voices()
+		set_process(true)
 	_last_played[group] = now
 	if bus == &"Combat" and priority < 2:
 		_last_combat = now
 	event_started.emit(event, side)
 	return true
+
+
+## Duck the music/foley mix after the teacher's independent gain controls.
+## Follow the real players so overlapping arrivals, pauses and retries cannot
+## leave an attenuated bus behind or restore a bus that a teacher has muted.
+func _process(delta: float) -> void:
+	var active := _balance_hero_voices()
+	var target := 1.0 if active > 0 else 0.0
+	var ramp := DUCK_ATTACK if active > 0 else DUCK_RELEASE
+	_set_duck_weight(move_toward(_duck_weight, target, delta / ramp))
+	if active == 0 and _duck_weight == 0.0:
+		set_process(false)
+
+
+func _balance_hero_voices() -> int:
+	var count := 0
+	for voice in _players:
+		if voice.hero_intro:
+			voice.hero_intro = voice.player.playing
+			count += int(voice.hero_intro)
+	if count > 0:
+		var trim := linear_to_db(1.0 / count)
+		for voice in _players:
+			if voice.hero_intro:
+				voice.player.volume_db = voice.gain_db + trim
+	return count
+
+
+func _set_duck_weight(weight: float) -> void:
+	_duck_weight = weight
+	for bus: StringName in _duck_effects:
+		_duck_effects[bus].volume_db = weight * HERO_DUCK_DB[bus]
 
 
 func active_voice_count(bus: StringName = &"") -> int:
@@ -232,16 +290,30 @@ func play_music(cue: StringName) -> void:
 	if _music_fade and _music_fade.is_valid():
 		_music_fade.kill()
 	var stream: AudioStream = _tracks.get(cue)
-	var previous := _music_target
 	_music_target = -1
 	if stream:
-		_music_target = 0 if previous != 0 else 1
-		var incoming := _music[_music_target]
-		incoming.stop()
-		incoming.stream = stream
-		incoming.volume_db = SILENCE_DB
-		incoming.play()
-		incoming.stream_paused = _match_paused
+		# Rapid age changes can arrive mid-fade. Keep the louder bed audible
+		# and reverse an outgoing cue in place if it is requested again.
+		for index in _music.size():
+			var player := _music[index]
+			if player.stream == stream and (player.playing or player.stream_paused):
+				_music_target = index
+				break
+		if _music_target == -1:
+			_music_target = 0
+			for index in _music.size():
+				var candidate := _music[index]
+				if not candidate.playing and not candidate.stream_paused:
+					_music_target = index
+					break
+				if candidate.volume_db < _music[_music_target].volume_db:
+					_music_target = index
+			var incoming := _music[_music_target]
+			incoming.stop()
+			incoming.stream = stream
+			incoming.volume_db = SILENCE_DB
+			incoming.play()
+			incoming.stream_paused = _match_paused
 	_music_fade = create_tween().set_parallel()
 	for index in _music.size():
 		var player := _music[index]
@@ -306,11 +378,14 @@ func _free_voice(bus: StringName, priority: int) -> EffectVoice:
 
 
 func _stop_effects(match_only: bool) -> void:
+	set_process(false)
+	_set_duck_weight(0.0)
 	for voice in _players:
 		if match_only and voice.scope == &"global":
 			continue
 		voice.player.stop()
 		voice.player.stream = null
+		voice.hero_intro = false
 
 
 func _stop_music() -> void:

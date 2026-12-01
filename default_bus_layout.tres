@@ -3,6 +3,12 @@
 [sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_master"]
 ceiling_db = -2.0
 
+[sub_resource type="AudioEffectAmplify" id="BgmDuck"]
+resource_name = "Hero arrival BGM"
+
+[sub_resource type="AudioEffectAmplify" id="CombatDuck"]
+resource_name = "Hero arrival combat"
+
 [resource]
 bus/0/name = &"Master"
 bus/0/volume_db = -1.9382
@@ -11,9 +17,13 @@ bus/0/effect/0/enabled = true
 bus/1/name = &"BGM"
 bus/1/volume_db = -9.1186
 bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("BgmDuck")
+bus/1/effect/0/enabled = true
 bus/2/name = &"Combat"
 bus/2/volume_db = -10.4576
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("CombatDuck")
+bus/2/effect/0/enabled = true
 bus/3/name = &"UI"
 bus/3/volume_db = -3.7417
 bus/3/send = &"Master"

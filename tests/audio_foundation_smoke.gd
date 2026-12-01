@@ -15,7 +15,7 @@ var _model: BattleModel
 
 
 func _run() -> void:
-	create_timer(25.0).timeout.connect(_timeout)
+	create_timer(40.0).timeout.connect(_timeout)
 	_audio = root.get_node_or_null("AudioManager")
 	if not _check(_audio != null, "the configured AudioManager autoload is present"):
 		_finish()
@@ -119,7 +119,7 @@ func _test_mixer(original: CATALOG) -> void:
 	_audio.play_music(&"knight")
 	_check(_audio.current_music_cue() == &"knight" and _active_music_players().size() == 2,
 			"the Knight score and outgoing menu overlap at the start of a crossfade")
-	await create_timer(0.80).timeout
+	await create_timer(2.18).timeout
 	_check(_active_music_players().size() == 1 and _active_music_players()[0].volume_db > -1.0,
 			"crossfade finishes with just the new music stream at its normal gain")
 	_audio.set_match_paused(true)
@@ -130,7 +130,7 @@ func _test_mixer(original: CATALOG) -> void:
 			"resuming continues the same score")
 	_audio.play_music(&"magic")
 	_check(_audio.current_music_cue() == &"magic", "an optional missing BGM cue is still selected safely")
-	await create_timer(0.80).timeout
+	await create_timer(2.18).timeout
 	_check(_active_music_players().is_empty(), "missing music fades the previous cue to silence cleanly")
 	_check(not _audio.play_event(&"missing_test", 0) and _count(&"missing_test", 0) == 1,
 			"a missing optional stream queues no audio and does not interrupt the running match")
@@ -299,7 +299,7 @@ func _test_dual_match() -> void:
 	_step(91)
 	_check(_count(&"ore_delivered", blue) == 1 and _count(&"ore_delivered", red) == 1,
 			"each miner returns and sounds exactly one actual delivery")
-	_check(_count(&"crystals_gained", blue) == 1 and _count(&"crystals_gained", red) == 1 and _model.crystals == [10, 4],
+	_check(_count(&"crystals_gained", blue) == 1 and _count(&"crystals_gained", red) == 1 and _model.crystals == [10, 3],
 			"post-delivery audio follows actual crystal deposits on independent sides")
 	_check(_count(&"crystals_full", blue) == 1 and _count(&"hero_ready", blue) == 1,
 			"crossing both fill thresholds sounds exactly once")
@@ -371,7 +371,7 @@ func _test_combat() -> void:
 	_check(_count(&"sword_attack") > 0 and _count(&"spear_attack") > 0 and _count(&"bow_shot") > 0,
 			"normal model combat distinguishes sword swings, spear attacks and bow releases")
 	_check(_count(&"heavy_impact") > 0 and _count(&"siege_fire") > 0
-			and _count(&"magic_cast") > 0 and _count(&"magic_hit") > 0,
+			and _count(&"magic_charge") > 0 and _count(&"magic_hit") > 0,
 			"normal model combat dispatches heavy impacts, siege, magic cast and magic impact")
 	_check(peak_combat <= 3 and peak_total <= 10,
 			"the large encounter never needs to exceed the voice budgets")

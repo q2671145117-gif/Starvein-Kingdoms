@@ -1,0 +1,32 @@
+Starvein Kingdoms — second-stage music and hero entrance recordings
+Five scores and seven entrance cues were arranged and mixed for this game.
+
+The orchestral performances use VS Chamber Orchestra 2 Community Edition.
+Versilian Studios / Sam Gossner and Ivy Audio / Simon Dalzell; editing by
+Elan Hickler / Soundemote and the VSCO contributors. CC0 1.0. Individual
+recordings were pitched, sequenced, layered, panned and mixed with room reverb.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+
+legendary.ogg, elf_queen.ogg and star_queen.ogg include choir samples derived
+from VocalSet (Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo,
+2018), CC BY 4.0, prepared by thepok as epic-choir v1.0. Samples were trimmed,
+retuned and performed in new arrangements with dynamics, panning and reverb.
+https://doi.org/10.5281/zenodo.1442513
+https://github.com/thepok/epic-choir/releases/tag/v1.0
+https://creativecommons.org/licenses/by/4.0/
+See VocalSet-epic-choir-ATTRIBUTION.txt for dataset and performer credits.
+
+Hero blade and cloth Foley uses Kenney, RPG Audio, CC0 1.0 (cropped, pitched,
+filtered and panned). https://kenney.nl/assets/rpg-audio
+
+sharpshooter.ogg uses bow_attack_05.ogg and arrowfly_01.ogg; dragon_king.ogg
+uses lion_attack2.ogg (field recording credited to Bidone). Original recordings
+from 0 A.D., © 2009 Wildfire Games, http://www.wildfiregames.com/ .
+Excerpts were retimed, pitched, filtered and layered with new orchestral parts.
+These two edited hero cues are distributed under CC BY-SA 3.0 Unported.
+https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio
+https://creativecommons.org/licenses/by-sa/3.0/
+
+All fourteen edited combat cues and their licensing are listed separately
+in Combat-Polish-Credits.txt. Orchestral-Music-Samples.tsv documents the
+source paths and checksums of the sampled music performances.

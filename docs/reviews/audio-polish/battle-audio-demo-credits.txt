@@ -1,0 +1,14 @@
+《双王国：星脉之战》战场音频实录
+
+Godot 4.7.2 Movie Maker 同步录制游戏视口与主混音，再用 FFmpeg 转码为 H.264、AAC。1280×720、30 帧/秒、48 kHz 双声道，音画各 30.900 秒。保留游戏内默认教师音量，无后期配乐、叠加音效或响度增益。
+
+蓝红为脚本操作的双人玩家。在镜头前的 45 秒备战中，两方各用正常采集、首答正确、回城交付流程获得 6 点英雄进度，各自依法购入五名普通兵。片段从备战最后一秒开始，购买、战斗、数学、时代与音频均由正式战场运行。未修改士兵位置或技能。约 3.9 秒听蓝方皇家骑士长，7.7 秒听红方神射手，10.9 秒开始骑士转魔法；之后红方也进化，但共享配乐继续播放。录制中共有 13 次斩击命中声、6 次盾挡、4 次弩机释放和 6 次魔法命中实际获准播放。
+
+片段音频来源与许可：
+— 战斗拟音及神射手使用 0 A.D. 武器、冲击与环境采样，© 2009 Wildfire Games。经裁切、变调及分层混音。相应改编录音适用 Creative Commons Attribution-ShareAlike 3.0 Unported。
+原作者 http://www.wildfiregames.com/
+来源 https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio
+许可 https://creativecommons.org/licenses/by-sa/3.0/
+— Kenney (RPG Audio, Impact Sounds, Interface Sounds)，CC0 1.0。https://kenney.nl/assets
+— Versilian Studios、Sam Gossner 和 VSCO 2 CE 贡献者，Chamber Orchestra Community Edition，CC0 1.0。用于本次编排的管弦乐、魔法及英雄音色。https://github.com/sgossner/VSCO-2-CE
+— 逐文件的素材、处理和许可信息见工程 docs/AUDIO_POLISH_COMBAT.md、docs/AUDIO_POLISH_MUSIC.md、docs/AUDIO_POLISH_HEROES.md、docs/AUDIO_RESOURCE_MANIFEST.md 和 assets/audio/licenses。

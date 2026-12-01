@@ -1,0 +1,28 @@
+Starvein Kingdoms — combat sound effects, audio polish candidate
+All 14 edited combat files listed below are distributed under Creative Commons
+Attribution-ShareAlike 3.0 Unported. Attribution applies to the audio files.
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Primary samples: © 2009 Wildfire Games, 0 A.D.
+http://www.wildfiregames.com/
+Source directory including its LICENSE.txt:
+https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio
+Additional samples: Kenney (CC0 1.0), RPG Audio and Impact Sounds.
+https://kenney.nl/assets/rpg-audio
+https://kenney.nl/assets/impact-sounds
+Magic cues also include Versilian Studios Chamber Orchestra 2 Community
+Edition harp and flute recordings (CC0 1.0).
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+
+Selections, edits, layering and mastering made for Starvein Kingdoms,
+December 2026. Audio was excerpted, pitched, equalized, faded, panned and
+mixed with short reflections. Detailed source-to-output mapping is in
+docs/AUDIO_POLISH_COMBAT.md. No endorsement by the original authors is implied.
+
+combat/sword_attack.ogg       combat/sword_hit.ogg
+combat/shield_block.ogg       combat/spear_attack.ogg
+combat/arrow_release.wav      combat/crossbow_release.ogg
+combat/siege_fire.ogg         combat/siege_impact.ogg
+combat/magic_charge.ogg       combat/magic_cast.wav
+combat/magic_hit.ogg          combat/heavy_impact.ogg
+combat/castle_hit.ogg         combat/castle_destroyed.ogg
