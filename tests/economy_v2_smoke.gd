@@ -35,10 +35,22 @@ func _run() -> void:
 	_finish()
 
 
+func _ready_question(m: Sim, side: int) -> Dictionary:
+	var q := m.begin_question(side)
+	if q.is_empty():
+		var collecting := m.rules.collection_seconds * (1.0 - m.collection_progress(side))
+		m.step(maxf(collecting, m.answer_reveal_left(side)))
+		q = m.begin_question(side)
+	return q
+
+
 func _correct(m: Sim, side: int, count := 1) -> void:
 	for i in count:
-		var q := m.begin_question(side)
-		var result := m.answer_question(side, q.token, q.correct)
+		var q := _ready_question(m, side)
+		if not q.has("ore_id"):
+			_check(false, "setup question must be backed by a real delivered ore")
+			return
+		var result := m.answer_question(side, q.token, q.correct, q.ore_id)
 		if result != &"correct":
 			_check(false, "first-try setup answer must succeed")
 			return
@@ -64,13 +76,15 @@ func _test_catalog() -> void:
 
 
 func _test_learning_and_ages() -> void:
-	var m := Sim.new()
+	var rules := Sim.Rules.new()
+	rules.preparation_seconds = 120 # Isolate the economy of fifteen consecutive real ores.
+	var m := Sim.new(rules)
 	var overflow := Sim.new()
 	overflow.crystals[0] = 9
 	_correct(overflow, 0)
 	_check(overflow.crystals == [10, 4] and overflow.experience == [10, 0] and overflow.hero_progress == [1, 0],
 		"an answer at nine crystals discards only the excess crystal")
-	var q := m.begin_question(0)
+	var q := _ready_question(m, 0)
 	_check(m.answer_question(0, q.token, q.correct) == &"correct" and m.crystals == [6, 4]
 		and m.experience == [10, 0] and m.hero_progress == [1, 0], "one answer settles three independent rewards")
 	_check(m.answer_question(0, q.token, q.correct) == &"invalid" and m.crystals[0] == 6
@@ -96,7 +110,7 @@ func _test_learning_and_ages() -> void:
 
 func _test_corrections() -> void:
 	var m := Sim.new()
-	var q := m.begin_question(0)
+	var q := _ready_question(m, 0)
 	_check(m.answer_question(0, q.token, _wrong(q)) == &"wrong" and m.question_lock_left(0) > 0.0
 		and m.crystals == [4, 4] and m.hero_progress == [0, 0] and m.experience == [0, 0],
 		"first mistake starts correction without paying or charging anything")
@@ -104,14 +118,14 @@ func _test_corrections() -> void:
 	_correct(m, 1)
 	m.step(m.question_lock_left(0))
 	_check(m.answer_question(0, q.token, q.correct) == &"corrected" and m.crystals == [5, 6]
-		and m.experience == [1, 10] and m.hero_progress == [0, 1], "correction awards one crystal and XP only")
-	_check(m.answer_question(0, q.token, q.correct) == &"invalid" and m.experience[0] == 1,
+		and m.experience == [5, 10] and m.hero_progress == [0, 1], "correction awards one crystal and five XP without charging a hero")
+	_check(m.answer_question(0, q.token, q.correct) == &"invalid" and m.experience[0] == 5,
 		"corrected answers retire their reward token")
 	q = m.begin_question(0)
 	m.answer_question(0, q.token, _wrong(q))
 	m.step(m.question_lock_left(0))
 	_check(m.answer_question(0, q.token, _wrong(q)) == &"missed" and m.crystals[0] == 5
-		and m.hero_progress[0] == 0 and m.experience[0] == 1, "two misses have zero economic effect")
+		and m.hero_progress[0] == 0 and m.experience[0] == 5, "two misses have zero economic effect")
 	_check(m.begin_question(0).is_empty(), "second miss shows its brief teaching feedback")
 	m.step(m.rules.answer_reveal_seconds)
 	_check(m.begin_question(0).token != q.token, "next question receives a fresh token after feedback")
@@ -131,8 +145,9 @@ func _test_passive_clock() -> void:
 	m.step(1.0)
 	_check(m.crystals == [5, 5] and m.experience == [0, 0] and m.hero_progress == [0, 0],
 		"ten live seconds pay one crystal per side with no XP or hero progress")
+	var window_start := m.match_time
 	_correct(m, 0, 3)
-	m.step(25.0)
+	m.step(25.0 - (m.match_time - window_start)) # Gathering the third ore uses part of this window.
 	_check(m.crystals == [10, 7] and m.experience == [30, 0]
 		and is_equal_approx(m.crystal_remaining_time(0), 5.0), "a capped kingdom discards overflows while red keeps receiving income")
 	_check(m.summon(0, K.CATAPULT) and m.crystals == [6, 7], "spending breaks the crystal cap without cashing out missed periods")
@@ -157,9 +172,9 @@ func _test_ordinary_recruitment() -> void:
 	m.step(DT)
 	_check(m.crystals == [0, 4] and m.population_used(0) == 4 and m.experience == [1, 0]
 		and m.units.size() == 1 and m.units[0].kind == K.CATAPULT, "auto can spend the entire wallet on its selected troop")
-	var cooling := m.cooldown_left(0, K.CATAPULT)
 	_correct(m, 0, 2)
-	_check(not m.summon(0, K.CATAPULT) and is_equal_approx(m.cooldown_left(0, K.CATAPULT), cooling)
+	var cooling := m.cooldown_left(0, K.CATAPULT)
+	_check(cooling > 0.0 and not m.summon(0, K.CATAPULT) and is_equal_approx(m.cooldown_left(0, K.CATAPULT), cooling)
 		and m.crystals == [4, 4] and m.experience[0] == 21, "manual press during auto cooldown cannot charge, spawn or renew the clock")
 	m.set_auto_enabled(0, false)
 	_check(m.summon(0, K.CROSSBOWMAN) and m.summon(1, K.CATAPULT) and m.crystals == [1, 0]
@@ -182,6 +197,7 @@ func _test_ordinary_recruitment() -> void:
 
 func _test_hero_opportunities() -> void:
 	var r := Sim.Rules.new()
+	r.preparation_seconds = 120 # Real collections, hero cooldowns and recruitment run during preparation.
 	r.evolution_enabled = false # Keep both knight-era heroes selectable after eight answers.
 	var m := Sim.new(r)
 	var heroes: Array[Sim.Unit] = []
@@ -237,7 +253,9 @@ func _test_hero_roster() -> void:
 		var profile := catalog[kind]
 		if not profile.is_hero():
 			continue
-		var m := Sim.new()
+		var rules := Sim.Rules.new()
+		rules.preparation_seconds = 120
+		var m := Sim.new(rules)
 		_correct(m, 0, [4, 5, 15][profile.minimum_age])
 		var xp := m.experience[0]
 		m.crystals[0] = 0
@@ -313,7 +331,7 @@ func _test_ai_economy() -> void:
 		m.hero_recruited.connect(func(u: Sim.Unit): recruited_heroes.append(u))
 		_check(m.population_limit(1) == [3, 5, 7][difficulty] and m.population_limit(0) == 30,
 			"CPU side alone uses its difficulty's weighted cap %d" % difficulty)
-		m.step(29.9)
+		m.step(r.collection_seconds + 29.9) # The AI study clock begins after its first real ore.
 		_check(m.crystals == [4, 4] and m.experience == [0, 0] and m.hero_progress == [0, 0],
 			"no independent legacy CPU income before the first virtual answer")
 		m.step(0.1)

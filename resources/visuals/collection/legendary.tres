@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/collection_site_art.gd" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/loaded_stone.png" id="Stone"]
+[ext_resource type="Texture2D" path="res://assets/art/units/star_cannon/astral/prism.png" id="Ore"]
+[ext_resource type="Texture2D" path="res://assets/art/vfx/astral_court/corona.png" id="Refinery"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="Crystal"]
+
+[resource]
+script = ExtResource("Art")
+worker_name = "星辰采集者"
+deposit_name = "星辉矿"
+refinery_name = "星晶炉"
+stone = ExtResource("Stone")
+raw_ore = ExtResource("Ore")
+refinery = ExtResource("Refinery")
+refined_crystal = ExtResource("Crystal")
+accent = Color(1, 0.86, 0.62, 1)

@@ -20,6 +20,8 @@ signal magic_cast(side: int, effect: StringName, at: Vector2, radius: float)
 signal defeated(side: int, at: Vector2)
 signal recruited(side: int)
 signal hero_recruited(unit: Unit)
+signal ore_collected(side: int, ore_id: int)
+signal refinement_finished(side: int, ore_id: int, result: StringName, crystals_added: int)
 signal experience_gained(side: int, amount: int, source: StringName)
 signal age_advanced(side: int, from_age: int, to_age: int)
 ## Optional Chinese narration can subscribe to this event.
@@ -32,6 +34,7 @@ const Magic := preload("res://scripts/combat/magic_abilities.gd")
 const Abilities := preload("res://scripts/combat/combat_abilities.gd")
 const Stats = preload("res://scripts/combat/unit_stats.gd")
 const Rules = preload("res://scripts/combat/battle_rules.gd")
+const OreCollection := preload("res://scripts/combat/ore_collection.gd")
 const Bank = preload("res://scripts/math/question_bank.gd")
 const Computer = preload("res://scripts/combat/computer_opponent.gd")
 const SwordFlight := preload("res://scripts/combat/wuji_sword_flight.gd")
@@ -107,6 +110,8 @@ var danger_left: Array[float] = []
 var active_questions: Array[Dictionary] = [{}, {}]
 var _banks: Array[Bank] = []
 var _answer_reveal_until: Array[float] = []
+var _collections: Array[OreCollection] = []
+var _next_ore_id := 0
 var _next_token := 0 # Never reused, including after a restart.
 var _computer: Computer
 var _next_serial := 0
@@ -150,6 +155,7 @@ func reset() -> void:
 	_spawn_count.assign([0, 0])
 	active_questions.assign([{}, {}])
 	_banks.assign([Bank.new(), Bank.new()])
+	_collections.assign([OreCollection.new(), OreCollection.new()])
 	_answer_reveal_until.assign([0.0, 0.0])
 	_computer = Computer.new(rules.ai_level, rules.ai_easy_recruit_delay) if solo else null
 	if _computer:
@@ -181,19 +187,50 @@ func is_human(side: int) -> bool:
 	return side == BLUE or (side == RED and not solo)
 
 
+func collection_progress(side: int) -> float:
+	return _collections[side].progress(rules.collection_seconds)
+
+
+func has_prepared_ore(side: int) -> bool:
+	return _collections[side].prepared_id != 0
+
+
+func answer_reveal_left(side: int) -> float:
+	var remaining := _answer_reveal_until[side] - match_time
+	return remaining if remaining > 0.000001 else 0.0
+
+
+## Reading a permanent panel never creates an ore, regenerates a question or advances its bank.
 func begin_question(side: int) -> Dictionary:
 	if not is_human(side) or paused or winner != -1:
 		return {}
-	if _answer_reveal_until[side] - match_time > 0.000001:
-		return {}
-	if active_questions[side].is_empty():
-		_next_token += 1
-		var question := _banks[side].make_question(rules.math_level, rules.question_forms)
-		question.token = _next_token
-		question.errors = 0
-		question.retry_at = 0.0
-		active_questions[side] = question
 	return active_questions[side].duplicate(true)
+
+
+func _bind_prepared_question(side: int) -> void:
+	if not active_questions[side].is_empty() or answer_reveal_left(side) > 0.0:
+		return
+	var ore_id := _collections[side].bind_prepared()
+	if ore_id == 0:
+		return
+	_next_token += 1
+	var question := _banks[side].make_question(rules.math_level, rules.question_forms)
+	question.token = _next_token
+	question.ore_id = ore_id
+	question.errors = 0
+	question.retry_at = 0.0
+	active_questions[side] = question
+
+
+func _advance_collection(delta: float) -> void:
+	for side in 2:
+		var ore_id := _next_ore_id + 1
+		var collected := _collections[side].advance(delta, rules.collection_seconds, ore_id)
+		if collected:
+			_next_ore_id = ore_id
+		_bind_prepared_question(side)
+		if collected:
+			ore_collected.emit(side, ore_id)
 
 
 func question_lock_left(side: int) -> float:
@@ -201,43 +238,64 @@ func question_lock_left(side: int) -> float:
 	return remaining if remaining > 0.000001 else 0.0
 
 
-func answer_question(side: int, token: int, answer: int) -> StringName:
-	if not is_human(side) or paused or winner != -1:
+func answer_question(side: int, token: int, answer: int, ore_id: int = -1) -> StringName:
+	if not is_human(side):
+		return &"invalid"
+	if ore_id == -1:
+		ore_id = _collections[side].active_id
+	return _answer_bound_ore(side, token, ore_id, answer)
+
+
+## Human touches and computer study resolve the same uniquely bound ore.
+func _answer_bound_ore(side: int, token: int, ore_id: int, answer: int) -> StringName:
+	if paused or winner != -1 or ore_id <= 0 or _collections[side].active_id != ore_id:
 		return &"invalid"
 	var question := active_questions[side]
-	if question.is_empty() or question.token != token or not question.answers.has(answer):
+	if question.is_empty() or question.token != token or question.ore_id != ore_id or not question.answers.has(answer):
 		return &"invalid"
 	if question_lock_left(side) > 0.0:
 		return &"locked"
-	if question.errors == 0:
+	var human := is_human(side)
+	if human and question.errors == 0:
 		_questions_attempted[side] += 1
 	if answer != question.correct and question.errors == 0:
 		question.errors = 1
-		question.retry_at = match_time + maxf(rules.first_error_lock_seconds, 0.0)
+		question.retry_at = match_time + rules.first_error_lock_seconds
 		return &"wrong"
-	# Retire this token before issuing the reward. Refresh requests cannot replace a pending question.
+
+	# Invalidate both handles before sending any reward or age signals.
+	_collections[side].active_id = 0
 	active_questions[side] = {}
+	var result: StringName
+	var added := 0
 	if answer != question.correct:
+		result = &"missed"
 		_answer_reveal_until[side] = match_time + rules.answer_reveal_seconds
-		return &"missed"
-	if question.errors > 0:
-		_corrected_count[side] += 1
-		_add_crystals(side, Rules.RETRY_ANSWER_CRYSTALS)
-		_gain_experience(side, Rules.RETRY_ANSWER_EXPERIENCE, &"math")
-		return &"corrected"
-	first_correct_count[side] += 1
-	_reward_first_answer(side, &"math")
-	return &"correct"
+	else:
+		var xp: int
+		if question.errors > 0:
+			result = &"corrected"
+			added = _add_crystals(side, Rules.RETRY_ANSWER_CRYSTALS)
+			xp = Rules.RETRY_ANSWER_EXPERIENCE
+			if human:
+				_corrected_count[side] += 1
+		else:
+			result = &"correct"
+			added = _add_crystals(side, Rules.FIRST_ANSWER_CRYSTALS)
+			xp = Rules.FIRST_ANSWER_EXPERIENCE
+			hero_progress[side] = mini(Rules.HERO_PROGRESS_LIMIT, hero_progress[side] + 1)
+			if human:
+				first_correct_count[side] += 1
+		_gain_experience(side, xp, &"math" if human else &"study")
+		_bind_prepared_question(side)
+	refinement_finished.emit(side, ore_id, result, added)
+	return result
 
 
-func _reward_first_answer(side: int, source: StringName) -> void:
-	_add_crystals(side, Rules.FIRST_ANSWER_CRYSTALS)
-	hero_progress[side] = mini(Rules.HERO_PROGRESS_LIMIT, hero_progress[side] + 1)
-	_gain_experience(side, Rules.FIRST_ANSWER_EXPERIENCE, source)
-
-
-func _add_crystals(side: int, amount: int) -> void:
-	crystals[side] = mini(Rules.CRYSTAL_LIMIT, crystals[side] + amount)
+func _add_crystals(side: int, amount: int) -> int:
+	var previous := crystals[side]
+	crystals[side] = mini(Rules.CRYSTAL_LIMIT, previous + amount)
+	return crystals[side] - previous
 
 
 func crystal_remaining_time(side: int) -> float:
@@ -443,10 +501,14 @@ func _tick(delta: float) -> void:
 	preparation_left = maxf(0.0, preparation_left - delta)
 	if preparation_left < 0.000001:
 		preparation_left = 0.0
+	# Only time spent with this exact question ready counts towards the AI response.
+	# Collection can first bind a question at the *end* of this physics step.
+	var previous_red_question := active_questions[RED]
+	_advance_collection(delta)
 	if _computer:
 		var study_interval := maxf(0.1, rules.ai_study_seconds[_computer.level])
-		if _computer.study_due(delta, study_interval):
-			_reward_first_answer(RED, &"study")
+		if not previous_red_question.is_empty() and _computer.study_due(delta, study_interval):
+			_answer_bound_ore(RED, previous_red_question.token, previous_red_question.ore_id, previous_red_question.correct)
 		var kind := _computer.choose_recruit(delta, units, _computer_candidate, crystals[RED])
 		if kind >= 0:
 			_pay_and_spawn(RED, kind)

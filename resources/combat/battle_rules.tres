@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("Rules")
+collection_seconds = 5.0
 first_error_lock_seconds = 5.0
 castle_health = 300
 movement_scale = 0.8

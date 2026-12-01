@@ -1,7 +1,7 @@
 extends Panel
 ## A permanent row in the command bar. The simulation owns the question and its reward.
 
-signal answer_chosen(side: int, token: int, answer: int)
+signal answer_chosen(side: int, token: int, answer: int, ore_id: int)
 signal read_requested(side: int, text: String)
 
 @export_enum("Blue", "Red") var side := 0
@@ -41,12 +41,14 @@ var _question: Dictionary
 var _blocked := false
 var _retrying := false
 var _revealing := false
+var _waiting_for_ore := false
 var _lock_seconds := 0
 var _show_hints := true
 var _voice_available := true
 var _prompt: Label
 var _visual: Label
 var _feedback: Label
+var _collection_progress: ProgressBar
 var _hint_dots: HintDots
 var _reader: Button
 var _choices: Array[Button] = []
@@ -64,6 +66,17 @@ func _ready() -> void:
 	_visual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback = _label("Feedback", Rect2(8, 98, FEEDBACK_RIGHT - 8, 30), 20, MUTED)
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_collection_progress = ProgressBar.new()
+	_collection_progress.name = "CollectionProgress"
+	_collection_progress.accessibility_name = "采集进度"
+	_collection_progress.mouse_filter = MOUSE_FILTER_IGNORE
+	_collection_progress.max_value = 1.0
+	_collection_progress.step = 0.0
+	_collection_progress.show_percentage = false
+	_collection_progress.add_theme_stylebox_override("background", _box(TEAM_PAPER[side].darkened(0.1), TEAM_EDGE[side], 5))
+	_collection_progress.add_theme_stylebox_override("fill", _box(TEAM_INK[side].lightened(0.28), TEAM_INK[side], 5))
+	_collection_progress.hide()
+	_place(_collection_progress, Rect2(136, 90, 312, 10))
 	_hint_dots = HintDots.new()
 	_hint_dots.name = "HintDots"
 	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
@@ -90,12 +103,18 @@ func configure_preschool(enabled: bool) -> void:
 	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func present(question: Dictionary, hints: bool, voice: bool) -> void:
-	_clear_confirmation()
+func shows_question(token: int) -> bool:
+	return not _question.is_empty() and _question.token == token
+
+
+func present(question: Dictionary, hints: bool, voice: bool, keep_reward := false) -> void:
+	_cancel_touch_answers()
 	_question = question
 	_blocked = false
 	_retrying = false
 	_revealing = false
+	_waiting_for_ore = false
+	_collection_progress.hide()
 	_lock_seconds = 0
 	_show_hints = hints
 	_voice_available = voice
@@ -107,9 +126,7 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 	_visual.text = question.visual
 	_fit_line(_visual, 64, 40)
 	_hint_dots.hide()
-	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
-	_feedback.accessibility_description = ""
-	_set_feedback("", MUTED)
+	_reset_question_feedback(keep_reward)
 	for i in _choices.size():
 		var choice := _choices[i]
 		choice.text = str(question.answers[i])
@@ -119,6 +136,40 @@ func present(question: Dictionary, hints: bool, voice: bool) -> void:
 		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
 	if voice:
 		_read()
+
+
+func wait_for_ore(progress: float, keep_reward := true) -> void:
+	_collection_progress.value = clampf(progress, 0.0, 1.0)
+	if _waiting_for_ore:
+		if not keep_reward:
+			_reset_question_feedback(false)
+		return
+	_cancel_touch_answers()
+	_question = {}
+	_waiting_for_ore = true
+	_retrying = false
+	_revealing = false
+	_prompt.text = ""
+	_visual.text = "正在采集"
+	_fit_line(_visual, 46, 40)
+	_collection_progress.show()
+	_hint_dots.hide()
+	_reader.hide()
+	for choice in _choices:
+		choice.text = ""
+		choice.accessibility_name = "等待题目"
+		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
+	_reset_question_feedback(keep_reward)
+	_update_lock(_blocked, 0.0)
+
+
+func _reset_question_feedback(keep_reward: bool) -> void:
+	_feedback.anchor_right = FEEDBACK_RIGHT / DESIGN_SIZE.x
+	_feedback.accessibility_description = ""
+	if keep_reward and _confirmation and _confirmation.is_valid():
+		return
+	_clear_confirmation()
+	_set_feedback("", MUTED)
 
 
 func wrong(remaining: float) -> void:
@@ -148,16 +199,17 @@ func reveal_answer() -> void:
 	_set_feedback("答案是 %d，下题再试！" % _question.correct, MUTED)
 
 
-## Feedback belongs to the completed question. The new question is already playable.
-func reward(amount: int, hero_progress := 0, experience := 0) -> void:
-	var feedback := PackedStringArray(["答对啦！"])
+## Feedback belongs to the completed ore and never locks the next question.
+func reward(amount: int, hero_progress := 0, experience := 0, corrected := false) -> void:
+	_clear_confirmation()
+	var feedback := PackedStringArray(["部分提炼！" if corrected else "完美提炼！"])
 	if amount > 0:
 		feedback.append("星晶 +%d" % amount)
 	if hero_progress > 0:
 		feedback.append("英雄进度 +%d" % hero_progress)
 	if experience > 0:
 		feedback.append("经验 +%d" % experience)
-	_set_feedback("  ".join(feedback) if feedback.size() > 1 else "完成啦！", SUCCESS)
+	_set_feedback("  ".join(feedback), SUCCESS)
 	_confirmation = create_tween()
 	_confirmation.tween_interval(0.6)
 	_confirmation.tween_property(_feedback, "modulate:a", 0.0, 0.25)
@@ -189,8 +241,8 @@ func _update_lock(blocked: bool, remaining: float) -> void:
 	_blocked = blocked
 	_lock_seconds = _shown_seconds(remaining)
 	for choice in _choices:
-		choice.disabled = blocked or _revealing or _lock_seconds > 0
-	_reader.disabled = blocked or _revealing or not _voice_available
+		choice.disabled = blocked or _waiting_for_ore or _revealing or _lock_seconds > 0
+	_reader.disabled = blocked or _waiting_for_ore or _revealing or not _voice_available
 	if _retrying:
 		var message := "稍等 %d 秒" % _lock_seconds if _lock_seconds > 0 else "再试一次吧！"
 		_set_feedback(message, TEAM_INK[side])
@@ -256,11 +308,11 @@ func _slot_at(point: Vector2) -> int:
 
 func _choose(index: int) -> void:
 	if not _blocked and not _revealing and _lock_seconds == 0 and not _question.is_empty():
-		answer_chosen.emit(side, _question.token, int(_question.answers[index]))
+		answer_chosen.emit(side, _question.token, int(_question.answers[index]), _question.get("ore_id", -1))
 
 
 func _read() -> void:
-	if not _blocked and not _revealing and _voice_available:
+	if not _blocked and not _revealing and _voice_available and not _question.is_empty():
 		read_requested.emit(side, str(_question.speech))
 
 

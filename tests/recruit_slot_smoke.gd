@@ -43,6 +43,7 @@ func _check_match(resolution: Vector2i) -> void:
 	# A held press on the old last seat must not become a new purchase on release.
 	current_scene._restart()
 	for answer in BattleModel.Rules.HERO_PROGRESS_LIMIT:
+		model.step(model.rules.collection_seconds)
 		var question := model.begin_question(0)
 		_check(model.answer_question(0, question.token, question.correct) == &"correct", "a real answer charges the hero for the held-touch check")
 	dock.refresh()
@@ -189,6 +190,7 @@ func _check_wallet_text() -> void:
 	current_scene._restart()
 	_check(model.crystals == [4, 4] and meters[0].get("_shine") == 0.0 and meters[1].get("_shine") == 0.0,
 			"the initial four crystals carry no reward flash after restart")
+	current_scene._physics_process(model.rules.collection_seconds)
 	var question := model.active_questions[0]
 	var answer := current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct)) as Button
 	var at := answer.get_global_transform_with_canvas() * (answer.size * 0.5)

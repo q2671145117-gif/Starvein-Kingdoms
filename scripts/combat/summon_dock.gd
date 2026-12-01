@@ -76,6 +76,7 @@ class CrystalMeter extends Control:
 
 
 class CrystalEnergyBar extends Control:
+	const INSET := 4.0
 	var capacity := Rules.CRYSTAL_LIMIT
 	var filled := 0
 	var team_tint := Color.WHITE
@@ -112,9 +113,17 @@ class CrystalEnergyBar extends Control:
 			_motion = null
 		_shine = 0.0
 
+	func segment_center(index: int) -> Vector2:
+		var slot := _inner_rect()
+		var pitch := slot.size.x / capacity
+		return Vector2(slot.position.x + pitch * (clampi(index, 0, capacity - 1) + 0.5), slot.get_center().y)
+
+	func _inner_rect() -> Rect2:
+		return Rect2(Vector2.ZERO, size).grow(-INSET)
+
 	func _draw() -> void:
 		draw_style_box(_frame, Rect2(Vector2.ZERO, size))
-		var slot := Rect2(4, 4, size.x - 8, size.y - 8)
+		var slot := _inner_rect()
 		var pitch := slot.size.x / capacity
 		var ridge := slot.position.y + slot.size.y * 0.42
 		var full := filled == capacity
@@ -185,6 +194,14 @@ func card_for(side: int, kind: int) -> Button:
 	if _model == null or side < 0 or side > 1 or kind < 0 or kind >= _model.unit_types.size():
 		return null
 	return _cards[side * _model.unit_types.size() + kind]
+
+
+## Scene-canvas position of the center of a crystal segment, indexed from zero.
+func crystal_feedback_position(side: int, first_segment: int) -> Vector2:
+	if side < 0 or side >= _crystal_meters.size():
+		return Vector2.ZERO
+	var meter := _crystal_meters[side]
+	return meter.get_global_transform() * meter.segment_center(first_segment)
 
 
 func _build_bench(side: int, x: int) -> void:

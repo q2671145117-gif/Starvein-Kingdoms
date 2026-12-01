@@ -18,6 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_profiles()
 	_test_legacy_assistance()
+	_test_collection_settings()
 	await _test_teacher_page()
 	print("Teacher presets: %d passed, %d failed" % [_passed, _failed])
 	quit(int(_failed > 0))
@@ -45,8 +46,10 @@ func _test_profiles() -> void:
 	_check(rules.math_level == 0 and rules.ai_level == 2 and rules.preparation_seconds == 45.0
 		and rules.army_limit == 30 and not rules.castle_defense_enabled, "legacy non-economic preferences load with the default population limit")
 	var legacy_match := Simulation.new(rules)
+	legacy_match.step(rules.collection_seconds)
 	var original_answer := legacy_match.begin_question(0)
-	_check(legacy_match.crystals == [4, 4] and legacy_match.answer_question(0, original_answer.token, original_answer.correct) == &"correct"
+	_check(not original_answer.is_empty() and legacy_match.crystals == [4, 4]
+		and legacy_match.answer_question(0, original_answer.token, original_answer.correct) == &"correct"
 		and legacy_match.crystals == [6, 4], "retired teacher income and starting stock cannot override the fixed economy")
 	_check(is_equal_approx(rules.first_error_lock_seconds, 5.0)
 		and is_equal_approx(rules.answer_reveal_seconds, 1.2), "legacy settings inherit safe timing defaults")
@@ -127,6 +130,35 @@ func _test_legacy_assistance() -> void:
 		reloaded.free()
 
 
+func _test_collection_settings() -> void:
+	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
+	var path := file.get_path_absolute()
+	var settings := Settings.new()
+	settings.load_settings(path)
+	_check(settings.make_match_rules().collection_seconds == 5.0
+		and settings.profile_values(Preset.PRESCHOOL).collection_seconds == 5.0,
+		"both profiles and V2 files without the collection field inherit five seconds")
+	_check(settings.save_profiles(Preset.PRESCHOOL, {
+		Preset.PRESCHOOL: {"collection_seconds": 8.0}, Preset.STANDARD: {"collection_seconds": 7.5},
+	}, path) == OK, "save distinct collection intervals")
+	var loaded := Settings.new()
+	loaded.load_settings(path)
+	_check(loaded.make_match_rules().collection_seconds == 8.0
+		and loaded.profile_values(Preset.STANDARD).collection_seconds == 7.5,
+		"both the preset and custom interval survive loading")
+	for pair in [[0.0, 1.0], [300.0, 120.0], [NAN, 5.0], [INF, 5.0], ["oops", 5.0]]:
+		var config := ConfigFile.new()
+		config.load(path)
+		config.set_value("preschool", "collection_seconds", pair[0])
+		config.save(path)
+		loaded.load_settings(path)
+		_check(loaded.make_match_rules().collection_seconds == pair[1]
+			and loaded.profile_values(Preset.STANDARD).collection_seconds == 7.5,
+			"out-of-range or invalid collection data is contained within its teacher profile")
+	settings.free()
+	loaded.free()
+
+
 func _test_teacher_page() -> void:
 	var file := FileAccess.create_temp(FileAccess.READ_WRITE)
 	var path := file.get_path_absolute()
@@ -151,12 +183,24 @@ func _test_teacher_page() -> void:
 	population.item_selected.emit(3)
 	custom.value = 36
 	_check(custom.visible and custom.min_value == 1 and custom.max_value == 120, "custom population reveals the bounded input")
+	var collection := current_scene.get_node("%Collection") as OptionButton
+	var custom_collection := current_scene.get_node("%CustomCollection") as SpinBox
+	var collection_options: Array[int] = []
+	for index in collection.item_count:
+		collection_options.append(collection.get_item_id(index))
+	_check(collection_options == [5, 8, 10, 121] and collection.get_selected_id() == 5 and not custom_collection.visible,
+		"teacher collection choices default to five seconds")
+	collection.select(collection.get_item_index(121))
+	collection.item_selected.emit(collection.selected)
+	custom_collection.value = 6.5
+	_check(custom_collection.visible and custom_collection.min_value == 1 and custom_collection.max_value == 120
+		and current_scene._form_values().collection_seconds == 6.5, "a custom fractional collection period is accepted")
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		await process_frame
 		var canvas := (current_scene as Control).get_global_rect()
 		var controls: Array[Rect2] = []
-		for id in ["Math", "AI", "Population", "CustomPopulation", "Economy", "Hints", "Voice", "Evolution", "Preparation",
+		for id in ["Math", "AI", "Population", "CustomPopulation", "Collection", "CustomCollection", "Economy", "Hints", "Voice", "Evolution", "Preparation",
 				"Defense", "Preschool", "AutoDefault", "WrongLock", "Reveal", "Guide", "TeachingStats", "Save", "Cancel", "Defaults"]:
 			var bounds := (current_scene.get_node("%" + id) as Control).get_global_rect()
 			_check(canvas.encloses(bounds) and bounds.size.y >= 60 and not controls.any(func(rect: Rect2):
@@ -174,6 +218,9 @@ func _test_teacher_page() -> void:
 	_check(auto.button_pressed and guide.button_pressed and is_equal_approx(reveal.value, 1.2)
 		and population.get_selected_id() == 30 and not custom.visible,
 		"switching presets fills pediatric controls with their own defaults")
+	_check(collection.get_selected_id() == 5 and not custom_collection.visible, "standard custom interval does not spill into preschool")
+	collection.select(collection.get_item_index(8))
+	collection.item_selected.emit(collection.selected)
 	lock.value = 2.5
 	reveal.value = 3.5
 	stats.button_pressed = true
@@ -181,11 +228,13 @@ func _test_teacher_page() -> void:
 	_check(not auto.button_pressed and not stats.button_pressed and lock.value == 7.0 and math.selected == 0
 		and population.get_selected_id() == 121 and custom.value == 36,
 		"switching back preserves edits in the standard draft")
+	_check(custom_collection.visible and custom_collection.value == 6.5, "standard custom collection draft restored")
 	current_scene.get_node("%Defaults").pressed.emit()
+	_check(collection.get_selected_id() == 5 and not custom_collection.visible, "restore defaults returns collection to five seconds")
 	_check(lock.value == 5.0 and math.selected == 1 and not guide.button_pressed
 		and population.get_selected_id() == 30 and not custom.visible, "restore applies to the current profile")
 	preschool.button_pressed = true
-	_check(stats.button_pressed and lock.value == 2.5 and reveal.value == 3.5,
+	_check(stats.button_pressed and lock.value == 2.5 and reveal.value == 3.5 and collection.get_selected_id() == 8,
 		"restoring standard leaves edits in the preschool draft intact")
 	current_scene.get_node("%Cancel").pressed.emit()
 	await process_frame
@@ -199,22 +248,33 @@ func _test_teacher_page() -> void:
 	population = current_scene.get_node("%Population")
 	population.select(population.get_item_index(40))
 	population.item_selected.emit(population.selected)
+	collection = current_scene.get_node("%Collection")
+	collection.select(collection.get_item_index(10))
+	collection.item_selected.emit(collection.selected)
 	current_scene._save(path)
 	if not await _expect_scene(MENU):
 		return
 	current_scene.get_node("%DuelButton").pressed.emit()
 	if not await _expect_scene(MATCH):
 		return
+	current_scene.set_physics_process(false)
 	var model: Simulation = current_scene.model
 	_check(model.rules.is_preschool() and model.rules.guide_enabled and model.rules.show_teaching_stats
 		and model.auto_enabled == [true, true] and model.population_limit(0) == 40 and model.population_limit(1) == 40,
 		"teacher's saved preset applies on entering real local match")
+	_check(model.rules.collection_seconds == 10.0, "selected collection period reaches the real battle scene")
 	model.set_auto_enabled(Simulation.BLUE, false)
 	current_scene.get_node("%RestartButton").pressed.emit()
 	_check(model.rules.is_preschool() and model.auto_enabled == [true, true]
 		and is_equal_approx(model.rules.first_error_lock_seconds, 2.5)
 		and is_equal_approx(model.rules.answer_reveal_seconds, 3.5)
-		and model.crystals == [4, 4] and model.population_limit(0) == 40 and model.population_limit(1) == 40, "restarting restores the saved preset and selected durations")
+		and model.rules.collection_seconds == 10.0 and model.crystals == [4, 4] and model.population_limit(0) == 40 and model.population_limit(1) == 40, "restarting restores the saved preset and selected durations")
+	model.step(10.0 - 1.0 / 60.0)
+	_check(model.active_questions[0].is_empty() and model.active_questions[1].is_empty(),
+		"neither kingdom receives a question before the teacher's saved interval")
+	model.step(1.0 / 60.0)
+	_check(not model.active_questions[0].is_empty() and not model.active_questions[1].is_empty(),
+		"both kingdoms can answer when the teacher's ten seconds have elapsed")
 
 
 func _open(path: String) -> bool:

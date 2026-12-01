@@ -26,9 +26,13 @@ func _question_sequence(level: int, preschool: bool) -> Array:
 	if preschool:
 		rules.assist_preset = BattleModel.Rules.AssistPreset.PRESCHOOL
 	var model := BattleModel.new(rules)
+	# Keep this a question-bank comparison, independent of each preset's armies.
+	for side in 2:
+		model.set_auto_enabled(side, false)
 	var sequence := []
 	seed(8124)
 	for turn in 25:
+		model.step(rules.collection_seconds)
 		var q := model.begin_question(BattleModel.BLUE)
 		sequence.append(q)
 		model.answer_question(BattleModel.BLUE, q.token, q.correct)
@@ -43,12 +47,15 @@ func _run() -> void:
 	var model: BattleModel = arena.model
 	var blue := arena.get_node("BlueGuide") as Guide
 	var red := arena.get_node("RedGuide") as Guide
+	_check(not blue.visible and not red.visible and _voices.is_empty(), "the teaching arrows wait until the first ore question")
+	model.set_auto_enabled(0, false)
+	model.set_auto_enabled(1, false)
+	arena._physics_process(model.rules.collection_seconds)
 	_check(blue.visible and red.visible and blue.step == Guide.Step.ANSWER and red.step == Guide.Step.ANSWER,
 		"both human players see their first cue without opening a tutorial")
 	_check(_voices == [[0, Guide.CAPTIONS[0]], [1, Guide.CAPTIONS[0]]], "one optional speech request per side and step")
 	_check(blue.mouse_filter == Control.MOUSE_FILTER_IGNORE and red.focus_mode == Control.FOCUS_NONE,
 		"guides accept neither touch nor keyboard focus")
-	model.set_auto_enabled(1, false)
 	var q: Dictionary = model.active_questions[0]
 	var manual: Dictionary = model.active_questions[1]
 	var incorrect: int = manual.answers.filter(func(n): return n != manual.correct)[0]
@@ -58,6 +65,7 @@ func _run() -> void:
 	arena._refresh(0)
 	_check(blue.step == Guide.Step.CRYSTAL and red.step == Guide.Step.ANSWER, "only a real positive answer advances its own player's cue")
 	_check(model.crystals == [6, 4] and model.hero_progress == [1, 0], "changing the cue and pressing a retired answer produce no additional crystals")
+	model.set_auto_enabled(0, true)
 	var dt := 1.0 / 60.0
 	arena._physics_process(dt)
 	_check(model.units.size() == 1 and model.units[0].side == 0 and model.crystals == [4,4],
@@ -97,6 +105,7 @@ func _run() -> void:
 		"restart retains teacher guidance and clears all per-player milestones")
 	model.set_auto_enabled(1, false)
 	var dock := arena.get_node("SummonDock") as Control
+	arena._physics_process(model.rules.collection_seconds)
 	var pending: Dictionary = model.active_questions[0].duplicate(true)
 	for successor in [BattleModel.Stats.Kind.GOLEM, BattleModel.Stats.Kind.FROST_GIANT]:
 		model._gain_experience(0, 50 if successor == BattleModel.Stats.Kind.GOLEM else 100, &"math")
@@ -114,6 +123,7 @@ func _run() -> void:
 	_voices.clear()
 	var disabled = _arena(false, false)
 	_check(disabled._guides.is_empty() and _voices.is_empty(), "the teacher switch disables both visuals and speech requests")
+	disabled._physics_process(disabled.model.rules.collection_seconds)
 	_check(disabled.model.active_questions.all(func(question): return not question.is_empty()), "disabling cues keeps both permanent questions")
 	disabled.free()
 	_finish()

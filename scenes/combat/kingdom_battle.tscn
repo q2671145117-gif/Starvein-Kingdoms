@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/combat/kingdom_eras.gd" id="Eras"]
 [ext_resource type="Script" path="res://scripts/combat/castle_defense_view.gd" id="Defense"]
 [ext_resource type="Script" path="res://scripts/combat/battle_figures.gd" id="Figures"]
+[ext_resource type="Script" path="res://scripts/visuals/collection_visuals.gd" id="Collection"]
 [ext_resource type="Script" path="res://scripts/combat/summon_dock.gd" id="Dock"]
 [ext_resource type="Script" path="res://scripts/combat/battle_command.gd" id="Command"]
 [ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Theme"]
@@ -155,6 +156,10 @@ script = ExtResource("Eras")
 
 [node name="CastleDefense" type="Node2D" parent="BattleView"]
 script = ExtResource("Defense")
+
+[node name="CollectionVisuals" type="Node2D" parent="BattleView"]
+texture_filter = 4
+script = ExtResource("Collection")
 
 [node name="Figures" type="Node2D" parent="BattleView"]
 script = ExtResource("Figures")
@@ -406,6 +411,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 860.0
 script = ExtResource("Dock")
+
+[node name="CollectionFlights" type="Node2D" parent="."]
+texture_filter = 4
 
 [node name="BlueNotice" type="Label" parent="."]
 unique_name_in_owner = true

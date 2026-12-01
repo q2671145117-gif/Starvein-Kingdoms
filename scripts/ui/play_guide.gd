@@ -81,6 +81,9 @@ func refresh(delta: float) -> void:
 	if _model.reminder_left[_side] > 0:
 		hide()
 		return
+	if step == Step.ANSWER and _earned == 0 and _model.active_questions[_side].is_empty():
+		hide()
+		return
 	_elapsed += delta
 	match step:
 		Step.ANSWER:

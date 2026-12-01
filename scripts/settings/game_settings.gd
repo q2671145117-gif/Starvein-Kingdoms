@@ -9,7 +9,7 @@ const RULE_FIELDS := {
 	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
 	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
 	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
-	"answer_reveal_seconds": "answer_reveal_seconds",
+	"answer_reveal_seconds": "answer_reveal_seconds", "collection_seconds": "collection_seconds",
 }
 var solo := true
 var battle_rules: Rules = DEFAULT_RULES.duplicate(true)
@@ -114,6 +114,8 @@ func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
 	match key:
 		"first_error_lock_seconds":
 			return Rules.safe_duration(value, fallback, 0.0, Rules.MAX_ERROR_LOCK)
+		"collection_seconds":
+			return Rules.safe_duration(value, fallback, Rules.MIN_COLLECTION_SECONDS, Rules.MAX_COLLECTION_SECONDS)
 		"answer_reveal_seconds":
 			return Rules.safe_duration(value, fallback, Rules.MIN_ANSWER_REVEAL, Rules.MAX_ANSWER_REVEAL)
 		"math_level", "ai_level": return clampi(value, 0, 2) if value is int else fallback

@@ -2,6 +2,7 @@ extends Control
 
 
 const POPULATION_OPTIONS := [20, 30, 40]
+const COLLECTION_OPTIONS := [5, 8, 10]
 const WARMUPS := [0, 15, 30, 45, 60]
 const CUSTOM_ID := 121
 const Preset := GameSettings.Rules.AssistPreset
@@ -19,6 +20,12 @@ func _ready() -> void:
 	%Population.add_item("自定义", CUSTOM_ID)
 	%Population.item_selected.connect(_population_selected)
 	%Economy.text = "开局 %d · 首答正确 +%d" % [GameSettings.Rules.INITIAL_CRYSTALS, GameSettings.Rules.FIRST_ANSWER_CRYSTALS]
+	for seconds in COLLECTION_OPTIONS:
+		%Collection.add_item("%d 秒" % seconds, seconds)
+	%Collection.add_item("自定义", CUSTOM_ID)
+	%CustomCollection.min_value = GameSettings.Rules.MIN_COLLECTION_SECONDS
+	%CustomCollection.max_value = GameSettings.Rules.MAX_COLLECTION_SECONDS
+	%Collection.item_selected.connect(_collection_selected)
 	for seconds in WARMUPS:
 		%Preparation.add_item("%d 秒" % seconds, seconds)
 	%Preparation.add_item("自定义", CUSTOM_ID)
@@ -50,6 +57,13 @@ func _fill_form(values: Dictionary) -> void:
 	%TeachingStats.button_pressed = values.show_teaching_stats
 	%WrongLock.value = values.first_error_lock_seconds
 	%Reveal.value = values.answer_reveal_seconds
+	var collection: float = values.collection_seconds
+	%CustomCollection.value = collection
+	var option := int(collection)
+	if option not in COLLECTION_OPTIONS or collection != float(option):
+		option = CUSTOM_ID
+	%Collection.select(%Collection.get_item_index(option))
+	_collection_selected(%Collection.selected)
 	var seconds: int = values.preparation_seconds
 	%CustomSeconds.value = seconds
 	%Preparation.select(%Preparation.get_item_index(seconds if WARMUPS.has(seconds) else CUSTOM_ID))
@@ -60,6 +74,12 @@ func _population_selected(_index: int) -> void:
 	%CustomPopulation.visible = %Population.get_selected_id() == CUSTOM_ID
 	if not %CustomPopulation.visible:
 		%CustomPopulation.value = %Population.get_selected_id()
+
+
+func _collection_selected(_index: int) -> void:
+	%CustomCollection.visible = %Collection.get_selected_id() == CUSTOM_ID
+	if not %CustomCollection.visible:
+		%CustomCollection.value = %Collection.get_selected_id()
 
 
 func _preparation_selected(_index: int) -> void:
@@ -90,10 +110,11 @@ func _form_values() -> Dictionary:
 	if seconds == CUSTOM_ID:
 		%CustomSeconds.apply()
 		seconds = int(%CustomSeconds.value)
-	for field: SpinBox in [%WrongLock, %Reveal]:
+	for field: SpinBox in [%WrongLock, %Reveal, %CustomCollection]:
 		if field.get_line_edit().has_focus():
 			field.apply()
 	return {
+		"collection_seconds": %CustomCollection.value,
 		"preparation_seconds": seconds,
 		"castle_defense_enabled": %Defense.button_pressed,
 		"math_level": %Math.selected,

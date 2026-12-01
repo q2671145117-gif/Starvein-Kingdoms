@@ -150,6 +150,31 @@ offset_bottom = 754.0
 unique_name_in_owner = true
 accessibility_name = "时代进化"
 
+[node name="CollectionLabel" type="Label" parent="."]
+offset_left = 120.0
+offset_top = 766.0
+offset_right = 345.0
+offset_bottom = 832.0
+text = "星晶采集时间"
+
+[node name="Collection" type="OptionButton" parent="."]
+unique_name_in_owner = true
+offset_left = 370.0
+offset_top = 766.0
+offset_right = 547.0
+offset_bottom = 832.0
+accessibility_name = "星晶采集时间"
+
+[node name="CustomCollection" type="SpinBox" parent="."]
+unique_name_in_owner = true
+offset_left = 559.0
+offset_top = 766.0
+offset_right = 756.0
+offset_bottom = 832.0
+step = 0.1
+suffix = "秒"
+accessibility_name = "自定义星晶采集时间"
+
 [node name="PreparationLabel" type="Label" parent="."]
 offset_left = 804.0
 offset_top = 220.0

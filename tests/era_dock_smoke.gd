@@ -202,6 +202,7 @@ func _test_pages(resolution: Vector2i) -> void:
 		and dock.card_for(0, model.auto_kind[0]) == _find("BlueMage"),
 		"the current magic roster includes the independently remapped target at " + str(resolution))
 	model._gain_experience(1, 50, &"combat")
+	current_scene._physics_process(model.rules.collection_seconds)
 	var question := model.active_questions[0]
 	var answer: Button = current_scene.panels[0].get_node("Choice%d" % question.answers.find(question.correct))
 	_touch_together(answer, _find("RedMage"))
@@ -222,6 +223,7 @@ func _test_pages(resolution: Vector2i) -> void:
 
 func _test_legendary_page(model: Match, resolution: Vector2i) -> void:
 	var dock: Control = current_scene.get_node("SummonDock")
+	current_scene._physics_process(model.rules.collection_seconds)
 	var question_id: int = model.active_questions[0].token
 	model.crystals.assign([8, 8])
 	model.hero_progress.fill(Match.Rules.HERO_PROGRESS_LIMIT)

@@ -62,6 +62,7 @@ func _ready() -> void:
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
 	$SummonDock.bind(model)
+	$BattleView/CollectionVisuals.bind(model, $SummonDock.crystal_feedback_position, $CollectionFlights)
 	$SummonDock.summon_requested.connect(_summon)
 	%PauseButton.pressed.connect(_toggle_pause)
 	%RestartButton.pressed.connect(_restart)
@@ -85,6 +86,7 @@ func _physics_process(delta: float) -> void:
 	var visual_delta := 0.0 if model.paused or model.winner != -1 else delta
 	if visual_delta > 0.0:
 		$BattleView/Figures.advance_visuals(visual_delta)
+	$BattleView/CollectionVisuals.advance_visuals(visual_delta)
 	_refresh(visual_delta)
 
 
@@ -131,22 +133,27 @@ func _on_reminder(side: int, text: String) -> void:
 func _start_questions() -> void:
 	for panel in panels:
 		if model.is_human(panel.side):
-			_next_question(panel.side)
+			_sync_question(panel.side, false)
 
 
-func _next_question(side: int) -> void:
-	var question := model.begin_question(side)
-	if not question.is_empty():
-		panels[side].present(question, GameSettings.hints_enabled, GameSettings.voice_enabled)
+func _sync_question(side: int, keep_reward := true) -> void:
+	if model.answer_reveal_left(side) > 0.0:
+		return
+	var question := model.active_questions[side]
+	var panel := panels[side]
+	if question.is_empty():
+		panel.wait_for_ore(model.collection_progress(side), keep_reward)
+	elif not panel.shows_question(question.token):
+		panel.present(model.begin_question(side), GameSettings.hints_enabled, GameSettings.voice_enabled, keep_reward)
 
 
-func _answer(side: int, token: int, choice: int) -> void:
+func _answer(side: int, token: int, choice: int, ore_id := -1) -> void:
 	if not model.is_human(side):
 		return
 	var balance := model.crystals[side]
 	var hero_progress := model.hero_progress[side]
 	var experience := model.experience[side]
-	var result := model.answer_question(side, token, choice)
+	var result := model.answer_question(side, token, choice, ore_id)
 	match result:
 		&"wrong":
 			panels[side].wrong(model.question_lock_left(side))
@@ -157,8 +164,8 @@ func _answer(side: int, token: int, choice: int) -> void:
 			var progress_gain := model.hero_progress[side] - hero_progress
 			var math_xp := Simulation.Rules.FIRST_ANSWER_EXPERIENCE if result == &"correct" else Simulation.Rules.RETRY_ANSWER_EXPERIENCE
 			var experience_gain := mini(model.experience[side] - experience, math_xp)
-			_next_question(side)
-			panels[side].reward(amount, progress_gain, experience_gain)
+			_sync_question(side)
+			panels[side].reward(amount, progress_gain, experience_gain, result == &"corrected")
 			if side < _guides.size():
 				_guides[side].earned(amount)
 			if amount > 0:
@@ -202,6 +209,7 @@ func _restart() -> void:
 	$BattleView/CastleEras.reset_effects()
 	_flash.fill(0.0)
 	$BattleView/Figures.reset_visuals()
+	$BattleView/CollectionVisuals.reset_visuals()
 	$SummonDock.reset_feedback()
 	_refresh(0.0)
 
@@ -245,8 +253,8 @@ func _refresh(delta: float) -> void:
 		_results.show_result(model)
 	var input_blocked := model.paused or model.winner != -1
 	for panel in panels:
-		if not input_blocked and model.is_human(panel.side) and model.active_questions[panel.side].is_empty():
-			_next_question(panel.side)
+		if not input_blocked and model.is_human(panel.side):
+			_sync_question(panel.side)
 		panel.set_locked(input_blocked, model.question_lock_left(panel.side))
 	$BattleView/CastleEras.refresh(model.ages, model.match_time, model.rules.evolution_enabled, model.winner != -1)
 	if model.defense:

@@ -26,6 +26,16 @@ const COMBAT_SHA256 := "f2a9d5a6d28ef412ec1bdecb1d59ea9d1a7fc084e8f4cc2bb39326e9
 const REPLAY_BYTES := 32 * (FROST_STEPS + MIXED_STEPS)
 const COVERAGE_SEED := 972682
 
+## The historical inputs supplied a question on demand. Deliver real ore at
+## those same test steps so the replay still compares identical combat orders.
+class RecordedMovementReplay extends OriginalMovement:
+	func _advance_collection(_delta: float) -> void:
+		pass
+
+class ProductionMovementReplay extends M:
+	func _advance_collection(_delta: float) -> void:
+		pass
+
 var golden := PackedByteArray()
 var produced := PackedByteArray()
 var record_path := ""
@@ -86,9 +96,9 @@ func _run_replay(use_original_movement: bool) -> void:
 	offset = replay_start
 	differences = {"frost": 0, "mixed": 0}
 	seed(COVERAGE_SEED)
-	_frost_trace(OriginalMovement.new() if original_movement else M.new())
+	_frost_trace(RecordedMovementReplay.new() if original_movement else ProductionMovementReplay.new())
 	seed(COVERAGE_SEED)
-	_mixed_trace(OriginalMovement.new() if original_movement else M.new())
+	_mixed_trace(RecordedMovementReplay.new() if original_movement else ProductionMovementReplay.new())
 	_check(unrecruited_hero_cooldown_stays_zero, "the new hero is never purchased in the historical fixture and has no cooldown on either side of either replay")
 	_check(offset == replay_start + REPLAY_BYTES, "every fixed physics step is accounted for")
 	if golden.is_empty():
@@ -194,6 +204,15 @@ func _spawn_fixture(m: M, side: int, kind: int, x: float, y: float) -> U:
 	return u
 
 
+func _answer_replayed_question(m: M, side: int) -> void:
+	m._next_ore_id += 1
+	var duration := m.rules.collection_seconds
+	m._collections[side].advance(duration, duration, m._next_ore_id)
+	m._bind_prepared_question(side)
+	var question := m.begin_question(side)
+	m.answer_question(side, question.token, question.correct, question.ore_id)
+
+
 func _frost_trace(m: M) -> void:
 	var giants: Array[U] = []
 	observed.clear()
@@ -225,8 +244,7 @@ func _frost_trace(m: M) -> void:
 				# Reset mid-battle, then use a real paid unit, question and castle hit to end the new match.
 				m.reset()
 				m.preparation_left = 0
-				var q := m.begin_question(0)
-				m.answer_question(0, q.token, q.correct)
+				_answer_replayed_question(m, 0)
 				if _check(m.summon(0, K.SWORDSMAN), "restart allows paid recruitment"):
 					m.units[0].position = Vector2(1670,590)
 				m.castle_hp[1] = 1
@@ -282,8 +300,7 @@ func _mixed_trace(m: M) -> void:
 	for tick in MIXED_STEPS:
 		if tick in [15, 137]:
 			for side in 2:
-				var q := m.begin_question(side)
-				m.answer_question(side, q.token, q.correct)
+				_answer_replayed_question(m, side)
 		m.step(DT)
 		_snapshot(m, "mixed", tick)
 	var required := ["death", "heal", "skill/storm", "skill/barrier", "skill/blessing", "skill/ward", "skill/chain", "skill/breath", "skill/piercing"]
