@@ -13,81 +13,16 @@
 
 [ext_resource type="Script" path="res://scripts/math/question_panel.gd" id="Question"]
 
-[sub_resource type="StyleBoxFlat" id="Paper"]
-bg_color = Color(0.9725, 0.949, 0.8745, 1)
-border_color = Color(0.7333, 0.6745, 0.5647, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 2
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
+[ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Formal"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/math_panel.png" id="ToolbarPlate"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/faction_blue.png" id="BlueCrest"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/faction_red.png" id="RedCrest"]
+[ext_resource type="Script" path="res://scripts/ui/components/kingdom_gauge.gd" id="Meter"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage2_buttons/button_regular_normal.png" id="Notice"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/panel_popup.png" id="PausePlate"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/divider.png" id="Divider"]
 
-[sub_resource type="StyleBoxFlat" id="Button"]
-content_margin_right = 34.0
-bg_color = Color(1.0, 0.9922, 0.9569, 1)
-border_color = Color(0.7961, 0.7412, 0.6314, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 2
-corner_radius_top_left = 15
-corner_radius_top_right = 15
-corner_radius_bottom_left = 15
-corner_radius_bottom_right = 15
-
-[sub_resource type="StyleBoxFlat" id="Hover"]
-content_margin_right = 34.0
-bg_color = Color(1.0, 0.949, 0.7765, 1)
-border_color = Color(0.6627, 0.5529, 0.298, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 2
-corner_radius_top_left = 15
-corner_radius_top_right = 15
-corner_radius_bottom_left = 15
-corner_radius_bottom_right = 15
-
-[sub_resource type="StyleBoxFlat" id="Down"]
-content_margin_right = 34.0
-bg_color = Color(0.9608, 0.8745, 0.6039, 1)
-border_color = Color(0.702, 0.5647, 0.2784, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 2
-corner_radius_top_left = 15
-corner_radius_top_right = 15
-corner_radius_bottom_left = 15
-corner_radius_bottom_right = 15
-
-[sub_resource type="StyleBoxFlat" id="Dim"]
-content_margin_right = 34.0
-bg_color = Color(0.9059, 0.8941, 0.851, 1)
-border_color = Color(0.7843, 0.7686, 0.7294, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 2
-corner_radius_top_left = 15
-corner_radius_top_right = 15
-corner_radius_bottom_left = 15
-corner_radius_bottom_right = 15
-
-[sub_resource type="StyleBoxFlat" id="Notice"]
-bg_color = Color(1.0, 0.9765, 0.8863, 1)
-border_color = Color(0.7333, 0.6471, 0.4745, 1)
-border_width_left = 3
-border_width_right = 3
-border_width_top = 3
-border_width_bottom = 3
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
+[sub_resource type="StyleBoxEmpty" id="Empty"]
 
 [node name="KingdomBattle" type="Control"]
 anchor_right = 1.0
@@ -127,17 +62,28 @@ offset_top = -4.0
 offset_right = 1920.0
 offset_bottom = 64.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Paper")
+theme_override_styles/panel = SubResource("Empty")
 
-[node name="BlueShield" type="Polygon2D" parent="."]
-scale = Vector2(0.72, 0.72)
-position = Vector2(36, 35)
-color = Color(0.1882, 0.4039, 0.5137, 1)
-polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
+[node name="Plate" type="NinePatchRect" parent="Toolbar"]
+mouse_filter = 2
+offset_right = 3840.0
+offset_bottom = 136.0
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("ToolbarPlate")
+patch_margin_left = 84
+patch_margin_top = 65
+patch_margin_right = 84
+patch_margin_bottom = 65
 
-[node name="BlueCastleMark" type="Polygon2D" parent="BlueShield"]
-color = Color(1.0, 0.9529, 0.8118, 1)
-polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
+[node name="BlueShield" type="TextureRect" parent="."]
+offset_left = 7.0
+offset_right = 64.0
+offset_top = 3.0
+offset_bottom = 60.0
+texture = ExtResource("BlueCrest")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="BlueTitle" type="Label" parent="."]
 offset_left = 68.0
@@ -166,22 +112,24 @@ horizontal_alignment = 2
 [node name="BlueHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 offset_left = 68.0
-offset_top = 45.0
+offset_top = 38.0
 offset_right = 283.0
-offset_bottom = 59.0
+offset_bottom = 62.0
 mouse_filter = 2
 show_percentage = false
+script = ExtResource("Meter")
+meter_kind = 0
 theme_type_variation = &"BlueCastleHealth"
 
-[node name="RedShield" type="Polygon2D" parent="."]
-scale = Vector2(0.72, 0.72)
-position = Vector2(1346, 35)
-color = Color(0.6392, 0.2667, 0.2784, 1)
-polygon = PackedVector2Array(-28,-28, 28,-28, 28,5, 18,20, 0,33, -18,20, -28,5)
-
-[node name="RedCastleMark" type="Polygon2D" parent="RedShield"]
-color = Color(1.0, 0.9529, 0.8118, 1)
-polygon = PackedVector2Array(-16,-13,-10,-13,-10,-7,-4,-7,-4,-13,3,-13,3,-7,10,-7,10,-13,16,-13,16,12,-16,12)
+[node name="RedShield" type="TextureRect" parent="."]
+offset_left = 1315.0
+offset_right = 1372.0
+offset_top = 3.0
+offset_bottom = 60.0
+texture = ExtResource("RedCrest")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="RedTitle" type="Label" parent="."]
 offset_left = 1378.0
@@ -210,11 +158,13 @@ horizontal_alignment = 2
 [node name="RedHealth" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 offset_left = 1378.0
-offset_top = 45.0
+offset_top = 38.0
 offset_right = 1593.0
-offset_bottom = 59.0
+offset_bottom = 62.0
 mouse_filter = 2
 show_percentage = false
+script = ExtResource("Meter")
+meter_kind = 1
 theme_type_variation = &"RedCastleHealth"
 
 [node name="BlueAge" type="Label" parent="."]
@@ -243,11 +193,13 @@ horizontal_alignment = 2
 [node name="BlueXPBar" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 offset_left = 306.0
-offset_top = 48.0
+offset_top = 40.0
 offset_right = 590.0
-offset_bottom = 58.0
+offset_bottom = 59.0
 mouse_filter = 2
 show_percentage = false
+script = ExtResource("Meter")
+meter_kind = 2
 theme_type_variation = &"CivilizationExperience"
 
 [node name="RedAge" type="Label" parent="."]
@@ -276,11 +228,13 @@ horizontal_alignment = 2
 [node name="RedXPBar" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 offset_left = 1616.0
-offset_top = 48.0
+offset_top = 40.0
 offset_right = 1900.0
-offset_bottom = 58.0
+offset_bottom = 59.0
 mouse_filter = 2
 show_percentage = false
+script = ExtResource("Meter")
+meter_kind = 2
 theme_type_variation = &"CivilizationExperience"
 
 [node name="BackButton" type="Button" parent="."]
@@ -293,18 +247,8 @@ script = ExtResource("Command")
 command = 2
 mouse_default_cursor_shape = 2
 text = "返回"
-alignment = 2
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("Button")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Down")
-theme_override_styles/disabled = SubResource("Dim")
-theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme = ExtResource("Formal")
+theme_override_font_sizes/font_size = 25
 
 [node name="PauseButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -316,18 +260,8 @@ script = ExtResource("Command")
 command = 0
 mouse_default_cursor_shape = 2
 text = "暂停"
-alignment = 2
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("Button")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Down")
-theme_override_styles/disabled = SubResource("Dim")
-theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme = ExtResource("Formal")
+theme_override_font_sizes/font_size = 25
 
 [node name="RestartButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -339,18 +273,8 @@ script = ExtResource("Command")
 command = 1
 mouse_default_cursor_shape = 2
 text = "重开"
-alignment = 2
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("Button")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Down")
-theme_override_styles/disabled = SubResource("Dim")
-theme_override_colors/font_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_focus_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.2118, 0.2667, 0.3294, 1)
-theme_override_colors/font_disabled_color = Color(0.2118, 0.2667, 0.3294, 1)
+theme = ExtResource("Formal")
+theme_override_font_sizes/font_size = 25
 
 [node name="BottomSurface" type="ColorRect" parent="."]
 anchor_right = 1.0
@@ -367,6 +291,15 @@ script = ExtResource("Dock")
 
 [node name="CollectionFlights" type="Node2D" parent="."]
 texture_filter = 4
+
+[node name="ModalShade" type="ColorRect" parent="."]
+visible = false
+mouse_filter = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 64.0
+color = Color(0.045, 0.085, 0.15, 0.66)
+z_index = 8
 
 [node name="BlueNotice" type="Label" parent="."]
 unique_name_in_owner = true
@@ -395,14 +328,24 @@ vertical_alignment = 1
 horizontal_alignment = 1
 
 [node name="StatusPanel" type="Panel" parent="."]
+z_index = 9
 unique_name_in_owner = true
 offset_left = 818.0
 offset_top = 82.0
 offset_right = 1102.0
 offset_bottom = 142.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Notice")
+theme_override_styles/panel = SubResource("Empty")
 visible = false
+
+[node name="Plate" type="TextureRect" parent="StatusPanel"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("Notice")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="MatchStatus" type="Label" parent="StatusPanel"]
 unique_name_in_owner = true
@@ -434,3 +377,76 @@ script = ExtResource("Question")
 size_flags_horizontal = 3
 script = ExtResource("Question")
 side = 1
+
+
+[node name="PauseMenu" type="Control" parent="."]
+visible = false
+z_index = 10
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -302.0
+offset_right = 302.0
+offset_top = -188.0
+offset_bottom = 188.0
+mouse_filter = 0
+theme = ExtResource("Formal")
+
+[node name="Plate" type="NinePatchRect" parent="PauseMenu"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("PausePlate")
+patch_margin_left = 76
+patch_margin_top = 68
+patch_margin_right = 76
+patch_margin_bottom = 68
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="PauseMenu"]
+offset_left = 80.0
+offset_right = 524.0
+offset_top = 48.0
+offset_bottom = 130.0
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 55
+theme_override_colors/font_color = Color(0.10,0.18,0.30,1)
+text = "已暂停"
+
+[node name="Divider" type="TextureRect" parent="PauseMenu"]
+offset_left = 114.0
+offset_right = 490.0
+offset_top = 117.0
+offset_bottom = 154.0
+texture = ExtResource("Divider")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Resume" type="Button" parent="PauseMenu"]
+offset_left = 115.0
+offset_top = 158.0
+offset_right = 489.0
+offset_bottom = 239.0
+theme_type_variation = &"Primary"
+theme_override_font_sizes/font_size = 34
+mouse_default_cursor_shape = 2
+text = "继续游戏"
+
+[node name="Restart" type="Button" parent="PauseMenu"]
+offset_left = 78.0
+offset_top = 248.0
+offset_right = 294.0
+offset_bottom = 315.0
+mouse_default_cursor_shape = 2
+text = "重新开始"
+
+[node name="Return" type="Button" parent="PauseMenu"]
+offset_left = 310.0
+offset_top = 248.0
+offset_right = 526.0
+offset_bottom = 315.0
+mouse_default_cursor_shape = 2
+text = "返回模式选择"

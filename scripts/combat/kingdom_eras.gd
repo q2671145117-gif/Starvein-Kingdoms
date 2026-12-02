@@ -9,7 +9,7 @@ const FADE_SECONDS := 0.7
 const FACE := preload("res://assets/fonts/interface.otf")
 const ARCANE := Color("#ad91ff")
 const CELESTIAL := Color("#ffde84")
-const DURABILITY_TINT := [Color("#93dcf8"), Color("#ff9c96")]
+const KingdomGauge := preload("res://scripts/ui/components/kingdom_gauge.gd")
 
 var _images: Array[Array] = [[], []]
 var _feedback := Node2D.new()
@@ -120,10 +120,7 @@ func _draw_feedback() -> void:
 		var transform_art := CastleLayout.art_transform(side, age)
 		if _health[side] < 1.0:
 			var bar := CastleLayout.durability_rect(side, age)
-			_feedback.draw_rect(bar, Color("#302e42"))
-			var fill := bar.grow(-2)
-			fill.size.x *= _health[side]
-			_feedback.draw_rect(fill, DURABILITY_TINT[side])
+			KingdomGauge.draw_castle(_feedback, bar, side, _health[side])
 		if _health[side] <= 0.0:
 			var at := transform_art * profile.collapse
 			_feedback.draw_arc(at, 28.0, PI * 1.08, PI * 1.92, 20, Color("#fff0b3cf"), 3, true)

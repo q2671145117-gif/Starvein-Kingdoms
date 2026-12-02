@@ -165,7 +165,9 @@ func _test_outcome(model: Sim, result: Results, winner: int) -> void:
 		_check(result._cards[side].is_visible_in_tree() == shown and result._medals[side].is_visible_in_tree() == shown
 			and result._encouragements[side].is_visible_in_tree() == shown and result._stats[side].is_visible_in_tree() == shown,
 			"only the appropriate card, medal, encouragement and statistics are visible")
-		_check(result._medals[side].crowned == (side == winner), "the crown remains reserved for the true winner")
+		_check(result._crown.is_visible_in_tree() == (winner != Sim.DRAW)
+			and result._medals[side].texture == Results.CRESTS[side],
+			"the visible royal crown is exclusive to a win and each medal carries the team crest")
 		if not shown:
 			continue
 		var stats := result._stats[side].text

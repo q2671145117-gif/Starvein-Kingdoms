@@ -1,31 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/teacher_settings.gd" id="Page"]
-[ext_resource type="Script" path="res://scripts/ui/star_chart.gd" id="Art"]
 [ext_resource type="Script" path="res://scripts/ui/audio_settings_dialog.gd" id="AudioDialog"]
+[ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Interface"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/background.png" id="Background"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_teacher.png" id="Seal"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/divider.png" id="Divider"]
 
-[ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
-
-[sub_resource type="StyleBoxFlat" id="AudioTrack"]
+[sub_resource type="StyleBoxEmpty" id="FormsSurface"]
+content_margin_left = 12.0
+content_margin_right = 8.0
 content_margin_top = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.047, 0.079, 0.12, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-
-[sub_resource type="StyleBoxFlat" id="AudioLevel"]
-bg_color = Color(0.83, 0.72, 0.5, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-
-[sub_resource type="Theme" id="AudioSliders"]
-HSlider/styles/slider = SubResource("AudioTrack")
-HSlider/styles/grabber_area = SubResource("AudioLevel")
-HSlider/styles/grabber_area_highlight = SubResource("AudioLevel")
+content_margin_bottom = 8.0
 
 [node name="TeacherSettings" type="Control"]
 anchor_right = 1.0
@@ -36,111 +22,145 @@ mouse_filter = 2
 theme = ExtResource("Interface")
 script = ExtResource("Page")
 
-[node name="StarChart" type="Control" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Palace" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
-script = ExtResource("Art")
+texture = ExtResource("Background")
+expand_mode = 1
+stretch_mode = 6
 
-
-[node name="LessonPanel" type="PanelContainer" parent="."]
-offset_left = 100.0
-offset_top = 199.0
-offset_right = 774.0
-offset_bottom = 850.0
-mouse_filter = 2
-theme_type_variation = &"TeacherCard"
-
-[node name="LessonTitle" type="Label" parent="."]
-offset_left = 118.0
-offset_top = 143.0
-offset_right = 774.0
-offset_bottom = 195.0
-text = "教学与采集"
-theme_type_variation = &"Section"
-mouse_filter = 2
-
-[node name="MatchPanel" type="PanelContainer" parent="."]
-offset_left = 782.0
-offset_top = 199.0
-offset_right = 1320.0
-offset_bottom = 850.0
+[node name="Sheet" type="PanelContainer" parent="."]
+offset_left = 81.0
+offset_top = 54.0
+offset_right = 1839.0
+offset_bottom = 1018.0
 mouse_filter = 2
 theme_type_variation = &"TeacherCard"
 
-[node name="MatchTitle" type="Label" parent="."]
-offset_left = 800.0
-offset_top = 143.0
-offset_right = 1320.0
-offset_bottom = 195.0
-text = "对局设置"
-theme_type_variation = &"Section"
+[node name="TeacherSeal" type="TextureRect" parent="."]
+offset_left = 144.0
+offset_top = 103.0
+offset_right = 226.0
+offset_bottom = 185.0
 mouse_filter = 2
+texture = ExtResource("Seal")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Heading" type="Label" parent="."]
-offset_left = 105.0
-offset_top = 46.0
-offset_right = 850.0
-offset_bottom = 138.0
+offset_left = 244.0
+offset_top = 100.0
+offset_right = 809.0
+offset_bottom = 186.0
+mouse_filter = 2
 text = "教师设置"
-theme_override_font_sizes/font_size = 62
+theme_type_variation = &"Title"
+
+[node name="AudioSettings" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 1533.0
+offset_top = 109.0
+offset_right = 1752.0
+offset_bottom = 179.0
+text = "音频设置"
+
+[node name="Divider" type="TextureRect" parent="."]
+offset_left = 431.0
+offset_top = 187.0
+offset_right = 1489.0
+offset_bottom = 249.0
+mouse_filter = 2
+texture = ExtResource("Divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LessonTitle" type="Label" parent="."]
+offset_left = 150.0
+offset_top = 245.0
+offset_right = 715.0
+offset_bottom = 291.0
+mouse_filter = 2
+text = "教学与采集"
+theme_type_variation = &"Section"
+
+[node name="MatchTitle" type="Label" parent="."]
+offset_left = 738.0
+offset_top = 245.0
+offset_right = 1188.0
+offset_bottom = 291.0
+mouse_filter = 2
+text = "对局设置"
+theme_type_variation = &"Section"
+
+[node name="FormHeading" type="Label" parent="."]
+offset_left = 1250.0
+offset_top = 245.0
+offset_right = 1710.0
+offset_bottom = 291.0
+mouse_filter = 2
+text = "题型选择"
+theme_type_variation = &"Section"
 
 [node name="MathLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 220.0
-offset_right = 345.0
-offset_bottom = 286.0
-text = "数学难度"
+offset_left = 150.0
+offset_top = 302.0
+offset_right = 340.0
+offset_bottom = 364.0
+mouse_filter = 2
+text = "数学班级"
 
 [node name="Math" type="OptionButton" parent="."]
 theme_type_variation = &"TeacherField"
-offset_left = 370.0
-offset_top = 220.0
-offset_right = 660.0
-offset_bottom = 286.0
+offset_left = 347.0
+offset_top = 302.0
+offset_right = 667.0
+offset_bottom = 364.0
 unique_name_in_owner = true
 accessibility_name = "数学难度"
 
 [node name="AILabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 298.0
-offset_right = 345.0
-offset_bottom = 364.0
+offset_left = 150.0
+offset_top = 372.0
+offset_right = 340.0
+offset_bottom = 434.0
+mouse_filter = 2
 text = "电脑难度"
 
 [node name="AI" type="OptionButton" parent="."]
 theme_type_variation = &"TeacherField"
-offset_left = 370.0
-offset_top = 298.0
-offset_right = 660.0
-offset_bottom = 364.0
+offset_left = 347.0
+offset_top = 372.0
+offset_right = 667.0
+offset_bottom = 434.0
 unique_name_in_owner = true
 accessibility_name = "电脑难度"
 
 [node name="PopulationLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 376.0
-offset_right = 345.0
-offset_bottom = 442.0
-text = "每方最大人口"
+offset_left = 150.0
+offset_top = 442.0
+offset_right = 340.0
+offset_bottom = 504.0
+mouse_filter = 2
+text = "每方人口上限"
 
 [node name="Population" type="OptionButton" parent="."]
 theme_type_variation = &"TeacherField"
-offset_left = 370.0
-offset_top = 376.0
-offset_right = 547.0
-offset_bottom = 442.0
+offset_left = 347.0
+offset_top = 442.0
+offset_right = 507.0
+offset_bottom = 504.0
 unique_name_in_owner = true
 accessibility_name = "玩家每方人口上限"
 
 [node name="CustomPopulation" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 559.0
-offset_top = 376.0
-offset_right = 756.0
-offset_bottom = 442.0
+offset_left = 510.0
+offset_top = 442.0
+offset_right = 694.0
+offset_bottom = 504.0
 min_value = 1.0
 max_value = 120.0
 step = 1.0
@@ -148,115 +168,121 @@ rounded = true
 value = 30.0
 accessibility_name = "自定义玩家每方人口上限"
 
-[node name="HintsLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 454.0
-offset_right = 345.0
-offset_bottom = 520.0
-text = "显示数字提示"
-
-[node name="Hints" type="CheckButton" parent="."]
-offset_left = 370.0
-offset_top = 454.0
-offset_right = 660.0
-offset_bottom = 520.0
-unique_name_in_owner = true
-accessibility_name = "显示数字提示"
-
-[node name="VoiceLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 532.0
-offset_right = 345.0
-offset_bottom = 598.0
-text = "语音读题"
-
-[node name="Voice" type="CheckButton" parent="."]
-offset_left = 370.0
-offset_top = 532.0
-offset_right = 660.0
-offset_bottom = 598.0
-unique_name_in_owner = true
-accessibility_name = "语音读题"
-
-[node name="EconomyLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 610.0
-offset_right = 345.0
-offset_bottom = 676.0
-text = "星晶"
-
-[node name="Economy" type="Label" parent="."]
-offset_left = 370.0
-offset_top = 610.0
-offset_right = 660.0
-offset_bottom = 676.0
-unique_name_in_owner = true
-accessibility_name = "星晶规则"
-vertical_alignment = 1
-
-[node name="EvolutionLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 688.0
-offset_right = 345.0
-offset_bottom = 754.0
-text = "时代进化"
-
-[node name="Evolution" type="CheckButton" parent="."]
-offset_left = 370.0
-offset_top = 688.0
-offset_right = 660.0
-offset_bottom = 754.0
-unique_name_in_owner = true
-accessibility_name = "时代进化"
-
 [node name="CollectionLabel" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 766.0
-offset_right = 345.0
-offset_bottom = 832.0
-text = "星晶采集时间"
+offset_left = 150.0
+offset_top = 512.0
+offset_right = 340.0
+offset_bottom = 574.0
+mouse_filter = 2
+text = "采集周期"
 
 [node name="Collection" type="OptionButton" parent="."]
 theme_type_variation = &"TeacherField"
 unique_name_in_owner = true
-offset_left = 370.0
-offset_top = 766.0
-offset_right = 547.0
-offset_bottom = 832.0
+offset_left = 347.0
+offset_top = 512.0
+offset_right = 507.0
+offset_bottom = 574.0
 accessibility_name = "星晶采集时间"
 
 [node name="CustomCollection" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 559.0
-offset_top = 766.0
-offset_right = 756.0
-offset_bottom = 832.0
+offset_left = 510.0
+offset_top = 512.0
+offset_right = 694.0
+offset_bottom = 574.0
 step = 0.1
 suffix = "秒"
 accessibility_name = "自定义星晶采集时间"
 
+[node name="EconomyLabel" type="Label" parent="."]
+offset_left = 150.0
+offset_top = 582.0
+offset_right = 340.0
+offset_bottom = 644.0
+mouse_filter = 2
+text = "星晶奖励"
+
+[node name="Economy" type="Label" parent="."]
+offset_left = 347.0
+offset_top = 582.0
+offset_right = 667.0
+offset_bottom = 644.0
+unique_name_in_owner = true
+accessibility_name = "星晶规则"
+vertical_alignment = 1
+
+[node name="HintsLabel" type="Label" parent="."]
+offset_left = 150.0
+offset_top = 652.0
+offset_right = 340.0
+offset_bottom = 714.0
+mouse_filter = 2
+text = "数字提示"
+
+[node name="Hints" type="CheckButton" parent="."]
+offset_left = 349.0
+offset_top = 652.0
+offset_right = 418.0
+offset_bottom = 714.0
+unique_name_in_owner = true
+accessibility_name = "显示数字提示"
+
+[node name="VoiceLabel" type="Label" parent="."]
+offset_left = 150.0
+offset_top = 722.0
+offset_right = 340.0
+offset_bottom = 784.0
+mouse_filter = 2
+text = "语音读题"
+
+[node name="Voice" type="CheckButton" parent="."]
+offset_left = 349.0
+offset_top = 722.0
+offset_right = 418.0
+offset_bottom = 784.0
+unique_name_in_owner = true
+accessibility_name = "语音读题"
+
+[node name="EvolutionLabel" type="Label" parent="."]
+offset_left = 150.0
+offset_top = 792.0
+offset_right = 340.0
+offset_bottom = 854.0
+mouse_filter = 2
+text = "自动时代进化"
+
+[node name="Evolution" type="CheckButton" parent="."]
+offset_left = 349.0
+offset_top = 792.0
+offset_right = 418.0
+offset_bottom = 854.0
+unique_name_in_owner = true
+accessibility_name = "时代进化"
+
 [node name="PreparationLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 220.0
-offset_right = 1008.0
-offset_bottom = 286.0
+offset_left = 738.0
+offset_top = 302.0
+offset_right = 923.0
+offset_bottom = 364.0
+mouse_filter = 2
 text = "开局备战时间"
 
 [node name="Preparation" type="OptionButton" parent="."]
 theme_type_variation = &"TeacherField"
 unique_name_in_owner = true
-offset_left = 1012.0
-offset_top = 220.0
-offset_right = 1178.0
-offset_bottom = 286.0
+offset_left = 925.0
+offset_top = 302.0
+offset_right = 1070.0
+offset_bottom = 364.0
 accessibility_name = "开局备战时间"
 
 [node name="CustomSeconds" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 1186.0
-offset_top = 220.0
-offset_right = 1311.0
-offset_bottom = 286.0
+offset_left = 1071.0
+offset_top = 302.0
+offset_right = 1218.0
+offset_bottom = 364.0
 max_value = 120.0
 step = 1.0
 rounded = true
@@ -264,63 +290,67 @@ suffix = "秒"
 accessibility_name = "自定义备战秒数，零至一百二十秒"
 
 [node name="DefenseLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 298.0
-offset_right = 1040.0
-offset_bottom = 364.0
+offset_left = 738.0
+offset_top = 372.0
+offset_right = 923.0
+offset_bottom = 434.0
+mouse_filter = 2
 text = "城堡自动防御"
 
 [node name="Defense" type="CheckButton" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 298.0
-offset_right = 1310.0
-offset_bottom = 364.0
+offset_left = 928.0
+offset_top = 372.0
+offset_right = 995.0
+offset_bottom = 434.0
 accessibility_name = "城堡自动防御"
 
 [node name="PreschoolLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 376.0
-offset_right = 1040.0
-offset_bottom = 442.0
+offset_left = 738.0
+offset_top = 442.0
+offset_right = 923.0
+offset_bottom = 504.0
+mouse_filter = 2
 text = "幼儿预设"
 
 [node name="Preschool" type="CheckButton" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 376.0
-offset_right = 1310.0
-offset_bottom = 442.0
+offset_left = 928.0
+offset_top = 442.0
+offset_right = 995.0
+offset_bottom = 504.0
 accessibility_name = "幼儿预设"
 
 [node name="AutoDefaultLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 454.0
-offset_right = 1040.0
-offset_bottom = 520.0
+offset_left = 738.0
+offset_top = 512.0
+offset_right = 923.0
+offset_bottom = 574.0
+mouse_filter = 2
 text = "默认自动召唤"
 
 [node name="AutoDefault" type="CheckButton" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 454.0
-offset_right = 1310.0
-offset_bottom = 520.0
+offset_left = 928.0
+offset_top = 512.0
+offset_right = 995.0
+offset_bottom = 574.0
 accessibility_name = "默认自动召唤"
 
 [node name="WrongLockLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 532.0
-offset_right = 1040.0
-offset_bottom = 598.0
+offset_left = 738.0
+offset_top = 582.0
+offset_right = 923.0
+offset_bottom = 644.0
+mouse_filter = 2
 text = "答错锁定时长"
 
 [node name="WrongLock" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 532.0
-offset_right = 1310.0
-offset_bottom = 598.0
+offset_left = 925.0
+offset_top = 582.0
+offset_right = 1140.0
+offset_bottom = 644.0
 max_value = 60.0
 step = 0.1
 value = 5.0
@@ -328,18 +358,19 @@ suffix = "秒"
 accessibility_name = "答错锁定时长"
 
 [node name="RevealLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 610.0
-offset_right = 1040.0
-offset_bottom = 676.0
+offset_left = 738.0
+offset_top = 652.0
+offset_right = 923.0
+offset_bottom = 714.0
+mouse_filter = 2
 text = "答案展示时长"
 
 [node name="Reveal" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 610.0
-offset_right = 1310.0
-offset_bottom = 676.0
+offset_left = 925.0
+offset_top = 652.0
+offset_right = 1140.0
+offset_bottom = 714.0
 min_value = 0.2
 max_value = 5.0
 step = 0.1
@@ -348,76 +379,64 @@ suffix = "秒"
 accessibility_name = "答案展示时长"
 
 [node name="GuideLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 688.0
-offset_right = 1040.0
-offset_bottom = 754.0
+offset_left = 738.0
+offset_top = 722.0
+offset_right = 923.0
+offset_bottom = 784.0
+mouse_filter = 2
 text = "新手引导"
 
 [node name="Guide" type="CheckButton" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 688.0
-offset_right = 1310.0
-offset_bottom = 754.0
+offset_left = 928.0
+offset_top = 722.0
+offset_right = 995.0
+offset_bottom = 784.0
 accessibility_name = "新手引导"
 
 [node name="TeachingStatsLabel" type="Label" parent="."]
-offset_left = 804.0
-offset_top = 766.0
-offset_right = 1040.0
-offset_bottom = 832.0
-text = "显示教学统计"
+offset_left = 738.0
+offset_top = 792.0
+offset_right = 923.0
+offset_bottom = 854.0
+mouse_filter = 2
+text = "教学统计"
 
 [node name="TeachingStats" type="CheckButton" parent="."]
 unique_name_in_owner = true
-offset_left = 1056.0
-offset_top = 766.0
-offset_right = 1310.0
-offset_bottom = 832.0
+offset_left = 928.0
+offset_top = 792.0
+offset_right = 995.0
+offset_bottom = 854.0
 accessibility_name = "显示教学统计"
 
-[node name="Defaults" type="Button" parent="."]
-unique_name_in_owner = true
-offset_left = 804.0
-offset_top = 865.0
-offset_right = 1054.0
-offset_bottom = 945.0
-text = "恢复默认"
+[node name="CombatTextLabel" type="Label" parent="."]
+offset_left = 738.0
+offset_top = 862.0
+offset_right = 923.0
+offset_bottom = 924.0
+mouse_filter = 2
+text = "战斗飘字"
 
-[node name="Save" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 865.0
-offset_right = 420.0
-offset_bottom = 945.0
+[node name="CombatTextMode" type="OptionButton" parent="."]
+offset_left = 925.0
+offset_top = 862.0
+offset_right = 1140.0
+offset_bottom = 924.0
 unique_name_in_owner = true
-text = "保存并返回"
-theme_type_variation = &"Primary"
-
-[node name="Cancel" type="Button" parent="."]
-offset_left = 443.0
-offset_top = 865.0
-offset_right = 661.0
-offset_bottom = 945.0
-unique_name_in_owner = true
-text = "取消"
-
-[node name="Error" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 956.0
-offset_right = 770.0
-offset_bottom = 1016.0
-unique_name_in_owner = true
+theme_type_variation = &"TeacherField"
+accessibility_name = "战斗飘字"
 
 [node name="FormsPanel" type="PanelContainer" parent="."]
-offset_left = 1332.0
-offset_top = 199.0
-offset_right = 1896.0
-offset_bottom = 850.0
-theme_type_variation = &"TeacherCard"
+offset_left = 1250.0
+offset_top = 299.0
+offset_right = 1776.0
+offset_bottom = 858.0
+
+theme_override_styles/panel = SubResource("FormsSurface")
 
 [node name="Forms" type="VBoxContainer" parent="FormsPanel"]
-theme_override_constants/separation = 9
+theme_override_constants/separation = 6
 
 [node name="FormTitle" type="Label" parent="FormsPanel/Forms"]
 unique_name_in_owner = true
@@ -453,13 +472,38 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 text = "恢复本班题型"
 
-[node name="AudioSettings" type="Button" parent="."]
+[node name="Defaults" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 1070.0
-offset_top = 865.0
-offset_right = 1310.0
-offset_bottom = 945.0
-text = "音频设置"
+offset_left = 143.0
+offset_top = 928.0
+offset_right = 367.0
+offset_bottom = 994.0
+text = "恢复默认"
+
+[node name="Save" type="Button" parent="."]
+offset_left = 1525.0
+offset_top = 928.0
+offset_right = 1777.0
+offset_bottom = 994.0
+unique_name_in_owner = true
+text = "保存并返回"
+theme_type_variation = &"Primary"
+
+[node name="Cancel" type="Button" parent="."]
+offset_left = 1307.0
+offset_top = 928.0
+offset_right = 1498.0
+offset_bottom = 994.0
+unique_name_in_owner = true
+text = "取消"
+theme_type_variation = &"Cancel"
+
+[node name="Error" type="Label" parent="."]
+offset_left = 410.0
+offset_top = 940.0
+offset_right = 1210.0
+offset_bottom = 987.0
+unique_name_in_owner = true
 
 [node name="AudioDialog" type="Control" parent="."]
 unique_name_in_owner = true
@@ -481,7 +525,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.023, 0.038, 0.06, 0.78)
+
+color = Color(0.045, 0.09, 0.16, 0.69)
 
 [node name="Panel" type="PanelContainer" parent="AudioDialog"]
 layout_mode = 1
@@ -490,13 +535,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -490.0
-offset_top = -309.0
-offset_right = 490.0
-offset_bottom = 309.0
+offset_left = -525.0
+offset_top = -330.0
+offset_right = 525.0
+offset_bottom = 330.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"TeacherCard"
+
+theme_type_variation = &"FormalPopup"
 
 [node name="Stack" type="VBoxContainer" parent="AudioDialog/Panel"]
 layout_mode = 2
@@ -506,12 +552,12 @@ theme_override_constants/separation = 24
 layout_mode = 2
 theme_override_font_sizes/font_size = 42
 text = "音频设置"
+horizontal_alignment = 1
 
 [node name="AudioRows" type="GridContainer" parent="AudioDialog/Panel/Stack"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme = SubResource("AudioSliders")
 theme_override_constants/h_separation = 30
 theme_override_constants/v_separation = 7
 columns = 4
@@ -519,13 +565,15 @@ columns = 4
 [node name="Actions" type="HBoxContainer" parent="AudioDialog/Panel/Stack"]
 layout_mode = 2
 theme_override_constants/separation = 18
-alignment = 2
+
+alignment = 1
 
 [node name="AudioCancel" type="Button" parent="AudioDialog/Panel/Stack/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(170, 70)
 text = "取消"
+theme_type_variation = &"Cancel"
 
 [node name="AudioDone" type="Button" parent="AudioDialog/Panel/Stack/Actions"]
 unique_name_in_owner = true

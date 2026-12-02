@@ -1,6 +1,8 @@
 extends Control
 ## Original pictograms for the preschool bench. The parent button owns the whole touch target.
 
+const POPULATION := preload("res://starvein-ui/stage4_hud/icon_population.png")
+const HERO := preload("res://starvein-ui/stage4_hud/icon_hero_progress.png")
 const INK := Color("#253849")
 const PAPER := Color("#fffdf3")
 const COLORS := {
@@ -19,6 +21,11 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func _draw() -> void:
+	if symbol == &"population" or symbol == &"hero":
+		var width := minf(size.x, size.y)
+		draw_texture_rect(POPULATION if symbol == &"population" else HERO,
+				Rect2((size - Vector2.ONE * width) * 0.5, Vector2.ONE * width), false)
+		return
 	var radius := minf(size.x, size.y) / 32
 	draw_set_transform(size * 0.5, 0, Vector2.ONE * radius)
 	draw_circle(Vector2.ZERO, 15, COLORS.get(symbol, INK), true, -1, true)
@@ -34,16 +41,6 @@ func _draw() -> void:
 		&"crystals":
 			draw_polyline(PackedVector2Array([Vector2(0,-10), Vector2(8,-2), Vector2(0,9), Vector2(-8,-2), Vector2(0,-10)]), PAPER, 2.8, true)
 			draw_line(Vector2(-6,9), Vector2(7,-8), PAPER, 2.5, true)
-		&"population":
-			draw_circle(Vector2(-5,-4), 3.8, PAPER, true, -1, true)
-			draw_circle(Vector2(4,-5), 4.5, PAPER, true, -1, true)
-			draw_line(Vector2(-5,2), Vector2(-5,7), PAPER, 6, true)
-			draw_line(Vector2(4,2), Vector2(4,7), PAPER, 7.5, true)
-			draw_line(Vector2(-10,9), Vector2(10,9), PAPER, 2, true)
-		&"hero":
-			draw_colored_polygon(PackedVector2Array([Vector2(-10,-6), Vector2(-4,-1), Vector2(0,-9),
-				Vector2(4,-1), Vector2(10,-6), Vector2(7,5), Vector2(-7,5)]), PAPER)
-			draw_line(Vector2(-7,8), Vector2(7,8), PAPER, 2, true)
 		&"auto":
 			for angle in [0.0, PI]:
 				draw_arc(Vector2.ZERO, 8, angle - PI * 0.79, angle + PI * 0.04, 16, PAPER, 2.7, true)

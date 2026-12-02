@@ -32,6 +32,7 @@ func _run() -> void:
 	settings.battle_rules.first_error_lock_seconds = 1.0
 	settings.preparation_seconds = 30.0
 	_test_math_only_fallback()
+	_test_expression_geometry()
 	for resolution in _resolutions():
 		root.size = resolution
 		for fixture in CASES:
@@ -81,7 +82,7 @@ func _exercise(fixture: Array, resolution: Vector2i) -> void:
 		_check(not panel.has_node("TeamLabel") and not panel.has_node("Prompt") and not panel.get_node("Visual").visible
 				and panel.accessibility_description == question.speech, "the screen omits wording and still exposes the spoken question")
 		if fixture[2] == Bank.Form.PART_WHOLE:
-			_check(question.draw.layout == "part_whole" and art.size.y == 98, "part-whole uses the taller inset above the feedback glyphs")
+			_check(question.draw.layout == "part_whole" and art.size.y == Quiz.TREE_BOUNDS.size.y, "part-whole uses its full-height frame and connector area")
 		if fixture[0] == "senior-missing-left" and side == 0:
 			_check(question.draw.tokens[1].value == "?", "the blue tree actually asks for the missing left part")
 		for index in 3:
@@ -123,6 +124,30 @@ func _exercise(fixture: Array, resolution: Vector2i) -> void:
 			and red.feedback_rewards() == Vector3i.ZERO and _model.crystals == [6, 4],
 			"the picture-based reward reports genuine deposit values and no failed-ore gain")
 	await _snapshot("deposit-and-correct-reveal", resolution)
+
+
+func _test_expression_geometry() -> void:
+	var expression := [{"kind":"number","value":10},{"kind":"symbol","value":"−"},{"kind":"symbol","value":"?"},
+			{"kind":"symbol","value":"="},{"kind":"number","value":4}]
+	var widths: Array[float] = []
+	for width in [440.0, 900.0]:
+		var box := Rect2(0, 0, width, 94)
+		var cells := Quiz.Graphic._row_cells(expression, box, 0)
+		var group := cells.front() as Rect2
+		for cell in cells:
+			group = group.merge(cell)
+		_check(absf(group.get_center().x - box.get_center().x) < 0.1 and group.size.x < 370.0,
+				"an arithmetic expression centers as a compact measured group")
+		_check(cells[2].size.x >= 72, "an inline unknown has a prominent square")
+		widths.append(group.size.x)
+	_check(absf(widths[0] - widths[1]) < 4.0, "single-player width does not disperse the symbols")
+	var frames := Quiz.Graphic._tree_frames(Rect2(0,0,440,118))
+	_check(frames[0].size == frames[1].size and frames[1].size == frames[2].size
+			and frames[0].size.x == frames[0].size.y and frames[0].size.x >= 48.0,
+			"all tree positions share the same square tile")
+	_check(is_equal_approx(frames[0].get_center().x, (frames[1].get_center().x + frames[2].get_center().x) * 0.5)
+			and frames[1].position.y == frames[2].position.y and frames[1].position.y - frames[0].end.y >= 14.0,
+			"tree connectors have equal mirrored spans and clear space")
 
 
 func _test_math_only_fallback() -> void:

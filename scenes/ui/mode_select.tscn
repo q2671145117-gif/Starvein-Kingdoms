@@ -1,124 +1,131 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/mode_select.gd" id="Page"]
-[ext_resource type="Script" path="res://scripts/ui/star_chart.gd" id="Art"]
-
-[ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
+[ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/background.png" id="Backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mode_card.tscn" id="Card"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/mode_duel.png" id="Duel"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/mode_cpu.png" id="Computer"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_teacher.png" id="Teacher"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/title_frame.png" id="TitleFrame"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage2_buttons/glyph_back.png" id="Back"]
 
 [node name="ModeSelect" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-theme = ExtResource("Interface")
+theme = ExtResource("Theme")
 script = ExtResource("Page")
 
-[node name="StarChart" type="Control" parent="."]
+[node name="Backdrop" type="TextureRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("Art")
+texture = ExtResource("Backdrop")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="HeaderRule" type="ColorRect" parent="."]
-offset_left = 116.0
-offset_top = 100.0
-offset_right = 174.0
-offset_bottom = 103.0
+[node name="TitleFrame" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -408.0
+offset_top = 75.0
+offset_right = 408.0
+offset_bottom = 233.0
 mouse_filter = 2
-color = Color(0.83529, 0.72549, 0.50588, 1.00000)
-
-[node name="Section" type="Label" parent="."]
-offset_left = 196.0
-offset_top = 71.0
-offset_right = 680.0
-offset_bottom = 130.0
-mouse_filter = 2
-theme_type_variation = &"Section"
-text = "双王国：星脉之战"
-vertical_alignment = 1
+texture = ExtResource("TitleFrame")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Heading" type="Label" parent="."]
-offset_left = 112.0
-offset_top = 254.0
-offset_right = 835.0
-offset_bottom = 467.0
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -340.0
+offset_top = 102.0
+offset_right = 340.0
+offset_bottom = 208.0
 mouse_filter = 2
-theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 96
-text = "模式选择"
+theme_override_colors/font_color = Color(0.065, 0.16, 0.29, 1)
+theme_override_font_sizes/font_size = 53
+text = "选择对战模式"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Rule" type="ColorRect" parent="."]
-offset_left = 120.0
-offset_top = 518.0
-offset_right = 628.0
-offset_bottom = 519.0
-mouse_filter = 2
-color = Color(0.29804, 0.33725, 0.38039, 1.00000)
+[node name="PlayButton" parent="." instance=ExtResource("Card")]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -347.0
+offset_top = -284.0
+offset_right = -43.0
+offset_bottom = 304.0
+caption = "单人对战"
+badge = ExtResource("Computer")
 
-[node name="PlayButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 552.0
-offset_right = 435.0
-offset_bottom = 629.0
+[node name="DuelButton" parent="." instance=ExtResource("Card")]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 43.0
+offset_top = -284.0
+offset_right = 347.0
+offset_bottom = 304.0
+caption = "双人对战"
+badge = ExtResource("Duel")
+
+[node name="BackButton" type="Button" parent="."]
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 94.0
+offset_top = -144.0
+offset_right = 302.0
+offset_bottom = -70.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
-theme_type_variation = &"Primary"
-text = "单人对战"
-
-[node name="DuelButton" type="Button" parent="."]
-offset_left = 455.0
-offset_top = 552.0
-offset_right = 770.0
-offset_bottom = 629.0
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-text = "本地双人"
+theme_type_variation = &"Back"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("Back")
+theme_override_constants/icon_max_width = 36
+theme_override_constants/h_separation = 16
+text = "返回"
 
 [node name="TeacherButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 650.0
-offset_right = 435.0
-offset_bottom = 727.0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -143.0
+offset_top = -144.0
+offset_right = 143.0
+offset_bottom = -70.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("Teacher")
+theme_override_constants/icon_max_width = 55
+theme_override_constants/h_separation = 16
 text = "教师设置"
 
 [node name="BattlefieldButton" type="Button" parent="."]
-offset_left = 455.0
-offset_top = 650.0
-offset_right = 770.0
-offset_bottom = 727.0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -326.0
+offset_top = -144.0
+offset_right = -94.0
+offset_bottom = -70.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 29
 text = "输入测试"
-
-[node name="BackButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 776.0
-offset_right = 435.0
-offset_bottom = 853.0
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-text = "返回主菜单"
-
-[node name="FooterRule" type="ColorRect" parent="."]
-offset_left = 120.0
-offset_top = 949.0
-offset_right = 1800.0
-offset_bottom = 950.0
-mouse_filter = 2
-color = Color(0.21176, 0.25882, 0.30588, 1.00000)
-
-[node name="Controls" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 963.0
-offset_right = 1100.0
-offset_bottom = 1038.0
-mouse_filter = 2
-theme_type_variation = &"Small"
-text = "Tab / 方向键  切换      Enter  确认      Esc  返回"
-vertical_alignment = 1

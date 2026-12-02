@@ -7,8 +7,9 @@ signal read_requested(side: int, text: String)
 @export_enum("Blue", "Red") var side := 0
 
 const DESIGN_SIZE := Vector2(952, 128)
-const QUESTION_BOUNDS := Rect2(62, 5, 452, 91)
-const TREE_BOUNDS := Rect2(62, 1, 452, 98)
+const QUESTION_BOUNDS := Rect2(62, 7, 452, 98)
+const TREE_BOUNDS := Rect2(62, 3, 452, 122)
+const PANEL_SKIN := preload("res://starvein-ui/godot_styles/stage4_hud/math_panel.tres")
 const INK := Color("#304054")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
 const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
@@ -72,7 +73,17 @@ var _touch_attempts: Dictionary[int, Array] = {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", _box(TEAM_PAPER[side], TEAM_EDGE[side], 14))
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var paper := NinePatchRect.new()
+	paper.name = "Paper"
+	paper.mouse_filter = MOUSE_FILTER_IGNORE
+	paper.texture = PANEL_SKIN.texture
+	for edge in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		paper.set_patch_margin(edge, roundi(PANEL_SKIN.get_texture_margin(edge)))
+	paper.scale = Vector2(0.5, 0.5)
+	add_child(paper)
+	paper.size = size * 2.0
+	resized.connect(func(): paper.size = size * 2.0)
 	accessibility_name = "蓝方星晶问答" if side == 0 else "红方星晶问答"
 	_visual = _label("Visual", QUESTION_BOUNDS, 64, INK)
 	_visual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -121,6 +132,8 @@ func _ready() -> void:
 		_choice_graphics.append(content)
 		var mark := Cue.new()
 		mark.name = "CorrectMark"
+		# The verdict skin paints its own mark. Keep the semantic cue available to assistive UI.
+		mark.self_modulate = Color.TRANSPARENT
 		mark.mouse_filter = MOUSE_FILTER_IGNORE
 		mark.position = Vector2(107, 5)
 		mark.size = Vector2(24, 24)
@@ -170,7 +183,10 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 	_reader.accessibility_description = ""
 	accessibility_description = question.speech
 	var document: Dictionary = question.get("draw", {})
-	_set_bounds(_graphic, TREE_BOUNDS if document.get("layout") == "part_whole" else QUESTION_BOUNDS)
+	var tree: bool = document.get("layout") == "part_whole"
+	_set_bounds(_graphic, TREE_BOUNDS if tree else QUESTION_BOUNDS)
+	_set_bounds(_feedback, Rect2(6, 94, 122, 30) if tree else Rect2(8, 97, 506, 30))
+	_set_bounds(_hint_dots, Rect2(404, 94, 110, 30) if tree else Rect2(250, 98, 264, 30))
 	_visual.visible = not _graphic.configure_question(question)
 	_visual.text = _math_only(question.get("visual", "")) if _visual.visible else ""
 	_fit_line(_visual, 64, 40)
@@ -210,6 +226,7 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_cancel_touch_answers()
 	_question = {}
 	_waiting_for_ore = true
+	_set_bounds(_feedback, Rect2(8, 97, 506, 30))
 	_retrying = false
 	_revealing = false
 	_visual.hide()

@@ -8,6 +8,12 @@
 [ext_resource type="Texture2D" path="res://assets/ui/components/midnight_panel.png" id="midnight_panel"]
 [ext_resource type="Texture2D" path="res://assets/ui/components/enamel_meter.png" id="enamel_meter"]
 
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/answer_normal.png" id="Quiz_normal"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/answer_pressed.png" id="Quiz_pressed"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/answer_disabled.png" id="Quiz_disabled"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/answer_correct.png" id="Quiz_correct"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/answer_wrong.png" id="Quiz_wrong"]
+
 [sub_resource type="StyleBoxFlat" id="Primary"]
 bg_color = Color(0.84314, 0.72941, 0.50980, 1.00000)
 border_color = Color(0.94902, 0.83922, 0.62353, 1.00000)
@@ -82,75 +88,70 @@ expand_margin_top = 5.0
 expand_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerUp"]
-texture = ExtResource("enamel_raised")
-modulate_color = Color(1.0000, 0.9961, 0.9804, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_normal")
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerHover"]
-texture = ExtResource("enamel_raised")
-modulate_color = Color(1.0000, 0.9451, 0.8039, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_normal")
+modulate_color = Color(1, 0.98, 0.94, 1)
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerDown"]
-texture = ExtResource("enamel_recessed")
-modulate_color = Color(0.8235, 0.8745, 0.9020, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_pressed")
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerOff"]
-texture = ExtResource("enamel_recessed")
-modulate_color = Color(0.8078, 0.8078, 0.8157, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_disabled")
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerGood"]
-texture = ExtResource("enamel_raised")
-modulate_color = Color(0.6392, 0.8902, 0.7412, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_correct")
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="AnswerTry"]
-texture = ExtResource("enamel_recessed")
-modulate_color = Color(0.9608, 0.8118, 0.6235, 1.0000)
-texture_margin_left = 18.0
+texture = ExtResource("Quiz_wrong")
+texture_margin_left = 40.0
 content_margin_left = 4.0
-texture_margin_top = 18.0
+texture_margin_top = 39.0
 content_margin_top = 2.0
-texture_margin_right = 18.0
+texture_margin_right = 56.0
 content_margin_right = 4.0
-texture_margin_bottom = 19.0
+texture_margin_bottom = 48.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxTexture" id="TeacherCard"]

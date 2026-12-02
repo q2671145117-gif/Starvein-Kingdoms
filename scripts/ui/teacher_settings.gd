@@ -7,37 +7,33 @@ const WARMUPS := [0, 15, 30, 45, 60]
 const CUSTOM_ID := 121
 const Preset := GameSettings.Rules.AssistPreset
 const Bank := preload("res://scripts/math/question_bank.gd")
+const MenuIcon := preload("res://resources/ui/formal_icon.gd")
+const AGE_BADGES: Array[Texture2D] = [
+	preload("res://starvein-ui/stage5_badges/age_junior.png"),
+	preload("res://starvein-ui/stage5_badges/age_middle.png"),
+	preload("res://starvein-ui/stage5_badges/age_senior.png"),
+]
+const AI_BADGES: Array[Texture2D] = [
+	preload("res://starvein-ui/stage5_badges/difficulty_easy.png"),
+	preload("res://starvein-ui/stage5_badges/difficulty_normal.png"),
+	preload("res://starvein-ui/stage5_badges/difficulty_hard.png"),
+]
 var _editing_preset := Preset.STANDARD
 var _drafts: Dictionary = {}
 var _form_level := -1
 var _form_mask := 0
 var _checks: Dictionary[int, CheckBox] = {}
-var _combat_text := OptionButton.new()
 var _audio_draft: Dictionary
+@onready var _combat_text: OptionButton = %CombatTextMode
 
 
 func _ready() -> void:
-	var caption := Label.new()
-	caption.text = "战斗飘字"
-	caption.position = Vector2(1344, 70)
-	caption.size = Vector2(192, 80)
-	add_child(caption)
-	_combat_text.name = "CombatTextMode"
-	_combat_text.accessibility_name = caption.text
-	_combat_text.theme_type_variation = &"TeacherField"
-	_combat_text.position = Vector2(1536, 70)
-	_combat_text.size = Vector2(332, 80)
 	for label in ["关闭", "简洁", "完整"]:
 		_combat_text.add_item(label)
-	add_child(_combat_text)
-	move_child(caption, %AudioDialog.get_index())
-	move_child(_combat_text, %AudioDialog.get_index())
-	for label in ["小班", "中班", "大班"]:
-		%Math.add_item(label)
+	_add_badged_options(%Math, ["小班", "中班", "大班"], AGE_BADGES)
 	%Math.item_selected.connect(_change_class)
 	%ClassDefaults.pressed.connect(func(): _change_class(%Math.selected))
-	for label in ["简单", "普通", "困难"]:
-		%AI.add_item(label)
+	_add_badged_options(%AI, ["简单", "普通", "困难"], AI_BADGES)
 	for limit in POPULATION_OPTIONS:
 		%Population.add_item(str(limit), limit)
 	%Population.add_item("自定义", CUSTOM_ID)
@@ -66,6 +62,14 @@ func _ready() -> void:
 	%AudioDialog.dismissed.connect(_close_audio)
 	InputRouter.back_requested.connect(_back)
 	%Math.grab_focus()
+
+
+func _add_badged_options(field: OptionButton, labels: Array, badges: Array[Texture2D]) -> void:
+	for index in labels.size():
+		var icon := MenuIcon.new()
+		icon.artwork = badges[index]
+		icon.display_size = Vector2i(49, 49)
+		field.add_icon_item(icon, labels[index])
 
 
 func _fill_form(values: Dictionary) -> void:
@@ -233,7 +237,11 @@ func _back() -> void:
 	if %AudioDialog.visible:
 		%AudioDialog.cancel()
 		return
-	get_tree().change_scene_to_file("res://scenes/ui/mode_select.tscn")
+	var tree := get_tree()
+	var return_to_main: bool = tree.get_meta(&"settings_from_main", false)
+	if tree.has_meta(&"settings_from_main"):
+		tree.remove_meta(&"settings_from_main")
+	tree.change_scene_to_file("res://scenes/ui/main_menu.tscn" if return_to_main else "res://scenes/ui/mode_select.tscn")
 
 
 func _open_audio() -> void:

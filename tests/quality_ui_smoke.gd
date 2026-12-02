@@ -68,5 +68,7 @@ func _answer_skins() -> void:
 			"a correct retry highlights its exact card while its resource is still in transit")
 	for which in ["BlueHealth", "RedHealth", "BlueXPBar", "RedXPBar"]:
 		var meter := scene.get_node("%" + which) as ProgressBar
-		_check(meter.get_theme_stylebox("fill") is StyleBoxTexture and meter.get_theme_stylebox("background") is StyleBoxTexture,
-				which + " uses the shared scalable meter skin")
+		var kind := ["BlueHealth", "RedHealth", "BlueXPBar", "RedXPBar"].find(which)
+		_check(meter.get_script() == preload("res://scripts/ui/components/kingdom_gauge.gd")
+				and meter.get("meter_kind") == mini(kind, 2),
+				which + " uses its matching formal track, fill and frame")

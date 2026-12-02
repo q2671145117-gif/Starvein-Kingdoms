@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/mode_card.gd" id="Card"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/card_mode.png" id="Plate"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/divider.png" id="Rule"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="ModeCard" type="Button"]
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+script = ExtResource("Card")
+
+[node name="Face" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Plate" type="TextureRect" parent="Face"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("Plate")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="TextureRect" parent="Face"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -125.0
+offset_top = 97.0
+offset_right = 125.0
+offset_bottom = 347.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caption" type="Label" parent="Face"]
+anchor_right = 1.0
+offset_top = 338.0
+offset_bottom = 420.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.08, 0.16, 0.27, 1)
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rule" type="TextureRect" parent="Face"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -103.0
+offset_top = 416.0
+offset_right = 103.0
+offset_bottom = 437.0
+mouse_filter = 2
+texture = ExtResource("Rule")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Detail" type="Label" parent="Face"]
+anchor_right = 1.0
+offset_top = 444.0
+offset_bottom = 496.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.23, 0.27, 0.34, 1)
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+vertical_alignment = 1

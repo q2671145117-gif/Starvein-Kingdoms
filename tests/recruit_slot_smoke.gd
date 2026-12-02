@@ -31,6 +31,7 @@ func _check_match(resolution: Vector2i) -> void:
 	var rules := model.rules
 	_exercise_initial_purchases()
 	_check_wallet_text()
+	_check_inactive_cards()
 	current_scene._restart()
 	for stage in [[1, 0], [1, 1], [1, 2], [2, 2]]:
 		for side in 2:
@@ -167,15 +168,12 @@ func _check_wallet_text() -> void:
 				and bounds.size == Vector2(560, 34) and bounds.position.y == 686
 				and not bounds.intersects(population.get_global_rect()) and not bounds.intersects(questions.get_global_rect()),
 				"%s has a wider ten-cell bar within its own foreground strip, clear of population and math" % prefix)
-		var frame := meter.get("_frame") as StyleBoxFlat
-		var track := meter.get("_track") as StyleBoxFlat
-		_check(frame.get_corner_radius(CORNER_TOP_LEFT) == 17 and frame.get_corner_radius(CORNER_BOTTOM_RIGHT) == 17
-				and track.get_corner_radius(CORNER_TOP_LEFT) == 13 and track.get_corner_radius(CORNER_BOTTOM_RIGHT) == 13,
-				"%s keeps both ends round down to the ten-segment track" % prefix)
+		_check(meter.FRAME.get_size() == Vector2(1120, 68) and meter.FRAME.get_size() == meter.DIVISIONS.get_size()
+				and meter.TRACK.get_size() == meter.FILL.get_size(), "%s uses registered formal layers" % prefix)
 		for segment in BattleModel.Rules.CRYSTAL_LIMIT:
 			var anchor: Vector2 = dock.crystal_feedback_position(side, segment)
-			var pitch := (bounds.size.x - 8.0) / BattleModel.Rules.CRYSTAL_LIMIT
-			var expected_center := Vector2(bounds.position.x + 4.0 + (segment + 0.5) * pitch, bounds.get_center().y)
+			var native_center := Vector2(38 + (segment + 0.5) * 104.5, 34)
+			var expected_center := bounds.position + native_center * bounds.size / Vector2(1120, 68)
 			_check(anchor.is_equal_approx(expected_center), "%s gains point to the actual segment center %d" % [prefix, segment])
 		_check(stock.get_parent() == meter and bounds.encloses(stock.get_global_rect())
 				and bounds.get_center().distance_to(stock.get_global_rect().get_center()) <= 1.0
@@ -269,3 +267,43 @@ func _exercise_initial_purchases() -> void:
 			and resource_strip.encloses(feedback.get_global_rect())
 			and not population.get_global_rect().intersects(feedback.get_global_rect()),
 			"the shortage suggestion fits beside its own stock above the quiz without reserving a portrait column")
+
+
+func _check_inactive_cards() -> void:
+	var model: BattleModel = current_scene.model
+	var dock := current_scene.get_node("SummonDock")
+	var catapult := dock.card_for(0, K.CATAPULT) as Slot
+	var captain := dock.card_for(0, K.CAPTAIN) as Slot
+	_assert_inactive(catapult, "crystal shortage")
+	_assert_inactive(captain, "hero progress")
+	model.crystals[0] = 10
+	model.hero_progress[0] = BattleModel.Rules.HERO_PROGRESS_LIMIT
+	dock.refresh()
+	_check(catapult.material == null and captain.material == null, "affordable portraits and child content regain their color")
+	var capacity_overrides := model.rules.population_limits_by_age.duplicate()
+	model.rules.population_limits_by_age[0] = 1
+	dock.refresh()
+	_assert_inactive(catapult, "population shortage")
+	model.rules.population_limits_by_age.assign(capacity_overrides)
+	_check(model.summon(0, K.CAPTAIN), "deployed hero enters play through the real summon entry")
+	model.hero_progress[0] = BattleModel.Rules.HERO_PROGRESS_LIMIT
+	model.step(model.cooldown_duration(K.CAPTAIN) + 0.01)
+	dock.refresh()
+	_assert_inactive(captain, "same hero in play")
+	current_scene._restart()
+	model.summon(0, K.SWORDSMAN)
+	dock.refresh()
+	_assert_inactive(dock.card_for(0, K.SWORDSMAN), "summon cooldown")
+
+
+func _assert_inactive(card: Slot, reason: String) -> void:
+	card._feedback(1.0)
+	card._pulse(1.0, 0.9)
+	card.set_attention(1.0)
+	var muted := card.material == Slot.INACTIVE_INK and bool(card._glass.get_shader_parameter("locked"))
+	for item: CanvasItem in card.find_children("*", "CanvasItem", true, false):
+		if item != card._plate:
+			muted = muted and item.use_parent_material
+	_check(muted and card._glass.get_shader_parameter("attention") in [null, 0.0]
+			and is_zero_approx(float(card._glass.get_shader_parameter("edge_feedback"))),
+			"%s disables portrait, frame and child ink even during hover, press and reminders" % reason)

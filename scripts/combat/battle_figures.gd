@@ -618,6 +618,17 @@ func visual_hit_point(unit: Unit) -> Vector2:
 	return _unit_attachment(unit) * Animator.profile_for(unit.stats.id).hit_anchor
 
 
+## Align floating settlements above the same health strip drawn for this figure,
+## including a flying unit's altitude and its current animation offset.
+func visual_caption_anchor(unit: Unit) -> Vector2:
+	var profile := Animator.profile_for(unit.stats.id)
+	var zoom := battle_zoom(unit.stats)
+	var depth_scale := body_height_scale()
+	var bob := _bob(unit, profile, _swing(unit), zoom * depth_scale)
+	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, depth_scale, zoom)
+	return _body_foot(unit) + Vector2(bar.get_center().x, bar.position.y)
+
+
 ## Match only the exact position supplied by an existing model event.
 func _at_position(at: Vector2, side: int, kind := -1) -> Unit:
 	for unit in _model.units:

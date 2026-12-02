@@ -195,9 +195,17 @@ func _test_match_controls() -> void:
 	if not _click_named("PauseButton"):
 		return
 	_check(model.paused, "pause button suspends the running match")
-	if not _click_named("PauseButton"):
+	var resume: Button = current_scene.get_node("PauseMenu/Resume")
+	_check(resume.is_visible_in_tree() and root.gui_get_focus_owner() == resume
+			and current_scene.get_node("ModalShade").visible,
+			"opening pause reveals the formal modal and focuses the primary action")
+	var previous_time: float = model.match_time
+	model.step(1.0)
+	_check(model.match_time == previous_time, "modal pause leaves the simulation clock stationary")
+	if not _click_button(current_scene.get_path_to(resume)):
 		return
-	_check(not model.paused, "pause button resumes the match")
+	_check(not model.paused and not resume.is_visible_in_tree() and root.gui_get_focus_owner() == current_scene.get_node("%PauseButton"),
+			"the modal resumes play and returns focus to the toolbar")
 	if not _click_named("RestartButton"):
 		return
 	model = current_scene.model

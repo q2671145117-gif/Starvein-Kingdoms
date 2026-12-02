@@ -68,13 +68,27 @@ func _ready() -> void:
 	$BattleView/Figures.bind(model)
 	_combat_text.name = "CombatText"
 	$BattleView.add_child(_combat_text)
-	_combat_text.bind(model, $BattleView/Figures.visual_hit_point)
+	_combat_text.bind(model, $BattleView/Figures.visual_caption_anchor)
 	$SummonDock.bind(model)
 	$BattleView/CollectionVisuals.bind(model, $SummonDock.crystal_feedback_position, $CollectionFlights)
 	$SummonDock.summon_requested.connect(_summon)
 	%PauseButton.pressed.connect(_toggle_pause)
 	%RestartButton.pressed.connect(_restart)
 	%BackButton.pressed.connect(_back)
+	$PauseMenu/Resume.pressed.connect(_toggle_pause)
+	$PauseMenu/Restart.pressed.connect(_restart)
+	$PauseMenu/Return.pressed.connect(_back)
+	var pause_actions := [$PauseMenu/Resume, $PauseMenu/Restart, $PauseMenu/Return]
+	for i in pause_actions.size():
+		var action: Button = pause_actions[i]
+		var next := action.get_path_to(pause_actions[(i + 1) % pause_actions.size()])
+		var previous := action.get_path_to(pause_actions[(i + 2) % pause_actions.size()])
+		action.focus_next = next
+		action.focus_previous = previous
+		action.focus_neighbor_left = previous
+		action.focus_neighbor_top = previous
+		action.focus_neighbor_right = next
+		action.focus_neighbor_bottom = next
 	InputRouter.back_requested.connect(_back)
 	if model.rules.guide_enabled:
 		for side in 2:
@@ -199,6 +213,7 @@ func _toggle_pause() -> void:
 
 
 func _restart() -> void:
+	var returning_from_result := _results.visible
 	_results.hide()
 	model.reset()
 	_audio.begin_match()
@@ -216,6 +231,8 @@ func _restart() -> void:
 	$BattleView/CollectionVisuals.reset_visuals()
 	$SummonDock.reset_feedback()
 	_refresh(0.0)
+	if returning_from_result:
+		%PauseButton.grab_focus()
 
 
 func _main_menu() -> void:
@@ -266,11 +283,15 @@ func _refresh(delta: float) -> void:
 	for guide in _guides:
 		guide.refresh(delta)
 	%PauseButton.disabled = model.winner != -1
-	if %PauseButton.resuming != model.paused:
-		%PauseButton.resuming = model.paused
+	$ModalShade.visible = input_blocked
+	if $PauseMenu.visible != model.paused:
+		$PauseMenu.visible = model.paused
 		%PauseButton.text = "继续" if model.paused else "暂停"
-		%PauseButton.queue_redraw()
-	%StatusPanel.visible = model.paused or model.winner != -1 or model.preparation_left > 0.0
+		if model.paused:
+			$PauseMenu/Resume.grab_focus()
+		else:
+			%PauseButton.grab_focus()
+	%StatusPanel.visible = not model.paused and (model.winner != -1 or model.preparation_left > 0.0)
 	if %StatusPanel.visible:
 		match model.winner:
 			Simulation.BLUE: %MatchStatus.text = "蓝方获胜！"

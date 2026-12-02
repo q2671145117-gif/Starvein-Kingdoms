@@ -12,6 +12,7 @@ func _run() -> void:
 	_real_hits()
 	_healing_and_shields()
 	_specific_skills()
+	_impact_presentation()
 	_limits_and_layout()
 	_observer_parity()
 	_field.free()
@@ -134,6 +135,23 @@ func _specific_skills() -> void:
 	victim.effects.ignite(captain, DT, DT, 3)
 	m.step(DT)
 	_check(_value(view, victim.serial, &"damage") == 33 and _value(view, victim.serial, &"hero_skill") < 0, "combined burn and judgment do not misattribute 33 HP to a hero spell")
+	view.free()
+
+
+func _impact_presentation() -> void:
+	var view := _view(_battle())
+	var regular := view._impact_scale(&"damage", 0.055)
+	var heavy := view._impact_scale(&"heavy", 0.085)
+	var hero := view._impact_scale(&"hero_skill", 0.085)
+	_check(1.0 < regular and regular < heavy and heavy < hero, "normal, heavy and hero hits have distinct peak weights")
+	_check(view._impact_scale(&"hero_skill", 0.23) < 1.0 and is_equal_approx(view._impact_scale(&"hero_skill", 0.4), 1.0), "hero pop rebounds once and returns to rest")
+	var point := Vector2(900,480)
+	view._present(1, point, &"shield", 15.0)
+	view._present(2, point, &"heal", 15.0)
+	_check(view._pool[0].crest_size > 0 and view._pool[1].crest_size == 0.0, "shield has a visible emblem independent of blue or green tint")
+	var held := view._pool[0].reservation
+	view._present(1, point, &"shield", 120.25)
+	_check(view._pool[0].reservation == held and view._pool[0].caption == "+135.25" and not held.intersects(view._pool[1].reservation), "merged text keeps exact digits and the original collision-safe lane")
 	view.free()
 
 

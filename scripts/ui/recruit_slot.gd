@@ -2,13 +2,18 @@ extends Button
 ## The glass, artwork and hit shape use the same slant. Text remains upright.
 const SHADER := preload("res://assets/ui/recruit_slot.gdshader")
 const SLANT := 30.0
+const INACTIVE_INK := preload("res://assets/ui/inactive_ink.tres")
+const NORMAL_NINE := preload("res://starvein-ui/stage4_hud/slot_normal_9.png")
+const NORMAL_TEN := preload("res://starvein-ui/stage4_hud/slot_normal_10.png")
+const HERO_NINE := preload("res://starvein-ui/stage4_hud/slot_hero_9.png")
+const HERO_TEN := preload("res://starvein-ui/stage4_hud/slot_hero_10.png")
 
 var _plate := ColorRect.new()
 var _glass := ShaderMaterial.new()
 var _flash: Tween
 var _face := Vector3(-1, -1, -1)
 var _attention := 0.0
-var _hero_ready := false
+var _hero := false
 
 
 func _ready() -> void:
@@ -37,6 +42,7 @@ func _update_size() -> void:
 
 func configure(team: Color, hero: bool, texture: Texture2D, focus_point: Vector2, zoom: float) -> void:
 	_glass.set_shader_parameter("team_color", team)
+	_hero = hero
 	_glass.set_shader_parameter("hero", hero)
 	_glass.set_shader_parameter("has_art", texture != null)
 	if texture:
@@ -46,28 +52,39 @@ func configure(team: Color, hero: bool, texture: Texture2D, focus_point: Vector2
 		_glass.set_shader_parameter("magnification", zoom)
 
 
-func sync_face(affordable: bool, available: bool, remaining: float) -> void:
-	var state := Vector3(float(affordable), float(available), remaining)
+func set_row_capacity(capacity: int) -> void:
+	var frame := HERO_NINE if _hero else NORMAL_NINE
+	if capacity == 10:
+		frame = HERO_TEN if _hero else NORMAL_TEN
+	_glass.set_shader_parameter("frame_art", frame)
+
+
+func sync_face(affordable: bool, summonable: bool, remaining: float) -> void:
+	var state := Vector3(float(affordable), float(summonable), remaining)
 	if state == _face:
 		return
-	_glass.set_shader_parameter("waiting", not affordable)
-	_glass.set_shader_parameter("locked", not available)
-	_glass.set_shader_parameter("cooldown", remaining)
-	if _face.z > 0.0 and remaining == 0.0 and affordable and available:
-		_pulse(0.78, 1.0)
+	var previous := _face
 	_face = state
+	if previous.y != state.y:
+		material = null if summonable else INACTIVE_INK
+		_glass.set_shader_parameter("locked", not summonable)
+		if not summonable:
+			if _flash:
+				_flash.kill()
+			_plate.scale = Vector2.ONE
+			_glass.set_shader_parameter("edge_feedback", 0.0)
+			set_attention(0.0)
+	_glass.set_shader_parameter("waiting", not affordable)
+	_glass.set_shader_parameter("cooldown", remaining)
+	if previous.z > 0.0 and remaining == 0.0 and summonable:
+		_pulse(0.78, 1.0)
 
 
 func set_attention(amount: float) -> void:
-	if _attention != amount:
-		_attention = amount
-		_glass.set_shader_parameter("attention", amount)
-
-
-func set_hero_ready(ready: bool) -> void:
-	if _hero_ready != ready:
-		_hero_ready = ready
-		_glass.set_shader_parameter("hero_charged", ready)
+	var effective := amount if _face.y == 1.0 else 0.0
+	if _attention != effective:
+		_attention = effective
+		_glass.set_shader_parameter("attention", effective)
 
 
 func _has_point(point: Vector2) -> bool:
@@ -78,12 +95,14 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _feedback(power: float) -> void:
-	if _flash and _flash.is_running():
+	if _face.y != 1.0 or (_flash and _flash.is_running()):
 		return
 	_glass.set_shader_parameter("edge_feedback", power)
 
 
 func _pulse(power: float, scale_from: float) -> void:
+	if _face.y != 1.0:
+		return
 	if _flash:
 		_flash.kill()
 	_glass.set_shader_parameter("edge_feedback", power)

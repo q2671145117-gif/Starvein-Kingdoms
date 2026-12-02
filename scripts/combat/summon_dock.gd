@@ -122,7 +122,6 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	_place(wallet, CrystalIcon.new(), Rect2(7, 2, 43, 44))
 	var meter := CrystalEnergyBar.new()
 	meter.name = prefix + "CrystalSlots"
-	meter.team_tint = GLASS_TEAM[side]
 	meter.accessibility_name = title + "星晶"
 	_place(wallet, meter, Rect2(BAR_LEFT, 7, ENERGY_BAR_WIDTH, 34))
 	_crystal_meters.append(meter)
@@ -213,6 +212,11 @@ func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 	marker.name = "StateSymbol"
 	_place(marker_group, marker, Rect2(0, 0, 24, 24))
 	_block_markers[slot] = marker
+	# Price, population, stars and status use the parent's shared grayscale ink.
+	# The portrait has its own shader because it also clips the slanted hit shape.
+	for adornment: CanvasItem in card.find_children("*", "CanvasItem", true, false):
+		if adornment != card._plate:
+			adornment.use_parent_material = true
 	card.disabled = not profile.recruitable
 
 
@@ -233,6 +237,7 @@ func _update_row_capacity() -> void:
 	var pitch := (BENCH_WIDTH - ROW_LEFT - RecruitSlot.SLANT) / capacity
 	for slot in _cards.size():
 		var card := _cards[slot]
+		card.set_row_capacity(capacity)
 		card.position.x = ROW_LEFT + pitch * _seats[slot]
 		card.size.x = pitch - SLOT_GAP + RecruitSlot.SLANT
 	# A held touch must not purchase when an age change slides a new card under it.
@@ -328,11 +333,10 @@ func _refresh_card(side: int, kind: int, slot: int, balance: int, space: int, ma
 	var available := unlocked and fits and not deployed
 	# A crystal-short ordinary card remains interactive to point back to the quiz.
 	var shortage_prompt := not meter and not affordable and available and cooldown <= 0.0
-	card.disabled = match_locked or (not _model.can_summon(side, kind) and not shortage_prompt)
-	if meter:
-		card.set_hero_ready(not card.disabled)
+	var summonable: bool = not match_locked and _model.can_summon(side, kind)
+	card.disabled = not summonable and (match_locked or not shortage_prompt)
 	var fraction := clampf(cooldown / maxf(duration, 0.01), 0, 1) if not deployed else 0.0
-	card.sync_face(affordable, available and not match_locked, fraction)
+	card.sync_face(affordable, summonable, fraction)
 	var pulse := clampf((_changed_age_until[side] - float(_model.match_time)) / EraArt.CELEBRATION_SECONDS, 0.0, 1.0)
 	if not card.disabled and affordable and _model.reminder_left[side] > 0.0:
 		pulse = maxf(pulse, 0.55 + 0.4 * sin(float(_model.match_time) * 4.0))

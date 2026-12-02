@@ -1,108 +1,143 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="Page"]
-[ext_resource type="Script" path="res://scripts/ui/star_chart.gd" id="Art"]
+[ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/background.png" id="Backdrop"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/logo.png" id="Logo"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_start.png" id="Start"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_teacher.png" id="Teacher"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage2_buttons/glyph_close.png" id="Exit"]
 
-[ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
+[ext_resource type="Script" path="res://resources/ui/formal_style.gd" id="Patch"]
+[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_normal.tres" id="ArtRest"]
+[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_pressed.tres" id="ArtDown"]
+[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_selected.tres" id="ArtSelect"]
+[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_disabled.tres" id="ArtOff"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBox" id="StartRest"]
+script = ExtResource("Patch")
+artwork = ExtResource("ArtRest")
+density_scale = 0.72
+
+[sub_resource type="StyleBox" id="StartDown"]
+script = ExtResource("Patch")
+artwork = ExtResource("ArtDown")
+density_scale = 0.72
+
+[sub_resource type="StyleBox" id="StartSelect"]
+script = ExtResource("Patch")
+artwork = ExtResource("ArtSelect")
+density_scale = 0.72
+
+[sub_resource type="StyleBox" id="StartOff"]
+script = ExtResource("Patch")
+artwork = ExtResource("ArtOff")
+density_scale = 0.72
 
 [node name="MainMenu" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-theme = ExtResource("Interface")
+theme = ExtResource("Theme")
 script = ExtResource("Page")
 
-[node name="StarChart" type="Control" parent="."]
+[node name="Backdrop" type="TextureRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("Art")
+texture = ExtResource("Backdrop")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="HeaderRule" type="ColorRect" parent="."]
-offset_left = 116.0
-offset_top = 100.0
-offset_right = 174.0
-offset_bottom = 103.0
+[node name="Logo" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -665.0
+offset_top = 84.0
+offset_right = 665.0
+offset_bottom = 540.0
 mouse_filter = 2
-color = Color(0.83529, 0.72549, 0.50588, 1.00000)
-
-[node name="Section" type="Label" parent="."]
-offset_left = 196.0
-offset_top = 71.0
-offset_right = 680.0
-offset_bottom = 130.0
-mouse_filter = 2
-theme_type_variation = &"Section"
-text = "主菜单"
-vertical_alignment = 1
-
-[node name="Heading" type="Label" parent="."]
-offset_left = 108.0
-offset_top = 215.0
-offset_right = 832.0
-offset_bottom = 403.0
-mouse_filter = 2
-theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 130
-text = "双王国"
-vertical_alignment = 1
-
-[node name="Subtitle" type="Label" parent="."]
-offset_left = 119.0
-offset_top = 399.0
-offset_right = 792.0
-offset_bottom = 483.0
-mouse_filter = 2
-theme_type_variation = &"Subtitle"
-theme_override_font_sizes/font_size = 56
-text = "星脉之战"
-vertical_alignment = 1
-
-[node name="Rule" type="ColorRect" parent="."]
-offset_left = 120.0
-offset_top = 518.0
-offset_right = 628.0
-offset_bottom = 519.0
-mouse_filter = 2
-color = Color(0.29804, 0.33725, 0.38039, 1.00000)
+texture = ExtResource("Logo")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="StartButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 578.0
-offset_right = 525.0
-offset_bottom = 663.0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -271.0
+offset_top = 91.0
+offset_right = 271.0
+offset_bottom = 219.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
-theme_type_variation = &"Primary"
-text = "进入模式选择"
+accessibility_name = "开始游戏"
+theme_override_styles/normal = SubResource("StartRest")
+theme_override_styles/pressed = SubResource("StartDown")
+theme_override_styles/hover = SubResource("StartSelect")
+theme_override_styles/hover_pressed = SubResource("StartDown")
+theme_override_styles/disabled = SubResource("StartOff")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Center" type="CenterContainer" parent="StartButton"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Content" type="HBoxContainer" parent="StartButton/Center"]
+mouse_filter = 2
+theme_override_constants/separation = 15
+
+[node name="Badge" type="TextureRect" parent="StartButton/Center/Content"]
+custom_minimum_size = Vector2(104, 104)
+mouse_filter = 2
+texture = ExtResource("Start")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caption" type="Label" parent="StartButton/Center/Content"]
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.075, 0.158, 0.275, 1.0)
+theme_override_font_sizes/font_size = 53
+text = "开始游戏"
+vertical_alignment = 1
+
+[node name="TeacherButton" type="Button" parent="."]
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 94.0
+offset_top = -144.0
+offset_right = 355.0
+offset_bottom = -70.0
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("Teacher")
+theme_override_constants/icon_max_width = 55
+theme_override_constants/h_separation = 16
+text = "教师设置"
 
 [node name="QuitButton" type="Button" parent="."]
-offset_left = 120.0
-offset_top = 692.0
-offset_right = 525.0
-offset_bottom = 771.0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -144.0
+offset_right = -94.0
+offset_bottom = -70.0
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
+theme_type_variation = &"Cancel"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("Exit")
+theme_override_constants/icon_max_width = 31
+theme_override_constants/h_separation = 16
 text = "退出游戏"
-
-[node name="FooterRule" type="ColorRect" parent="."]
-offset_left = 120.0
-offset_top = 949.0
-offset_right = 1800.0
-offset_bottom = 950.0
-mouse_filter = 2
-color = Color(0.21176, 0.25882, 0.30588, 1.00000)
-
-[node name="Controls" type="Label" parent="."]
-offset_left = 120.0
-offset_top = 963.0
-offset_right = 1100.0
-offset_bottom = 1038.0
-mouse_filter = 2
-theme_type_variation = &"Small"
-text = "Tab / 方向键  切换      Enter  确认"
-vertical_alignment = 1

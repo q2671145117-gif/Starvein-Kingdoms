@@ -3,10 +3,10 @@ extends Control
 ## The math bank supplies all contents. The canvas never reads an answer key.
 
 const FONT := preload("res://assets/fonts/interface.otf")
-const QUESTION_BLANK: StyleBox = preload("res://resources/ui/question_blank.tres")
+const NUMBER_TILE := preload("res://starvein-ui/stage4_hud/question_unknown.png")
 const INK := Color("#263c53")
 const BRANCH := Color("#58738b")
-const NUMERAL_PALE := Color("#fffefa")
+const INLINE_TILE_SIZE := 80.0
 const MATH_SYMBOLS := ["+", "−", "-", "－", "＋", "×", "÷", "=", "＝", "?", "□", "▢",
 	"<", ">", "＜", "＞", "↑", "↓", "←", "→", "/", "\\"]
 const COLORS := {
@@ -27,6 +27,8 @@ static var _pear := PackedVector2Array([Vector2(-0.12, -0.32), Vector2(-0.21, -0
 static var _stem := PackedVector2Array([Vector2(0.00, -0.33), Vector2(0.06, -0.47)])
 static var _fruit_leaf := PackedVector2Array([Vector2(0.05, -0.35), Vector2(0.13, -0.47),
 	Vector2(0.25, -0.49), Vector2(0.33, -0.46), Vector2(0.25, -0.37), Vector2(0.14, -0.32)])
+
+static var _ink_rects: Dictionary[String, Rect2] = {}
 
 var _document: Dictionary = {}
 var _peer_count := 0
@@ -104,38 +106,46 @@ func _draw_row(tokens: Array, bounds: Rect2, cycle_length: int) -> void:
 	if tokens.size() == 1:
 		_draw_token(tokens[0], bounds)
 		return
-	var weights := PackedFloat64Array()
-	for token: Dictionary in tokens:
-		var weight := 1.0
-		match token.get("kind"):
-			"shape": weight = clampf(int(token.get("count", 1)), 1, 5)
-			"number": weight = 1.30 if abs(int(token.get("value", 0))) > 9 else 1.0
-			"symbol": weight = 1.08 if _is_blank(token) else 0.72
-		weights.append(weight)
-	var separation := minf(8.0, bounds.size.x / 42.0)
-	var cycle_gap := separation * 1.45 if cycle_length > 0 else 0.0
-	var divisions := floori(float(tokens.size() - 1) / maxi(cycle_length, 1)) if cycle_length > 0 else 0
-	var available := bounds.size.x - separation * (tokens.size() - 1) - cycle_gap * divisions
-	var sum := 0.0
-	for weight in weights:
-		sum += weight
-	var share := maxf(1.0, available) / sum
-	var cells: Array[Rect2] = []
+	var cells := _row_cells(tokens, bounds, cycle_length)
 	var group_step := INF
-	var x := bounds.position.x
 	for i in tokens.size():
-		var width := weights[i] * share
-		var cell := Rect2(x, bounds.position.y, width, bounds.size.y)
-		cells.append(cell)
 		var token: Dictionary = tokens[i]
 		if token.get("kind") == "shape":
-			var count := maxi(1, int(token.get("count", 1)))
-			group_step = minf(group_step, _grid_metrics(count, cell).y)
-		x += width + separation
-		if cycle_length > 0 and (i + 1) % cycle_length == 0:
-			x += cycle_gap
+			group_step = minf(group_step, _grid_metrics(maxi(1, int(token.get("count", 1))), cells[i]).y)
 	for i in tokens.size():
 		_draw_token(tokens[i], cells[i], group_step)
+
+
+## Measure the expression at reading size first. A wider single-player board
+## centers the whole expression without spacing its symbols further apart.
+static func _row_cells(tokens: Array, bounds: Rect2, cycle_length: int) -> Array[Rect2]:
+	var widths := PackedFloat32Array()
+	var gap := minf(9.0, bounds.size.x / 52.0)
+	var period_gap := gap if cycle_length > 0 else 0.0
+	var divisions := floori(float(tokens.size() - 1) / maxi(cycle_length, 1)) if cycle_length > 0 else 0
+	var gaps := gap * (tokens.size() - 1) + period_gap * divisions
+	var natural_width := 0.0
+	var font_size := mini(68, floori(bounds.size.y * 0.91))
+	for token: Dictionary in tokens:
+		var width: float
+		if _is_blank(token):
+			width = minf(INLINE_TILE_SIZE, bounds.size.y)
+		elif token.get("kind") == "shape":
+			width = 56.0 * clampi(int(token.get("count", 1)), 1, 5)
+		else:
+			width = FONT.get_string_size(str(token.get("value", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 5.0
+		widths.append(width)
+		natural_width += width
+	var fit := clampf((bounds.size.x - gaps) / maxf(1.0, natural_width), 0.0, 1.0)
+	var x := bounds.get_center().x - (natural_width * fit + gaps) * 0.5
+	var cells: Array[Rect2] = []
+	for i in tokens.size():
+		var width := widths[i] * fit
+		cells.append(Rect2(x, bounds.position.y, width, bounds.size.y))
+		x += width + gap
+		if cycle_length > 0 and (i + 1) % cycle_length == 0:
+			x += period_gap
+	return cells
 
 
 func _draw_token(token: Dictionary, bounds: Rect2, max_step := INF) -> void:
@@ -193,31 +203,25 @@ func _draw_part_whole(tokens: Array, bounds: Rect2) -> void:
 	if tokens.size() < 2:
 		_draw_row(tokens, bounds, 0)
 		return
-	var parts := tokens.size() - 1
-	var node_height := minf(42.0, bounds.size.y * 0.45)
-	var node_width := minf(76.0, bounds.size.x / (parts + 1.0) * 0.95)
-	var gap := minf(104.0, bounds.size.x / parts)
-	var center := bounds.get_center()
-	var upper := Rect2(center.x - node_width * 0.5, bounds.position.y, node_width, node_height)
-	var lower_top := bounds.end.y - node_height
-	var first := center.x - gap * (parts - 1) * 0.5
-	for i in parts:
-		var x := first + gap * i
-		var direction := signf(x - center.x)
-		var start := Vector2(center.x + direction * 14.0, upper.end.y - 2.0)
-		var end := Vector2(x - direction * 10.0, lower_top + 1.0)
-		draw_line(start, end, BRANCH, 3.4, true)
-		_draw_tree_node(tokens[i + 1], Rect2(x - node_width * 0.5, lower_top, node_width, node_height))
-	_draw_tree_node(tokens[0], upper)
+	var frames := _tree_frames(bounds)
+	for i in range(1, frames.size()):
+		var start := Vector2(frames[0].get_center().x, frames[0].end.y - 2.0)
+		var end := Vector2(frames[i].get_center().x, frames[i].position.y + 2.0)
+		draw_line(start, end, BRANCH, 3.0, true)
+	for i in mini(frames.size(), tokens.size()):
+		var token: Dictionary = tokens[i]
+		var value := "?" if _is_blank(token) else str(token.get("value", ""))
+		_draw_number_tile(frames[i], value)
 
 
-func _draw_tree_node(token: Dictionary, box: Rect2) -> void:
-	if _is_blank(token):
-		_draw_blank(box)
-		return
-	draw_rect(box, NUMERAL_PALE)
-	draw_rect(box, BRANCH, false, 2.0)
-	_draw_token(token, box.grow(-2))
+static func _tree_frames(bounds: Rect2) -> Array[Rect2]:
+	var side := minf(50.0, minf(bounds.size.y * 0.42, bounds.size.x * 0.24))
+	var spread := minf(59.0, bounds.size.x * 0.24)
+	var cx := bounds.get_center().x
+	var top := Vector2(cx - side * 0.5, bounds.position.y)
+	var low := Vector2(top.x, bounds.end.y - side)
+	return [Rect2(top, Vector2.ONE * side), Rect2(low - Vector2(spread, 0), Vector2.ONE * side),
+			Rect2(low + Vector2(spread, 0), Vector2.ONE * side)]
 
 
 static func _is_blank(token: Dictionary) -> bool:
@@ -225,12 +229,16 @@ static func _is_blank(token: Dictionary) -> bool:
 
 
 func _draw_blank(bounds: Rect2) -> void:
-	var side := minf(72.0, minf(bounds.size.x, bounds.size.y) - 2.0)
+	var side := minf(INLINE_TILE_SIZE, minf(bounds.size.x, bounds.size.y))
 	if side <= 0:
 		return
 	var square := Rect2(bounds.get_center() - Vector2.ONE * side * 0.5, Vector2.ONE * side)
-	draw_style_box(QUESTION_BLANK, square)
-	_draw_value("?", square.grow(-side * 0.08))
+	_draw_number_tile(square, "?")
+
+
+func _draw_number_tile(tile: Rect2, value: String) -> void:
+	draw_texture_rect(NUMBER_TILE, tile, false)
+	_draw_value(value, tile.grow(-tile.size.y * 0.07))
 
 
 func _draw_value(value: String, bounds: Rect2) -> void:
@@ -244,8 +252,31 @@ func _draw_value(value: String, bounds: Rect2) -> void:
 	var text_width := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	if text_width > bounds.size.x:
 		font_size = maxi(10, floori(font_size * bounds.size.x / text_width))
-	var baseline := bounds.get_center().y + (FONT.get_ascent(font_size) - FONT.get_descent(font_size)) * 0.5
-	draw_string(FONT, Vector2(bounds.position.x, baseline), value, HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x, font_size, INK)
+	var origin := (bounds.get_center() - _ink_bounds(value, font_size).get_center()).round()
+	draw_string(FONT, origin, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
+
+
+## Align the visible glyph, including the dot of a question mark. A font's
+## ascent/descent center describes a whole line and places many symbols too low.
+static func _ink_bounds(value: String, font_size: int) -> Rect2:
+	var cache_key := value + "/" + str(font_size)
+	if _ink_rects.has(cache_key):
+		return _ink_rects[cache_key]
+	var server := TextServerManager.get_primary_interface()
+	var font_rid: RID = FONT.get_rids()[0]
+	var size_key := Vector2i(font_size, 0)
+	var pen := Vector2.ZERO
+	var ink := Rect2()
+	for glyph in value:
+		var code := glyph.unicode_at(0)
+		var glyph_id := server.font_get_glyph_index(font_rid, font_size, code, 0)
+		server.font_render_glyph(font_rid, size_key, glyph_id)
+		var part := Rect2(pen + server.font_get_glyph_offset(font_rid, size_key, glyph_id),
+				server.font_get_glyph_size(font_rid, size_key, glyph_id))
+		ink = ink.merge(part) if ink.has_area() else part
+		pen.x += FONT.get_char_size(code, font_size).x
+	_ink_rects[cache_key] = ink
+	return ink
 
 
 func _draw_shape(shape: String, color: String, at: Vector2, size_px: float) -> void:
