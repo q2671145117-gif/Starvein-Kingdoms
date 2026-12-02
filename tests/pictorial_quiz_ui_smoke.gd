@@ -60,9 +60,10 @@ func _exercise(fixture: Array, resolution: Vector2i) -> void:
 	_check(blue.collection_state() == &"outbound" and blue.get_node("CollectionCue").visible,
 			"departure has a visible picture and no answer control can act")
 	if fixture[0] == "junior-count":
+		_check_collection_route(blue, &"outbound", "castle_blue.png", "pick_and_ore.png")
+		_check_collection_route(red, &"outbound", "castle_red.png", "pick_and_ore.png")
 		_step(100)
-		_check(blue.collection_state() == &"mining" and blue.get_node("CollectionProgress").visible,
-				"a separate mining picture follows actual progress")
+		_check_collection_route(blue, &"mining", "pick_and_ore.png", "icon_crystal.png")
 		await _snapshot("mining-cue", resolution)
 		_step(200)
 	else:
@@ -108,6 +109,7 @@ func _exercise(fixture: Array, resolution: Vector2i) -> void:
 	_touch(3, _center(_choice(0, blue_correct)), false)
 	_check(blue.collection_state() == &"returning" and not blue.get_node("OreBadge").visible and blue.feedback_state() == &"none"
 			and _model.crystals == [4, 4], "the ore return icon replaces the answer, without announcing an uncollected reward")
+	_check_collection_route(blue, &"returning", "icon_crystal.png", "castle_blue.png")
 	await _snapshot("object-answer-return-and-retry", resolution)
 	_step(60)
 	_check(red.feedback_state() == &"retry_ready" and not _choice(1, red_wrong).disabled,
@@ -122,6 +124,22 @@ func _exercise(fixture: Array, resolution: Vector2i) -> void:
 			and red.feedback_rewards() == Vector3i.ZERO and _model.crystals == [6, 4],
 			"the picture-based reward reports genuine deposit values and no failed-ore gain")
 	await _snapshot("deposit-and-correct-reveal", resolution)
+
+
+func _check_collection_route(panel: Quiz, phase: StringName, origin: String, destination: String) -> void:
+	var plate := panel.get_node("CollectionCue/Plate") as Control
+	var progress := plate.get_node("CollectionProgress") as TextureProgressBar
+	_check(panel.collection_state() == phase and progress.is_visible_in_tree()
+			and is_equal_approx(progress.value, _model.collection_phase_progress(panel.side)),
+			"the visible route measures the real collection phase")
+	_check(plate.get_node("Origin").texture.resource_path.get_file() == origin
+			and plate.get_node("Destination").texture.resource_path.get_file() == destination,
+			"the collection emblems show this side's actual task and destination")
+	_check(panel.get_global_rect().encloses(plate.get_global_rect())
+			and not plate.get_global_rect().intersects(panel.get_node("Choice0").get_global_rect()),
+			"the whole activity plate fits beside the answer targets")
+	for child: Control in plate.get_children():
+		_check(child.mouse_filter == Control.MOUSE_FILTER_IGNORE, "collection presentation cannot capture a touch")
 
 
 func _test_expression_geometry() -> void:

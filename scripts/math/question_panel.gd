@@ -10,13 +10,12 @@ const QUESTION_BOUNDS := Rect2(62, 7, 452, 98)
 const TREE_BOUNDS := Rect2(62, 3, 452, 122)
 const PANEL_SKIN := preload("res://starvein-ui/godot_styles/stage4_hud/math_panel.tres")
 const INK := Color("#304054")
-const TEAM_INK := [Color("#245e86"), Color("#944448")]
-const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
-const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const DISPLAY_MATH_GLYPHS := "0123456789+-−=<> ↑↓·"
 const AnswerButton := preload("res://scripts/ui/components/answer_button.gd")
 const Graphic := preload("res://scripts/math/question_graphic.gd")
 const Cue := preload("res://scripts/math/question_cue.gd")
+const CollectionPrompt := preload("res://scripts/ui/components/collection_prompt.gd")
+const COLLECTION_SCENE := preload("res://scenes/ui/components/collection_prompt.tscn")
 const COLLECTION_CAPTIONS := {
 	&"outbound": "前往矿点",
 	&"mining": "正在采矿",
@@ -42,10 +41,9 @@ var _lock_seconds := 0
 var _show_hints := true
 var _visual: Label
 var _graphic: Graphic
-var _collection_cue: Cue
+var _collection_cue: CollectionPrompt
 var _ore_badge: Cue
 var _feedback: Cue
-var _collection_progress: ProgressBar
 var _hint_dots: HintDots
 var _choices: Array[AnswerButton] = []
 var _submitted := -1
@@ -77,20 +75,10 @@ func _ready() -> void:
 	_graphic.mouse_filter = MOUSE_FILTER_IGNORE
 	_graphic.hide()
 	_place(_graphic, QUESTION_BOUNDS)
-	_collection_cue = _cue("CollectionCue", Rect2(62, 2, 452, 86))
+	_collection_cue = COLLECTION_SCENE.instantiate()
+	_place(_collection_cue, Rect2(24, 8, 485, 88))
 	_ore_badge = _cue("OreBadge", Rect2(11, 4, 32, 30))
 	_feedback = _cue("Feedback", Rect2(8, 97, 506, 30))
-	_collection_progress = ProgressBar.new()
-	_collection_progress.name = "CollectionProgress"
-	_collection_progress.accessibility_name = "采集进度"
-	_collection_progress.mouse_filter = MOUSE_FILTER_IGNORE
-	_collection_progress.max_value = 1.0
-	_collection_progress.step = 0.0
-	_collection_progress.show_percentage = false
-	_collection_progress.add_theme_stylebox_override("background", _box(TEAM_PAPER[side].darkened(0.1), TEAM_EDGE[side], 5))
-	_collection_progress.add_theme_stylebox_override("fill", _box(TEAM_INK[side].lightened(0.28), TEAM_INK[side], 5))
-	_collection_progress.hide()
-	_place(_collection_progress, Rect2(136, 90, 312, 10))
 	_hint_dots = HintDots.new()
 	_hint_dots.name = "HintDots"
 	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
@@ -149,7 +137,6 @@ func present(question: Dictionary, hints: bool, keep_reward := false) -> void:
 	_retrying = false
 	_revealing = false
 	_waiting_for_ore = false
-	_collection_progress.hide()
 	_collection_cue.hide()
 	_ore_badge.show_cue(&"holding", "已采到原矿")
 	_lock_seconds = 0
@@ -183,12 +170,11 @@ func present(question: Dictionary, hints: bool, keep_reward := false) -> void:
 
 
 func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> void:
-	_collection_progress.value = clampf(progress, 0.0, 1.0)
+	_collection_cue.set_progress(progress)
 	if not _waiting_for_ore or phase != _collection_phase:
 		_collection_phase = phase
 		var description: String = COLLECTION_CAPTIONS.get(phase, "正在采集")
-		_collection_cue.show_cue(phase, description)
-		_collection_progress.accessibility_name = description
+		_collection_cue.show_phase(phase, side, description)
 		accessibility_description = description
 	if _waiting_for_ore:
 		if not keep_reward:
@@ -203,7 +189,6 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_visual.hide()
 	_graphic.hide()
 	_ore_badge.hide()
-	_collection_progress.show()
 	_hint_dots.hide()
 	for i in _choices.size():
 		var choice := _choices[i]
@@ -399,7 +384,6 @@ func _cue(id: String, bounds: Rect2) -> Cue:
 	var cue := Cue.new()
 	cue.name = id
 	cue.mouse_filter = MOUSE_FILTER_IGNORE
-	cue.tint = TEAM_INK[side]
 	cue.show_cue(&"none", "")
 	_place(cue, bounds)
 	return cue
@@ -447,15 +431,6 @@ func _label(id: String, bounds: Rect2, font_size: int, ink: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	_place(label, bounds)
 	return label
-
-
-func _box(fill: Color, edge: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = edge
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(radius)
-	return box
 
 
 func _button(id: String, value: String, bounds: Rect2, font_size: int) -> AnswerButton:

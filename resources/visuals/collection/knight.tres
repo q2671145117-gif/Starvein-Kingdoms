@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/collectors/knight/transport.png" id="Cargo"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/crystal_chip.png" id="Ore"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="Crystal"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/knight/walk.png" id="Walk"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/knight/haul.png" id="Haul"]
 
 [resource]
 script = ExtResource("Art")
@@ -15,8 +17,8 @@ transport = ExtResource("Cargo")
 raw_ore = ExtResource("Ore")
 refined_crystal = ExtResource("Crystal")
 accent = Color(0.74, 0.9, 1, 1)
-site_ground = Vector2(108, 685)
-mine_width = 163.0
+site_ground = Vector2(50, 630)
+mine_width = 206.0
 mine_ground_uv = Vector2(0.5, 0.975)
 mine_contact_uv = Vector2(0.2, 0.67)
 mining_height = 125.0
@@ -25,3 +27,7 @@ mining_contact_uv = Vector2(0.665312, 0.717891)
 impact_frame = 5
 transport_height = 108.0
 transport_foot_uv = Vector2(0.5, 0.929688)
+walk_strip = ExtResource("Walk")
+haul_strip = ExtResource("Haul")
+walk_stride = 147.84
+haul_stride = 117.8

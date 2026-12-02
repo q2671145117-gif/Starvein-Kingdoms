@@ -22,3 +22,10 @@ extends Resource
 @export var impact_frame: int
 @export var transport_height: float
 @export var transport_foot_uv: Vector2
+
+@export_group("Travel")
+@export var walk_strip: Texture2D
+@export var haul_strip: Texture2D
+## Distance along the screen's horizontal axis per gait cycle, in painted frame pixels.
+@export var walk_stride: float
+@export var haul_stride: float

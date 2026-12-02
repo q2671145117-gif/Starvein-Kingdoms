@@ -127,14 +127,18 @@ static func _side_point(side: int, blue_point: Vector2) -> Vector2:
 	return blue_point if side == Simulation.BLUE else Vector2(CastleLayout.WIDTH - blue_point.x, blue_point.y)
 
 
-func worker_foot(side: int) -> Vector2:
+func _working_foot(side: int) -> Vector2:
 	var profile := PROFILES[_model.ages[side]]
 	var frame := profile.mining_frames.get_frame_texture(CLIP, profile.impact_frame)
 	var size := frame.get_size() * (profile.mining_height / frame.get_height())
 	var reach := (profile.mining_contact_uv - profile.mining_foot_uv) * size
 	if side == Simulation.BLUE:
 		reach.x = -reach.x
-	var foot := mine_contact(side) - reach
+	return mine_contact(side) - reach
+
+
+func worker_foot(side: int) -> Vector2:
+	var foot := _working_foot(side)
 	var phase := _model.collection_phase(side)
 	if phase == &"outbound" or phase == &"returning":
 		var travel := _model.collection_phase_progress(side)
@@ -170,6 +174,24 @@ func mining_frame_index(side: int) -> int:
 	return floori(_mining_frame_time(side)) % count
 
 
+func travel_frame_index(side: int) -> int:
+	var phase := _model.collection_phase(side)
+	if phase != &"outbound" and phase != &"returning":
+		return 0
+	var profile := PROFILES[_model.ages[side]]
+	var returning := phase == &"returning"
+	var strip := profile.haul_strip if returning else profile.walk_strip
+	var stride := profile.haul_stride if returning else profile.walk_stride
+	var cell := strip.get_height()
+	@warning_ignore("integer_division")
+	var count := strip.get_width() / cell
+	# Match each planted-foot pass (and the cart rim) to the lateral distance.
+	# The model owns pause, travel duration and the transition to mining or deposit.
+	var distance := absf(delivery_anchor(side).x - _working_foot(side).x) * _model.collection_phase_progress(side)
+	var stride_on_screen := stride * profile.transport_height / cell
+	return floori(distance * count / stride_on_screen) % count
+
+
 func _draw() -> void:
 	if not _model:
 		return
@@ -184,26 +206,33 @@ func _draw_site(side: int, profile: SiteArt) -> void:
 	_draw_anchored(profile.mine, deposit_anchor(side), size, profile.mine_ground_uv, face_left)
 
 	var foot := worker_foot(side)
-	var frames := profile.mining_frames
-	var frame_time := _mining_frame_time(side) if phase == &"mining" else 0.0
-	var count := frames.get_frame_count(CLIP)
-	var cycle := fposmod(frame_time, float(count))
-	var sprite := frames.get_frame_texture(CLIP, floori(cycle))
+	var count := profile.mining_frames.get_frame_count(CLIP)
+	var cycle := fposmod(_mining_frame_time(side), float(count)) if phase == &"mining" else 0.0
+	var sprite := profile.mining_frames.get_frame_texture(CLIP, floori(cycle))
 	var foot_uv := profile.mining_foot_uv
 	var height := profile.mining_height
-	if worker_has_ore(side):
-		# The delivered cart, vessel and pannier are already painted full.
-		sprite = profile.transport
+	var loaded := worker_has_ore(side)
+	var moving := phase == &"outbound" or phase == &"returning"
+	var source := Rect2(Vector2.ZERO, sprite.get_size())
+	if moving or loaded:
 		height = profile.transport_height
 		foot_uv = profile.transport_foot_uv
-		face_left = not face_left
-	size = sprite.get_size() * (height / sprite.get_height())
-	var shadow_size := Vector2(size.x * (0.63 if worker_has_ore(side) else 0.48), height * 0.13)
+		if loaded:
+			face_left = not face_left
+		if moving:
+			sprite = profile.haul_strip if loaded else profile.walk_strip
+			var cell := sprite.get_height()
+			source = Rect2(travel_frame_index(side) * cell, 0, cell, cell)
+		else:
+			sprite = profile.transport
+			source = Rect2(Vector2.ZERO, sprite.get_size())
+	size = source.size * (height / source.size.y)
+	var shadow_size := Vector2(size.x * (0.63 if loaded else 0.48), height * 0.13)
 	var shadow_center := foot
-	if worker_has_ore(side):
+	if loaded:
 		shadow_center.x += (0.5 - foot_uv.x) * size.x * (-1.0 if face_left else 1.0)
 	draw_texture_rect(FOOT_SHADOW, Rect2(shadow_center - shadow_size * 0.5, shadow_size), false)
-	_draw_anchored(sprite, foot, size, foot_uv, face_left)
+	_draw_anchored(sprite, foot, size, foot_uv, face_left, source)
 	var contact := mine_contact(side)
 	if phase == &"mining":
 		_draw_contact(side, profile, contact, cycle, count)
@@ -215,9 +244,14 @@ func _draw_site(side: int, profile: SiteArt) -> void:
 	_draw_delivery_feedback(side, profile, tint)
 
 
-func _draw_anchored(art: Texture2D, at: Vector2, size: Vector2, anchor_uv: Vector2, face_left: bool) -> void:
+func _draw_anchored(art: Texture2D, at: Vector2, size: Vector2, anchor_uv: Vector2, face_left: bool,
+		source := Rect2()) -> void:
 	draw_set_transform(at, 0.0, Vector2(-1.0 if face_left else 1.0, 1.0))
-	draw_texture_rect(art, Rect2(-size * anchor_uv, size), false)
+	var dest := Rect2(-size * anchor_uv, size)
+	if source.has_area():
+		draw_texture_rect_region(art, dest, source)
+	else:
+		draw_texture_rect(art, dest, false)
 	draw_set_transform(Vector2.ZERO)
 
 

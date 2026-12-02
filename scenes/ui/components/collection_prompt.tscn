@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/collection_prompt.gd" id="1_prompt"]
+[ext_resource type="Texture2D" path="res://assets/ui/collection/route_plaque.png" id="2_paper"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/energy_track.png" id="3_track"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/energy_fill.png" id="4_fill"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage4_hud/energy_frame.png" id="5_bezel"]
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/dropdown_arrow.png" id="6_arrow"]
+
+[node name="CollectionCue" type="Control"]
+visible = false
+mouse_filter = 2
+script = ExtResource("1_prompt")
+
+[node name="Plate" type="Control" parent="."]
+offset_right = 384.0
+offset_bottom = 77.0
+mouse_filter = 2
+
+[node name="Enamel" type="NinePatchRect" parent="Plate"]
+offset_right = 533.3333
+offset_bottom = 106.9444
+scale = Vector2(0.72, 0.72)
+mouse_filter = 2
+texture = ExtResource("2_paper")
+patch_margin_left = 100
+patch_margin_right = 100
+patch_margin_top = 14
+patch_margin_bottom = 14
+
+[node name="Origin" type="TextureRect" parent="Plate"]
+offset_left = 38.0
+offset_top = 8.0
+offset_right = 97.0
+offset_bottom = 69.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CollectionProgress" type="TextureProgressBar" parent="Plate"]
+offset_left = 102.0
+offset_top = 30.0
+offset_right = 782.0
+offset_bottom = 98.0
+scale = Vector2(0.25, 0.25)
+mouse_filter = 2
+max_value = 1.0
+step = 0.0
+nine_patch_stretch = true
+stretch_margin_left = 56
+stretch_margin_right = 56
+texture_under = ExtResource("3_track")
+texture_over = ExtResource("5_bezel")
+texture_progress = ExtResource("4_fill")
+
+[node name="Direction" type="TextureRect" parent="Plate"]
+offset_left = 273.0
+offset_top = 28.5
+offset_right = 304.0
+offset_bottom = 48.5
+rotation = -1.57079633
+pivot_offset = Vector2(15.5, 10)
+mouse_filter = 2
+texture = ExtResource("6_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Destination" type="TextureRect" parent="Plate"]
+offset_left = 300.0
+offset_top = 11.0
+offset_right = 352.0
+offset_bottom = 66.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

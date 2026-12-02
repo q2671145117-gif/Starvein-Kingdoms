@@ -1,0 +1,887 @@
+{
+  "baseline": "e732b260058013f81018d783846c6b677a8280ab",
+  "engine": "Godot 4.7.2 stable official ed1daf0bf",
+  "render": "X11 / Mesa llvmpipe LLVM 19.1.7 / OpenGL Compatibility / Dummy audio / 1920x1080",
+  "seed": 62392,
+  "physics_hz": 60,
+  "capture_fps": 30,
+  "graphical_navigation_checks": 8,
+  "headless_suites": [
+    {
+      "suite": "collection_art_smoke",
+      "passed": 69,
+      "failed": 0,
+      "engine_errors": 0,
+      "exit": 0
+    },
+    {
+      "suite": "resource_collection_smoke",
+      "passed": 127,
+      "failed": 0,
+      "engine_errors": 0,
+      "exit": 0
+    },
+    {
+      "suite": "resource_collection_ui_smoke",
+      "passed": 80,
+      "failed": 0,
+      "engine_errors": 0,
+      "exit": 0
+    },
+    {
+      "suite": "preschool_touch_smoke",
+      "passed": 152,
+      "failed": 0,
+      "engine_errors": 0,
+      "exit": 0
+    },
+    {
+      "suite": "pictorial_quiz_ui_smoke",
+      "passed": 516,
+      "failed": 0,
+      "engine_errors": 0,
+      "exit": 0
+    }
+  ],
+  "fixtures": [
+    {
+      "age": "knight",
+      "checks": 66,
+      "failed": 0,
+      "legs": {
+        "outbound": {
+          "frames_one_pass": 36,
+          "first": 0,
+          "last": 35,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "returning": {
+          "frames_one_pass": 45,
+          "first": 166,
+          "last": 210,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      },
+      "events": [
+        {
+          "event": "question",
+          "ore": 5,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 0,
+          "stock": 3,
+          "t": 5.0,
+          "xp": 22
+        },
+        {
+          "event": "question",
+          "ore": 6,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 1,
+          "stock": 3,
+          "t": 5.0,
+          "xp": 22
+        },
+        {
+          "event": "start_return",
+          "ore": 5,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 3,
+          "t": 5.533,
+          "xp": 22
+        },
+        {
+          "event": "start_return",
+          "ore": 6,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 3,
+          "t": 5.533,
+          "xp": 22
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 5,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 6,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 32
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 6,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 6,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 32
+        },
+        {
+          "blue_mine_base": "(50.0, 572.0)",
+          "blue_mining_foot": "(140.2765, 558.8888)",
+          "event": "layout_and_animation",
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "impact": 5,
+          "red_mine_base": "(1870.0, 572.0)",
+          "red_mining_foot": "(1779.724, 558.8888)"
+        }
+      ]
+    },
+    {
+      "age": "magic",
+      "checks": 108,
+      "failed": 0,
+      "legs": {
+        "outbound": {
+          "frames_one_pass": 36,
+          "first": 0,
+          "last": 35,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "returning": {
+          "frames_one_pass": 45,
+          "first": 166,
+          "last": 210,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      },
+      "events": [
+        {
+          "event": "question",
+          "ore": 19,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 0,
+          "stock": 8,
+          "t": 5.0,
+          "xp": 93
+        },
+        {
+          "event": "question",
+          "ore": 20,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 1,
+          "stock": 8,
+          "t": 5.0,
+          "xp": 93
+        },
+        {
+          "event": "start_return",
+          "ore": 19,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 8,
+          "t": 5.533,
+          "xp": 93
+        },
+        {
+          "event": "start_return",
+          "ore": 20,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 8,
+          "t": 5.533,
+          "xp": 93
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 19,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 10,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 103
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 20,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 10,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 103
+        },
+        {
+          "blue_mine_base": "(47.0, 570.0)",
+          "blue_mining_foot": "(128.2901, 575.8669)",
+          "event": "layout_and_animation",
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "impact": 5,
+          "red_mine_base": "(1873.0, 570.0)",
+          "red_mining_foot": "(1791.71, 575.8669)"
+        }
+      ]
+    },
+    {
+      "age": "legendary",
+      "checks": 156,
+      "failed": 0,
+      "legs": {
+        "outbound": {
+          "frames_one_pass": 36,
+          "first": 0,
+          "last": 35,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "returning": {
+          "frames_one_pass": 45,
+          "first": 166,
+          "last": 210,
+          "blue_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "red_frame_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      },
+      "events": [
+        {
+          "event": "question",
+          "ore": 35,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 0,
+          "stock": 8,
+          "t": 5.0,
+          "xp": 172
+        },
+        {
+          "event": "question",
+          "ore": 36,
+          "phase": "question",
+          "phase_progress": 1.0,
+          "side": 1,
+          "stock": 8,
+          "t": 5.0,
+          "xp": 172
+        },
+        {
+          "event": "start_return",
+          "ore": 35,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 8,
+          "t": 5.533,
+          "xp": 172
+        },
+        {
+          "event": "start_return",
+          "ore": 36,
+          "phase": "returning",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 8,
+          "t": 5.533,
+          "xp": 172
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 35,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 0,
+          "stock": 10,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 183
+        },
+        {
+          "credits": 2,
+          "event": "credit",
+          "ore": 36,
+          "phase": "outbound",
+          "phase_progress": 0.0,
+          "side": 1,
+          "stock": 10,
+          "t": 7.033,
+          "verdict": "correct",
+          "xp": 183
+        },
+        {
+          "blue_mine_base": "(54.0, 577.0)",
+          "blue_mining_foot": "(150.69, 557.3472)",
+          "event": "layout_and_animation",
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "impact": 4,
+          "red_mine_base": "(1866.0, 577.0)",
+          "red_mining_foot": "(1769.31, 557.3472)"
+        }
+      ]
+    }
+  ],
+  "layout": [
+    {
+      "age": "knight",
+      "width": 206.0,
+      "base_global": [
+        50.0,
+        572.0
+      ],
+      "mine_global_bounds_blue_alpha_gt100": [
+        -51,
+        454,
+        151,
+        573
+      ],
+      "left_opaque_mine_fraction_clipped": 0.151,
+      "bottom_to_resource_strip_pixels": 102
+    },
+    {
+      "age": "magic",
+      "width": 188.0,
+      "base_global": [
+        47.0,
+        570.0
+      ],
+      "mine_global_bounds_blue_alpha_gt100": [
+        -43,
+        407,
+        139,
+        572
+      ],
+      "left_opaque_mine_fraction_clipped": 0.237,
+      "bottom_to_resource_strip_pixels": 103
+    },
+    {
+      "age": "legendary",
+      "width": 201.0,
+      "base_global": [
+        54.0,
+        577.0
+      ],
+      "mine_global_bounds_blue_alpha_gt100": [
+        -44,
+        389,
+        153,
+        580
+      ],
+      "left_opaque_mine_fraction_clipped": 0.174,
+      "bottom_to_resource_strip_pixels": 95
+    }
+  ],
+  "all_legs_source_sha256": {
+    "assets/art/collectors/knight/haul.png": "053c95bcf1b57051cdfb3748e8589e78a1b63db03fa41423c45fb5fb467b6bf5",
+    "assets/art/collectors/knight/walk.png": "914cd99d6bddf8a2cafd55fd5ea610ee96934c85440df46d7e404f39cada23d1",
+    "assets/art/collectors/legendary/haul.png": "ced17d8c303cbd4966a20136d8fe360a7c290f2fa15439ad534e9b87be393119",
+    "assets/art/collectors/legendary/walk.png": "fd2319375d053233d34f1b2fe05dbfb60d716316a72cc5377f03b4a9d37075f6",
+    "assets/art/collectors/magic/haul.png": "d51007898f5ed15e5941642731a8589a138071190a14d1da851672fd885e799a",
+    "assets/art/collectors/magic/walk.png": "2b9fff832033771726a9d9c52f15c46539065adff8df6d83dbcc605d13af5825"
+  },
+  "atlas_best_rigid_alignment": [
+    {
+      "age": "knight",
+      "leg": "walk",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.236
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.194
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.31
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.269
+        }
+      ]
+    },
+    {
+      "age": "knight",
+      "leg": "haul",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.144
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.121
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.208
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.207
+        }
+      ]
+    },
+    {
+      "age": "magic",
+      "leg": "walk",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.401
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            3,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.333
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            6,
+            8
+          ],
+          "foreground_fraction_that_still_changes": 0.631
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            4,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.437
+        }
+      ]
+    },
+    {
+      "age": "magic",
+      "leg": "haul",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            -1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.499
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            3,
+            -1
+          ],
+          "foreground_fraction_that_still_changes": 0.385
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            6,
+            1
+          ],
+          "foreground_fraction_that_still_changes": 0.496
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            4,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.499
+        }
+      ]
+    },
+    {
+      "age": "legendary",
+      "leg": "walk",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            -1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.358
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.39
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.358
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.331
+        }
+      ]
+    },
+    {
+      "age": "legendary",
+      "leg": "haul",
+      "width": 3072,
+      "height": 384,
+      "opposite_pairs": [
+        {
+          "pair": [
+            0,
+            4
+          ],
+          "best_translation": [
+            -1,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.308
+        },
+        {
+          "pair": [
+            1,
+            5
+          ],
+          "best_translation": [
+            0,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.325
+        },
+        {
+          "pair": [
+            2,
+            6
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.332
+        },
+        {
+          "pair": [
+            3,
+            7
+          ],
+          "best_translation": [
+            2,
+            0
+          ],
+          "foreground_fraction_that_still_changes": 0.329
+        }
+      ]
+    }
+  ],
+  "video_streams": {
+    "magic-returning.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "3.000000",
+      "nb_frames": "90"
+    },
+    "magic-outbound.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "2.400000",
+      "nb_frames": "72"
+    },
+    "knight-outbound.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "2.400000",
+      "nb_frames": "72"
+    },
+    "legendary-returning.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "3.000000",
+      "nb_frames": "90"
+    },
+    "legendary-outbound.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "2.400000",
+      "nb_frames": "72"
+    },
+    "knight-returning.mp4": {
+      "width": 1080,
+      "height": 684,
+      "r_frame_rate": "30/1",
+      "duration": "3.000000",
+      "nb_frames": "90"
+    }
+  }
+}

@@ -4,9 +4,9 @@ extends Control
 const INK := Color("#304054")
 const ORE := Color("#7968ad")
 const GOLD := Color("#d9a545")
+const CRYSTAL := preload("res://starvein-ui/stage4_hud/icon_crystal.png")
 const SUCCESS := Color("#286b49")
 
-var tint := INK
 var state: StringName
 var rewards := Vector3i.ZERO
 var seconds := 0
@@ -29,21 +29,9 @@ func _draw() -> void:
 		origin.x *= 0.50
 	draw_set_transform(origin)
 	match state:
-		&"outbound":
-			_pick(Vector2(-78, 0), 1.25)
-			_arrow(Vector2.ZERO, 1.0)
-			_rocks(Vector2(79, 7), 1.25)
-		&"mining":
-			_rocks(Vector2(14, 9), 1.4)
-			_pick(Vector2(-17, -10), 1.05)
-			draw_circle(Vector2(-3, -2), 2.5, GOLD, true, -1, true)
-			draw_circle(Vector2(4, -8), 3.3, GOLD, true, -1, true)
-		&"returning":
-			_gem(Vector2(-77, 0), 25.0, ORE)
-			_arrow(Vector2.ZERO, 1.0)
-			_castle(Vector2(76, 4))
 		&"holding":
-			_gem(Vector2.ZERO, 11.0, ORE)
+			var extent := CRYSTAL.get_size() * (22.0 / CRYSTAL.get_height())
+			draw_texture_rect(CRYSTAL, Rect2(-0.5 * extent, extent), false)
 		&"retry_locked":
 			_clock(Vector2(-12, 0))
 			_number(Vector2(11, 8), str(seconds))
@@ -84,46 +72,6 @@ func _gem(at: Vector2, radius: float, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([top, at, left]), color.lightened(0.47))
 	draw_colored_polygon(PackedVector2Array([at, right, bottom]), color.darkened(0.30))
 	draw_polyline(PackedVector2Array([top, right, bottom, left, top]), INK, maxf(1.2, radius * 0.08), true)
-
-
-func _arrow(at: Vector2, scale_factor: float) -> void:
-	var left := at - Vector2(23, 0) * scale_factor
-	var right := at + Vector2(23, 0) * scale_factor
-	draw_line(left, right, tint, 5, true)
-	draw_polyline(PackedVector2Array([right + Vector2(-13, -10), right, right + Vector2(-13, 10)]), tint, 5, true)
-
-
-func _pick(at: Vector2, factor: float) -> void:
-	draw_line(at + Vector2(-13, 20) * factor, at + Vector2(9, -17) * factor, Color("#946841"), 7.0 * factor, true)
-	var crest := PackedVector2Array([Vector2(-20, -12), Vector2(-5, -21), Vector2(9, -19), Vector2(21, -6)])
-	for index in crest.size():
-		crest[index] = at + crest[index] * factor
-	draw_polyline(crest, INK, 7.0 * factor, true)
-	draw_polyline(crest, Color("#b2c6d4"), 3.0 * factor, true)
-
-
-func _rocks(at: Vector2, factor: float) -> void:
-	var outline := PackedVector2Array([Vector2(-31, 13), Vector2(-30, -7), Vector2(-19, -18),
-			Vector2(-7, -20), Vector2(4, -13), Vector2(14, -17), Vector2(29, -7), Vector2(32, 13)])
-	for index in outline.size():
-		outline[index] = at + outline[index] * factor
-	draw_colored_polygon(outline, Color("#8f90aa"))
-	outline.append(outline[0])
-	draw_polyline(outline, INK, 2.5, true)
-	_gem(at + Vector2(-8, -4) * factor, 9.0 * factor, ORE)
-	_gem(at + Vector2(14, -3) * factor, 6.5 * factor, ORE)
-
-
-func _castle(at: Vector2) -> void:
-	var rectangle := Rect2(at + Vector2(-27, -16), Vector2(54, 35))
-	draw_rect(rectangle, tint.lightened(0.49))
-	draw_rect(rectangle, INK, false, 2.2)
-	for column in 3:
-		var top := Rect2(at + Vector2(-27 + column * 20, -26), Vector2(14, 11))
-		draw_rect(top, tint.lightened(0.49))
-		draw_rect(top, INK, false, 2.2)
-	draw_circle(at + Vector2(0, 6), 9, INK, true, -1, true)
-	draw_rect(Rect2(at + Vector2(-9, 6), Vector2(18, 13)), INK)
 
 
 func _clock(at: Vector2) -> void:

@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/collectors/magic/transport.png" id="Cargo"]
 [ext_resource type="Texture2D" path="res://assets/art/vfx/terra_magic/cyan_facet.png" id="Ore"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="Crystal"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/magic/walk.png" id="Walk"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/magic/haul.png" id="Haul"]
 
 [resource]
 script = ExtResource("Art")
@@ -15,8 +17,8 @@ transport = ExtResource("Cargo")
 raw_ore = ExtResource("Ore")
 refined_crystal = ExtResource("Crystal")
 accent = Color(0.8, 0.72, 1, 1)
-site_ground = Vector2(112, 679)
-mine_width = 155.0
+site_ground = Vector2(47, 628)
+mine_width = 188.0
 mine_ground_uv = Vector2(0.5, 0.975)
 mine_contact_uv = Vector2(0.21, 0.8)
 mining_height = 111.0
@@ -25,3 +27,7 @@ mining_contact_uv = Vector2(0.678672, 0.594141)
 impact_frame = 5
 transport_height = 103.0
 transport_foot_uv = Vector2(0.5, 0.929688)
+walk_strip = ExtResource("Walk")
+haul_strip = ExtResource("Haul")
+walk_stride = 160.0
+haul_stride = 149.0

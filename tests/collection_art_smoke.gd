@@ -39,10 +39,19 @@ func _test_age(age: int) -> void:
 	for art in [profile.mine, frames, profile.transport]:
 		_check(art.resource_path.begins_with("res://assets/art/collectors/" + era + "/"),
 				"era %d loads its own mine, mining and loaded transport resources" % age)
+	for strip in [profile.walk_strip, profile.haul_strip]:
+		_check(strip.resource_path.begins_with("res://assets/art/collectors/" + era + "/")
+				and strip.get_width() == strip.get_height() * 8,
+				"era %d owns an eight-pose square-cell travel strip" % age)
 	var seen: Array[int] = []
+	var outward: Dictionary = {}
+	var mirrored := true
 	for tick in 300:
 		model.step(DT)
 		view.advance_visuals(DT)
+		if model.collection_phase(0) == &"outbound":
+			outward[view.travel_frame_index(0)] = true
+			mirrored = mirrored and view.travel_frame_index(0) == view.travel_frame_index(1)
 		if model.collection_phase(0) != &"mining":
 			continue
 		var index := view.mining_frame_index(0)
@@ -56,12 +65,27 @@ func _test_age(age: int) -> void:
 			_check(view.mining_frame_index(0) == index, "pausing keeps the exact authored pose")
 			model.paused = false
 	_check(seen == [0, 1, 2, 3, 4, 5, 6, 7], "the model clock visits every mining pose in source order")
+	_check(outward.size() == 8, "outbound travel shows the complete unladen gait")
+	_check(mirrored, "both sides use the same outward pose at equal progress")
 	_check(model.collection_phase(0) == &"question" and view.worker_has_ore(0)
 			and model.crystals == [4, 4], "finishing the mining motion only creates an ore question")
 	var q := model.begin_question(0)
 	model.answer_question(0, q.token, q.correct, q.ore_id)
-	model.step(0.75)
-	view.advance_visuals(0.75)
+	var returning: Dictionary = {}
+	for tick in 45:
+		model.step(DT)
+		view.advance_visuals(DT)
+		returning[view.travel_frame_index(0)] = true
+	_check(returning.size() == 8 and view.travel_frame_index(1) == 0,
+			"loaded gait cycles independently while the other side awaits an answer")
+	var loaded_pose := view.travel_frame_index(0)
+	var loaded_foot := view.worker_foot(0)
+	model.paused = true
+	model.step(0.4)
+	view.advance_visuals(0.4)
+	_check(view.travel_frame_index(0) == loaded_pose and view.worker_foot(0).is_equal_approx(loaded_foot),
+			"pause freezes both the transport pose and its ground position")
+	model.paused = false
 	var halfway := view.worker_foot(0)
 	_check(view.worker_has_ore(0) and halfway.x < view.delivery_anchor(0).x
 			and halfway.x > view.deposit_anchor(0).x and model.crystals[0] == 4,
@@ -93,6 +117,8 @@ func _check_contact(view: CollectionView, age: int) -> void:
 				and bounds.end.y < 729.0 and bounds.has_point(view.mine_contact(side))
 				and (bounds.end.x < BattleModel.Unit.FIELD_MIN.x if side == BattleModel.BLUE else bounds.position.x > BattleModel.Unit.FIELD_MAX.x),
 				"the grounded mine clears the castle gate and resource bar with its contact inside")
+		_check(bounds.position.x < 0.0 if side == BattleModel.BLUE else bounds.end.x > CastleLayout.WIDTH,
+				"the outer lip crops at the screen edge on both sides")
 	var left := view.worker_foot(0)
 	var right := view.worker_foot(1)
 	_check(is_equal_approx(left.x, CastleLayout.WIDTH - right.x) and is_equal_approx(left.y, right.y),
