@@ -1,0 +1,210 @@
+{
+  "meter": [
+    {
+      "tag": 0,
+      "side": 0,
+      "balance": 0,
+      "local_x": 85,
+      "peak": 0,
+      "fraction_changed": 0.0
+    },
+    {
+      "tag": 0,
+      "side": 0,
+      "balance": 0,
+      "local_x": 475,
+      "peak": 0,
+      "fraction_changed": 0.0
+    },
+    {
+      "tag": 0,
+      "side": 1,
+      "balance": 5,
+      "local_x": 85,
+      "peak": 25,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 0,
+      "side": 1,
+      "balance": 5,
+      "local_x": 475,
+      "peak": 0,
+      "fraction_changed": 0.0
+    },
+    {
+      "tag": 5,
+      "side": 0,
+      "balance": 5,
+      "local_x": 85,
+      "peak": 42,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 5,
+      "side": 0,
+      "balance": 5,
+      "local_x": 475,
+      "peak": 0,
+      "fraction_changed": 0.0
+    },
+    {
+      "tag": 5,
+      "side": 1,
+      "balance": 10,
+      "local_x": 85,
+      "peak": 42,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 5,
+      "side": 1,
+      "balance": 10,
+      "local_x": 475,
+      "peak": 59,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 10,
+      "side": 0,
+      "balance": 10,
+      "local_x": 85,
+      "peak": 17,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 10,
+      "side": 0,
+      "balance": 10,
+      "local_x": 475,
+      "peak": 50,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 10,
+      "side": 1,
+      "balance": 5,
+      "local_x": 85,
+      "peak": 17,
+      "fraction_changed": 1.0
+    },
+    {
+      "tag": 10,
+      "side": 1,
+      "balance": 5,
+      "local_x": 475,
+      "peak": 0,
+      "fraction_changed": 0.0
+    }
+  ],
+  "menu": [
+    {
+      "region": "树干",
+      "xywh": [
+        17,
+        447,
+        6,
+        6
+      ],
+      "avg": 0.0,
+      "peak": 0,
+      "fraction_diff_gt2": 0.0
+    },
+    {
+      "region": "粗枝",
+      "xywh": [
+        145,
+        252,
+        10,
+        12
+      ],
+      "avg": 0.0,
+      "peak": 0,
+      "fraction_diff_gt2": 0.0
+    },
+    {
+      "region": "城堡",
+      "xywh": [
+        1430,
+        584,
+        36,
+        33
+      ],
+      "avg": 0.26,
+      "peak": 1,
+      "fraction_diff_gt2": 0.0
+    },
+    {
+      "region": "河岸",
+      "xywh": [
+        1585,
+        852,
+        100,
+        19
+      ],
+      "avg": 0.0,
+      "peak": 0,
+      "fraction_diff_gt2": 0.0
+    },
+    {
+      "region": "河面",
+      "xywh": [
+        1770,
+        840,
+        95,
+        90
+      ],
+      "avg": 6.08,
+      "peak": 20,
+      "fraction_diff_gt2": 0.659
+    },
+    {
+      "region": "花穗",
+      "xywh": [
+        22,
+        912,
+        110,
+        90
+      ],
+      "avg": 22.35,
+      "peak": 90,
+      "fraction_diff_gt2": 0.979
+    },
+    {
+      "region": "远雾",
+      "xywh": [
+        536,
+        684,
+        165,
+        44
+      ],
+      "avg": 1.84,
+      "peak": 32,
+      "fraction_diff_gt2": 0.253
+    },
+    {
+      "region": "草尖",
+      "xywh": [
+        470,
+        927,
+        160,
+        40
+      ],
+      "avg": 4.95,
+      "peak": 47,
+      "fraction_diff_gt2": 0.586
+    },
+    {
+      "region": "树叶",
+      "xywh": [
+        360,
+        211,
+        125,
+        58
+      ],
+      "avg": 27.54,
+      "peak": 151,
+      "fraction_diff_gt2": 0.83
+    }
+  ]
+}

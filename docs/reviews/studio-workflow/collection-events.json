@@ -1,0 +1,272 @@
+[
+  {
+    "checks": 54,
+    "events": [
+      {
+        "event": "question",
+        "ore": 5,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 0,
+        "stock": 1,
+        "t": 5.0,
+        "xp": 23
+      },
+      {
+        "event": "question",
+        "ore": 6,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 1,
+        "stock": 1,
+        "t": 5.0,
+        "xp": 23
+      },
+      {
+        "event": "start_return",
+        "ore": 5,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 1,
+        "t": 5.533,
+        "xp": 23
+      },
+      {
+        "event": "start_return",
+        "ore": 6,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 1,
+        "t": 5.533,
+        "xp": 23
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 5,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 4,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 33
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 6,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 4,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 33
+      },
+      {
+        "blue_mine_base": "(108.0, 627.0)",
+        "blue_mining_foot": "(185.3765, 621.7441)",
+        "event": "layout_and_animation",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "impact": 5,
+        "red_mine_base": "(1812.0, 627.0)",
+        "red_mining_foot": "(1734.624, 621.7441)"
+      }
+    ],
+    "failures": 0,
+    "name": "knight",
+    "seed": 62392
+  },
+  {
+    "checks": 96,
+    "events": [
+      {
+        "event": "question",
+        "ore": 19,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 0,
+        "stock": 6,
+        "t": 5.0,
+        "xp": 94
+      },
+      {
+        "event": "question",
+        "ore": 20,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 1,
+        "stock": 6,
+        "t": 5.0,
+        "xp": 94
+      },
+      {
+        "event": "start_return",
+        "ore": 19,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 6,
+        "t": 5.533,
+        "xp": 94
+      },
+      {
+        "event": "start_return",
+        "ore": 20,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 6,
+        "t": 5.533,
+        "xp": 94
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 19,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 8,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 104
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 20,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 8,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 104
+      },
+      {
+        "blue_mine_base": "(112.0, 621.0)",
+        "blue_mining_foot": "(183.7201, 632.0705)",
+        "event": "layout_and_animation",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "impact": 5,
+        "red_mine_base": "(1808.0, 621.0)",
+        "red_mining_foot": "(1736.28, 632.0705)"
+      }
+    ],
+    "failures": 0,
+    "name": "magic",
+    "seed": 62392
+  },
+  {
+    "checks": 144,
+    "events": [
+      {
+        "event": "question",
+        "ore": 35,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 0,
+        "stock": 5,
+        "t": 5.0,
+        "xp": 173
+      },
+      {
+        "event": "question",
+        "ore": 36,
+        "phase": "question",
+        "phase_progress": 1.0,
+        "side": 1,
+        "stock": 5,
+        "t": 5.0,
+        "xp": 173
+      },
+      {
+        "event": "start_return",
+        "ore": 35,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 5,
+        "t": 5.533,
+        "xp": 174
+      },
+      {
+        "event": "start_return",
+        "ore": 36,
+        "phase": "returning",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 5,
+        "t": 5.533,
+        "xp": 174
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 35,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 0,
+        "stock": 7,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 184
+      },
+      {
+        "credits": 2,
+        "event": "credit",
+        "ore": 36,
+        "phase": "outbound",
+        "phase_progress": 0.0,
+        "side": 1,
+        "stock": 7,
+        "t": 7.033,
+        "verdict": "correct",
+        "xp": 184
+      },
+      {
+        "blue_mine_base": "(113.0, 624.0)",
+        "blue_mining_foot": "(197.45, 603.3325)",
+        "event": "layout_and_animation",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "impact": 4,
+        "red_mine_base": "(1807.0, 624.0)",
+        "red_mining_foot": "(1722.55, 603.3325)"
+      }
+    ],
+    "failures": 0,
+    "name": "legendary",
+    "seed": 62392
+  }
+]
