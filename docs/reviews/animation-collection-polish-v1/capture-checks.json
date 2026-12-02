@@ -1,0 +1,156 @@
+{
+  "checks": {
+    "detail-swordsman": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    },
+    "detail-mage": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    },
+    "detail-wyvern": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    },
+    "red-swordsman": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    },
+    "red-mage": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    },
+    "red-wyvern": {
+      "sim_and_anchor_match": true,
+      "unique_death": true,
+      "stationary_preparation": true,
+      "movement": true,
+      "windup_precedes_release": true,
+      "release_hit_and_damage_same_tick": true,
+      "actual_hurt_on_camera": true,
+      "full_death_tail": true
+    }
+  },
+  "profile": {
+    "profile-after-pair1": {
+      "sample_frames": 180,
+      "mean_ms": 57.73,
+      "median_ms": 54.88,
+      "p95_ms": 82.27,
+      "p99_ms": 129.77,
+      "slowest_ms": 155.44,
+      "over_33ms": 180,
+      "draw_calls_minmax": [
+        305,
+        356
+      ],
+      "alive_minmax": [
+        11,
+        18
+      ],
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)"
+    },
+    "profile-after-pair2": {
+      "sample_frames": 180,
+      "mean_ms": 52.64,
+      "median_ms": 46.5,
+      "p95_ms": 93.69,
+      "p99_ms": 116.23,
+      "slowest_ms": 138.72,
+      "over_33ms": 180,
+      "draw_calls_minmax": [
+        305,
+        356
+      ],
+      "alive_minmax": [
+        11,
+        18
+      ],
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)"
+    },
+    "profile-before": {
+      "sample_frames": 180,
+      "mean_ms": 63.98,
+      "median_ms": 59.56,
+      "p95_ms": 100.88,
+      "p99_ms": 132.28,
+      "slowest_ms": 168.44,
+      "over_33ms": 180,
+      "draw_calls_minmax": [
+        309,
+        362
+      ],
+      "alive_minmax": [
+        11,
+        18
+      ],
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)"
+    },
+    "profile-before-pair1": {
+      "sample_frames": 180,
+      "mean_ms": 56.45,
+      "median_ms": 54.28,
+      "p95_ms": 78.75,
+      "p99_ms": 92.05,
+      "slowest_ms": 112.86,
+      "over_33ms": 180,
+      "draw_calls_minmax": [
+        309,
+        362
+      ],
+      "alive_minmax": [
+        11,
+        18
+      ],
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)"
+    },
+    "profile-before-pair2": {
+      "sample_frames": 180,
+      "mean_ms": 54.67,
+      "median_ms": 53.2,
+      "p95_ms": 67.99,
+      "p99_ms": 84.01,
+      "slowest_ms": 92.02,
+      "over_33ms": 180,
+      "draw_calls_minmax": [
+        309,
+        362
+      ],
+      "alive_minmax": [
+        11,
+        18
+      ],
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)"
+    }
+  }
+}

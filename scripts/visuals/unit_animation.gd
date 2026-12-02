@@ -102,6 +102,8 @@ static func action_for(unit: Unit, active_skill: StringName = &"") -> StringName
 	if unit.moving and unit.charge_run > 0:
 		return &"charge"
 	if unit.stats.layer == Unit.Stats.AIR:
+		if unit.stats.id == &"wyvern" and not unit.moving:
+			return &"idle"
 		return &"fly"
 	return &"walk" if unit.moving else &"idle"
 

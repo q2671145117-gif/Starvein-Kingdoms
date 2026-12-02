@@ -24,6 +24,7 @@ func _run() -> void:
 	var figures := Figures.new()
 	root.add_child(figures)
 	figures.bind(model)
+	_check_contact_direction(model, figures)
 	var pilots: Array[StringName] = []
 	for stats in model.unit_types:
 		var profile := Animator.profile_for(stats.id)
@@ -107,7 +108,7 @@ func _test_magic(model: BattleModel, figures: Figures, team: int, misses: bool) 
 				"lost target dissipates the visual approach without a false bloom")
 	else:
 		var fx: Figures.VisualEffect = figures._effects.back()
-		_check(mage.attack_result == U.AttackResult.HIT and victim.hp == victim.stats.max_hp - 14
+		_check(mage.attack_result == U.AttackResult.HIT and victim.hp == victim.stats.max_hp - mage.stats.damage
 				and fx.motion == profile.active_motion() and fx.end == figures.visual_hit_point(victim)
 				and fx.radius == mage.stats.splash and fx.ground_burst == figures._ground_foot(victim),
 				"step 42 creates one anchored bloom at the same instant as the actual area damage")
@@ -133,7 +134,7 @@ func _test_blade(model: BattleModel, figures: Figures, team: int) -> void:
 		_advance(model, figures, 1)
 		if model.sword_flight.shots.is_empty():
 			break
-	_check(caster.sword_art.intent == 1 and target.hp == target.stats.max_hp - 24
+	_check(caster.sword_art.intent == 1 and target.hp == target.stats.max_hp - shot.damage
 			and figures._effects.size() == 1 and figures._effects[0].type == Figures.Effect.SWORD_CONTACT,
 			"team %d: one real arrival lights one inlay and creates one contact stamp" % team)
 
@@ -160,3 +161,28 @@ func _test_footfall(model: BattleModel, figures: Figures) -> void:
 			"retreat reverses the foot cycle while the painted face still looks towards the enemy")
 	figures.reset_visuals()
 	_check(figures._actors.is_empty() and figures._effects.is_empty(), "restart discards per-unit motion and pending effects")
+func _check_contact_direction(model: BattleModel, figures: Figures) -> void:
+	for kind in [K.SWORDSMAN, K.MAGE, K.WYVERN, K.ARCHER]:
+		var actor := U.new(87, 0, kind, model.unit_types[kind], Vector2(600, 500))
+		model.units.append(actor)
+		var rest := figures._body_foot(actor)
+		for incoming_x in [-35.0, 35.0]:
+			model.attacked.emit(1, K.SWORDSMAN, actor.visual_position() + Vector2(incoming_x, 0), actor.visual_position())
+			actor.receive_hit(1)
+			figures.advance_visuals(0.035)
+			var offset := figures._recoil_offset(actor, figures._state_for(actor))
+			if kind == K.ARCHER:
+				_check(offset == Vector2.ZERO, "other units retain their existing hit pose")
+			else:
+				_check(offset.x * incoming_x < 0.0 and absf(offset.x) <= 4.0, "pilot yields away from the incoming contact")
+			figures.advance_visuals(0.17)
+			_check(figures._recoil_offset(actor, figures._state_for(actor)) == Vector2.ZERO
+					and figures._body_foot(actor).is_equal_approx(rest) and actor.position == Vector2(600, 500),
+					"recoil recovers without moving the simulation or the contact anchor")
+		if kind == K.WYVERN:
+			actor.hurt_flash = 0
+			_check(Animator.action_for(actor) == &"idle", "stationary wyvern hovers")
+			actor.moving = true
+			_check(Animator.action_for(actor) == &"fly", "travelling wyvern uses the flight pose")
+		model.units.erase(actor)
+	figures.reset_visuals()

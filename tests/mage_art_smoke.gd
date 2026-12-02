@@ -1,6 +1,7 @@
 extends "res://tests/smoke.gd"
 ## Regress the actual art defect found in review: the crescent, hand, shaft
 ## and tassel must remain one rigid, undistorted painted foreground island.
+const Animator = preload("res://scripts/visuals/unit_animation.gd")
 const Mage = preload("res://scripts/visuals/pilots/mage_motion.gd")
 const MageProfile = preload("res://resources/visuals/units/mage.tres")
 
@@ -16,28 +17,60 @@ func _run() -> void:
 	for point: Vector2i in [Vector2i(184,223), Vector2i(134,493), Vector2i(197,495), Vector2i(223,320)]:
 		_check(original.get_pixelv(point).is_equal_approx(garment.get_pixelv(point)) and staff.get_pixelv(point).a == 0.0, "facial/cloth/foot pixel keeps original color and plane at %s" % point)
 
-	var straight := true
-	var socket := true
-	var grip_offset := Vector2(247,464) - Mage.INK.crystal_center
-	var rect: Rect2 = MageProfile.standee_rect()
-	for frame in Mage.CAST_END + 1:
-		var pose := Vector2i(1, frame)
-		var transform := Mage._staff_pose(Mage._joints(pose))
-		straight = straight and is_equal_approx((transform * Vector2(247,464)).distance_to(transform * Mage.INK.crystal_center), grip_offset.length()) and is_equal_approx(transform.determinant(), 1.0)
-		var progress := 0.28 * frame / Mage.CONTACT_FRAME if frame <= Mage.CONTACT_FRAME else 0.28 + 0.30 * (frame - Mage.CONTACT_FRAME) / (Mage.CAST_END - Mage.CONTACT_FRAME)
-		var expected := rect.position + (transform * Mage.INK.crystal_center) * rect.size / Mage.INK.canvas_size
-		socket = socket and Mage.staff_anchor(MageProfile, &"attack", 0, progress, 0.28, 0.58).is_equal_approx(expected)
-	_check(straight, "every cast pose keeps the unscaled crest-to-tassel length")
-	_check(socket, "charge and projectile socket stay on the painted crystal throughout the cast")
-	var rest := Mage.staff_anchor(MageProfile, &"attack", 0, 0, 0.28, 0.58)
-	var forward := Mage.staff_anchor(MageProfile, &"attack", 0, 0.28, 0.28, 0.58)
-	_check(forward.x > rest.x + 7.0 and Mage.staff_anchor(MageProfile, &"attack", 0, 0.58, 0.28, 0.58).is_equal_approx(rest), "crescent tips forward into contact and returns to its original rest anchor")
-	var leftstep := Mage._mesh(Vector2i(2,5))
-	var rightstep := Mage._mesh(Vector2i(2,15))
-	_check(leftstep == Mage._mesh(Vector2i(2,5)) and leftstep != rightstep, "both teams share the same cached immutable poses; opposite strides are distinct")
-	var first = leftstep.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var second = rightstep.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var rear_foot := 34 * Mage.POINTS_X + 9
-	var near_foot := 34 * Mage.POINTS_X + 14
-	_check(first[rear_foot].x > second[rear_foot].x + 20 and first[near_foot].x < second[near_foot].x - 20, "the two painted boots actually pass in opposite directions")
+	# Check the actual atlas texels at both ends of the weapon. The source gem
+	# and tassel travel as one rigid painting through every authored cast key.
+	var cast_image: Image = Mage.PLATES[Mage.Pose.CAST].get_image()
+	var keys := {0: 2.0, 3: -7.0, 6: -9.0, 9: 54.0, 11: 61.0, 13: 45.0, 17: 2.0}
+	var tassel_offset := Vector2(247, 464) - Mage.INK.crystal_center
+	for frame: int in keys:
+		var tip: Vector2 = Mage.CRYSTAL_TIPS[Mage.Pose.CAST][frame]
+		var tassel := tip + tassel_offset.rotated(deg_to_rad(keys[frame]))
+		var cell := Mage.region_for(frame)
+		_check(_matches_source(cast_image, cell, tip, original.get_pixel(357, 88)), "painted crystal is at the VFX socket in cast frame %d" % frame)
+		_check(_matches_source(cast_image, cell, tassel, original.get_pixel(247, 464)), "original tassel remains a rigid crest-to-tip distance in cast frame %d" % frame)
+
+	var hit := 0.28
+	var end := 0.58
+	_check(Mage._pose(&"attack", 0, hit - 0.00001, hit, end).y < Mage.CONTACT_FRAME, "windup cannot display the contact frame early")
+	_check(Mage._pose(&"attack", 0, hit, hit, end).y == Mage.CONTACT_FRAME, "actual damage releases the forward exposure")
+	var rest := Mage.staff_anchor(MageProfile, &"attack", 0, 0, hit, end)
+	var forward := Mage.staff_anchor(MageProfile, &"attack", 0, hit, hit, end)
+	_check(forward.x > rest.x + 7.0 and Mage.staff_anchor(MageProfile, &"attack", 0, end, hit, end).is_equal_approx(rest), "crescent reaches forward on contact and returns to the resting socket")
+	for pose in Mage.PLATES.size():
+		var sheet: Texture2D = Mage.PLATES[pose]
+		var last_frame: int = Mage.CRYSTAL_TIPS[pose].size() - 1
+		var cell := Mage.region_for(last_frame)
+		_check(Rect2i(Vector2i.ZERO, Vector2i(sheet.get_size())).encloses(cell), "clip %d includes the last registered exposure" % pose)
+	_check(Mage._pose(&"walk", 0, 0, hit, end) == Mage._pose(&"walk", 1.0, 0, hit, end), "walk wraps on the travelled-distance cycle")
+	_check(Mage._pose(&"die", 0, 0, hit, end).y == 0 and Mage._pose(&"die", Mage.DEPARTURE, 0, hit, end).y == 8, "kneeling exit uses the battle departure clock")
+
+	var foot := Vector2(610, 320)
+	var blue := Animator.actor_transform(MageProfile, foot, 1, 1.0, &"attack", 0)
+	var red := Animator.actor_transform(MageProfile, foot, -1, 1.0, &"attack", 0)
+	var blue_tip := blue * forward - foot
+	var red_tip := red * forward - foot
+	_check(is_equal_approx(blue_tip.x, -red_tip.x) and is_equal_approx(blue_tip.y, red_tip.y), "blue and red sockets mirror around the same registered footing")
+	var walk_image: Image = Mage.PLATES[Mage.Pose.WALK].get_image()
+	for frame in Mage.CRYSTAL_TIPS[Mage.Pose.WALK].size():
+		var cell := Mage.region_for(frame)
+		var lowest := -1
+		# Cut the tassel out of the measurement; only the boot zone is selected.
+		for y in range(227, 249):
+			for x in range(49, 138):
+				if walk_image.get_pixelv(cell.position + Vector2i(x, y)).a > 0.5:
+					lowest = y
+					break
+		_check(lowest == 240, "shoe contact stays on the same floor in walk drawing %d" % frame)
 	_finish()
+
+
+func _matches_source(sheet: Image, cell: Rect2i, registered: Vector2, source: Color) -> bool:
+	var local := Vector2i(((registered - Mage.SOURCE_ORIGIN) * Mage.PIXELS_PER_SOURCE_PIXEL).round())
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var pixel := cell.position + local + Vector2i(dx, dy)
+			if cell.has_point(pixel):
+				var ink := sheet.get_pixelv(pixel)
+				if ink.a > 0.88 and Vector3(ink.r - source.r, ink.g - source.g, ink.b - source.b).length() < 0.16:
+					return true
+	return false

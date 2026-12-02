@@ -42,12 +42,13 @@ func _measure(kind: int, side: int, remove_target: bool) -> void:
 	var distance := maxf(U.BODY_DIAMETER + 1, actor.stats.reach * 0.82)
 	var target := U.new(2, 1 - side, K.ARCHER, battle.unit_types[K.ARCHER],
 			actor.position + Vector2.RIGHT * facing * distance)
-	# Hold only the sparring partner still; isolate the actor's ordinary attack
-	# from the sharpshooter's separate periodic penetration clock.
+	# Hold the sparring partner still and isolate the ordinary attack from
+	# independently timed piercing shots and the captain's royal judgment.
 	target.stats = target.stats.duplicate() as BattleModel.Stats
 	target.stats.speed = 0
 	target.cooldown = 100
 	actor.skill_left = 100
+	actor.effects.judgment_left = 100
 	battle.units.assign([actor, target])
 	var profile := Animator.profile_for(actor.stats.id)
 	var label := "%s/%d/lost=%s" % [actor.stats.id, side, remove_target]

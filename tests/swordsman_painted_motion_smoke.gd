@@ -1,81 +1,92 @@
 extends "res://tests/smoke.gd"
-## Evaluate UV skinning at the same physical scale as the live 1920×1080 field.
+## Probe the same atlas, stance placement and blade transform as the battle renderer.
 const Motion := preload("res://scripts/visuals/pilots/swordsman_motion.gd")
 const Profile := preload("res://resources/visuals/units/swordsman.tres")
-const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
+const Stats := preload("res://resources/units/swordsman.tres")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
-const FRONT_SOLE := Vector2(309, 484)
-const REAR_SOLE := Vector2(142, 484)
 
 
 func _run() -> void:
-	var blue := Profile.standee_for(0)
-	var red := Profile.standee_for(1)
-	_check(blue != red and blue.get_size() == Motion.AUTHORED_SIZE and red.get_size() == blue.get_size(),
-			"registered blue and red paintings have the same UV layout")
-	_check(blue.resource_path.ends_with("/swordsman/formal.png") and red.resource_path.ends_with("/swordsman/formal_red.png"),
-			"both sides use the approved project-original identity")
-	var contact := Motion._contact_texture().get_image()
-	_check(contact.get_pixel(0,0).a == 0.0 and contact.detect_alpha() == Image.ALPHA_BLEND and contact.get_used_rect().has_area(),
-			"original contact texture has transparent, feathered and painted pixels")
-	for name in Motion.Rig.draw_order:
-		_check(name == &"torso" or Motion.Rig.regions[name].size() >= 3, "%s has a traced source region" % name)
-	for curve in [Motion.Rig.grip_degrees, Motion.Rig.body_degrees, Motion.Rig.free_arm_degrees, Motion.Rig.weight_x, Motion.Rig.scarf_degrees]:
-		_check(curve.size() == Motion.KEYS.size(), "each authored movement curve provides eight matching poses")
-
-	_check(Motion.frame_for(&"attack", 0, 17/60.0, 0.3, 0.65) == 3, "windup has not entered the contact pose")
-	_check(Motion.frame_for(&"attack", 0, 18/60.0, 0.3, 0.65) == 4, "pose five first reaches the contact point")
-	_check(Motion.frame_for(&"attack", 0, 39/60.0, 0.3, 0.65) == 7, "recovery completes at the original boundary")
-	for frame in 8:
-		var bones := Motion._bones(&"attack", frame)
-		var tip := Vector2(509,118)
-		var grip := Vector2(360,326)
-		var blade := Motion._skin_vertex(&"blade_arm", tip, bones)
-		var hand := Motion._skin_vertex(&"blade_arm", grip, bones)
-		_check(absf(blade.distance_to(hand) - tip.distance_to(grip)) < 0.001,
-				"blade and original gripping hand retain their separation at pose %d" % (frame + 1))
+	var blue: Image = Motion.BODY[0].get_image()
+	var red: Image = Motion.BODY[1].get_image()
+	_check(blue.get_size() == Vector2i(1792,896) and red.get_size() == blue.get_size(),
+			"both kingdoms load the four-row high-resolution drawing atlas")
+	_check(Profile.standee_for(0).get_size() == Vector2(520,496) and Profile.standee_for(1).get_size() == Vector2(520,496),
+			"both approved source paintings remain available")
+	var different := 0
+	for y in range(0, blue.get_height(), 13):
+		for x in range(0, blue.get_width(), 13):
+			if blue.get_pixel(x,y).is_equal_approx(red.get_pixel(x,y)):
+				continue
+			different += 1
+			if absf(blue.get_pixel(x,y).a - red.get_pixel(x,y).a) > 0.001:
+				_check(false, "team paint cannot change the outline")
+				_finish()
+				return
+	_check(different > 100, "registered team paint differs while sampled alpha remains identical")
+	for i in Motion.GRIPS.size():
+		var p: Vector2i = Vector2i((i % 8) * Motion.CELL + 1, floori(i / 8.0) * Motion.CELL + 1) + Vector2i(Motion.GRIPS[i] * 0.5)
+		_check(blue.get_pixelv(p).a > 0.85 and red.get_pixelv(p).a > 0.85, "grip %s is painted on each glove" % i)
+	var hit: float = Stats.attack_timing.hit_ratio
+	var end: float = Stats.attack_timing.follow_through_end_ratio
+	var contact_pose := Motion.attack_pose(hit, hit, end)
+	_check(Motion.body_frame(&"attack", 0, Motion.attack_pose(hit - 0.001, hit, end)) != 17, "blade has not reached the lunge before damage")
+	_check(Motion.body_frame(&"attack", 0, contact_pose) == 17 and is_equal_approx(contact_pose,4), "painted contact pose coincides with live impact")
+	_check(Motion.body_frame(&"attack", 0, Motion.attack_pose(end, hit, end)) == 0, "recovery reaches neutral on the model boundary")
+	var scale: float = Profile.standee_rect().size.y / Motion.FORMAL_HEIGHT * Motion.PAINT_TO_FORMAL
+	var grip := Motion.GRIP_IN_BLADE
+	var tip := Vector2(199,13)
+	var expected := grip.distance_to(tip) * scale / Motion.PAINT_TO_FORMAL
+	var rigid := true
+	var mirrors := true
+	for i in 101:
+		var phase := Motion.attack_pose(end * i / 100.0, hit, end)
+		var frame := Motion.body_frame(&"attack", 0, phase)
+		var origin := Motion.drawing_origin(Profile, frame, &"attack", 0, scale)
+		var tx := Motion.blade_transform(origin, Motion.GRIPS[frame], scale, Motion.weapon_angle(&"attack", 0, phase))
+		var point := tx * grip
+		rigid = rigid and point.distance_to(origin + Motion.GRIPS[frame] * scale) < 0.001
+		rigid = rigid and absf((tx * tip).distance_to(point) - expected) < 0.001
 		var a := Animator.actor_transform(Profile, Vector2.ZERO, 1, 1, &"attack", 0)
 		var b := Animator.actor_transform(Profile, Vector2.ZERO, -1, 1, &"attack", 0)
-		_check(is_equal_approx((a*hand).x, -(b*hand).x) and is_equal_approx((a*blade).y, (b*blade).y),
-				"facing mirrors hand and blade together at pose %d" % (frame + 1))
-	_test_gait()
-	var first := Motion._mesh(&"attack", 24)
-	var next := Motion._mesh(&"attack", 25)
-	_check(first == Motion._mesh(&"attack", 24) and first != next, "shared poses are cached independently")
-	var arrays := first.surface_get_arrays(0)
-	_check(arrays[Mesh.ARRAY_INDEX].size() >= 3 and arrays[Mesh.ARRAY_TEX_UV].size() == arrays[Mesh.ARRAY_VERTEX].size(),
-			"all submitted body triangles carry the painting UVs")
-	var valid := true
-	for p: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
-		valid = valid and p.is_finite() and p.x >= 0 and p.x <= 1 and p.y >= 0 and p.y <= 1
-	_check(valid, "no texture coordinate samples an adjacent sprite or an invalid source region")
-	_check(Animator.standee_tint(&"die", 0.63).a == 0, "the relaxed final pose fully fades at the existing lifetime")
+		mirrors = mirrors and is_equal_approx((a * (tx * tip)).x, -(b * (tx * tip)).x) and is_equal_approx((a * point).y, (b * point).y)
+	_check(rigid and mirrors, "101 actual swing samples retain rigid length, wrist attachment and mirrored registration")
+	_test_gait(blue, scale)
+	var unit := Animator.Unit.new(1, 0, 0, Stats, Vector2.ZERO)
+	unit.moving = true
+	unit.hurt_flash = 0.8
+	_check(Animator.action_for(unit) == &"hit", "a hit takes visual priority over ordinary movement")
+	unit.begin_attack(null, 1, Stats.interval)
+	_check(Animator.action_for(unit) == &"attack" and Animator.standee_tint(&"attack", 0, unit.hurt_flash) != Color.WHITE,
+			"a locked attack keeps its hit clock and still shows the received hit")
+	unit.hp = 0
+	_check(Animator.action_for(unit) == &"die", "defeat takes priority over the locked attack and flash")
+	_check(Motion.body_frame(&"idle",2.65,0) == 1 and Motion.body_frame(&"idle",1,0) == 21,
+			"eyes close briefly during a separate breathing exposure")
+	_check(Motion.body_frame(&"hit",0.04,0) == 18 and Motion.body_frame(&"die",0.34,0) == 19,
+			"armoured recoil and the final relaxed kneel use distinct drawings")
+	_check(Animator.standee_tint(&"die", 0.63).a == 0, "the last kneeling exposure fades at the existing lifetime")
 	_finish()
 
 
-func _test_gait() -> void:
-	var ratio := ViewScale.infantry_scale * Profile.standee_rect().size.y / Motion.AUTHORED_SIZE.y
-	for side in 2:
-		var key := &"front_thigh" if side == 0 else &"back_thigh"
-		var sole := FRONT_SOLE if side == 0 else REAR_SOLE
-		var offset := side * 0.5
-		var first := Motion._skin_vertex(key, sole, Motion._bones(&"walk", offset))
-		var drift := 0.0
-		var height_change := 0.0
-		for i in 301:
-			var phase := offset + 0.5 * i / 300.0
-			var index := Motion.frame_for(&"walk", phase, 0, 0.3, 0.65)
-			var sampled := float(index) / Motion.WALK_FRAMES
-			var foot := Motion._skin_vertex(key, sole, Motion._bones(&"walk", sampled))
-			var delta_x := (foot.x - first.x) * ratio + (phase - offset) * Profile.gait_cycle_distance
-			drift = maxf(drift, absf(delta_x))
-			height_change = maxf(height_change, absf(foot.y - first.y) * ratio)
-		_check(drift < 1.0 and height_change < 0.01, "foot %d remains planted during support, maximum drift %.2f px" % [side, drift])
-		var lifted := Motion._skin_vertex(key, sole, Motion._bones(&"walk", offset + 0.75))
-		_check((first.y - lifted.y) * ratio > 3.5, "foot %d clears the turf on its opposite support" % side)
-		var return_frame := Motion.frame_for(&"walk", offset + 1.0, 0, 0.3, 0.65)
-		_check(return_frame == Motion.frame_for(&"walk", offset, 0, 0.3, 0.65) and Profile.gait_cycle_distance == 56,
-				"the same foot touches down again after 56 world pixels")
-	var crossed := Motion._bones(&"walk", 0.5)
-	_check(Motion._skin_vertex(&"back_thigh", REAR_SOLE, crossed).x > Motion._skin_vertex(&"front_thigh", FRONT_SOLE, crossed).x + 25,
-			"the rear foot passes the front instead of both boots shuffling in place")
+func _test_gait(blue: Image, scale: float) -> void:
+	var steps := {}
+	var drift := 0.0
+	var baseline_error := 0.0
+	var support_painted := true
+	for i in 512:
+		var phase := i / 512.0
+		var frame := Motion.body_frame(&"walk", phase, 0)
+		steps[frame] = true
+		var foot := Motion.stance_foot(frame)
+		var src := Vector2i((frame % 8) * Motion.CELL + 1, floori(frame / 8.0) * Motion.CELL + 1) + Vector2i(foot * 0.5 - Vector2(0,1))
+		support_painted = support_painted and blue.get_pixelv(src).a > 0.5
+		var point := Motion.drawing_origin(Profile, frame, &"walk", phase, scale) + foot * scale
+		var visible := point * Motion.ViewScale.infantry_scale + Vector2(phase * Profile.gait_cycle_distance,0)
+		var target: float = Profile.gait_cycle_distance * (0.25 if phase < 0.5 else 0.75)
+		drift = maxf(drift, absf(visible.x - target))
+		baseline_error = maxf(baseline_error, absf(visible.y))
+	_check(steps.size() == 10 and steps.has(23) and steps.has(24), "ten walking exposures include both overlapping/alternate passing drawings")
+	_check(support_painted, "registered stance contacts lie on actual opaque boot pixels")
+	_check(drift < 0.001 and baseline_error < 0.001, "512 nominal-scale contact samples remain planted, max XY %.6f / %.6f" % [drift,baseline_error])
+	_check(Motion.body_frame(&"walk",0,0) == Motion.body_frame(&"walk",1,0), "traveled-distance phase closes the stride")

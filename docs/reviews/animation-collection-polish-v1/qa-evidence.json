@@ -1,0 +1,855 @@
+{
+  "base_commit": "80f9321518b84198ccc04de6dc34d97b2a9d2e69",
+  "stage": "stage-animation-collection-polish-v1",
+  "qa_role": "independent QA Lead",
+  "wyvern": {
+    "source_report_sha256": "eb05b35736889b0d465a4577a9dbf0c5f4d1a7fcd704a996b197d5ab44d362c8",
+    "independent_exit_code": 4,
+    "checks_match": true,
+    "matching_frame_sha256": 32,
+    "status": "fail",
+    "tool": {
+      "name": "sheet_qc.py",
+      "version": "0.6.0"
+    },
+    "params": {
+      "cycle": "none",
+      "facing": "right",
+      "game_pixel": 1.0,
+      "frames_per_row": 32,
+      "loop": true,
+      "alpha_threshold": 127,
+      "reference_frame": 0,
+      "head_frac": 0.35,
+      "torso_band": [
+        0.4,
+        0.6
+      ],
+      "torso_colors": [],
+      "near_colors": [],
+      "far_colors": [],
+      "colour_tolerance": 30.0,
+      "leg_band": 0.3
+    },
+    "checks": [
+      {
+        "id": "identity_head_ratio",
+        "status": "fail",
+        "value": {
+          "0": 1.02,
+          "1": 1.02,
+          "2": 0.959,
+          "3": 0.959,
+          "4": 1.02,
+          "5": 1.041,
+          "6": 1.061,
+          "7": 1.0,
+          "8": 1.061,
+          "9": 0.918,
+          "10": 0.959,
+          "11": 0.959,
+          "12": 0.959,
+          "13": 0.959,
+          "14": 0.918,
+          "15": 0.918,
+          "16": 0.918,
+          "17": 0.918,
+          "18": 0.918,
+          "19": 1.082,
+          "20": 1.082,
+          "21": 1.082,
+          "22": 0.918,
+          "23": 0.918,
+          "24": 0.918,
+          "25": 1.082,
+          "26": 1.0,
+          "27": 1.0,
+          "28": 1.082,
+          "29": 1.082,
+          "30": 1.041,
+          "31": 1.02
+        },
+        "threshold": [
+          0.95,
+          1.05
+        ],
+        "frames": [
+          6,
+          8,
+          9,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          28,
+          29
+        ],
+        "note": "head scale against the median frame (frame 0 template)"
+      },
+      {
+        "id": "identity_residual",
+        "status": "pass",
+        "value": {
+          "0": null,
+          "1": 0.29,
+          "2": 0.44,
+          "3": 0.45,
+          "4": 0.37,
+          "5": 0.21,
+          "6": 0.55,
+          "7": 0.78,
+          "8": 0.9,
+          "9": 1.03,
+          "10": 1.11,
+          "11": 1.08,
+          "12": 1.07,
+          "13": 1.07,
+          "14": 1.06,
+          "15": 1.07,
+          "16": 1.08,
+          "17": 1.09,
+          "18": 1.12,
+          "19": 1.1,
+          "20": 1.09,
+          "21": 1.06,
+          "22": 1.01,
+          "23": 0.98,
+          "24": 1.0,
+          "25": 1.03,
+          "26": 0.96,
+          "27": 0.89,
+          "28": 0.84,
+          "29": 0.73,
+          "30": 0.58,
+          "31": 0.33
+        },
+        "threshold": 1.5,
+        "frames": [],
+        "note": "head match residual over the median: face or costume drift"
+      },
+      {
+        "id": "near_duplicates",
+        "status": "warn",
+        "value": [
+          [
+            2,
+            3
+          ]
+        ],
+        "threshold": 0.95,
+        "note": "pairs with best-shift silhouette IoU at or above the threshold and similar colours"
+      },
+      {
+        "id": "phase_coverage",
+        "status": "skipped",
+        "value": null,
+        "threshold": null,
+        "note": "needs --cycle run or walk and an even frame count of at least 4"
+      },
+      {
+        "id": "leg_alternation",
+        "status": "skipped",
+        "value": null,
+        "threshold": null,
+        "note": "needs --cycle run or walk and an even frame count of at least 4"
+      },
+      {
+        "id": "torso_drift",
+        "status": "warn",
+        "value": 116.88,
+        "threshold": 2.0,
+        "method": "trunk",
+        "median_x": 207.3,
+        "note": "range of the torso x in game px; scale_frames --root-lock torso-x removes it"
+      },
+      {
+        "id": "row_baseline",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.5,
+        "baselines": {
+          "0": 375
+        },
+        "note": "ground line of each sheet row; scale_frames --row-baseline aligns them"
+      },
+      {
+        "id": "seam",
+        "status": "warn",
+        "value": 2.3,
+        "threshold": 1.5,
+        "transitions": [
+          [
+            7,
+            8
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ]
+        ],
+        "note": "largest frame-to-frame change over the median step; review these joins first"
+      }
+    ],
+    "first_pair": {
+      "pair": [
+        2,
+        3
+      ],
+      "iou_best_shift": 0.9621,
+      "best_shift_src_px": [
+        0,
+        0
+      ],
+      "colour_l1": 0.0073
+    },
+    "true_loop": {
+      "frames": 32,
+      "seam": 5.685361631583831,
+      "adjacent_median": 6.269004596815064,
+      "adjacent_p95": 13.474541018008951,
+      "adjacent_max": 14.314718395111958,
+      "seam_over_median": 0.9069002173761764,
+      "seam_over_p95": 0.4219336023383097,
+      "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first"
+    },
+    "original_capture_size": [
+      670,
+      410
+    ],
+    "frame_0_head_band": [
+      78,
+      53,
+      518,
+      159
+    ],
+    "landmark_patch_centers": {
+      "eye": [
+        417,
+        182
+      ],
+      "cheek": [
+        370,
+        149
+      ],
+      "gem": [
+        389,
+        260
+      ],
+      "snout": [
+        435,
+        193
+      ]
+    },
+    "landmarks": {
+      "eye-cheek": {
+        "range_matte_px": [
+          56.259,
+          58.225
+        ],
+        "frame0": 57.44
+      },
+      "snout-cheek": {
+        "range_matte_px": [
+          76.656,
+          79.703
+        ],
+        "frame0": 78.424
+      },
+      "chest_gem_x_matte_px": [
+        388.853,
+        388.999
+      ]
+    },
+    "frame_0_sha256": "72b373ad872971255cb3f06569cbc8e07067169b69dabbec71a0ad5ae1b3da65",
+    "review_grid_sha256": "f35b38644f7a2ad1579ba5ff0b7291b9fe179069522032a4edf9630230ac8d90"
+  },
+  "superseded_first_mage_walk": {
+    "atlas_uncompressed_rgba_sha256": "e2d66c61b28ccf85ce9c4bd2a3fa811b32d145436d8f3ddb570d2da49480d147",
+    "report_sha256": "6082a377ab6706b1ddec93095aab8accfa0ef03ad0927c9b7e8039c501edf11b",
+    "matched_tiles_before_rework": 8,
+    "status": "fail",
+    "tool": {
+      "name": "sheet_qc.py",
+      "version": "0.6.0"
+    },
+    "findings": [
+      {
+        "id": "identity_head_ratio",
+        "status": "fail",
+        "value": {
+          "0": 1.0,
+          "1": 1.0,
+          "2": 0.96,
+          "3": 0.98,
+          "4": 1.0,
+          "5": 1.04,
+          "6": 1.0,
+          "7": 1.06
+        },
+        "threshold": [
+          0.95,
+          1.05
+        ],
+        "frames": [
+          7
+        ],
+        "note": "head scale against the median frame (frame 0 template)"
+      },
+      {
+        "id": "identity_residual",
+        "status": "warn",
+        "value": {
+          "0": null,
+          "1": 0.63,
+          "2": 1.14,
+          "3": 0.93,
+          "4": 0.72,
+          "5": 1.42,
+          "6": 1.79,
+          "7": 1.0
+        },
+        "threshold": 1.5,
+        "frames": [
+          6
+        ],
+        "note": "head match residual over the median: face or costume drift"
+      },
+      {
+        "id": "leg_alternation",
+        "status": "fail",
+        "value": [
+          "near",
+          "near",
+          "near",
+          "near",
+          "near",
+          "near",
+          "near",
+          "near"
+        ],
+        "threshold": "lead differs between i and i+n/2",
+        "verdict": "duplicated half-cycle: the same leg leads in both halves",
+        "pairs": [
+          [
+            0,
+            4,
+            true
+          ],
+          [
+            1,
+            5,
+            true
+          ],
+          [
+            2,
+            6,
+            true
+          ],
+          [
+            3,
+            7,
+            true
+          ]
+        ],
+        "mode": "auto-luminance",
+        "near_leading": 8,
+        "unclear": 0,
+        "half_cycle": {
+          "pairs": [
+            {
+              "pair": [
+                0,
+                4
+              ],
+              "iou_best_shift": 0.8432
+            },
+            {
+              "pair": [
+                1,
+                5
+              ],
+              "iou_best_shift": 0.8389
+            },
+            {
+              "pair": [
+                2,
+                6
+              ],
+              "iou_best_shift": 0.7984
+            },
+            {
+              "pair": [
+                3,
+                7
+              ],
+              "iou_best_shift": 0.8251
+            }
+          ],
+          "adjacent_iou_median": 0.8303,
+          "half_cycle_iou_median": 0.832
+        },
+        "fix": "regenerate frames 4-7 with NEAR and FAR swapped (attach frames 0-3 and the guide)"
+      }
+    ],
+    "leg_pairs": {
+      "verdict": "duplicated half-cycle: the same leg leads in both halves",
+      "pairs": [
+        [
+          0,
+          4,
+          true
+        ],
+        [
+          1,
+          5,
+          true
+        ],
+        [
+          2,
+          6,
+          true
+        ],
+        [
+          3,
+          7,
+          true
+        ]
+      ],
+      "near_leading": 8,
+      "far_leading": 0,
+      "unclear": 0
+    }
+  },
+  "duel_trace_pairs": {
+    "film-swordsman": {
+      "candidate_sha256": "02d5dd7f3427d7ed3f68818ff344a58003d3b6907458cb88987265fc61d02536",
+      "baseline_sha256": "8c2b12cfa0c6c4b81cb5339fde116a80f50f9e1461665861c6e73f2821509d89",
+      "events_frames_equal": true,
+      "frames": 469,
+      "events": 64,
+      "first_windup_hit_hurt_death": [
+        238,
+        256,
+        253,
+        883
+      ]
+    },
+    "film-mage": {
+      "candidate_sha256": "c895cb93f5fe32beb643581e3ec72fbbb59a671002033da0b0b70ffa0ecfc501",
+      "baseline_sha256": "6f0962d388a0a2c315e849d6580e5a20b00755a0bceec7a8f00c2ca132c4f5db",
+      "events_frames_equal": true,
+      "frames": 300,
+      "events": 20,
+      "first_windup_hit_hurt_death": [
+        191,
+        233,
+        275,
+        545
+      ]
+    },
+    "film-wyvern": {
+      "candidate_sha256": "8c19b095ddd4ec3eb98380bb74e057caa5d0cd5f4dddddcdac3adf3ce715bb88",
+      "baseline_sha256": "8c19b095ddd4ec3eb98380bb74e057caa5d0cd5f4dddddcdac3adf3ce715bb88",
+      "events_frames_equal": true,
+      "frames": 363,
+      "events": 29,
+      "first_windup_hit_hurt_death": [
+        246,
+        267,
+        201,
+        671
+      ]
+    },
+    "detail-swordsman": {
+      "candidate_sha256": "02d5dd7f3427d7ed3f68818ff344a58003d3b6907458cb88987265fc61d02536",
+      "baseline_sha256": "8c2b12cfa0c6c4b81cb5339fde116a80f50f9e1461665861c6e73f2821509d89",
+      "events_frames_equal": true,
+      "frames": 469,
+      "events": 64,
+      "first_windup_hit_hurt_death": [
+        238,
+        256,
+        253,
+        883
+      ]
+    },
+    "detail-mage": {
+      "candidate_sha256": "c895cb93f5fe32beb643581e3ec72fbbb59a671002033da0b0b70ffa0ecfc501",
+      "baseline_sha256": "6f0962d388a0a2c315e849d6580e5a20b00755a0bceec7a8f00c2ca132c4f5db",
+      "events_frames_equal": true,
+      "frames": 300,
+      "events": 20,
+      "first_windup_hit_hurt_death": [
+        191,
+        233,
+        275,
+        545
+      ]
+    },
+    "detail-wyvern": {
+      "candidate_sha256": "8c19b095ddd4ec3eb98380bb74e057caa5d0cd5f4dddddcdac3adf3ce715bb88",
+      "baseline_sha256": "8c19b095ddd4ec3eb98380bb74e057caa5d0cd5f4dddddcdac3adf3ce715bb88",
+      "events_frames_equal": true,
+      "frames": 363,
+      "events": 29,
+      "first_windup_hit_hurt_death": [
+        246,
+        267,
+        201,
+        671
+      ]
+    },
+    "red-swordsman": {
+      "candidate_sha256": "9f06c147e3dc25c9d640038810ac6d3a46fc1eb74fa4797fca85ed699d0839db",
+      "baseline_sha256": "4475be67bb34f9b1d4332d25cf5b93fe41d9c9dad78f3026ad1a8405a8a72137",
+      "events_frames_equal": true,
+      "frames": 469,
+      "events": 64,
+      "first_windup_hit_hurt_death": [
+        238,
+        256,
+        253,
+        883
+      ]
+    },
+    "red-mage": {
+      "candidate_sha256": "b7a481d8df239b6bfdb10e90954e3170950620a56577fe25c65b17bf6e3e315a",
+      "baseline_sha256": "f5255ede8a67dd4262f6dae8db4d48e48245cd619b78e442fa723f0592d17729",
+      "events_frames_equal": true,
+      "frames": 300,
+      "events": 20,
+      "first_windup_hit_hurt_death": [
+        191,
+        233,
+        275,
+        545
+      ]
+    },
+    "red-wyvern": {
+      "candidate_sha256": "cfa45b221ce90c7f6e946ebc8a3ede1c674a02722d4270454fc609468dd7edd6",
+      "baseline_sha256": "cfa45b221ce90c7f6e946ebc8a3ede1c674a02722d4270454fc609468dd7edd6",
+      "events_frames_equal": true,
+      "frames": 363,
+      "events": 29,
+      "first_windup_hit_hurt_death": [
+        246,
+        267,
+        201,
+        671
+      ]
+    }
+  },
+  "screen_silhouette_tick82_width_height": {
+    "detail-swordsman": {
+      "detail-before": [
+        108,
+        104
+      ],
+      "detail-after": [
+        102,
+        107
+      ]
+    },
+    "detail-mage": {
+      "detail-before": [
+        85,
+        114
+      ],
+      "detail-after": [
+        81,
+        111
+      ]
+    },
+    "detail-wyvern": {
+      "detail-before": [
+        209,
+        115
+      ],
+      "detail-after": [
+        203,
+        120
+      ]
+    },
+    "red-swordsman": {
+      "red-before": [
+        109,
+        104
+      ],
+      "red-after": [
+        103,
+        107
+      ]
+    },
+    "red-mage": {
+      "red-before": [
+        86,
+        114
+      ],
+      "red-after": [
+        80,
+        111
+      ]
+    },
+    "red-wyvern": {
+      "red-before": [
+        209,
+        115
+      ],
+      "red-after": [
+        203,
+        120
+      ]
+    }
+  },
+  "other_production_ids": [
+    "archer",
+    "archmage",
+    "captain",
+    "catapult",
+    "crossbowman",
+    "dragon_king",
+    "elf_queen",
+    "fire_spirit",
+    "frost_giant",
+    "frost_mage",
+    "golem",
+    "griffin",
+    "knight",
+    "light_cavalry",
+    "magic_swordsman",
+    "phoenix",
+    "priest",
+    "sharpshooter",
+    "sky_warrior",
+    "spearman",
+    "star_cannon",
+    "star_queen",
+    "templar",
+    "thunder_giant",
+    "wuji_sword_immortal"
+  ],
+  "final_mage_walk": {
+    "atlas_file_sha256": "96fce204805063e7008dd5ad5d3a46ba4275a20e90d570435ed37d08731d3764",
+    "frame_hashes_and_tiles_match": 8,
+    "report_sha256": "a5fc66884a11db0827b159bbf8017e7e2b636d3efd5f66b8dff4b4b0ed2eaa30",
+    "status": "fail",
+    "checks": [
+      {
+        "id": "identity_head_ratio",
+        "status": "fail",
+        "value": {
+          "0": 1.0,
+          "1": 1.0,
+          "2": 0.96,
+          "3": 0.98,
+          "4": 1.0,
+          "5": 1.04,
+          "6": 1.0,
+          "7": 1.06
+        },
+        "threshold": [
+          0.95,
+          1.05
+        ],
+        "frames": [
+          7
+        ],
+        "note": "head scale against the median frame (frame 0 template)"
+      },
+      {
+        "id": "identity_residual",
+        "status": "warn",
+        "value": {
+          "0": null,
+          "1": 0.67,
+          "2": 1.14,
+          "3": 0.93,
+          "4": 0.72,
+          "5": 1.4,
+          "6": 1.74,
+          "7": 1.0
+        },
+        "threshold": 1.5,
+        "frames": [
+          6
+        ],
+        "note": "head match residual over the median: face or costume drift"
+      },
+      {
+        "id": "leg_alternation",
+        "status": "fail",
+        "value": [
+          "near",
+          "near",
+          "near",
+          "near",
+          "unclear",
+          "near",
+          "near",
+          "unclear"
+        ],
+        "threshold": "lead differs between i and i+n/2",
+        "verdict": "duplicated half-cycle: the same leg leads in both halves",
+        "pairs": [
+          [
+            1,
+            5,
+            true
+          ],
+          [
+            2,
+            6,
+            true
+          ]
+        ],
+        "mode": "auto-luminance",
+        "near_leading": 6,
+        "unclear": 2,
+        "half_cycle": {
+          "pairs": [
+            {
+              "pair": [
+                0,
+                4
+              ],
+              "iou_best_shift": 0.8519
+            },
+            {
+              "pair": [
+                1,
+                5
+              ],
+              "iou_best_shift": 0.787
+            },
+            {
+              "pair": [
+                2,
+                6
+              ],
+              "iou_best_shift": 0.7711
+            },
+            {
+              "pair": [
+                3,
+                7
+              ],
+              "iou_best_shift": 0.7747
+            }
+          ],
+          "adjacent_iou_median": 0.8521,
+          "half_cycle_iou_median": 0.7809
+        },
+        "fix": "regenerate frames 4-7 with NEAR and FAR swapped (attach frames 0-3 and the guide)"
+      },
+      {
+        "id": "seam",
+        "status": "warn",
+        "value": 1.58,
+        "threshold": 1.5,
+        "transitions": [
+          [
+            6,
+            7
+          ]
+        ],
+        "note": "largest frame-to-frame change over the median step; review these joins first"
+      }
+    ],
+    "leg_leads": {
+      "verdict": "duplicated half-cycle: the same leg leads in both halves",
+      "pairs": [
+        [
+          1,
+          5,
+          true
+        ],
+        [
+          2,
+          6,
+          true
+        ]
+      ],
+      "near_leading": 6,
+      "far_leading": 0,
+      "unclear": 2
+    },
+    "true_loop": {
+      "frames": 8,
+      "seam": 7.93706984947295,
+      "adjacent_median": 9.596948669648738,
+      "adjacent_p95": 13.589458362587067,
+      "adjacent_max": 13.823513337290127,
+      "seam_over_median": 0.8270409817419039,
+      "seam_over_p95": 0.584060794602703,
+      "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first"
+    },
+    "eye_span_by_frame_atlas_px": [
+      17.82,
+      17.619,
+      17.588,
+      17.514,
+      17.764,
+      17.76,
+      17.612,
+      17.348
+    ]
+  },
+  "covered_game_files_sha256": {
+    "scripts/combat/battle_figures.gd": "d6a767692a874cd85ff55c3502acb4f216feb7ba2a4cbc84cf29a202638d56c9",
+    "scripts/visuals/unit_animation.gd": "4e69a50fbaf351af6cbd4c7cf0e1fbdd6403ab29bf9f3653a14a415ccf8fd373",
+    "scripts/visuals/pilots/mage_motion.gd": "e3749713b1b49f38662f702e7ff2da460c15ad26321092de71a8c169b0f2d33a",
+    "scripts/visuals/pilots/swordsman_motion.gd": "76bbfbf0b3778bdd7128185c2c9f62b0d718e5dffec6c03fd485f0e66cef0d82",
+    "scripts/visuals/legendary_age/wyvern_flight.gd": "03d4a7dfc82efd9265dd34d83cb78a1d5473624d9374db1c8603ffe9a15bc153",
+    "assets/art/animation/legendary_sky/wyvern_flight_planes.png": "3ddd574f3573979662128798b1225f5ddc6b7fc6b0a9dc0ca424e8136b4dfb6f"
+  },
+  "final_swordsman_body_conversion": {
+    "blue": {
+      "release_asset": "assets/art/units/swordsman/painted_motion/body_blue.png",
+      "release_png_sha256": "95016545f3ff0b874150cfd0986730720ef6a95c46f00bb931bb9c32c99b023f",
+      "captured_webp_file_sha256": "e0e889ac2b7ea3d21fae4f098c76d3dfbf2dba316cf99c76b9b7a7c9e0c0d579",
+      "pillow_rgba8_sha256_in_both": "d23f318f4d07fd2fb4fb71316962436717aa0449b6b2a27cc7a7fc150e7134b3",
+      "source_size": [
+        1792,
+        896
+      ],
+      "godot_import_decoded_sha256_in_both": "10f8933eef94a01b2a48209dfe881cb2689cc58845b2edf354b7ddff9a124acc",
+      "godot_identical_cells": 25
+    },
+    "red": {
+      "release_asset": "assets/art/units/swordsman/painted_motion/body_red.png",
+      "release_png_sha256": "63c94bc97116d6eb0dc34fe52aac9610d429af2ab8cb786929fbfdaa54fc032c",
+      "captured_webp_file_sha256": "5a642621a1ad50d225104db32c6f9f05c3a88a16249c67e9d1304b012f292a71",
+      "pillow_rgba8_sha256_in_both": "ed4e6017e500246e82fc014f33ec8cec1060352feb356abb73103b44e01b3e31",
+      "source_size": [
+        1792,
+        896
+      ],
+      "godot_import_decoded_sha256_in_both": "b04f57c302de3dd097ed1096412af4151a97da532935e85227a87b2d4957c4c1",
+      "godot_identical_cells": 25
+    }
+  }
+}

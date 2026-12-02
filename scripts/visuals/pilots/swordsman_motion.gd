@@ -1,26 +1,43 @@
 extends Resource
-## Source-pixel cutout rig. One cached, UV-mapped triangle mesh per sampled pose.
-## A second instance or the red kingdom reuses the mesh with its own formal PNG.
-const Rig = preload("res://resources/visuals/pilots/swordsman_cutout.tres")
-const Clip = preload("res://scripts/combat/attack_clip.gd")
-const AUTHORED_SIZE := Vector2(520, 496)
+## Hand-painted exposure sheet. The weapon keeps its own rigid transform around
+## the fist registered on each drawing. Both teams share timing and registration.
+const StrikeInk := preload("res://scripts/visuals/pilots/painted_strikes.gd")
+const Clip := preload("res://scripts/combat/attack_clip.gd")
+const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
+const BODY := [
+	preload("res://assets/art/units/swordsman/painted_motion/body_blue.png"),
+	preload("res://assets/art/units/swordsman/painted_motion/body_red.png")
+]
+const BLADE := [
+	preload("res://assets/art/units/swordsman/painted_motion/blade_blue.png"),
+	preload("res://assets/art/units/swordsman/painted_motion/blade_red.png")
+]
 const KEYS: Array[float] = [0.0, 6.0, 12.0, 16.0, 18.0, 24.0, 33.0, 39.0]
 const HIT_KEY := 4
-## The frontal artwork spans 56 logical pixels at 1.9575x view zoom.
-## A 56-world-pixel cycle moves the planted sole 28 world pixels in body space.
-const STEP_AMPLITUDE := 63.3464
-const MESH_ROWS := {&"idle": 0, &"walk": 1, &"attack": 2, &"hit": 3, &"die": 4}
-const WALK_FRAMES := 64
-const IDLE_FRAMES := 36
-const END_FRAMES := 24
-static var _pieces: Dictionary = {}
-static var _meshes: Dictionary = {}
-static var _surface_uv := PackedVector2Array()
-static var _surface_indices := PackedInt32Array()
-static var _surface_parts: Dictionary = {}
-static var _impact_mesh: ArrayMesh
-static var _contact: Texture2D
-static var _contact_path := ""
+const ATTACK_BODY := [0, 2, 3, 16, 17, 5, 6, 0]
+const ATTACK_ANGLE := [0.0, -25.0, -54.0, -64.0, 43.0, 68.0, 20.0, 0.0]
+const STEP_ANGLE := [6.0, 1.0, -5.0, -2.0, 4.0, -1.0, -8.0, -3.0, 6.0]
+const PAINT_TO_FORMAL := 1.13
+const FORMAL_HEIGHT := 496.0
+const CELL := 224
+const DRAWING := 444.0
+const GRIP_IN_BLADE := Vector2(46,221)
+# Coordinates in the untrimmed drawings. The whole hilt, guard and tip retain
+# the same mutual distances in every exposure, including reverse-facing attacks.
+const GRIPS := [
+	Vector2(326,273), Vector2(326,273), Vector2(333,236), Vector2(355,177),
+	Vector2(359,193), Vector2(387,292), Vector2(332,219), Vector2(334,263),
+	Vector2(320,264), Vector2(321,269), Vector2(324,258), Vector2(327,249),
+	Vector2(326,251), Vector2(340,259), Vector2(333,245), Vector2(335,239),
+	Vector2(327,132), Vector2(380,224), Vector2(308,214), Vector2(306,305),
+	Vector2(326,271), Vector2(326,269), Vector2(326,271), Vector2(324,258), Vector2(333,245)
+]
+const HEELS := [
+	Vector2(271,434), Vector2(246,430), Vector2(205,426), Vector2(148,425),
+	Vector2(272,435), Vector2(250,426), Vector2(208,428), Vector2(153,426)
+]
+const GROUND_Y := [429,429,428,430,427,427,427,427,434,430,426,425,435,426,428,426,427,427,427,427,429,429,429,426,428]
+static var _blade_mesh: ArrayMesh
 
 
 static func attack_pose(progress: float, hit: float, end: float) -> float:
@@ -28,252 +45,104 @@ static func attack_pose(progress: float, hit: float, end: float) -> float:
 
 
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, end: float, _stride := 0.0) -> int:
-	match action:
-		&"attack": return floori(attack_pose(progress, hit, end))
-		&"walk", &"charge": return floori(fposmod(elapsed, 1.0) * WALK_FRAMES)
-		&"idle": return floori(fposmod(elapsed / 2.4, 1.0) * IDLE_FRAMES)
-		&"hit": return roundi(clampf(elapsed / 0.28, 0.0, 1.0) * END_FRAMES)
-		&"die": return roundi(clampf(elapsed / 0.63, 0.0, 1.0) * END_FRAMES)
-	return 0
+	if action == &"attack":
+		return floori(attack_pose(progress, hit, end))
+	return body_frame(action, elapsed, 0.0)
 
 
-static func _joint(point: Vector2, degrees: float) -> Transform2D:
-	var rotation := Transform2D(deg_to_rad(degrees), Vector2.ZERO)
-	rotation.origin = point - rotation * point
-	return rotation
-
-
-static func _position(offset: Vector2) -> Transform2D:
-	return Transform2D(0.0, offset)
-
-
-static func _part_values(values: PackedFloat32Array, at: float) -> float:
-	var first := clampi(int(at), 0, values.size() - 1)
-	return lerpf(values[first], values[mini(first + 1, values.size() - 1)], smoothstep(0.0, 1.0, at - first))
-
-
-## Analytical two-link IK in the plane of the original painting. The boot pivots
-## at the ankle independently to keep its sole flat through the support phase.
-static func _leg(bones: Dictionary, front: bool, root: Vector2, sole_offset: Vector2, roll: float) -> void:
-	var key := "front_" if front else "back_"
-	var hip := Vector2(274, 371) if front else Vector2(202, 370)
-	var knee := Vector2(302, 408) if front else Vector2(183, 410)
-	var ankle := Vector2(295, 460) if front else Vector2(142, 461)
-	var sole := Vector2(309, 484) if front else Vector2(142, 484)
-	var rest_upper := knee - hip
-	var rest_lower := ankle - knee
-	var destination := ankle + sole_offset
-	var boot_rotation := _joint(sole + sole_offset, roll)
-	destination = boot_rotation * destination
-	var hip_now := hip + root
-	var distance := clampf(hip_now.distance_to(destination), absf(rest_upper.length() - rest_lower.length()) + 0.01, rest_upper.length() + rest_lower.length() - 0.01)
-	var direction := (destination - hip_now).normalized()
-	# Both knees bend toward the facing direction.
-	var axis := (rest_upper.length_squared() - rest_lower.length_squared() + distance * distance) / (2.0 * distance)
-	var height := sqrt(maxf(0.0, rest_upper.length_squared() - axis * axis))
-	var normal := Vector2(direction.y, -direction.x)
-	var new_knee := hip_now + direction * axis + normal * height
-	var new_ankle := hip_now + direction * distance
-	var upper := _position(root) * _joint(hip, rad_to_deg(rest_upper.angle_to(new_knee - hip_now)))
-	var lower := _position(new_knee - knee) * _joint(knee, rad_to_deg(rest_lower.angle_to(new_ankle - new_knee)))
-	var boot := _position(new_ankle - ankle) * _joint(ankle, roll)
-	bones[StringName(key + "thigh")] = upper
-	bones[StringName(key + "shin")] = lower
-	bones[StringName(key + "boot")] = boot
-
-
-static func _step(phase: float) -> Vector3:
-	# Cubic swing and linear stance. The planted boot travels backwards in body
-	# space while the simulation advances the whole actor across the field.
-	var p := fposmod(phase, 1.0)
-	if p < 0.5:
-		var time := p * 2.0
-		return Vector3(lerpf(STEP_AMPLITUDE, -STEP_AMPLITUDE, time), 0, 0)
-	var swing := (p - 0.5) * 2.0
-	return Vector3(lerpf(-STEP_AMPLITUDE, STEP_AMPLITUDE, smoothstep(0.0, 1.0, swing)), -18.0 * sin(PI * swing), -7.0 * sin(TAU * swing))
-
-
-static func _bones(action: StringName, phase: float) -> Dictionary:
-	var root := Vector2.ZERO
-	var tilt := 0.0
-	var head := 0.0
-	var sword := 0.0
-	var arm := 0.0
-	var wrist := 0.0
-	var cloth := 0.0
-	var front := Vector3.ZERO
-	var back := Vector3.ZERO
+static func body_frame(action: StringName, elapsed: float, pose: float) -> int:
 	match action:
 		&"walk", &"charge":
-			var wave := sin(TAU * phase)
-			root = Vector2(1.7 * wave, 15.6 + 2.2 * cos(TAU * phase * 2.0))
-			tilt = 1.2 + 0.6 * wave
-			head = -0.7 - 0.6 * wave
-			sword = 8.0 * wave
-			arm = -11.0 * wave
-			wrist = 3.0 * wave
-			cloth = 1.5 + 2.8 * sin(TAU * phase - 0.7)
-			front = _step(phase)
-			back = _step(phase + 0.5)
-			# Neutral stance in the source is deliberately wider than a walking stance.
-			front.x -= 21.0
-			back.x += 60.0
+			# Interleave the two passing drawings. The far boot goes behind the
+			# supporting shin on one crossing and in front on the opposite one.
+			var phase := fposmod(elapsed, 1.0)
+			if phase >= 0.1875 and phase < 0.25:
+				return 23
+			if phase >= 0.6875 and phase < 0.75:
+				return 24
+			return 8 + floori(phase * 8.0)
 		&"attack":
-			sword = _part_values(Rig.grip_degrees, phase)
-			tilt = _part_values(Rig.body_degrees, phase)
-			root = Vector2(_part_values(Rig.weight_x, phase), absf(tilt) * 0.8)
-			head = -tilt * 0.6
-			arm = _part_values(Rig.free_arm_degrees, phase)
-			cloth = _part_values(Rig.scarf_degrees, phase)
+			# One passing drawing between the held overhead pose and contact.
+			if pose >= 3.48 and pose < HIT_KEY:
+				return 4
+			return ATTACK_BODY[clampi(floori(pose), 0, ATTACK_BODY.size() - 1)]
 		&"hit":
-			var recoil := sin(PI * pow(phase, 0.58))
-			root = Vector2(-3.0, 3.0) * recoil
-			tilt = -3.8 * recoil
-			head = -1.6 * recoil
-			sword = -13.0 * recoil
-			arm = -10.0 * recoil
-			cloth = 4.0 * recoil
+			if elapsed < 0.095:
+				return 18
+			return 2 if elapsed < 0.21 else 0
 		&"die":
-			var ease := smoothstep(0.0, 0.8, phase)
-			root = Vector2(-3.0, 12.0) * ease
-			tilt = 3.0 * ease
-			head = 5.0 * ease
-			sword = 18.0 * ease
-			arm = -7.0 * ease
-			cloth = -2.0 * ease
+			if elapsed < 0.09:
+				return 18
+			return 7 if elapsed < 0.25 else 19
 		_:
-			var breath := sin(TAU * phase)
-			root = Vector2(0.5 * breath, 1.5 + 1.4 * breath)
-			tilt = 0.35 * breath
-			head = -0.7 * breath
-			sword = 1.35 * breath
-			arm = -0.9 * breath
-			cloth = 1.4 * sin(TAU * phase - 0.5)
-	var torso := _position(root) * _joint(Vector2(241, 367), tilt)
-	var left := torso * _joint(Vector2(182, 251), arm)
-	var bones := {
-		&"torso": torso,
-		&"head": torso * _joint(Vector2(240, 234), head),
-		&"blade_arm": torso * _joint(Vector2(286, 293), sword),
-		&"left_arm": left,
-		&"gauntlet": left * _joint(Vector2(148, 303), wrist),
-		&"scarf": torso * _joint(Vector2(149, 254), cloth)
-	}
-	_leg(bones, false, root, Vector2(back.x, back.y), back.z)
-	_leg(bones, true, root, Vector2(front.x, front.y), front.z)
-	return bones
+			var breath := fposmod(elapsed, 2.8)
+			if breath >= 2.61 and breath < 2.71:
+				return 1
+			if breath < 0.38 or breath >= 2.15:
+				return 0
+			if breath < 0.82:
+				return 20
+			return 21 if breath < 1.45 else 22
 
 
-static func _split_painting() -> void:
-	var bounds := PackedVector2Array([Vector2.ZERO, Vector2(AUTHORED_SIZE.x, 0), AUTHORED_SIZE, Vector2(0, AUTHORED_SIZE.y)])
-	var uncut: Array[PackedVector2Array] = [bounds]
-	for name in Rig.cut_order:
-		var layer: Array[PackedVector2Array] = []
-		var rest: Array[PackedVector2Array] = []
-		for piece in uncut:
-			layer.append_array(Geometry2D.intersect_polygons(piece, Rig.regions[name]))
-			rest.append_array(Geometry2D.clip_polygons(piece, Rig.regions[name]))
-		_pieces[name] = layer
-		uncut = rest
-	_pieces[&"torso"] = uncut
-	_prepare_surfaces()
+static func _angle_between(values: Array, phase: float) -> float:
+	var i := clampi(floori(phase), 0, values.size() - 1)
+	return lerpf(values[i], values[mini(i + 1, values.size() - 1)], smoothstep(0, 1, phase - i))
 
 
-static func _append_face(name: StringName, part: PackedVector2Array) -> void:
-	var tris := Geometry2D.triangulate_polygon(part)
-	if tris.is_empty():
-		return
-	var first := _surface_uv.size()
-	for index in tris:
-		_surface_indices.append(first + index)
-	for point in part:
-		_surface_parts[name].append(point)
-		_surface_uv.append(point / AUTHORED_SIZE)
-
-
-static func _prepare_surfaces() -> void:
-	# Immutable UV coordinates and triangulation are built once for both teams.
-	# The legs form continuous skins across greaves and boot cuffs. Slice only
-	# the moving joints; the face, blade and grip remain rigid painted islands.
-	for name in Rig.draw_order:
-		_surface_parts[name] = []
-		for polygon: PackedVector2Array in _pieces[name]:
-			if name not in [&"back_thigh", &"front_thigh", &"blade_arm"]:
-				_append_face(name, polygon)
-				continue
-			var edges: Array = [0, 374, 387, 398, 406, 414, 424, 440, 447, 455, 464, 477, 496]
-			if name == &"blade_arm":
-				edges = [0, 273, 283, 291, 300, 310, 320, 333, 496]
-			for band in range(edges.size() - 1):
-				# Embedded joints need extra points along X too; otherwise one
-				# wide triangle can pull a distant blade edge across the shoulder.
-				var span: Array = [0, 520]
-				if name == &"blade_arm":
-					span = [0, 279, 286, 295, 304, 314, 323, 352, 520]
-				for column in range(span.size() - 1):
-					var band_rect := PackedVector2Array([Vector2(span[column], edges[band]), Vector2(span[column + 1], edges[band]), Vector2(span[column + 1], edges[band + 1]), Vector2(span[column], edges[band + 1])])
-					for patch in Geometry2D.intersect_polygons(polygon, band_rect):
-						_append_face(name, patch)
-
-
-static func _skin_vertex(name: StringName, p: Vector2, bones: Dictionary) -> Vector2:
-	var bone: Transform2D = bones[name]
-	if name == &"blade_arm":
-		var weight := smoothstep(285.0, 319.0, p.x)
-		return (bones[&"torso"] * p).lerp(bone * p, weight)
-	if name != &"back_thigh" and name != &"front_thigh":
-		return bone * p
-	var front := name == &"front_thigh"
-	var shin: Transform2D = bones[&"front_shin" if front else &"back_shin"]
-	var boot: Transform2D = bones[&"front_boot" if front else &"back_boot"]
-	var torso: Transform2D = bones[&"torso"]
-	var skinned := (torso * p).lerp(bone * p, smoothstep(376.0, 400.0, p.y))
-	skinned = skinned.lerp(shin * p, smoothstep(402.0, 423.0, p.y))
-	return skinned.lerp(boot * p, smoothstep(442.0, 462.0, p.y))
-
-
-
-static func _mesh(action: StringName, frame: int) -> ArrayMesh:
-	var key := Vector2i(MESH_ROWS[action], frame)
-	if _meshes.has(key):
-		return _meshes[key]
-	if _pieces.is_empty():
-		_split_painting()
-	var phase := float(frame) / END_FRAMES
+static func weapon_angle(action: StringName, elapsed: float, pose: float) -> float:
 	match action:
-		&"idle": phase = float(frame) / IDLE_FRAMES
-		&"walk": phase = float(frame) / WALK_FRAMES
-		&"attack": phase = float(frame) / 6.0
-	var bones := _bones(action, phase)
-	var vertices := PackedVector2Array()
-	for name in Rig.draw_order:
-		for p: Vector2 in _surface_parts[name]:
-			vertices.append(_skin_vertex(name, p, bones))
-	var surface := []
-	surface.resize(Mesh.ARRAY_MAX)
-	surface[Mesh.ARRAY_VERTEX] = vertices
-	surface[Mesh.ARRAY_TEX_UV] = _surface_uv
-	surface[Mesh.ARRAY_INDEX] = _surface_indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
-	_meshes[key] = mesh
-	return mesh
+		&"walk", &"charge": return _angle_between(STEP_ANGLE, fposmod(elapsed, 1.0) * 8.0)
+		&"attack": return _angle_between(ATTACK_ANGLE, pose)
+		&"hit": return lerpf(12.0, 0.0, smoothstep(0.06, 0.28, elapsed))
+		&"die": return lerpf(7.0, 52.0, smoothstep(0.075, 0.38, elapsed))
+	return 2.3 * sin(TAU * elapsed / 2.8)
+
+
+static func drawing_origin(profile: Resource, frame: int, action: StringName, elapsed: float, scale: float) -> Vector2:
+	if action in [&"walk", &"charge"]:
+		# The stance foot travels backwards in body coordinates by exactly the
+		# distance the live actor advances. The painted swing foot is unconstrained.
+		var distance: float = (0.25 - fposmod(elapsed, 0.5)) * profile.gait_cycle_distance / ViewScale.infantry_scale
+		return Vector2(distance, 0) - stance_foot(frame) * scale
+	return -Vector2(211.0, GROUND_Y[frame]) * scale
+
+
+static func stance_foot(frame: int) -> Vector2:
+	if frame == 23:
+		return HEELS[2]
+	if frame == 24:
+		return HEELS[6]
+	return HEELS[frame - 8]
+
+
+static func blade_transform(origin: Vector2, grip: Vector2, scale: float, degrees: float) -> Transform2D:
+	var tx := Transform2D(deg_to_rad(degrees), Vector2.ONE * scale / PAINT_TO_FORMAL, 0.0, origin + grip * scale)
+	tx.origin -= tx.basis_xform(GRIP_IN_BLADE)
+	return tx
 
 
 static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action: StringName,
-		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, stride: float, tint: Color) -> bool:
-	var texture: Texture2D = profile.standee_for(side)
-	if not texture or texture.get_size() != AUTHORED_SIZE:
+		elapsed: float, progress: float, hit_ratio: float, end_ratio: float, _stride: float, tint: Color) -> bool:
+	if action not in [&"idle", &"walk", &"charge", &"attack", &"hit", &"die"]:
 		return false
-	if action not in [&"idle", &"walk", &"attack", &"hit", &"die", &"charge"]:
-		return false
-	var frame := frame_for(action, elapsed, progress, hit_ratio, end_ratio, stride)
-	if action == &"attack":
-		frame = floori(attack_pose(progress, hit_ratio, end_ratio) * 6.0 + 0.000001)
-	var rect: Rect2 = profile.standee_rect()
-	var ratio := rect.size.y / AUTHORED_SIZE.y
-	var layout := Transform2D(0.0, Vector2.ONE * ratio, 0.0, rect.position)
-	canvas.draw_mesh(_mesh(&"walk" if action == &"charge" else action, frame), texture, layout, tint)
+	var pose := attack_pose(progress, hit_ratio, end_ratio) if action == &"attack" else 0.0
+	var frame := body_frame(action, elapsed, pose)
+	var scale: float = profile.standee_rect().size.y / FORMAL_HEIGHT * PAINT_TO_FORMAL
+	var origin := drawing_origin(profile, frame, action, elapsed, scale)
+	var region := Rect2(Vector2((frame % 8) * CELL + 1, floori(frame / 8.0) * CELL + 1), Vector2(222,222))
+	var texture: Texture2D = BODY[side]
+	canvas.draw_texture_rect_region(texture, Rect2(origin, Vector2.ONE * DRAWING * scale), region, tint)
+	if _blade_mesh == null:
+		_blade_mesh = _quad(BLADE[0].get_size(), Vector2.ZERO)
+	var hand: Vector2 = GRIPS[frame]
+	var tx := blade_transform(origin, hand, scale, weapon_angle(action, elapsed, pose))
+	canvas.draw_mesh(_blade_mesh, BLADE[side], tx, tint)
+	# The fingers sit in front of the hilt even on the overhead stroke. Using
+	# the very same registered pixels avoids a second, drifting hand or wrist.
+	var fingers := Rect2(hand - Vector2(29,23), Vector2(52,44))
+	canvas.draw_texture_rect_region(texture, Rect2(origin + fingers.position * scale, fingers.size * scale),
+			Rect2(region.position + fingers.position * 0.5, fingers.size * 0.5), tint)
 	return true
 
 
@@ -281,29 +150,8 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 ## from the model's event; it has no collision, callbacks or second damage clock.
 static func draw_impact(canvas: CanvasItem, start: Vector2, end: Vector2, age: float,
 		duration: float, _radius: float, depth_scale := 1.0, quality := 1) -> void:
-	if duration <= 0 or age < 0 or age >= duration:
-		return
-	var glint := _contact_texture()
-	if not glint:
-		return
-	var t := clampf(age / duration, 0, 1)
-	var scale := lerpf(0.17, 0.27, ease(t, 0.4)) * depth_scale
-	if quality == 0:
-		scale *= 0.84
-	var local := Vector2(-0.22, -0.74) * glint.get_size()
-	if _impact_mesh == null:
-		_impact_mesh = _quad(glint.get_size(), local)
-	var facing := -1.0 if end.x < start.x else 1.0
-	var transform := Transform2D(0, Vector2(facing * scale, scale), 0.0, end)
-	canvas.draw_mesh(_impact_mesh, glint, transform, Color(1, 1, 1, 1.0 - smoothstep(0.18, 1.0, t)))
-
-
-static func _contact_texture() -> Texture2D:
-	if _contact_path != Rig.contact_texture_path:
-		_contact_path = Rig.contact_texture_path
-		_contact = load(_contact_path) as Texture2D if ResourceLoader.exists(_contact_path) else null
-		_impact_mesh = null
-	return _contact
+	if age >= 0.0 and age < duration:
+		StrikeInk.steel(canvas, start, end, age / duration, depth_scale, quality)
 
 
 static func _quad(size: Vector2, offset: Vector2) -> ArrayMesh:

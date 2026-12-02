@@ -71,6 +71,8 @@ class ActorState:
 	var last_position := Vector2.ZERO
 	var gait_distance := 0.0
 	var gait_cycles := 0.0
+	var recoil := Vector2.ZERO
+	var contact_time := -INF
 
 
 class HeroArrival:
@@ -356,6 +358,24 @@ func _body_foot(unit: Unit) -> Vector2:
 	return _ground_foot(unit) + (unit.visual_position() - unit.position) + descent
 
 
+func _recoil_offset(unit: Unit, state: ActorState) -> Vector2:
+	var age := _clock - state.contact_time
+	if age >= 0.16 or unit.hurt_flash <= 0.0 or unit.is_attacking():
+		return Vector2.ZERO
+	# Short yield, slower recovery. The planted shadow and the world-space
+	# contact point stay fixed even when the painted figure yields to a blow.
+	return state.recoil * smoothstep(0.0, 0.035, age) * (1.0 - smoothstep(0.035, 0.16, age))
+
+
+func _remember_contact(victim: Unit, origin: Vector2) -> void:
+	if victim.stats.id not in [&"swordsman", &"mage", &"wyvern"]:
+		return
+	var direction := origin.direction_to(victim.visual_position())
+	var state := _state_for(victim)
+	state.recoil = direction * Vector2(4.0, 2.5)
+	state.contact_time = _clock
+
+
 func _on_removed(unit: Unit) -> void:
 	var stage := hero_presentation(unit)
 	if stage:
@@ -444,6 +464,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var anchor := body * weapon_point
 	var victim := _at_position(target, 1 - side)
 	if victim:
+		_remember_contact(victim, origin)
 		if motion:
 			_state_for(victim).painted_contact_until = _clock + Animator.action_duration(&"hit")
 		# An unsuccessful weaker chill does not replace the paint on an existing slow.
@@ -469,6 +490,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 func _on_sword_landed(shot: Simulation.SwordFlight.Shot) -> void:
 	var point := _sword_destination(shot)
 	if shot.target:
+		_remember_contact(shot.target, shot.start)
 		_state_for(shot.target).painted_contact_until = _clock + Animator.action_duration(&"hit")
 	_effects.append(VisualEffect.new(Effect.SWORD_CONTACT, shot.side, point, point, 0.19))
 	queue_redraw()
@@ -798,7 +820,7 @@ func _draw_unit(unit: Unit) -> void:
 		elapsed = state.gait_cycles
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
 	var body_foot := foot - Vector2(0, bob)
-	var body := battle_body_transform(profile, body_foot, facing, zoom, state.action, elapsed, state.skill)
+	var body := battle_body_transform(profile, body_foot + _recoil_offset(unit, state), facing, zoom, state.action, elapsed, state.skill)
 	draw_set_transform_matrix(body)
 	var stride := state.gait_cycles if timing and timing.move_during_swing and state.gait_distance > 0 else swing * 3.5
 	var local_aim := Vector2.INF
