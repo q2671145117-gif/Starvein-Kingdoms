@@ -5,6 +5,7 @@ const EraArt = preload("res://scripts/combat/kingdom_eras.gd")
 const PlayGuide := preload("res://scripts/ui/play_guide.gd")
 const QuestionPanel = preload("res://scripts/math/question_panel.gd")
 const MatchResults := preload("res://scripts/combat/match_results.gd")
+const CombatText := preload("res://scripts/visuals/combat_text.gd")
 const BattleAudio := preload("res://scripts/audio/battle_audio.gd")
 signal guide_voice_requested(side: int, text: String)
 signal reminder_voice_requested(side: int, text: String)
@@ -24,6 +25,7 @@ var _guides: Array[PlayGuide] = []
 var model: Simulation
 var _results := MatchResults.new()
 var _audio := BattleAudio.new()
+var _combat_text := CombatText.new()
 @onready var panels: Array[QuestionPanel] = [$Questions/BlueQuestion, $Questions/RedQuestion]
 var _last_health: Array[int] = []
 var _last_experience := [-1, -1]
@@ -64,6 +66,9 @@ func _ready() -> void:
 		panel.read_requested.connect(_read_question)
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
+	_combat_text.name = "CombatText"
+	$BattleView.add_child(_combat_text)
+	_combat_text.bind(model, $BattleView/Figures.visual_hit_point)
 	$SummonDock.bind(model)
 	$BattleView/CollectionVisuals.bind(model, $SummonDock.crystal_feedback_position, $CollectionFlights)
 	$SummonDock.summon_requested.connect(_summon)
@@ -89,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	var visual_delta := 0.0 if model.paused or model.winner != -1 else delta
 	if visual_delta > 0.0:
 		$BattleView/Figures.advance_visuals(visual_delta)
+		_combat_text.advance(visual_delta)
 	$BattleView/CollectionVisuals.advance_visuals(visual_delta)
 	_refresh(visual_delta)
 
@@ -206,6 +212,7 @@ func _restart() -> void:
 	$BattleView/CastleEras.reset_effects()
 	_flash.fill(0.0)
 	$BattleView/Figures.reset_visuals()
+	_combat_text.reset()
 	$BattleView/CollectionVisuals.reset_visuals()
 	$SummonDock.reset_feedback()
 	_refresh(0.0)
@@ -245,6 +252,7 @@ func _refresh(delta: float) -> void:
 		_flash[side] = maxf(0.0, _flash[side] - delta * 3.0)
 	if model.winner != -1 and not _results.visible:
 		$BattleView/Figures.clear_hero_arrivals()
+		_combat_text.reset()
 		_results.show_result(model)
 	var input_blocked := model.paused or model.winner != -1
 	for panel in panels:

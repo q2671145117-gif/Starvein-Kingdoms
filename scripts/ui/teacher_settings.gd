@@ -12,10 +12,26 @@ var _drafts: Dictionary = {}
 var _form_level := -1
 var _form_mask := 0
 var _checks: Dictionary[int, CheckBox] = {}
+var _combat_text := OptionButton.new()
 var _audio_draft: Dictionary
 
 
 func _ready() -> void:
+	var caption := Label.new()
+	caption.text = "战斗飘字"
+	caption.position = Vector2(1344, 70)
+	caption.size = Vector2(192, 80)
+	add_child(caption)
+	_combat_text.name = "CombatTextMode"
+	_combat_text.accessibility_name = caption.text
+	_combat_text.theme_type_variation = &"TeacherField"
+	_combat_text.position = Vector2(1536, 70)
+	_combat_text.size = Vector2(332, 80)
+	for label in ["关闭", "简洁", "完整"]:
+		_combat_text.add_item(label)
+	add_child(_combat_text)
+	move_child(caption, %AudioDialog.get_index())
+	move_child(_combat_text, %AudioDialog.get_index())
 	for label in ["小班", "中班", "大班"]:
 		%Math.add_item(label)
 	%Math.item_selected.connect(_change_class)
@@ -67,6 +83,7 @@ func _fill_form(values: Dictionary) -> void:
 	%AutoDefault.button_pressed = values.auto_summon_default
 	%Guide.button_pressed = values.guide_enabled
 	%TeachingStats.button_pressed = values.show_teaching_stats
+	_combat_text.select(values.combat_text_mode)
 	%WrongLock.value = values.first_error_lock_seconds
 	%Reveal.value = values.answer_reveal_seconds
 	var collection: float = values.collection_seconds
@@ -198,6 +215,7 @@ func _form_values() -> Dictionary:
 		"auto_summon_default": %AutoDefault.button_pressed,
 		"guide_enabled": %Guide.button_pressed,
 		"show_teaching_stats": %TeachingStats.button_pressed,
+		"combat_text_mode": _combat_text.selected,
 		"first_error_lock_seconds": %WrongLock.value,
 		"answer_reveal_seconds": %Reveal.value,
 	}

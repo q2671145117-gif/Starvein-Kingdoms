@@ -3,6 +3,7 @@ extends Resource
 
 enum AssistPreset { BEGINNER, STANDARD, CHALLENGE, PRESCHOOL }
 enum Age { KNIGHT, MAGIC, LEGENDARY }
+enum CombatTextMode { OFF, SIMPLE, FULL }
 
 const INITIAL_CRYSTALS := 4
 const CRYSTAL_LIMIT := 10
@@ -39,6 +40,7 @@ const MAX_ANSWER_REVEAL := 5.0
 @export var preschool_auto_default := true
 @export var guide_enabled := false
 @export var show_teaching_stats := false
+@export var combat_text_mode := CombatTextMode.SIMPLE
 @export var reminders_enabled := true
 @export_range(0, 2) var math_level: int = 1
 @export_range(0, 2) var ai_level: int = 1

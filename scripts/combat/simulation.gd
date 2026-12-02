@@ -11,6 +11,9 @@ signal sword_landed(shot: SwordFlight.Shot)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
 signal health_restored(patient: Unit, amount: float)
+## Post-mitigation HP loss and real shield/armor blocks, captured before rebirth or removal.
+signal damage_settled(victim: Unit, hp_lost: float, category: StringName, blocked: bool)
+signal castle_damage_settled(side: int, hp_lost: int, contact: Vector2, category: StringName)
 ## Attach the caster's shield artwork only when the recipient actually accepts protection.
 signal blessing_shield_applied(caster: Unit, recipient: Unit)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
@@ -94,6 +97,10 @@ var sword_flight := SwordFlight.new()
 var defense: Defense
 ## Actual hit points removed by the defenders, after mitigation and overkill.
 var defense_damage: Array[float] = []
+# Only presentation attribution. Hits still share the original simultaneous damage settlement.
+var _hero_contributions: Dictionary[Unit, float] = {}
+var _heavy_contributions: Dictionary[Unit, float] = {}
+var _armor_blocks: Dictionary[Unit, bool] = {}
 var first_correct_count: Array[int] = []
 var _questions_attempted: Array[int] = []
 var _corrected_count: Array[int] = []
@@ -632,9 +639,9 @@ func _tick(delta: float) -> void:
 		if unit.stats.judgment_limit > 0 and unit.effects.judgment_left <= 0.000001:
 			_try_royal_judgment(unit, teams[1 - unit.side], hits)
 		if unit.stats.breath_limit > 0:
-			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed)
+			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed, _note_hero_hit)
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
-			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed)
+			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed, _note_hero_hit)
 		if unit.stats.dome_cooldown > 0:
 			Magic.star_dome(unit, teams[unit.side], _show_skill_area, skill_performed, blessing_shield_applied)
 		elif unit.stats.support_radius > 0:
@@ -672,10 +679,15 @@ func _tick(delta: float) -> void:
 		for arrow in defense.advance(delta, teams, ages):
 			var damage_type := Stats.Damage.PHYSICAL if arrow.age == Rules.Age.KNIGHT else Stats.Damage.MAGIC
 			var dealt := _damage_after_armor(arrow.target, arrow.damage, damage_type)
+			_note_armor_block(arrow.target, arrow.damage, dealt)
 			defense_hits[arrow.target] = defense_hits.get(arrow.target, 0.0) + dealt
 			hits[arrow.target] = hits.get(arrow.target, 0.0) + dealt
 	# Resolve coverage before removing any simultaneous casualties. All incoming
 	# damage, including direct spells and burns, receives the strongest aura once.
+	var categories: Dictionary[Unit, StringName] = {}
+	if damage_settled.has_connections():
+		for victim: Unit in hits:
+			categories[victim] = _damage_category(victim, hits[victim])
 	if not protectors.is_empty():
 		for victim: Unit in hits:
 			var before_aura := hits[victim]
@@ -685,7 +697,12 @@ func _tick(delta: float) -> void:
 	for victim: Unit in hits:
 		var before := victim.hp
 		var was_alive := before > 0.0
+		var shield_before := victim.effects.shield_hp
 		victim.receive_hit(hits[victim])
+		if categories.has(victim):
+			var blocked := shield_before > victim.effects.shield_hp or _armor_blocks.has(victim)
+			if before > victim.hp or blocked:
+				damage_settled.emit(victim, before - victim.hp, categories[victim], blocked)
 		if victim.sword_art and victim.hp > 0:
 			_try_sword_guard(victim, before)
 		if defense_hits.has(victim) and hits[victim] > 0:
@@ -720,6 +737,9 @@ func _tick(delta: float) -> void:
 					amount = rules.heavy_defeat_experience if victim.stats.experience_class == Stats.ExperienceClass.HEAVY else rules.ordinary_defeat_experience
 				_gain_experience(1 - victim.side, amount, &"combat")
 			defeated.emit(victim.side, victim.visual_position())
+	_hero_contributions.clear()
+	_heavy_contributions.clear()
+	_armor_blocks.clear()
 	for patient: Unit in heals:
 		if patient.hp > 0.0:
 			var previous := patient.hp
@@ -1015,12 +1035,10 @@ func _settle_sword(shot: SwordFlight.Shot, valid: bool, hits: Dictionary[Unit, f
 			raw *= stats.damage_multiplier_against(shot.target.stats.tags)
 			if shot.target.stats.layer & Stats.AIR:
 				raw *= stats.air_multiplier
-		hits[shot.target] = hits.get(shot.target, 0.0) + _damage_after_armor(shot.target, raw, stats.damage_type, stats.armor_penetration)
+		_add_armored_hit(hits, shot.target, raw, stats, shot.wave > 0)
 	else:
 		var damage := roundi(shot.damage * stats.castle_multiplier)
-		castle_hp[shot.castle_side] = maxi(0, castle_hp[shot.castle_side] - damage)
-		if damage > 0:
-			_last_castle_hit[shot.castle_side] = match_time
+		_hit_castle(shot.castle_side, damage, shot.tip(), stats)
 	if shot.wave == 0:
 		if source.hp > 0 and units.has(source) and not source.sword_art.casting:
 			source.sword_art.intent = mini(source.sword_art.intent + 1, stats.intent_limit)
@@ -1065,9 +1083,7 @@ func _resolve_normal_attack(unit: Unit, target: Unit, goal: Vector2, teams: Arra
 			unit.effects.siege_left = unit.stats.siege_charge_cooldown
 			skill_performed.emit(unit, &"siege")
 			_show_skill_path(unit, &"siege", unit.visual_position(), goal, 0.0)
-		castle_hp[enemy_side] = maxi(0, castle_hp[enemy_side] - damage)
-		if damage > 0:
-			_last_castle_hit[enemy_side] = match_time
+		_hit_castle(enemy_side, damage, goal, unit.stats)
 	elif unit.stats.splash <= 0.0:
 		_record_hit(hits, target, unit.stats, unit.attack_multiplier())
 	else:
@@ -1088,7 +1104,52 @@ func _record_hit(hits: Dictionary[Unit, float], victim: Unit, attack: Stats, mul
 	var raw := attack.damage * multiplier * attack.damage_multiplier_against(victim.stats.tags)
 	if victim.stats.layer & Stats.AIR:
 		raw *= attack.air_multiplier
-	hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, raw, attack.damage_type, attack.armor_penetration)
+	_add_armored_hit(hits, victim, raw, attack)
+
+
+func _hit_castle(side: int, damage: int, contact: Vector2, attack: Stats) -> void:
+	var previous := castle_hp[side]
+	castle_hp[side] = maxi(0, previous - damage)
+	if damage > 0:
+		_last_castle_hit[side] = match_time
+	if previous > castle_hp[side]:
+		castle_damage_settled.emit(side, previous - castle_hp[side], contact, &"heavy" if _heavy_attack(attack) else &"damage")
+
+
+func _add_armored_hit(hits: Dictionary[Unit, float], victim: Unit, raw: float, stats: Stats, hero_skill := false) -> void:
+	var dealt := _damage_after_armor(victim, raw, stats.damage_type, stats.armor_penetration)
+	hits[victim] = hits.get(victim, 0.0) + dealt
+	if not damage_settled.has_connections():
+		return
+	_note_armor_block(victim, raw, dealt)
+	if hero_skill:
+		_note_hero_hit(victim, dealt)
+	elif _heavy_attack(stats):
+		_heavy_contributions[victim] = _heavy_contributions.get(victim, 0.0) + dealt
+
+
+func _heavy_attack(stats: Stats) -> bool:
+	return stats.experience_class == Stats.ExperienceClass.HEAVY or (stats.tags & Stats.Tag.SIEGE) != 0 or stats.id == &"crossbowman"
+
+
+func _note_hero_hit(victim: Unit, dealt: float) -> void:
+	if damage_settled.has_connections():
+		_hero_contributions[victim] = _hero_contributions.get(victim, 0.0) + dealt
+
+
+func _note_armor_block(victim: Unit, raw: float, dealt: float) -> void:
+	if victim.stats.id == &"knight" and dealt < raw and damage_settled.has_connections():
+		_armor_blocks[victim] = true
+
+
+func _damage_category(victim: Unit, total: float) -> StringName:
+	# A simultaneous mixed settlement has one HP delta. Give it neutral styling:
+	# assigning the whole amount to a hero would overstate that skill's damage.
+	if _hero_contributions.has(victim) and is_equal_approx(_hero_contributions[victim], total):
+		return &"hero_skill"
+	if _heavy_contributions.has(victim) and is_equal_approx(_heavy_contributions[victim], total):
+		return &"heavy"
+	return &"damage"
 
 
 func _try_royal_judgment(unit: Unit, enemies: Array, hits: Dictionary[Unit, float]) -> void:
@@ -1098,7 +1159,7 @@ func _try_royal_judgment(unit: Unit, enemies: Array, hits: Dictionary[Unit, floa
 		return
 	for index in mini(targets.size(), stats.judgment_limit):
 		var victim := targets[index]
-		hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, stats.judgment_damage, stats.damage_type, stats.armor_penetration)
+		_add_armored_hit(hits, victim, stats.judgment_damage, stats, true)
 		skill_effect.emit(unit, &"royal_judgment", unit.visual_position(), victim.visual_position(), 0.0)
 	unit.effects.judgment_left = stats.judgment_cooldown
 	skill_performed.emit(unit, &"royal_judgment")
@@ -1111,7 +1172,7 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 	if victims.is_empty():
 		return
 	for victim in victims:
-		hits[victim] = hits.get(victim, 0.0) + _damage_after_armor(victim, unit.stats.piercing_damage, unit.stats.damage_type, unit.stats.armor_penetration)
+		_add_armored_hit(hits, victim, unit.stats.piercing_damage, unit.stats, true)
 	unit.skill_left = unit.stats.piercing_interval
 	skill_performed.emit(unit, &"piercing")
 	var end: Vector2 = victims.back().visual_position()

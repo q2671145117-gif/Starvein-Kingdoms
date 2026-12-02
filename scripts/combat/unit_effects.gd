@@ -12,6 +12,8 @@ var _burn_interval := 0.0
 var _burn_damage := 0.0
 var shield_hp := 0.0
 var shield_left := 0.0
+## Positive pool increase from the last accepted shield, excluding duration-only refreshes.
+var last_shield_gain := 0.0
 var ward_left := 0.0
 var _ward_reduction := 0.0
 var threat_left := 0.0
@@ -94,6 +96,7 @@ func clear_burn() -> void:
 func shield(amount: float, duration: float) -> bool:
 	if shield_left > 0.000001 and shield_hp > amount:
 		return false
+	last_shield_gain = maxf(0.0, amount - shield_hp)
 	shield_hp = amount
 	shield_left = duration
 	return true

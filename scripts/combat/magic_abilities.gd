@@ -43,7 +43,7 @@ static func on_attack(unit: Unit, target: Unit, enemies: Array, hits: Dictionary
 		cast.call(unit, &"cleave", target.visual_position(), s.secondary_radius)
 
 
-static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Callable, performed: Signal) -> void:
+static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[Unit, float], cast: Callable, performed: Signal, note_hit := Callable()) -> void:
 	var s := unit.stats
 	var e := unit.effects
 	var in_reach := nearest != null and unit.position.distance_squared_to(nearest.position) <= s.reach * s.reach
@@ -74,6 +74,8 @@ static func arcane(unit: Unit, nearest: Unit, enemies: Array, hits: Dictionary[U
 		return
 	for i in mini(s.storm_limit, victims.size()):
 		hits[victims[i]] = hits.get(victims[i], 0.0) + s.storm_damage
+		if note_hit.is_valid():
+			note_hit.call(victims[i], s.storm_damage)
 	e.storm_left = s.storm_cooldown
 	performed.emit(unit, &"storm")
 	cast.call(unit, &"storm", center.visual_position(), s.storm_radius)

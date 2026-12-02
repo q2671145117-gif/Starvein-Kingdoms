@@ -11,7 +11,7 @@ const RULE_FIELDS := {
 	"math_level": "math_level", "question_forms": "question_forms", "ai_level": "ai_level", "army_limit": "army_limit",
 	"evolution_enabled": "evolution_enabled", "preparation_seconds": "preparation_seconds",
 	"castle_defense_enabled": "castle_defense_enabled", "guide_enabled": "guide_enabled",
-	"show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
+	"combat_text_mode": "combat_text_mode", "show_teaching_stats": "show_teaching_stats", "first_error_lock_seconds": "first_error_lock_seconds",
 	"answer_reveal_seconds": "answer_reveal_seconds", "collection_seconds": "collection_seconds",
 }
 var solo := true
@@ -168,6 +168,7 @@ func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
 			return Rules.safe_duration(value, fallback, Rules.MIN_COLLECTION_SECONDS, Rules.MAX_COLLECTION_SECONDS)
 		"answer_reveal_seconds":
 			return Rules.safe_duration(value, fallback, Rules.MIN_ANSWER_REVEAL, Rules.MAX_ANSWER_REVEAL)
+		"combat_text_mode": return value if value is int and value in Rules.CombatTextMode.values() else fallback
 		"math_level", "ai_level": return clampi(value, 0, 2) if value is int else fallback
 		"question_forms": return value if value is int and value >= 0 else fallback
 		"army_limit": return clampi(value, 1, 120) if value is int else fallback

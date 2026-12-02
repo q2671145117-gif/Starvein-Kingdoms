@@ -31,7 +31,7 @@ static func chain(caster: Unit, primary: Unit, enemies: Array, hits: Dictionary[
 		performed.emit(caster, &"chain")
 
 
-static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Callable, performed: Signal) -> void:
+static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float], trace: Callable, performed: Signal, note_hit := Callable()) -> void:
 	var s := caster.stats
 	if not target or caster.effects.breath_left > 0.000001 or caster.position.distance_squared_to(target.position) > s.breath_radius ** 2:
 		return
@@ -45,6 +45,8 @@ static func breath(caster: Unit, target: Unit, enemies: Array, hits: Dictionary[
 		if not bearing.is_zero_approx() and bearing.dot(direction) < threshold:
 			continue
 		hits[enemy] = hits.get(enemy, 0.0) + s.breath_damage
+		if note_hit.is_valid():
+			note_hit.call(enemy, s.breath_damage)
 		count += 1
 		if count >= s.breath_limit:
 			break
