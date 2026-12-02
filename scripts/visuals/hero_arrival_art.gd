@@ -2,6 +2,10 @@ extends RefCounted
 ## Entrance cues reuse painted motifs from the seven heroes. Each track plays
 ## around the doorway on the presentation clock and issues no skill events.
 
+const STAGED := {
+	&"star_queen": preload("res://resources/visuals/hero_presentation/star_queen.tres"),
+}
+
 const TRACKS := {
 	&"captain": [
 		{"art": preload("res://assets/art/vfx/swordsman/sword_contact.png"),
@@ -48,14 +52,6 @@ const TRACKS := {
 		{"art": preload("res://assets/art/effects/legendary_sky/sun_wheel.png"),
 			"from": Vector2(2, -82), "to": Vector2(18, -177), "width": 109.0,
 			"time": Vector2(0.25, 1.0)},
-	],
-	&"star_queen": [
-		{"art": preload("res://assets/art/vfx/astral_court/corona.png"),
-			"from": Vector2(0, -37), "to": Vector2(13, -126), "width": 185.0,
-			"time": Vector2(0.06, 0.97)},
-		{"art": preload("res://assets/art/vfx/astral_court/galaxy.png"),
-			"from": Vector2(7, -22), "to": Vector2(23, -98), "width": 125.0,
-			"angle": 0.15, "time": Vector2(0.14, 0.92)},
 	],
 	&"wuji_sword_immortal": [
 		{"art": preload("res://assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png"),

@@ -19,7 +19,12 @@ func _run() -> void:
 			continue
 		seen[stats.id] = true
 		var frames: Array = Art.TRACKS.get(stats.id, [])
-		_check(frames.size() >= 2 and frames.size() <= 3 and frames.all(func(track): return track.art is Texture2D),
+		var staged: Figures.HeroStage.Profile = Art.STAGED.get(stats.id)
+		if staged:
+			_check(staged.timeline.get_track_count() == 6 and staged.duration > Figures.HERO_ARRIVAL_SECONDS,
+					"%s has an independent six-channel cinematic timeline" % stats.display_name)
+		else:
+			_check(frames.size() >= 2 and frames.size() <= 3 and frames.all(func(track): return track.art is Texture2D),
 				"%s has two or three authored entrance textures" % stats.display_name)
 		model.reset()
 		view.reset_visuals()
@@ -44,9 +49,10 @@ func _run() -> void:
 		blue.hp = 0
 		model.unit_removed.emit(blue)
 		_check(view.hero_arrival_progress(0) < 0 and view.hero_arrival_progress(1) == progress, "only a fallen entrance clears")
-		view.advance_visuals(1.21)
+		var duration := staged.duration if staged else Figures.HERO_ARRIVAL_SECONDS
+		view.advance_visuals(duration - 0.25 + 0.01)
 		_check(view.hero_arrival_progress(1) < 0 and red.hp > 0, "living hero stays after entrance timeout")
-	_check(seen.size() == 7 and Art.TRACKS.size() == seen.size() and skills.is_empty(),
+	_check(seen.size() == 7 and Art.TRACKS.size() + Art.STAGED.size() == seen.size() and skills.is_empty(),
 			"the seven hero entrances have dedicated tracks and never emit combat skills")
 	model.reset()
 	view.reset_visuals()

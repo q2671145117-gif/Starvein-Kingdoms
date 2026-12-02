@@ -1,0 +1,14 @@
+《双王国：星脉之战》品质专项 V4 试听与画面验收
+
+Godot 4.7.2，原生 Linux / X11 / OpenGL Compatibility，独立临时教师配置。全屏 PNG 为实际 1920×1080 游戏视口保存。分镜板取自同一次录制的六个局部画面，所标秒数为蓝方英雄成功召唤后的游戏时间。其六张原始全屏图见 star-queen-frames。star-burst.png 是召唤后 2.67 秒的完整画面，神冠右上方的金白色星核在星幕前向外放射。
+
+star-queen-live.mp4 由 Godot Movie Maker 直接录制游戏视口与实际主混音，再截取并转码 H.264/AAC。视频规格为 1280×720、30 fps、48 kHz 双声道，时长 9.80 秒。背景音乐为当前传奇时代音乐。两位参与方均为脚本操控的本地双人玩家。前置准备按 60 Hz 调用正式战场物理步进，省略录制前的等待。双方各完成十五次采矿、首答正确与运回城堡入账，攒满六点英雄机会并自然进入传奇时代。蓝方在合法可点击的英雄卡上召唤永恒星神，进度降至0，实际游戏时间约106.67秒。录像从召唤前约0.7秒开始，使用游戏原有镜头及声音，完整呈现登场和常驻效果。
+
+math-junior、math-middle、math-tree、math-unknown 使用相应年龄和题型教师选项运行正式双人场景，当前题目均由真实采集完成触发。teacher-settings 为中班默认题型，战斗飘字为简洁。战斗截图 combat-feedback 使用教师完整模式，在传奇混战中出现实际单位伤害、格挡与55点护盾。录像使用默认简洁模式。
+
+音乐及音效
+— 原创传奇时代配乐和永恒星神登场使用 VS Chamber Orchestra 2 Community Edition，Versilian Studios / Sam Gossner 及贡献者，CC0 1.0。https://github.com/sgossner/VSCO-2-CE
+— 合唱使用 thepok 的 epic-choir v1.0，来自 Julia Wilkins、Prem Seetharaman、Alison Wahl、Bryan Pardo 的 VocalSet (2018)，CC BY 4.0。已剪辑、移调、编排和混音。https://doi.org/10.5281/zenodo.1442513 · https://github.com/thepok/epic-choir · https://creativecommons.org/licenses/by/4.0/
+— 战斗拟音改编自 Wildfire Games 开源游戏 0 A.D. 的武器、打击与环境录音，© 2009 Wildfire Games。经剪裁、变调及多层混音。改编录音 CC BY-SA 3.0 Unported。https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio · https://creativecommons.org/licenses/by-sa/3.0/
+— 部分界面和拟音取自 Kenney 的 RPG Audio、Impact Sounds、Interface Sounds，CC0 1.0。https://kenney.nl/assets
+— 工程 assets/audio/licenses 与 docs/AUDIO_POLISH_MUSIC.md、docs/AUDIO_POLISH_COMBAT.md、docs/AUDIO_POLISH_HEROES.md 保存完整署名及来源。

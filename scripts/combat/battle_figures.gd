@@ -13,6 +13,7 @@ const Basin := preload("res://scripts/visuals/battlefield_projection.gd")
 const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const RecruitArt := preload("res://scripts/ui/recruit_art.gd")
 const HeroArrivalArt := preload("res://scripts/visuals/hero_arrival_art.gd")
+const HeroStage := preload("res://scripts/visuals/hero_presentation/hero_celestial_stage.gd")
 const INTERFACE_FONT := preload("res://assets/fonts/interface.otf")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
@@ -76,6 +77,7 @@ class HeroArrival:
 	var unit: Unit
 	var gate: Vector2
 	var start: float
+	var duration := HERO_ARRIVAL_SECONDS
 	var portrait: Texture2D
 	var crop: Rect2
 	var tint: Color
@@ -86,6 +88,7 @@ var _departing: Dictionary[Unit, float] = {}
 var _gate_offsets: Dictionary[Unit, Vector2] = {}
 var _gate_start: Dictionary[Unit, float] = {}
 var _hero_arrivals: Array[HeroArrival] = [null, null]
+var _hero_stages: Dictionary[Unit, HeroStage] = {}
 var _hero_art := RecruitArt.new()
 ## Accents only. Body, actual contact and every real sword remain visible at Low.
 @export_enum("Low", "Medium", "High") var effect_quality: int = 2
@@ -132,7 +135,7 @@ func reset_visuals() -> void:
 	_departing.clear()
 	_gate_offsets.clear()
 	_gate_start.clear()
-	_hero_arrivals.fill(null)
+	clear_hero_arrivals()
 	queue_redraw()
 
 
@@ -149,13 +152,17 @@ func advance_visuals(delta: float) -> void:
 	_clock += delta
 	for side in 2:
 		var arrival := _hero_arrivals[side]
-		if arrival and _clock - arrival.start >= HERO_ARRIVAL_SECONDS:
+		if arrival and _clock - arrival.start >= arrival.duration:
 			_hero_arrivals[side] = null
 	for unit: Unit in _gate_start.keys():
 		if _clock - _gate_start[unit] >= GATE_EXIT_SECONDS:
 			_gate_start.erase(unit)
 			_gate_offsets.erase(unit)
 	for unit in _model.units:
+		if unit.hp > 0.0 and HeroArrivalArt.STAGED.has(unit.stats.id):
+			if not _hero_stages.has(unit):
+				_mount_hero_stage(unit, false)
+			_hero_stages[unit].sample(_clock, _ground_foot(unit), _accent_quality())
 		var state := _state_for(unit)
 		if state.sword_guard_until > _clock and (unit.effects.shield_hp <= 0.0
 				or unit.effects.shield_left > state.sword_guard_until - _clock + delta * 1.5):
@@ -279,6 +286,9 @@ func _on_hero_recruited(unit: Unit) -> void:
 	arrival.unit = unit
 	arrival.gate = CastleLayout.gate_floor(unit.side, _model.ages[unit.side])
 	arrival.start = _clock
+	if HeroArrivalArt.STAGED.has(id):
+		_mount_hero_stage(unit, true)
+		arrival.duration = _hero_stages[unit].profile.duration
 	arrival.tint = Figure.GOLD.lerp(Animator.profile_for(id).effect_color, 0.46)
 	arrival.portrait = _hero_art.portrait_for(id)
 	if arrival.portrait:
@@ -293,7 +303,25 @@ func _on_hero_recruited(unit: Unit) -> void:
 	queue_redraw()
 
 
+func _mount_hero_stage(unit: Unit, entering: bool) -> void:
+	var stage := HeroStage.new()
+	var spec: HeroStage.Profile = HeroArrivalArt.STAGED[unit.stats.id]
+	stage.configure(spec, 1.0 if unit.side == Simulation.BLUE else -1.0,
+			_clock if entering else _clock - spec.duration)
+	add_child(stage)
+	_hero_stages[unit] = stage
+	stage.sample(_clock, _ground_foot(unit), _accent_quality())
+
+
+func hero_presentation(unit: Unit) -> HeroStage:
+	return _hero_stages.get(unit)
+
+
 func clear_hero_arrivals() -> void:
+	for stage: HeroStage in _hero_stages.values():
+		stage.hide()
+		stage.queue_free()
+	_hero_stages.clear()
 	_hero_arrivals.fill(null)
 	queue_redraw()
 
@@ -302,7 +330,7 @@ func hero_arrival_progress(side: int) -> float:
 	var arrival := _hero_arrivals[side]
 	if not arrival or not is_instance_valid(_model) or _model.winner != -1 or arrival.unit.hp <= 0:
 		return -1.0
-	return clampf((_clock - arrival.start) / HERO_ARRIVAL_SECONDS, 0.0, 1.0)
+	return clampf((_clock - arrival.start) / arrival.duration, 0.0, 1.0)
 
 
 func hero_arrival_unit(side: int) -> Unit:
@@ -323,16 +351,25 @@ func _ground_foot(unit: Unit) -> Vector2:
 
 
 func _body_foot(unit: Unit) -> Vector2:
-	return _ground_foot(unit) + (unit.visual_position() - unit.position)
+	var stage := hero_presentation(unit)
+	var descent := Vector2.UP * stage.body_lift if stage else Vector2.ZERO
+	return _ground_foot(unit) + (unit.visual_position() - unit.position) + descent
 
 
 func _on_removed(unit: Unit) -> void:
+	var stage := hero_presentation(unit)
+	if stage:
+		stage.hide()
+		stage.queue_free()
+		_hero_stages.erase(unit)
 	var arrival := _hero_arrivals[unit.side]
 	if arrival and arrival.unit == unit:
 		_hero_arrivals[unit.side] = null
 	if _gate_start.has(unit):
 		_gate_offsets[unit] = _gate_offset(unit)
 		_gate_start.erase(unit)
+	if stage and stage.body_lift > 0.0:
+		_gate_offsets[unit] = _gate_offset(unit) + Vector2.UP * stage.body_lift
 	_actors.erase(unit)
 	_departing[unit] = _clock
 	var at := visual_hit_point(unit)
@@ -642,6 +679,9 @@ func _draw_hero_arrivals(show_badges: bool) -> void:
 		if progress < 0.0:
 			continue
 		var arrival := _hero_arrivals[side]
+		# The staged cue follows the character throughout the entrance.
+		if _hero_stages.has(arrival.unit):
+			continue
 		var alpha := smoothstep(0.0, 0.12, progress) * (1.0 - smoothstep(0.55, 1.0, progress))
 		if alpha <= 0.0:
 			continue
@@ -724,7 +764,7 @@ func _draw_shadow(unit: Unit) -> void:
 	draw_circle(Vector2.ZERO, radius, ink, true, -1, true)
 	if profile.standee_for(unit.side):
 		_draw_team_mark(unit.side)
-	if unit.stats.is_hero() and unit.hp > 0:
+	if unit.stats.is_hero() and unit.hp > 0 and not _hero_stages.has(unit):
 		# The split gold border remains under the feet and never covers the unit.
 		var gold := Color(Figure.GOLD, 0.8)
 		draw_arc(Vector2.ZERO, radius + 6, PI * 0.18, PI * 0.82, 16, gold, 2.4, true)
