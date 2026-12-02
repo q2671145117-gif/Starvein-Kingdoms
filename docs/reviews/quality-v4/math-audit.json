@@ -1,0 +1,464 @@
+{
+	"examples": [],
+	"masks": [
+		{
+			"class": 0,
+			"coverage": {
+				"directions": {},
+				"extended_totals": {},
+				"motifs": {
+					"AB": 144
+				},
+				"relation_ids": {
+					"-1": 49,
+					"0": 44,
+					"1": 51
+				},
+				"tree_blanks": {}
+			},
+			"forms": {
+				"64": 144,
+				"128": 144,
+				"256": 144,
+				"2048": 144,
+				"4096": 144,
+				"8192": 144
+			},
+			"teacher_combinations": 64
+		},
+		{
+			"class": 1,
+			"coverage": {
+				"directions": {
+					"1": 288
+				},
+				"extended_totals": {},
+				"motifs": {
+					"AAB": 31,
+					"AB": 32,
+					"ABB": 45,
+					"ABC": 36
+				},
+				"relation_ids": {
+					"-1": 49,
+					"0": 48,
+					"1": 47
+				},
+				"tree_blanks": {}
+			},
+			"forms": {
+				"64": 144,
+				"256": 144,
+				"512": 144,
+				"1024": 144,
+				"2048": 144,
+				"8192": 144,
+				"32768": 144,
+				"131072": 144
+			},
+			"teacher_combinations": 128
+		},
+		{
+			"class": 2,
+			"coverage": {
+				"directions": {
+					"-1": 140,
+					"1": 148
+				},
+				"extended_totals": {
+					"11": 16,
+					"12": 17,
+					"13": 12,
+					"14": 15,
+					"15": 12,
+					"16": 12,
+					"17": 14,
+					"18": 16,
+					"19": 15,
+					"20": 15
+				},
+				"motifs": {
+					"AAB": 29,
+					"AB": 37,
+					"ABB": 38,
+					"ABC": 40
+				},
+				"relation_ids": {
+					"-1": 51,
+					"0": 47,
+					"1": 46
+				},
+				"tree_blanks": {
+					"0": 48,
+					"1": 50,
+					"2": 46
+				}
+			},
+			"forms": {
+				"1": 144,
+				"2": 144,
+				"4": 144,
+				"8": 144,
+				"16": 144,
+				"32": 144,
+				"256": 144,
+				"512": 144,
+				"8192": 144,
+				"65536": 144,
+				"131072": 144,
+				"524288": 144
+			},
+			"teacher_combinations": 512
+		}
+	],
+	"runs": [
+		{
+			"class": 0,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"count": 2154,
+				"digit_match": 943,
+				"quantity": 2008,
+				"shape_match": 895
+			},
+			"expected_percent": {
+				"count": 35,
+				"digit_match": 15,
+				"quantity": 35,
+				"shape_match": 15
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"count": [
+					748,
+					734,
+					672
+				],
+				"digit_match": [
+					325,
+					304,
+					314
+				],
+				"quantity": [
+					640,
+					683,
+					685
+				],
+				"shape_match": [
+					287,
+					279,
+					329
+				]
+			},
+			"relation_positions": [
+				0,
+				0,
+				0
+			],
+			"seed": 20261201
+		},
+		{
+			"class": 1,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"combine": 1182,
+				"compare": 1194,
+				"count": 1205,
+				"remove": 1219,
+				"sequence": 1200
+			},
+			"expected_percent": {
+				"combine": 20,
+				"compare": 20,
+				"count": 20,
+				"remove": 20,
+				"sequence": 20
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"combine": [
+					386,
+					392,
+					404
+				],
+				"compare": [
+					382,
+					412,
+					400
+				],
+				"count": [
+					437,
+					385,
+					383
+				],
+				"remove": [
+					399,
+					411,
+					409
+				],
+				"sequence": [
+					396,
+					400,
+					404
+				]
+			},
+			"relation_positions": [
+				382,
+				412,
+				400
+			],
+			"seed": 20261201
+		},
+		{
+			"class": 2,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"add": 1508,
+				"compare": 581,
+				"part_whole": 1526,
+				"sequence": 616,
+				"subtract": 1486,
+				"unknown": 283
+			},
+			"expected_percent": {
+				"add": 25,
+				"compare": 10,
+				"part_whole": 25,
+				"sequence": 10,
+				"subtract": 25,
+				"unknown": 5
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"add": [
+					494,
+					503,
+					511
+				],
+				"compare": [
+					201,
+					198,
+					182
+				],
+				"part_whole": [
+					537,
+					472,
+					517
+				],
+				"sequence": [
+					196,
+					202,
+					218
+				],
+				"subtract": [
+					465,
+					544,
+					477
+				],
+				"unknown": [
+					107,
+					81,
+					95
+				]
+			},
+			"relation_positions": [
+				201,
+				198,
+				182
+			],
+			"seed": 20261201
+		},
+		{
+			"class": 0,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"count": 2099,
+				"digit_match": 956,
+				"quantity": 1968,
+				"shape_match": 977
+			},
+			"expected_percent": {
+				"count": 35,
+				"digit_match": 15,
+				"quantity": 35,
+				"shape_match": 15
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"count": [
+					727,
+					715,
+					657
+				],
+				"digit_match": [
+					298,
+					319,
+					339
+				],
+				"quantity": [
+					647,
+					654,
+					667
+				],
+				"shape_match": [
+					328,
+					312,
+					337
+				]
+			},
+			"relation_positions": [
+				0,
+				0,
+				0
+			],
+			"seed": 839057
+		},
+		{
+			"class": 1,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"combine": 1183,
+				"compare": 1262,
+				"count": 1173,
+				"remove": 1170,
+				"sequence": 1212
+			},
+			"expected_percent": {
+				"combine": 20,
+				"compare": 20,
+				"count": 20,
+				"remove": 20,
+				"sequence": 20
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"combine": [
+					398,
+					392,
+					393
+				],
+				"compare": [
+					408,
+					426,
+					428
+				],
+				"count": [
+					399,
+					386,
+					388
+				],
+				"remove": [
+					405,
+					392,
+					373
+				],
+				"sequence": [
+					390,
+					404,
+					418
+				]
+			},
+			"relation_positions": [
+				408,
+				426,
+				428
+			],
+			"seed": 839057
+		},
+		{
+			"class": 2,
+			"correct_positions": [
+				2000,
+				2000,
+				2000
+			],
+			"counts": {
+				"add": 1568,
+				"compare": 591,
+				"part_whole": 1501,
+				"sequence": 605,
+				"subtract": 1457,
+				"unknown": 278
+			},
+			"expected_percent": {
+				"add": 25,
+				"compare": 10,
+				"part_whole": 25,
+				"sequence": 10,
+				"subtract": 25,
+				"unknown": 5
+			},
+			"n": 6000,
+			"positions_by_family": {
+				"add": [
+					516,
+					531,
+					521
+				],
+				"compare": [
+					189,
+					212,
+					190
+				],
+				"part_whole": [
+					523,
+					497,
+					481
+				],
+				"sequence": [
+					204,
+					195,
+					206
+				],
+				"subtract": [
+					485,
+					470,
+					502
+				],
+				"unknown": [
+					83,
+					95,
+					100
+				]
+			},
+			"relation_positions": [
+				189,
+				212,
+				190
+			],
+			"seed": 839057
+		}
+	],
+	"sample_per_class_per_seed": 6000,
+	"seeds": [
+		20261201,
+		839057
+	],
+	"small_pool": {
+		"distinct": 5,
+		"generated": 240,
+		"minimum_observed_repeat_distance": 4
+	},
+	"total_generated": 46320,
+	"violations": {}
+}

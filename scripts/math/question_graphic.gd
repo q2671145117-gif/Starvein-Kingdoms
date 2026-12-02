@@ -3,6 +3,7 @@ extends Control
 ## The math bank supplies all contents. The canvas never reads an answer key.
 
 const FONT := preload("res://assets/fonts/interface.otf")
+const QUESTION_BLANK: StyleBox = preload("res://resources/ui/question_blank.tres")
 const INK := Color("#263c53")
 const BRANCH := Color("#58738b")
 const NUMERAL_PALE := Color("#fffefa")
@@ -40,7 +41,34 @@ func _init() -> void:
 
 
 func configure_question(question: Dictionary) -> bool:
-	return set_document(question.get("draw", {}))
+	if question.has("draw"):
+		return set_document(question.draw)
+	# Some older numeric prompts were stored as plain text. Route these
+	# through the same wordless renderer, including their missing position.
+	var legacy := str(question.get("visual", ""))
+	var tokens := []
+	var unknowns := 0
+	var contains_arithmetic := false
+	for glyph in RegEx.create_from_string("[0-9]+|[^\\s]").search_all(legacy):
+		var part := glyph.get_string()
+		if part.is_valid_int():
+			tokens.append({"kind": "number", "value": int(part)})
+		elif part in ["+", "−", "-", "=", "?", "□", "▢"]:
+			tokens.append({"kind": "symbol", "value": part})
+			if _is_blank(tokens.back()):
+				unknowns += 1
+			elif part != "=":
+				contains_arithmetic = true
+		else:
+			return set_document({})
+	if unknowns > 1:
+		return set_document({})
+	if contains_arithmetic:
+		# A result or an addend can be missing; an arithmetic expression
+		# on either side of a comparison can never be selected.
+		if tokens.size() != 5 or tokens[1].value not in ["+", "−", "-"] or tokens[3].value != "=":
+			return set_document({})
+	return set_document({"layout": "row", "tokens": tokens})
 
 
 func configure_choice(question: Dictionary, answer: int) -> bool:
@@ -82,7 +110,7 @@ func _draw_row(tokens: Array, bounds: Rect2, cycle_length: int) -> void:
 		match token.get("kind"):
 			"shape": weight = clampf(int(token.get("count", 1)), 1, 5)
 			"number": weight = 1.30 if abs(int(token.get("value", 0))) > 9 else 1.0
-			"symbol": weight = 0.72
+			"symbol": weight = 1.08 if _is_blank(token) else 0.72
 		weights.append(weight)
 	var separation := minf(8.0, bounds.size.x / 42.0)
 	var cycle_gap := separation * 1.45 if cycle_length > 0 else 0.0
@@ -121,7 +149,9 @@ func _draw_token(token: Dictionary, bounds: Rect2, max_step := INF) -> void:
 				_draw_value(str(value), bounds)
 		"symbol":
 			var sign := str(token.get("value", ""))
-			if sign in MATH_SYMBOLS:
+			if _is_blank(token):
+				_draw_blank(bounds)
+			elif sign in MATH_SYMBOLS:
 				_draw_value(sign, bounds)
 
 
@@ -182,17 +212,28 @@ func _draw_part_whole(tokens: Array, bounds: Rect2) -> void:
 
 
 func _draw_tree_node(token: Dictionary, box: Rect2) -> void:
+	if _is_blank(token):
+		_draw_blank(box)
+		return
 	draw_rect(box, NUMERAL_PALE)
 	draw_rect(box, BRANCH, false, 2.0)
 	_draw_token(token, box.grow(-2))
 
 
-func _draw_value(value: String, bounds: Rect2) -> void:
-	if value in ["□", "▢"]:
-		var scale := minf(bounds.size.x, bounds.size.y) * (0.65 if bounds.size.y >= 60 else 0.77)
-		var square := Rect2(bounds.get_center() - Vector2.ONE * scale * 0.5, Vector2.ONE * scale)
-		draw_rect(square, INK, false, maxf(2.0, scale * 0.08))
+static func _is_blank(token: Dictionary) -> bool:
+	return token.get("kind") == "symbol" and token.get("value") in ["?", "□", "▢"]
+
+
+func _draw_blank(bounds: Rect2) -> void:
+	var side := minf(72.0, minf(bounds.size.x, bounds.size.y) - 2.0)
+	if side <= 0:
 		return
+	var square := Rect2(bounds.get_center() - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+	draw_style_box(QUESTION_BLANK, square)
+	_draw_value("?", square.grow(-side * 0.08))
+
+
+func _draw_value(value: String, bounds: Rect2) -> void:
 	match value:
 		"-", "－": value = "−"
 		"＋": value = "+"

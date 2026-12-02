@@ -1,15 +1,16 @@
 extends RefCounted
 ## Only the selected grade contributes templates. Subforms share the probability
-## of their teaching family, so e.g. four missing-term forms do not quadruple it.
+## of their teaching family, so e.g. two missing-addend positions share one weight.
 const Templates := preload("res://scripts/math/preschool_templates.gd")
 
 enum Difficulty { BEGINNER, INTERMEDIATE, ADVANCED }
 enum Form {
 	ADD_RESULT = 1, SUB_RESULT = 2, ADD_FIRST = 4, ADD_SECOND = 8, SUB_SECOND = 16, SUB_FIRST = 32,
 	COUNT = 64, MATCH = 128, COMPARE = 256, SEQUENCE = 512, COMBINE = 1024,
-	NUM_TO_GROUP = 2048, MATCH_SHAPE = 4096, PATTERN = 8192, OBJECT_COMPARE = 16384, REMOVE = 32768,
-	PART_WHOLE = 65536, NEIGHBOR = 131072, EXPRESSION_COMPARE = 262144, EXTEND20 = 524288,
+	NUM_TO_GROUP = 2048, MATCH_SHAPE = 4096, PATTERN = 8192, REMOVE = 32768,
+	PART_WHOLE = 65536, NEIGHBOR = 131072, EXTEND20 = 524288,
 }
+# Bits 16384 and 262144 are permanently retired from persisted teacher profiles.
 const EQUATIONS := [Form.ADD_RESULT, Form.SUB_RESULT, Form.ADD_FIRST, Form.ADD_SECOND, Form.SUB_SECOND, Form.SUB_FIRST]
 const MAX_VALUES := [5, 10, 10] # Grade defaults. Only the optional senior extension reaches 20.
 const RECENT_LIMIT := 8
@@ -18,28 +19,27 @@ const FORM_LABELS := {
 	Form.ADD_RESULT:"加法", Form.SUB_RESULT:"减法", Form.ADD_FIRST:"加法缺首项", Form.ADD_SECOND:"加法缺次项",
 	Form.SUB_FIRST:"减法缺首项", Form.SUB_SECOND:"减法缺次项", Form.COUNT:"数一数", Form.MATCH:"相同数字",
 	Form.COMPARE:"数字比较", Form.SEQUENCE:"数字顺序", Form.COMBINE:"实物合并", Form.NUM_TO_GROUP:"数字选实物",
-	Form.MATCH_SHAPE:"相同图形", Form.PATTERN:"图形规律", Form.OBJECT_COMPARE:"实物比较", Form.REMOVE:"实物减少",
-	Form.PART_WHOLE:"分与合", Form.NEIGHBOR:"相邻数", Form.EXPRESSION_COMPARE:"算式比较", Form.EXTEND20:"20以内加减",
+	Form.MATCH_SHAPE:"相同图形", Form.PATTERN:"图形规律", Form.REMOVE:"实物减少",
+	Form.PART_WHOLE:"分与合", Form.NEIGHBOR:"相邻数", Form.EXTEND20:"20以内加减",
 }
 # [family key, teacher label, underlying form bits, default weight]; zero marks opt-in.
 const GRADES := [
 	[
-		["count","5以内点数",Form.COUNT,35], ["quantity","数字选实物",Form.NUM_TO_GROUP,25],
+		["count","5以内点数",Form.COUNT,35], ["quantity","数字选实物",Form.NUM_TO_GROUP,35],
 		["digit_match","相同数字",Form.MATCH,15], ["shape_match","图形配对",Form.MATCH_SHAPE,15],
-		["pattern","简单排列规律",Form.PATTERN,10], ["object_compare","实物数量比较",Form.OBJECT_COMPARE,0],
-		["compare","数学符号比较",Form.COMPARE,0],
+		["pattern","简单排列规律",Form.PATTERN,0], ["compare","5以内数字比较",Form.COMPARE,0],
 	], [
-		["quantity","10以内点数与数量对应",Form.COUNT | Form.NUM_TO_GROUP,20],
-		["compare","10以内数量与数字比较",Form.COMPARE | Form.OBJECT_COMPARE,20],
-		["sequence","数序与相邻数",Form.SEQUENCE | Form.NEIGHBOR,25], ["combine","5以内实物合并",Form.COMBINE,15],
-		["remove","5以内实物减少",Form.REMOVE,10], ["pattern","图形规律",Form.PATTERN,10],
+		["count","10以内点数",Form.COUNT,20], ["compare","10以内数字比较",Form.COMPARE,20],
+		["sequence","数序与相邻数",Form.SEQUENCE | Form.NEIGHBOR,20],
+		["combine","5以内实物加法",Form.COMBINE,20], ["remove","5以内实物减法",Form.REMOVE,20],
+		["quantity","数字选实物",Form.NUM_TO_GROUP,0], ["pattern","图形规律",Form.PATTERN,0],
 	], [
-		["add","10以内加法",Form.ADD_RESULT,15], ["subtract","10以内减法",Form.SUB_RESULT,15],
-		["part_whole","树状分与合",Form.PART_WHOLE,30],
-		["unknown","加减缺项",Form.ADD_FIRST | Form.ADD_SECOND | Form.SUB_FIRST | Form.SUB_SECOND,15],
-		["compare","数字与算式比较",Form.COMPARE | Form.EXPRESSION_COMPARE,10],
+		["add","10以内加法",Form.ADD_RESULT,25], ["subtract","10以内减法",Form.SUB_RESULT,25],
+		["part_whole","树状分与合",Form.PART_WHOLE,25], ["compare","10以内数字比较",Form.COMPARE,10],
 		["sequence","相邻数与顺倒序",Form.SEQUENCE | Form.NEIGHBOR,10],
-		["pattern","图形规律",Form.PATTERN,5], ["extend20","20以内加减拓展",Form.EXTEND20,0],
+		["unknown","简单未知加数",Form.ADD_FIRST | Form.ADD_SECOND,5],
+		["missing_subtraction","减法缺项",Form.SUB_FIRST | Form.SUB_SECOND,0],
+		["pattern","图形规律",Form.PATTERN,0], ["extend20","20以内加减拓展",Form.EXTEND20,0],
 	],
 ]
 
@@ -141,9 +141,7 @@ func _generate(level: int, form: int) -> Dictionary:
 			return Templates.quantity(form == Form.COUNT, form == Form.MATCH, MAX_VALUES[level])
 		Form.MATCH_SHAPE: return Templates.shape_match()
 		Form.PATTERN: return Templates.pattern(level)
-		Form.COMPARE: return Templates.compare_numbers(MAX_VALUES[level], false)
-		Form.EXPRESSION_COMPARE: return Templates.compare_numbers(10, true)
-		Form.OBJECT_COMPARE: return Templates.compare_objects(level)
+		Form.COMPARE: return Templates.compare_numbers(MAX_VALUES[level])
 		Form.SEQUENCE, Form.NEIGHBOR: return Templates.sequence(form == Form.NEIGHBOR, level)
 		Form.COMBINE, Form.REMOVE: return Templates.object_arithmetic(form == Form.COMBINE)
 		Form.PART_WHOLE: return Templates.part_whole()

@@ -78,6 +78,15 @@ func _test_saved_profiles() -> void:
 	settings.load_settings(path)
 	_check(settings.make_match_rules().question_forms == Bank.Form.SUB_SECOND,
 		"an explicitly chosen older equation bit round-trips without enabling its siblings")
+	# Former object and arithmetic comparison bits belonged to different teacher profiles.
+	for previous_mask in [16384, 262144, 16384 | 262144 | Bank.Form.COMPARE]:
+		config.set_value("preschool", "question_forms", previous_mask)
+		config.set_value("teacher", "question_forms", previous_mask)
+		config.save(path)
+		settings.load_settings(path)
+		for profile: int in [Preset.PRESCHOOL, Preset.STANDARD]:
+			_check(settings.profile_values(profile).question_forms == (previous_mask & Bank.Form.COMPARE),
+				"retired comparison templates stay unavailable when either teacher profile is restored")
 	settings.free()
 
 
@@ -96,7 +105,7 @@ func _check_choices(level: int, resolution: Vector2i) -> void:
 	var panel := current_scene.get_node("FormsPanel") as Control
 	var page := current_scene as Control
 	var menu := Bank.menu(level)
-	_check(menu.size() == [7, 6, 8][level] and current_scene._form_values().question_forms == 0
+	_check(menu.size() == [6, 7, 9][level] and current_scene._form_values().question_forms == 0
 		and String(current_scene.get_node("%FormTitle").text).begins_with(["小班", "中班", "大班"][level]),
 		"grade %d initially displays its own default selection at %s" % [level, resolution])
 	_check(page.get_global_rect().encloses(panel.get_global_rect()) and not panel.get_global_rect().intersects(
@@ -111,7 +120,7 @@ func _check_choices(level: int, resolution: Vector2i) -> void:
 		_check(panel.get_global_rect().encloses(rect) and displayed.size.y >= 40.0 and
 			not controls.any(func(other: Rect2): return rect.intersects(other)), "the full family label and touch area fit: " + option.key)
 		controls.append(rect)
-	_check(current_scene.get_node("%ExtensionLabel").is_visible_in_tree() == (level != 1),
+	_check(current_scene.get_node("%ExtensionLabel").is_visible_in_tree() == menu.any(func(entry): return entry.weight == 0),
 		"the extension heading only appears for grades offering opt-in forms")
 
 

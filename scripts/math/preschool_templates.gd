@@ -108,7 +108,7 @@ static func quantity(counting: bool, digit_match: bool, maximum: int) -> Diction
 	var figure: String = OBJECTS.pick_random()
 	var color: String = COLORS.pick_random()
 	if counting:
-		return _question("count", n, _row([_shape(figure, color, n)]), _number_choices(n,1,maximum),
+		return _question("count", n, _row([_shape(figure, color, n), _sign("="), _sign("?")]), _number_choices(n,1,maximum),
 			"数一数，图里有几个？", "从左往右，每个只数一次。", [n])
 	if digit_match:
 		return _question("digit_match", n, _row([_number(n)]), _number_choices(n,1,maximum),
@@ -167,29 +167,11 @@ static func _relation_pair(maximum: int, minimum: int) -> Array[int]:
 	return [high, low]
 
 
-static func compare_numbers(maximum: int, expression: bool) -> Dictionary:
-	var pair := _relation_pair(maximum, 0 if expression else 1)
-	var left := pair[0]
-	var tokens := [_number(left)]
-	if expression:
-		var add := randi_range(0,1) == 1
-		var known := randi_range(0, left if add else maximum - left)
-		tokens = [_number(left - known if add else left + known), _sign("+" if add else "−"), _number(known)]
-	tokens.append_array([_sign("?"), _number(pair[1])])
-	var speech := PackedStringArray()
-	for token: Dictionary in tokens:
-		speech.append("和" if token.kind == "symbol" and token.value == "?" else _spoken(token))
-	return _question("expression_compare" if expression else "number_compare", signi(left - pair[1]),
-		_row(tokens), _relation_choices(), "".join(speech) + "，中间放哪个比较符号？", "先看看两边分别是多少。", [left,pair[1]])
-
-
-static func compare_objects(level: int) -> Dictionary:
-	var figure: String = OBJECTS.pick_random()
-	var color: String = COLORS.pick_random()
-	var pair := _relation_pair(5 if level == 0 else 10, 1)
-	var board := _row([_shape(figure,color,pair[0]), _sign("?"), _shape(figure,color,pair[1])])
-	return _question("object_compare",signi(pair[0] - pair[1]),board,_relation_choices(),
-		"数数左右两组，中间放哪个比较符号？","可以让左右两边一个对一个。",pair)
+static func compare_numbers(maximum: int) -> Dictionary:
+	var pair := _relation_pair(maximum, 1)
+	var tokens := [_number(pair[0]), _sign("?"), _number(pair[1])]
+	return _question("number_compare", signi(pair[0] - pair[1]), _row(tokens), _relation_choices(),
+		"%d和%d，中间放哪个比较符号？" % pair, "看一看两个数。", pair)
 
 
 static func sequence(neighbor: bool, level: int) -> Dictionary:

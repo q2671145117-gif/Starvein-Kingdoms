@@ -16,7 +16,7 @@ const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const READER_SLOT := 3
 const SUCCESS := Color("#286b49")
-const DISPLAY_MATH_GLYPHS := "0123456789+-−=<>?□ ↑↓·"
+const DISPLAY_MATH_GLYPHS := "0123456789+-−=<> ↑↓·"
 const Graphic := preload("res://scripts/math/question_graphic.gd")
 const Cue := preload("res://scripts/math/question_cue.gd")
 const COLLECTION_CAPTIONS := {

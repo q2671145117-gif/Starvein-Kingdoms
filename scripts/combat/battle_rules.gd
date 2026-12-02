@@ -44,10 +44,10 @@ const MAX_ANSWER_REVEAL := 5.0
 @export_range(0, 2) var ai_level: int = 1
 @export_range(0.0, 120.0, 0.5) var ai_easy_recruit_delay: float = 20.0
 ## Zero follows the class's weighted defaults. Stored bits keep their legacy IDs.
-@export_flags("Add result", "Subtract result", "Add first", "Add second", "Subtract second", "Subtract first",
-	"Count", "Match number", "Compare numbers", "Sequence", "Combine objects", "Number to group",
-	"Match shape", "Pattern", "Compare objects", "Remove objects", "Part and whole", "Neighbors",
-	"Compare expressions", "Extended arithmetic to 20") var question_forms: int = 0
+@export_flags("Add result:1", "Subtract result:2", "Add first:4", "Add second:8", "Subtract second:16", "Subtract first:32",
+	"Count:64", "Match number:128", "Compare numbers:256", "Sequence:512", "Combine objects:1024", "Number to group:2048",
+	"Match shape:4096", "Pattern:8192", "Remove objects:32768", "Part and whole:65536", "Neighbors:131072",
+	"Extended arithmetic to 20:524288") var question_forms: int = 0
 @export var summon_cooldown_overrides: Dictionary = {}
 ## Reserve roster entries by resource id for later unlock mechanics.
 @export var locked_unit_ids: Array[StringName] = []

@@ -6,9 +6,9 @@ const Bank := preload("res://scripts/math/question_bank.gd")
 const SEEDS := [20261201, 839057]
 const SAMPLE := 6000
 const WEIGHTS := [
-	{"count": 35, "quantity": 25, "digit_match": 15, "shape_match": 15, "pattern": 10},
-	{"quantity": 20, "compare": 20, "sequence": 25, "combine": 15, "remove": 10, "pattern": 10},
-	{"add": 15, "subtract": 15, "part_whole": 30, "unknown": 15, "compare": 10, "sequence": 10, "pattern": 5},
+	{"count": 35, "quantity": 35, "digit_match": 15, "shape_match": 15},
+	{"count": 20, "compare": 20, "sequence": 20, "combine": 20, "remove": 20},
+	{"add": 25, "subtract": 25, "part_whole": 25, "unknown": 5, "compare": 10, "sequence": 10},
 ]
 const SHAPES := ["circle", "square", "triangle", "rectangle", "star", "diamond", "apple", "pear"]
 const COLORS := ["red", "blue", "gold", "green", "purple", "orange"]
@@ -17,8 +17,8 @@ const RELATIONS := {-1: "<", 0: "=", 1: ">"}
 const FORM_KINDS := {
 	Bank.Form.COUNT:"count", Bank.Form.MATCH:"digit_match", Bank.Form.COMPARE:"number_compare", Bank.Form.SEQUENCE:"sequence",
 	Bank.Form.COMBINE:"combine", Bank.Form.NUM_TO_GROUP:"quantity", Bank.Form.MATCH_SHAPE:"shape_match", Bank.Form.PATTERN:"pattern",
-	Bank.Form.OBJECT_COMPARE:"object_compare", Bank.Form.REMOVE:"remove", Bank.Form.PART_WHOLE:"part_whole",
-	Bank.Form.NEIGHBOR:"neighbor", Bank.Form.EXPRESSION_COMPARE:"expression_compare",
+	Bank.Form.REMOVE:"remove", Bank.Form.PART_WHOLE:"part_whole",
+	Bank.Form.NEIGHBOR:"neighbor",
 }
 const ARITHMETIC_FORMS := {
 	Bank.Form.ADD_RESULT:["add", 4], Bank.Form.SUB_RESULT:["subtract", 4], Bank.Form.ADD_FIRST:["add", 0],
@@ -213,23 +213,24 @@ func _fits(kind: String, raw: Array, choice: Dictionary, level: int, maximum: in
 			if kind in ["combine", "remove"] and (raw[0].kind != "shape" or raw[2].kind != "shape"):
 				return false
 			return _equation_satisfied(line, 5 if kind in ["combine", "remove"] else maximum)
-		"object_compare", "number_compare", "expression_compare":
-			return _equation_satisfied(line, maximum)
+		"number_compare":
+			return line.size() == 3 and raw[0].kind == "number" and raw[2].kind == "number" and _equation_satisfied(line, maximum)
 	return false
 
 
-func _family(q: Dictionary, level: int) -> String:
+func _family(q: Dictionary) -> String:
 	match q.kind:
-		"count": return "count" if level == 0 else "quantity"
+		"count": return "count"
 		"quantity", "digit_match", "shape_match", "pattern", "combine", "remove", "part_whole": return q.kind
 		"sequence", "neighbor": return "sequence"
-		"object_compare": return "object_compare" if level == 0 else "compare"
-		"number_compare", "expression_compare": return "compare"
+		"number_compare": return "compare"
 		"add", "subtract":
 			var tokens: Array = q.draw.tokens
 			if int(q.form) == Bank.Form.EXTEND20:
 				return "extend20"
-			return q.kind if tokens.size() == 5 and _blank(tokens.back()) else "unknown"
+			if tokens.size() == 5 and _blank(tokens.back()):
+				return q.kind
+			return "unknown" if q.kind == "add" else "missing_subtraction"
 	return ""
 
 
@@ -265,9 +266,11 @@ func _audit(q: Dictionary, level: int, allowed: int, recent: Array, check_recent
 		if not t is Dictionary or not _legal_token(t, level, maximum):
 			_fail("question token, range, or visible wording", raw)
 			return ""
-	var family := _family(q, level)
+	var family := _family(q)
 	if family != q.family:
 		_fail("visible template has the declared family", [family, q.kind, q.family, raw])
+	if q.kind == "count" and (raw.size() != 3 or _symbol(raw[1]) != "=" or not _blank(raw[2])):
+		_fail("counted objects explicitly lead to one answer box", q.draw)
 	if q.kind == "part_whole" and q.draw.get("layout") != "part_whole":
 		_fail("tree presentation carries total and two parts", q.draw)
 	var seen := {}
@@ -299,12 +302,12 @@ func _audit(q: Dictionary, level: int, allowed: int, recent: Array, check_recent
 			matches.append(id)
 	if matches.size() != 1 or matches[0] != q.correct:
 		_fail("exactly one satisfying visible answer", [q.kind, q.draw, q.choice_graphics, q.correct, matches])
-	if q.kind in ["number_compare", "expression_compare", "object_compare"]:
+	if q.kind == "number_compare":
 		var hole := raw.find_custom(_blank)
 		if hole != raw.size() - 2 or not (seen.has(-1) and seen.has(0) and seen.has(1)):
 			_fail("each comparison has three distinct relation signs and a relation blank", [q.draw, q.answers])
-		if q.kind == "object_compare" and (raw.size() != 3 or raw[0].kind != "shape" or raw[2].kind != "shape"):
-			_fail("object comparison shows two countable groups", q.draw)
+		if raw.size() != 3 or hole != 1 or raw[0].kind != "number" or raw[2].kind != "number":
+			_fail("comparison uses two standalone numerals", q.draw)
 		for id in q.answers:
 			var graphic: Array = q.choice_graphics.get(id, {}).get("tokens", [])
 			if graphic.size() != 1 or graphic[0].kind != "symbol" or RELATIONS.get(id, "") != _symbol(graphic[0]):
@@ -341,7 +344,7 @@ func _sample_class(level: int, run_seed: int) -> void:
 			if not by_family.has(family):
 				by_family[family] = [0, 0, 0]
 			by_family[family][slot] += 1
-			if q.kind in ["number_compare", "expression_compare", "object_compare"]:
+			if q.kind == "number_compare":
 				relation_slots[slot] += 1
 	_check(family_counts.size() == expected.size(), "class %d only contains its prescribed default families, seed %d" % [level, run_seed])
 	for family: String in expected:
@@ -375,9 +378,11 @@ func _sample_masks(level: int) -> void:
 	var seen_families := {}
 	var expected_keys: Array = WEIGHTS[level].keys()
 	if level == 0:
-		expected_keys.append_array(["object_compare", "compare"])
+		expected_keys.append_array(["pattern", "compare"])
+	if level == 1:
+		expected_keys.append_array(["quantity", "pattern"])
 	if level == 2:
-		expected_keys.append("extend20")
+		expected_keys.append_array(["extend20", "pattern", "missing_subtraction"])
 	var menu_union := 0
 	var default_union := 0
 	for entry: Dictionary in menu:
@@ -425,7 +430,7 @@ func _sample_masks(level: int) -> void:
 			if combo & (1 << i):
 				selected |= int(menu[i].mask)
 		var permitted := selected if selected else defaults
-		var passed_mask := selected | ((1 << 29) if combo % 2 == 1 or combo == 0 else 0)
+		var passed_mask := selected | (16384 | 262144 | (1 << 29) if combo % 2 == 1 or combo == 0 else 0)
 		var recent := []
 		_case = "class=%d/checkbox-set=%d" % [level, combo]
 		for n in 9:
@@ -461,7 +466,7 @@ func _measure_features(q: Dictionary, coverage: Dictionary) -> void:
 		if total < 11 or total > 20:
 			_fail("extended arithmetic has an 11–20 whole", q.draw)
 		_tally(coverage.extended_totals, total)
-	elif q.kind in ["number_compare", "expression_compare", "object_compare"]:
+	elif q.kind == "number_compare":
 		_tally(coverage.relation_ids, int(q.correct))
 	elif q.kind in ["sequence", "neighbor"]:
 		var start := int(q.correct) if hole == 0 else _amount(tokens[0])
