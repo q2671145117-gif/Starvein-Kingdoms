@@ -165,11 +165,9 @@ func _has_ink(image: Image, x: int, y: int) -> bool:
 func _test_arena() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.starting_crystals = 10
 	settings.preparation_seconds = 0
 	settings.castle_defense_enabled = true
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.STANDARD
-	settings.battle_rules.standard_auto_default = false
 	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		change_scene_to_file(ARENA)
@@ -307,9 +305,16 @@ func _check_battle_size(figures: Figures, stats: BattleModel.Stats, resolution: 
 
 
 func _check_card_labels(card: Button, side: int, id: StringName) -> void:
+	var stats := load("res://resources/units/%s.tres" % id) as BattleModel.Stats
+	if stats.is_hero():
+		var meter := card.get_node("HeroCharge")
+		_check(stats.display_name in card.accessibility_name and meter.is_visible_in_tree()
+				and meter.capacity == BattleModel.Rules.HERO_PROGRESS_LIMIT and meter.rotation == 0.0
+				and card.get_global_rect().encloses(meter.get_global_rect()) and not card.has_node("CrystalCost"),
+				"%s team %d has its upright hero progress counter and accessible name" % [id, side])
+		return
 	var price := card.get_node("CrystalCost") as Label
 	var crystal := card.get_node("CrystalIcon") as Control
-	var stats := load("res://resources/units/%s.tres" % id) as BattleModel.Stats
 	_check(stats.display_name in card.accessibility_name and card.get_node_or_null("UnitName") == null
 			and price.text == str(stats.cost) and price.is_visible_in_tree() and price.rotation == 0.0
 			and card.get_global_rect().encloses(price.get_global_rect()) and crystal.is_visible_in_tree()
@@ -325,6 +330,9 @@ func _duel(id: StringName) -> void:
 	current_scene._restart()
 	var m: BattleModel = current_scene.model
 	var figures: Figures = current_scene.get_node("BattleView/Figures")
+	m.crystals.fill(BattleModel.Rules.CRYSTAL_LIMIT)
+	m.hero_progress.fill(BattleModel.Rules.HERO_PROGRESS_LIMIT)
+	current_scene.get_node("SummonDock").refresh()
 	var budget := m.crystals.duplicate()
 	for side in 2:
 		var card := _card(id, side)
@@ -345,7 +353,9 @@ func _duel(id: StringName) -> void:
 		# Both troops begin just outside reach and wounded enough for a short duel.
 		var distance := (u.stats.reach + 90.0) * 0.5
 		u.position = Vector2(960 + (-distance if u.side == 0 else distance), 610)
-		u.hp = minf(8.0, u.hp)
+		# The captain's opening judgment lands before his ordinary sword attack.
+		u.hp = minf(8.0 + u.stats.judgment_damage, u.hp)
+	var initial_hp := [pair[0].hp, pair[1].hp]
 	var saw_walk := [false, false]
 	var saw_attack := [false, false]
 	var saw_damage := false
@@ -356,7 +366,7 @@ func _duel(id: StringName) -> void:
 			var state := figures._state_for(u)
 			saw_walk[u.side] = saw_walk[u.side] or state.action in [&"walk", &"charge"]
 			saw_attack[u.side] = saw_attack[u.side] or state.action == &"attack"
-		saw_damage = saw_damage or pair[0].hp < 8 or pair[1].hp < 8
+		saw_damage = saw_damage or pair[0].hp < initial_hp[0] or pair[1].hp < initial_hp[1]
 		if not figures._departing.is_empty():
 			break
 	_check(saw_walk == [true, true] and saw_attack == [true, true] and saw_damage,

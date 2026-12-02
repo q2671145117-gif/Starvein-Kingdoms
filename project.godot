@@ -7,10 +7,6 @@ config/name="双王国：星脉之战"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
-[audio]
-
-general/text_to_speech=true
-
 [autoload]
 
 AudioManager="*res://scripts/audio/audio_manager.gd"

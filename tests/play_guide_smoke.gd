@@ -20,6 +20,15 @@ func _arena(solo: bool, enabled: bool):
 	return arena
 
 
+## Manual ticks can finish an entire fixture in one frame. Give outstanding
+## stream starts a frame and detach this arena before opening the next match.
+func _close_arena(arena: Node) -> void:
+	await process_frame
+	arena.queue_free()
+	await arena.tree_exited
+	await process_frame
+
+
 func _question_sequence(level: int, preschool: bool) -> Array:
 	var rules := BattleModel.Rules.new()
 	rules.math_level = level
@@ -71,10 +80,10 @@ func _run() -> void:
 	model.set_auto_enabled(0, true)
 	var dt := 1.0 / 60.0
 	arena._physics_process(dt)
-	_check(model.units.size() == 1 and model.units[0].side == 0 and model.crystals == [4,4],
-		"answering with the guide active enables the existing paid auto purchase on blue only")
+	_check(model.units.size() == 1 and model.units[0].side == 0 and model.crystals == [6 - model.unit_types[BattleModel.Stats.Kind.KNIGHT].cost, 4],
+		"only the explicitly enabled side makes a paid automatic purchase")
 	arena._summon(1, BattleModel.Stats.Kind.SWORDSMAN)
-	_check(model.units.size() == 2 and model.crystals == [4,3], "red can manually buy a companion while correcting an answer")
+	_check(model.units.size() == 2 and model.crystals[1] == 4 - model.unit_types[BattleModel.Stats.Kind.SWORDSMAN].cost, "red can manually buy a companion while correcting an answer")
 	arena._toggle_pause()
 	var frozen := blue._elapsed
 	arena._physics_process(dt)
@@ -106,7 +115,7 @@ func _run() -> void:
 	arena._restart()
 	_check(blue.step == Guide.Step.ANSWER and red.step == Guide.Step.ANSWER and model.crystals == [4,4],
 		"restart retains teacher guidance and clears all per-player milestones")
-	model.set_auto_enabled(1, false)
+	model.set_auto_enabled(0, true) # Exercise the retained runtime target selection after a manual-default restart.
 	var dock := arena.get_node("SummonDock") as Control
 	arena._physics_process(model.rules.collection_seconds)
 	var pending: Dictionary = model.active_questions[0].duplicate(true)
@@ -120,14 +129,14 @@ func _run() -> void:
 			and target_card.is_visible_in_tree() and marker == null
 			and model.auto_enabled == [true,false] and model.active_questions[0] == pending,
 			"the unlabelled automatic target advances on blue only through both upgrades while its question stays open")
-	arena.free()
+	await _close_arena(arena)
 	var solo = _arena(true, true)
 	_check(solo.has_node("BlueGuide") and not solo.has_node("RedGuide"), "computer opponents never receive the teaching overlay")
-	solo.free()
+	await _close_arena(solo)
 	_voices.clear()
 	var disabled = _arena(false, false)
 	_check(disabled._guides.is_empty() and _voices.is_empty(), "the teacher switch disables both visuals and speech requests")
 	disabled._physics_process(disabled.model.rules.collection_seconds)
 	_check(disabled.model.active_questions.all(func(question): return not question.is_empty()), "disabling cues keeps both permanent questions")
-	disabled.free()
+	await _close_arena(disabled)
 	_finish()

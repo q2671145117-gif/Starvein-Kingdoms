@@ -172,33 +172,42 @@ func _test_legendary_hero() -> void:
 	var model := BattleModel.new()
 	var hero := model.unit_types[SWORD_IMMORTAL]
 	_check(hero.id == &"wuji_sword_immortal" and hero.minimum_age == AGE.LEGENDARY and hero.is_hero()
-			and hero.cost == 8 and hero.population_cost == 1 and hero.recruitable and hero.attack_timing != null
-			and hero.intent_limit == 6, "the independent, eight-crystal legendary hero has its own attack and abilities")
+			and hero.cost == 0 and hero.population_cost == 7 and hero.recruitable and hero.attack_timing != null
+			and hero.intent_limit == 6, "the seven-population legendary hero keeps independent attacks and spends hero progress")
 	for side in 2:
-		model.crystals[side] = 8
+		model.crystals[side] = 0
+		model.hero_progress[side] = BattleModel.Rules.HERO_PROGRESS_LIMIT
 		_check(not model.is_unlocked(side, SWORD_IMMORTAL) and not model.summon(side, SWORD_IMMORTAL)
-				and model.crystals[side] == 8, "the knight age cannot deploy this legendary hero")
+				and model.hero_progress[side] == BattleModel.Rules.HERO_PROGRESS_LIMIT, "the knight age cannot deploy this legendary hero")
 		model._gain_experience(side, 150, &"study")
 		var previous_kind := model.auto_kind[side]
 		model.set_auto_kind(side, SWORD_IMMORTAL)
 		_check(model.is_unlocked(side, SWORD_IMMORTAL) and not model.is_auto_eligible(side, SWORD_IMMORTAL)
 				and model.auto_kind[side] == previous_kind, "the legendary hero follows the manual-only hero selection rule")
 		_check(model.summon(side, SWORD_IMMORTAL) and model.units.back().kind == SWORD_IMMORTAL
-				and model.crystals[side] == 0 and model.population_used(side) == 1
+				and model.crystals[side] == 0 and model.hero_progress[side] == 0 and model.population_used(side) == hero.population_cost
 				and model.cooldown_left(side, SWORD_IMMORTAL) == model.cooldown_duration(SWORD_IMMORTAL)
 				and model.experience[side] == 150 + model.rules.hero_summon_experience,
-				"side %d pays, occupies one place and earns the normal hero deployment experience" % side)
-	var cpu := BattleModel.Computer.new(1, Vector3(12, 6, 4), 1.0, 0.0)
-	cpu.set_era(AGE.LEGENDARY, model.unit_types)
-	_check(cpu.choose_recruit(8, [], func(kind): return kind == SWORD_IMMORTAL, 8) == SWORD_IMMORTAL,
-		"the legendary CPU lineup can afford and select the third hero")
+				"side %d spends its hero opportunity, occupies the configured population and earns the configured deployment experience" % side)
+	var rules := BattleModel.Rules.new()
+	rules.ai_level = 2 # Only the hard CPU has room for a seven-population hero.
+	var opponent := BattleModel.new(rules, true)
+	opponent._gain_experience(BattleModel.RED, rules.experience_for_age(AGE.LEGENDARY), &"study")
+	opponent.crystals[BattleModel.RED] = 0
+	var legal_sword := func(kind: int): return kind == SWORD_IMMORTAL and opponent.can_summon(BattleModel.RED, kind)
+	var cpu := opponent._computer
+	var decision := BattleModel.Computer.DECISION_SECONDS[2]
+	_check(cpu.choose_recruit(decision, opponent.units, legal_sword, 0) == -1,
+		"the legendary CPU cannot deploy a hero before earning its opportunity")
+	opponent.hero_progress[BattleModel.RED] = BattleModel.Rules.HERO_PROGRESS_LIMIT
+	_check(cpu.choose_recruit(decision, opponent.units, legal_sword, 0) == SWORD_IMMORTAL,
+		"the hard legendary CPU can select its third hero without spending crystals")
 
 
 func _test_bench(solo: bool, resolution: Vector2i) -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = solo
 	settings.evolution_enabled = true
-	settings.voice_enabled = false
 	settings.preparation_seconds = 30
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.PRESCHOOL if solo else BattleModel.Rules.AssistPreset.STANDARD
 	root.size = resolution
@@ -209,7 +218,8 @@ func _test_bench(solo: bool, resolution: Vector2i) -> void:
 	var model: BattleModel = current_scene.model
 	var dock: Control = current_scene.get_node("SummonDock")
 	for era in 3:
-		model.crystals.assign([50, 50])
+		model.crystals.fill(BattleModel.Rules.CRYSTAL_LIMIT)
+		model.hero_progress.fill(BattleModel.Rules.HERO_PROGRESS_LIMIT)
 		for side in 2:
 			model._gain_experience(side, model.rules.experience_for_age(era) - model.experience[side], &"study")
 		dock.refresh()
@@ -227,14 +237,20 @@ func _test_bench(solo: bool, resolution: Vector2i) -> void:
 				var area := card.get_global_rect()
 				var fits := dock.get_global_rect().encloses(area) and CardArtwork.distinct_row_slot(area, seats)
 				seats.append(area)
-				var cost := card.get_node("CrystalCost") as Label
+				var cost := card.get_node_or_null("CrystalCost") as Label
+				var meter := card.get_node_or_null("HeroCharge")
+				var payment_shown := false
+				if stats.is_hero():
+					payment_shown = cost == null and meter != null and meter.is_visible_in_tree() and meter.filled == BattleModel.Rules.HERO_PROGRESS_LIMIT
+				else:
+					payment_shown = meter == null and cost != null and cost.is_visible_in_tree() and cost.text == str(stats.cost)
 				_check(fits and card.is_visible_in_tree() and CardArtwork.ink_ratio(card, stats.id, era) >= 0.40
-						and stats.display_name in card.accessibility_name and cost.text == str(stats.cost),
-						"%s has prominent dedicated artwork, its true price and a distinct single-row hit surface for side %d at %s" % [stats.id, side, resolution])
+						and stats.display_name in card.accessibility_name and payment_shown,
+						"%s has prominent dedicated artwork, its summon requirement and a distinct single-row hit surface for side %d at %s" % [stats.id, side, resolution])
 				if kind == SWORD_IMMORTAL:
 					_check(card.disabled == (not model.is_human(side)) and stats.is_hero()
-							and cost.text == "8" and stats.population_cost == 1,
-							"the eight-crystal legendary hero remains human-recruitable for one population")
+							and card.get_node("PopulationCost/Count").text == str(stats.population_cost),
+							"the legendary hero is recruitable by humans and displays its population requirement")
 			_check(shown == (10 if era == AGE.LEGENDARY else 9)
 					and current_scene.panels[side].is_visible_in_tree() == model.is_human(side),
 					"%s mode %s shows its age roster and gives math only to humans, team %d" % [resolution, solo, side])

@@ -1,19 +1,26 @@
 extends Button
 
 @export var caption: String
-@export var badge: Texture2D
+@export var illustration: Texture2D
+
+@onready var _face: Control = $Face
+@onready var _painting: TextureRect = $Face/Illustration
 
 var _motion: Tween
+var _pointer_down := false
 
 
 func _ready() -> void:
 	accessibility_name = caption
 	$Face/Caption.text = caption
-	$Face/Badge.texture = badge
-	$Face.pivot_offset = size * 0.5
-	resized.connect(func() -> void: $Face.pivot_offset = size * 0.5)
-	for event in [focus_entered, focus_exited, mouse_entered, mouse_exited, button_down, button_up]:
-		event.connect(_update_face)
+	_painting.texture = illustration
+	_set_pivot()
+	resized.connect(_set_pivot)
+	focus_entered.connect(_update_face)
+	focus_exited.connect(_update_face)
+	mouse_entered.connect(grab_focus)
+	button_down.connect(_set_pressure.bind(true))
+	button_up.connect(_set_pressure.bind(false))
 	_update_face()
 
 
@@ -22,13 +29,28 @@ func set_detail(value: String) -> void:
 	accessibility_description = value
 
 
+func _set_pivot() -> void:
+	_face.pivot_offset = size * 0.5
+
+
+func _set_pressure(value: bool) -> void:
+	_pointer_down = value
+	_update_face()
+
+
 func _update_face() -> void:
-	var highlighted := has_focus() or is_hovered()
-	var factor := 1.035 if highlighted else 1.0
-	if is_pressed():
-		factor = 0.978
+	# Only the painting moves. The hit target stays in its original screen rect.
+	var selected := has_focus()
+	var lift := -7.0 if selected else 0.0
+	var scale_factor := 1.012 if selected else 1.0
+	if _pointer_down:
+		lift = 3.0
+		scale_factor = 0.978
 	if _motion:
 		_motion.kill()
-	_motion = create_tween()
-	_motion.tween_property($Face, "scale", Vector2.ONE * factor, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	$Face/Rule.visible = highlighted
+	_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var duration := 0.06 if _pointer_down else 0.15
+	_motion.tween_property(_face, "position:y", lift, duration)
+	_motion.tween_property(_face, "scale", Vector2.ONE * scale_factor, duration)
+	_motion.tween_property(_painting.material, "shader_parameter/selected", float(selected), duration)
+	_motion.tween_property(_painting.material, "shader_parameter/pressure", float(_pointer_down), duration)

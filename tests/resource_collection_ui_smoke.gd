@@ -16,9 +16,7 @@ var _capture_path := OS.get_environment("SV_COLLECTION_CAPTURE")
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.voice_enabled = false
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.STANDARD
-	settings.battle_rules.standard_auto_default = false
 	settings.battle_rules.guide_enabled = false
 	settings.preparation_seconds = 30.0
 	settings.battle_rules.collection_seconds = 5.0

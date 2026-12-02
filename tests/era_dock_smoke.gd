@@ -15,7 +15,6 @@ func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.evolution_enabled = true
 	settings.solo = false
-	settings.voice_enabled = false
 	var knight := Animator.profile_for(&"knight")
 	var archer := Animator.profile_for(&"archer")
 	var swordsman := Animator.profile_for(&"swordsman")

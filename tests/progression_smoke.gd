@@ -224,10 +224,10 @@ func _test_ui() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.evolution_enabled = true
 	settings.solo = false
-	settings.voice_enabled = false
 	change_scene_to_file(TEACHER)
 	if not await _expect_scene(TEACHER):
 		return
+	_check(_click_button("%MatchTab"), "match rules open on the match settings tab")
 	_check(_click_button("%Evolution") and not current_scene.get_node("%Evolution").button_pressed, "the teacher can toggle age progression")
 	change_scene_to_file(MATCH)
 	if not await _expect_scene(MATCH):

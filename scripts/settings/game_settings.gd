@@ -36,7 +36,6 @@ var castle_defense_enabled: bool:
 	get: return battle_rules.castle_defense_enabled
 	set(value): battle_rules.castle_defense_enabled = value
 var hints_enabled := true
-var voice_enabled := false
 var _audio := default_audio_preferences()
 var _saved_profiles: Dictionary = {}
 var _regular_preset: int = Rules.AssistPreset.STANDARD
@@ -68,8 +67,6 @@ func load_settings(path: String = FILE) -> void:
 		_regular_preset = selected
 	for preset: int in PROFILES:
 		var values := default_profile_values(preset)
-		if preset == Rules.AssistPreset.STANDARD:
-			values.auto_summon_default = battle_rules.get(Rules.auto_default_property(_regular_preset))
 		for key: String in values:
 			values[key] = _validate(key, config.get_value(PROFILES[preset], key, values[key]), values[key])
 		values.question_forms &= Bank.available_mask(values.math_level)
@@ -115,24 +112,21 @@ func make_match_rules() -> Rules:
 
 
 func default_profile_values(preset: int) -> Dictionary:
-	var values := _values_from_rules(DEFAULT_RULES, true, false)
+	var values := _values_from_rules(DEFAULT_RULES, true)
 	if preset == Rules.AssistPreset.PRESCHOOL:
-		values.auto_summon_default = DEFAULT_RULES.preschool_auto_default
 		values.guide_enabled = true
-	else:
-		values.auto_summon_default = DEFAULT_RULES.get(Rules.auto_default_property(_current_regular_preset()))
 	return values
 
 
 func profile_values(preset: int) -> Dictionary:
 	if preset == _profile_slot(battle_rules.assist_preset):
-		return _values_from_rules(battle_rules, hints_enabled, voice_enabled)
+		return _values_from_rules(battle_rules, hints_enabled)
 	var saved: Dictionary = _saved_profiles.get(preset, default_profile_values(preset))
 	return saved.duplicate()
 
 
-func _values_from_rules(rules: Rules, hints: bool, voice: bool) -> Dictionary:
-	var values := {"hints_enabled": hints, "voice_enabled": voice, "auto_summon_default": rules.auto_default()}
+func _values_from_rules(rules: Rules, hints: bool) -> Dictionary:
+	var values := {"hints_enabled": hints}
 	for key: String in RULE_FIELDS:
 		values[key] = rules.get(RULE_FIELDS[key])
 	values.preparation_seconds = roundi(values.preparation_seconds)
@@ -155,9 +149,7 @@ func _apply_profile(preset: int, values: Dictionary) -> void:
 	battle_rules.assist_preset = preset as Rules.AssistPreset
 	for key: String in RULE_FIELDS:
 		battle_rules.set(RULE_FIELDS[key], values[key])
-	battle_rules.set(Rules.auto_default_property(preset), values.auto_summon_default)
 	hints_enabled = values.hints_enabled
-	voice_enabled = values.voice_enabled
 
 
 func _validate(key: String, value: Variant, fallback: Variant) -> Variant:
@@ -206,8 +198,8 @@ func save_profiles(selected: int, changes: Dictionary, path: String = FILE, audi
 		values.question_forms &= Bank.available_mask(values.math_level)
 		for key: String in values:
 			config.set_value(PROFILES[mode], key, values[key])
-		# Remove settings retired by the economy and battlefield revisions on the next save.
-		for retired_key in ["spring_enabled", "starting_crystals", "correct_answer_reward"]:
+		# Discard obsolete profile keys only when the teacher explicitly saves.
+		for retired_key in ["spring_enabled", "starting_crystals", "correct_answer_reward", "voice_enabled", "auto_summon_default"]:
 			if config.has_section_key(PROFILES[mode], retired_key):
 				config.erase_section_key(PROFILES[mode], retired_key)
 		profiles[mode] = values

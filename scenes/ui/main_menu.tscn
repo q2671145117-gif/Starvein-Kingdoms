@@ -1,143 +1,138 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="Page"]
-[ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/background.png" id="Backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/vesper_landscape.tscn" id="Landscape"]
 [ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/logo.png" id="Logo"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_start.png" id="Start"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_teacher.png" id="Teacher"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage2_buttons/glyph_close.png" id="Exit"]
+[ext_resource type="Shader" path="res://assets/ui/title_v2/menu/logo_finish.gdshader" id="LogoFinish"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/menu/logo_finish_mask.png" id="Mask"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/menu/silver_willow.webp" id="Willow"]
+[ext_resource type="Shader" path="res://assets/ui/title_v2/menu/willow_light.gdshader" id="SilverLight"]
+[ext_resource type="FontFile" path="res://assets/ui/title_v2/menu/frontispiece.otf" id="CaptionType"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_aux_action.tscn" id="AuxAction"]
 
-[ext_resource type="Script" path="res://resources/ui/formal_style.gd" id="Patch"]
-[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_normal.tres" id="ArtRest"]
-[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_pressed.tres" id="ArtDown"]
-[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_selected.tres" id="ArtSelect"]
-[ext_resource type="StyleBoxTexture" path="res://starvein-ui/godot_styles/stage2_buttons/button_large_disabled.tres" id="ArtOff"]
+[sub_resource type="ShaderMaterial" id="Gilt"]
+shader = ExtResource("LogoFinish")
+shader_parameter/finish_mask = ExtResource("Mask")
 
-[sub_resource type="StyleBoxEmpty" id="Empty"]
+[sub_resource type="ShaderMaterial" id="WillowLight"]
+resource_local_to_scene = true
+shader = ExtResource("SilverLight")
+shader_parameter/emphasis = 0.0
+shader_parameter/pressure = 0.0
 
-[sub_resource type="StyleBox" id="StartRest"]
-script = ExtResource("Patch")
-artwork = ExtResource("ArtRest")
-density_scale = 0.72
+[sub_resource type="FontVariation" id="Spaced"]
+base_font = ExtResource("CaptionType")
+spacing_glyph = 8
 
-[sub_resource type="StyleBox" id="StartDown"]
-script = ExtResource("Patch")
-artwork = ExtResource("ArtDown")
-density_scale = 0.72
+[sub_resource type="LabelSettings" id="IvoryType"]
+font = SubResource("Spaced")
+font_size = 68
+font_color = Color(1.0, 0.979, 0.915, 1)
+outline_size = 3
+outline_color = Color(0.113, 0.111, 0.18, 0.9)
+shadow_size = 5
+shadow_color = Color(0.065, 0.061, 0.13, 0.94)
+shadow_offset = Vector2(0, 3)
 
-[sub_resource type="StyleBox" id="StartSelect"]
-script = ExtResource("Patch")
-artwork = ExtResource("ArtSelect")
-density_scale = 0.72
-
-[sub_resource type="StyleBox" id="StartOff"]
-script = ExtResource("Patch")
-artwork = ExtResource("ArtOff")
-density_scale = 0.72
+[sub_resource type="StyleBoxEmpty" id="Clear"]
 
 [node name="MainMenu" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme = ExtResource("Theme")
 script = ExtResource("Page")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Backdrop" parent="." instance=ExtResource("Landscape")]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("Backdrop")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="Logo" type="TextureRect" parent="."]
+material = SubResource("Gilt")
 anchor_left = 0.5
-anchor_top = 0.0
 anchor_right = 0.5
-anchor_bottom = 0.0
-offset_left = -665.0
-offset_top = 84.0
-offset_right = 665.0
-offset_bottom = 540.0
+offset_left = -610.0
+offset_top = 79.0
+offset_right = 610.0
+offset_bottom = 496.0
 mouse_filter = 2
 texture = ExtResource("Logo")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="StartButton" type="Button" parent="."]
+unique_name_in_owner = true
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -271.0
-offset_top = 91.0
-offset_right = 271.0
-offset_bottom = 219.0
-unique_name_in_owner = true
+offset_left = -330.0
+offset_top = 126.0
+offset_right = 330.0
+offset_bottom = 274.0
 mouse_default_cursor_shape = 2
 accessibility_name = "开始游戏"
-theme_override_styles/normal = SubResource("StartRest")
-theme_override_styles/pressed = SubResource("StartDown")
-theme_override_styles/hover = SubResource("StartSelect")
-theme_override_styles/hover_pressed = SubResource("StartDown")
-theme_override_styles/disabled = SubResource("StartOff")
-theme_override_styles/focus = SubResource("Empty")
+focus_neighbor_left = NodePath("../TeacherButton")
+focus_neighbor_right = NodePath("../QuitButton")
+focus_neighbor_bottom = NodePath("../TeacherButton")
+theme_override_styles/normal = SubResource("Clear")
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/disabled = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
 
-[node name="Center" type="CenterContainer" parent="StartButton"]
+[node name="Inscription" type="Control" parent="StartButton"]
 anchor_right = 1.0
 anchor_bottom = 1.0
+pivot_offset = Vector2(330, 74)
 mouse_filter = 2
 
-[node name="Content" type="HBoxContainer" parent="StartButton/Center"]
+[node name="Willow" type="TextureRect" parent="StartButton/Inscription"]
+material = SubResource("WillowLight")
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -299.0
+offset_top = 30.0
+offset_right = 299.0
+offset_bottom = 122.0
 mouse_filter = 2
-theme_override_constants/separation = 15
-
-[node name="Badge" type="TextureRect" parent="StartButton/Center/Content"]
-custom_minimum_size = Vector2(104, 104)
-mouse_filter = 2
-texture = ExtResource("Start")
+texture = ExtResource("Willow")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Caption" type="Label" parent="StartButton/Center/Content"]
+[node name="Caption" type="Label" parent="StartButton/Inscription"]
+anchor_right = 1.0
+offset_top = -8.0
+offset_bottom = 113.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.075, 0.158, 0.275, 1.0)
-theme_override_font_sizes/font_size = 53
+label_settings = SubResource("IvoryType")
 text = "开始游戏"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TeacherButton" type="Button" parent="."]
-anchor_left = 0.0
-anchor_top = 1.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_left = 94.0
-offset_top = -144.0
-offset_right = 355.0
-offset_bottom = -70.0
+[node name="TeacherButton" parent="." instance=ExtResource("AuxAction")]
 unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 30
-icon = ExtResource("Teacher")
-theme_override_constants/icon_max_width = 55
-theme_override_constants/h_separation = 16
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 76.0
+offset_top = -120.0
+offset_right = 300.0
+offset_bottom = -48.0
+focus_neighbor_top = NodePath("../StartButton")
+focus_neighbor_right = NodePath("../QuitButton")
 text = "教师设置"
 
-[node name="QuitButton" type="Button" parent="."]
+[node name="QuitButton" parent="." instance=ExtResource("AuxAction")]
+unique_name_in_owner = true
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -320.0
-offset_top = -144.0
-offset_right = -94.0
-offset_bottom = -70.0
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_type_variation = &"Cancel"
-theme_override_font_sizes/font_size = 30
-icon = ExtResource("Exit")
-theme_override_constants/icon_max_width = 31
-theme_override_constants/h_separation = 16
+offset_left = -300.0
+offset_top = -120.0
+offset_right = -76.0
+offset_bottom = -48.0
+focus_neighbor_top = NodePath("../StartButton")
+focus_neighbor_left = NodePath("../TeacherButton")
 text = "退出游戏"

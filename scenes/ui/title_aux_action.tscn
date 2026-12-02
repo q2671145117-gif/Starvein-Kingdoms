@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/interface.otf" id="Type"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxFlat" id="Highlight"]
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.98, 0.91, 0.75, 0.85)
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[node name="TitleAuxAction" type="Button"]
+custom_minimum_size = Vector2(204, 72)
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = ExtResource("Type")
+theme_override_font_sizes/font_size = 29
+theme_override_constants/outline_size = 5
+theme_override_colors/font_color = Color(0.96, 0.944, 0.921, 1)
+theme_override_colors/font_outline_color = Color(0.092, 0.087, 0.149, 0.89)
+theme_override_colors/font_hover_color = Color(1, 0.974, 0.88, 1)
+theme_override_colors/font_focus_color = Color(1, 0.974, 0.88, 1)
+theme_override_colors/font_pressed_color = Color(0.86, 0.777, 0.66, 1)
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Highlight")
+theme_override_styles/hover = SubResource("Highlight")
+theme_override_styles/hover_pressed = SubResource("Highlight")
+theme_override_styles/focus = SubResource("Highlight")

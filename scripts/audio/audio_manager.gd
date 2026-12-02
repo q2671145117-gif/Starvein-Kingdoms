@@ -42,7 +42,6 @@ var _music: Array[AudioStreamPlayer] = []
 var _music_target := -1
 var _music_cue: StringName
 var _music_fade: Tween
-var _speech_started := false
 var _quitting := false
 
 
@@ -94,7 +93,6 @@ func drain() -> void:
 func stop_all() -> void:
 	_in_match = false
 	_match_finished = false
-	stop_voice()
 	_stop_effects(false)
 	_stop_music()
 
@@ -129,15 +127,12 @@ func apply_settings(volumes: Dictionary, mutes: Dictionary) -> void:
 			AudioServer.set_bus_volume_db(index, linear_to_db(gain) if gain > 0.0 else SILENCE_DB)
 		if mutes.has(bus):
 			AudioServer.set_bus_mute(index, bool(mutes[bus]))
-	if _speech_gain() == 0:
-		stop_voice()
 
 
 func begin_match() -> void:
 	if _in_match:
 		_stop_music()
 	_stop_effects(true)
-	stop_voice()
 	_reset_limits()
 	_in_match = true
 	_match_finished = false
@@ -153,7 +148,6 @@ func set_match_paused(paused: bool) -> void:
 		return
 	_match_paused = true
 	_stop_effects(true)
-	stop_voice()
 	for player in _music:
 		player.stream_paused = true
 	if _music_fade and _music_fade.is_valid():
@@ -164,7 +158,6 @@ func finish_match(winner: int) -> void:
 	if not _in_match or _match_finished:
 		return
 	_stop_effects(true)
-	stop_voice()
 	_match_finished = true
 	_unpause_music()
 	if winner in [0, 1]:
@@ -179,7 +172,6 @@ func end_match() -> void:
 	if not _in_match:
 		return
 	_stop_effects(true)
-	stop_voice()
 	_reset_limits()
 	_in_match = false
 	_match_finished = false
@@ -326,40 +318,9 @@ func play_music(cue: StringName) -> void:
 		_music_fade.pause()
 
 
-## System speech is mixed by the OS, so follow both sliders explicitly.
-func speak_question(phrase: String) -> bool:
-	var volume := _speech_gain()
-	if volume == 0 or not _in_match or _match_paused or _match_finished:
-		return true
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		return false
-	var voices := DisplayServer.tts_get_voices_for_language("zh")
-	if voices.is_empty():
-		return false
-	DisplayServer.tts_speak(phrase, voices[0], volume, 1.0, 0.92)
-	_speech_started = true
-	return true
-
-
-func stop_voice() -> void:
-	if _speech_started:
-		DisplayServer.tts_stop()
-		_speech_started = false
-
-
 func _bus_silent(bus: StringName) -> bool:
 	var index := AudioServer.get_bus_index(bus)
 	return index == -1 or AudioServer.is_bus_mute(index) or AudioServer.get_bus_volume_db(index) <= SILENCE_DB
-
-
-func _speech_gain() -> int:
-	var gain := 1.0
-	for bus in [&"Master", &"Voice"]:
-		var index := AudioServer.get_bus_index(bus)
-		if index == -1 or AudioServer.is_bus_mute(index):
-			return 0
-		gain *= db_to_linear(AudioServer.get_bus_volume_db(index))
-	return clampi(roundi(gain * 100.0), 0, 100)
 
 
 func _free_voice(bus: StringName, priority: int) -> EffectVoice:

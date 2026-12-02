@@ -8,8 +8,6 @@ const Rules := preload("res://scripts/combat/battle_rules.gd")
 
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
-	settings.voice_enabled = false
-	settings.battle_rules.preschool_auto_default = false
 	settings.battle_rules.preparation_seconds = 120 # Isolate touch payments from passive income and field losses.
 	for preset in [Rules.AssistPreset.PRESCHOOL, Rules.AssistPreset.STANDARD]:
 		settings.battle_rules.assist_preset = preset
@@ -88,7 +86,7 @@ func _check_controls(resolution: Vector2i) -> void:
 		var human: bool = current_scene.model.is_human(side)
 		_check(panel.is_visible_in_tree() == human, "each child owns one permanent question panel")
 		if human:
-			_check_answers(panel, bounds, battle.get_global_rect(), scale)
+			_check_answers(panel, bounds, battle.get_global_rect())
 		var prefix := "Blue" if side == 0 else "Red"
 		for id in ["AutoTarget", "AutoToggle"]:
 			_check(current_scene.find_child(prefix + id, true, false) == null,
@@ -118,8 +116,8 @@ func _check_controls(resolution: Vector2i) -> void:
 		_check(valid and visible_count == 9, "%s side %d has nine distinct targets, quiet ordinary cards and two locked hero meters" % [resolution, side])
 
 
-func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: float) -> void:
-	var voice: Button = panel.get_node("ReadButton")
+func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2) -> void:
+	_check(not panel.has_node("ReadButton"), "the math panel has no read-aloud target")
 	var visual: Control = panel.get_node("QuestionGraphic")
 	var panel_rect := panel.get_global_rect()
 	var valid := screen.encloses(panel_rect) and not panel_rect.intersects(battlefield)
@@ -130,12 +128,11 @@ func _check_answers(panel: Control, screen: Rect2, battlefield: Rect2, scale: fl
 		valid = valid and button.is_visible_in_tree() and panel_rect.encloses(region)
 		valid = valid and region.size.x >= 136 and region.size.y >= 106 and button.get_theme_font_size("font_size") >= 64
 		valid = valid and (i == 0 or region.position.x - previous.end.x >= 10)
-		valid = valid and not voice.get_global_rect().intersects(region) and not visual.get_global_rect().intersects(region)
+		valid = valid and not visual.get_global_rect().intersects(region)
 		previous = region
 	_check(valid and visual.is_visible_in_tree() and visual.size.x >= 440
-			and voice.size.y * scale >= 40 and panel_rect.encloses(voice.get_global_rect())
-			and not voice.get_global_rect().intersects(visual.get_global_rect()),
-			"three large choices, the graphic prompt and a separate listening target fit %s" % panel.name)
+			and panel_rect.encloses(visual.get_global_rect()),
+			"three large choices and the pictorial prompt fit %s" % panel.name)
 
 
 func _device_touch(finger: int, button: Button, down: bool) -> void:
@@ -239,23 +236,10 @@ func _check_fingers() -> void:
 	_check(not model.auto_enabled[0] and marker == null,
 		"inactive automatic recruitment leaves no visible loop badge")
 	current_scene._physics_process(BattleModel.OreCollection.RETURN_SECONDS + model.rules.collection_seconds)
-	var requests: Array = []
 	var panel: Control = current_scene.panels[0]
-	panel.read_requested.connect(func(side, words): requests.append([side, words]))
-	# Exercise the visual input interface independently of the Linux machine's Chinese TTS voices.
-	panel.read_requested.disconnect(current_scene._read_question)
-	panel.present(model.active_questions[0], true, true)
-	var speech: String = model.active_questions[0].speech
-	var reader: Button = panel.get_node("ReadButton")
-	requests.clear()
-	for down: bool in [true, false]:
-		_touch(11, _center(reader), down)
-		_emulated_mouse(_center(reader), down)
-	_check(requests == [[0, speech]], "native listening touch plus mouse emulation requests one reading of this question")
-	panel.voice_unavailable()
-	_check(reader.disabled and reader.tooltip_text.is_empty() and not reader.accessibility_description.is_empty()
-		and panel.collection_state() == &"question" and not _answer_button(0).disabled,
-		"unavailable speech keeps its accessible explanation and leaves the picture question playable")
+	_check(not panel.has_signal("read_requested") and panel.collection_state() == &"question"
+		and not _answer_button(0).disabled, "a new ore remains playable through the three answer buttons")
+
 
 
 func _check_card_states() -> void:

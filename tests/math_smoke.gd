@@ -216,6 +216,6 @@ func _test_settings_file() -> void:
 	var loaded := Settings.new()
 	loaded.load_settings(path)
 	_check(loaded.math_level == 2 and loaded.ai_level == 0 and loaded.make_match_rules().army_limit == 36
-		and loaded.voice_enabled and not loaded.hints_enabled, "teacher preferences survive reload")
+		and not ("voice_enabled" in loaded) and not loaded.hints_enabled, "teacher preferences survive reload")
 	original.free()
 	loaded.free()

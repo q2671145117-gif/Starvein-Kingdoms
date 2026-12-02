@@ -19,7 +19,9 @@ func _run() -> void:
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		for level in 3:
+			_click_button("%LessonTab")
 			_change_grade(level)
+			_click_button("%FormsTab")
 			await process_frame
 			await process_frame
 			_check_choices(level, resolution)
@@ -102,14 +104,14 @@ func _choice(key: String) -> CheckBox:
 
 func _check_choices(level: int, resolution: Vector2i) -> void:
 	var controls: Array[Rect2] = []
-	var panel := current_scene.get_node("FormsPanel") as Control
+	var panel := current_scene.get_node("%FormsPanel") as Control
 	var page := current_scene as Control
 	var menu := Bank.menu(level)
 	_check(menu.size() == [6, 7, 9][level] and current_scene._form_values().question_forms == 0
 		and String(current_scene.get_node("%FormTitle").text).begins_with(["小班", "中班", "大班"][level]),
 		"grade %d initially displays its own default selection at %s" % [level, resolution])
-	_check(page.get_global_rect().encloses(panel.get_global_rect()) and not panel.get_global_rect().intersects(
-		current_scene.get_node("%CustomSeconds").get_global_rect()), "family selector fits beside the original teacher fields")
+	_check(page.get_global_rect().encloses(panel.get_global_rect()) and panel.is_visible_in_tree()
+		and not current_scene.get_node("%MatchPage").is_visible_in_tree(), "only the family selector is interactive on its tab")
 	for option in menu:
 		var box := _choice(option.key)
 		if not _check(box != null and box.is_visible_in_tree() and box.button_pressed == (option.weight > 0)

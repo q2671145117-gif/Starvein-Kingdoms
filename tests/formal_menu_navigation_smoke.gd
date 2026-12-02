@@ -12,10 +12,30 @@ func _run() -> void:
 		return
 
 	var primary := _button("%StartButton")
-	var selected := primary.get_theme_stylebox("normal")
-	_check(primary.get_theme_stylebox("hover") == selected, "focus paints the selected start frame")
+	var inscription := primary.get_node("Inscription") as Control
+	var willow := primary.get_node("Inscription/Willow").get("material") as ShaderMaterial
+	await create_timer(0.23).timeout
+	_check(primary.has_focus() and is_equal_approx(willow.get_shader_parameter("emphasis"), 1.0),
+		"initial focus lights the start ornament")
 	current_scene.get_node("%TeacherButton").grab_focus()
-	_check(primary.get_theme_stylebox("normal") != selected, "moving focus restores the start frame")
+	await create_timer(0.23).timeout
+	_check(is_zero_approx(willow.get_shader_parameter("emphasis")), "moving focus releases the highlight")
+	var hit_rect := primary.get_global_rect()
+	var center := hit_rect.get_center()
+	_mouse_button(center, true)
+	await create_timer(0.12).timeout
+	_check(inscription.scale.x < 0.99 and primary.get_global_rect() == hit_rect,
+		"press depresses the inscription while its touch bounds stay stable")
+	var outside := Vector2(12, 12)
+	var cancel_drag := InputEventMouseMotion.new()
+	cancel_drag.position = outside
+	cancel_drag.global_position = outside
+	cancel_drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(cancel_drag, true)
+	_mouse_button(outside, false)
+	await create_timer(0.19).timeout
+	_check(inscription.scale.is_equal_approx(Vector2.ONE) and current_scene.scene_file_path == MAIN_MENU,
+		"releasing outside restores the inscription without starting a match")
 
 	await _visit_teacher_from(MAIN_MENU)
 	if _click_button("%StartButton") and await _expect_scene(MODE_SELECT):

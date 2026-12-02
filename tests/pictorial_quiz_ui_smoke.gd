@@ -24,10 +24,8 @@ var _model: BattleModel
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.voice_enabled = false
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.STANDARD
 	settings.battle_rules.guide_enabled = false
-	settings.battle_rules.standard_auto_default = false
 	settings.battle_rules.collection_seconds = 5.0
 	settings.battle_rules.first_error_lock_seconds = 1.0
 	settings.preparation_seconds = 30.0
@@ -155,20 +153,20 @@ func _test_math_only_fallback() -> void:
 	panel.size = Quiz.DESIGN_SIZE
 	root.add_child(panel)
 	var former_format := {"token": 1, "visual": "2 + ? = 5", "speech": "读题内容", "answers": [81, 84, 87]}
-	panel.present(former_format, false, false)
+	panel.present(former_format, false)
 	var graphic := panel.get_node("QuestionGraphic") as Quiz.Graphic
 	_check(not panel.get_node("Visual").visible and graphic.visible and Quiz.Graphic._is_blank(graphic._document.tokens[2]),
 			"legacy arithmetic uses the same boxed question renderer as the generated questions")
 	for alternate in ["2+□=5", "2+▢=5", "2+?=5"]:
 		former_format.visual = alternate
-		panel.present(former_format, false, false)
+		panel.present(former_format, false)
 		_check(not panel.get_node("Visual").visible and graphic.visible and Quiz.Graphic._is_blank(graphic._document.tokens[2]),
 				"compact legacy arithmetic and former square markers have a boxed missing position")
 	former_format.visual = "9 − 4 ? 5"
-	panel.present(former_format, false, false)
+	panel.present(former_format, false)
 	_check(not graphic.visible and panel.get_node("Visual").text.is_empty(), "a retired comparison cannot display through the legacy prompt")
 	former_format.visual = "朗读 2 + ? = 5"
-	panel.present(former_format, false, false)
+	panel.present(former_format, false)
 	_check(panel.get_node("Visual").text.is_empty(), "unsupported textual fallback never renders a Chinese prompt")
 	for index in 3:
 		_check(panel.get_node("Choice%d" % index).text.is_empty(), "missing choice art does not expose an internal answer ID")

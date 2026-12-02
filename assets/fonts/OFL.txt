@@ -3,6 +3,8 @@ Source: https://github.com/notofonts/noto-cjk
 The glyph shapes are taken from the Simplified Chinese Regular faces:
   interface.otf: Noto Sans CJK SC Regular v2.004. © 2014-2021 Adobe.
   title.otf:     Noto Serif CJK SC Regular v2.003. © 2017-2024 Adobe.
+  ../ui/title_v2/menu/frontispiece.otf: Starvein Frontispiece, a menu caption
+  subset of the same Noto Serif CJK SC Regular v2.003. © 2017-2024 Adobe.
 The Debian fonts-noto-cjk package also credits © 2010-2012 Google Corporation.
 These subsets package printable ASCII and the text used by the game's menus,
 battle interface and test scene. They were extracted with fontTools and renamed for this game.

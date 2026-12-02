@@ -175,8 +175,8 @@ func reset() -> void:
 	match_time = 0.0
 	preparation_left = rules.preparation_seconds
 	auto_kind.assign([Stats.Kind.KNIGHT, Stats.Kind.KNIGHT])
-	auto_enabled.assign([rules.auto_default() and is_unlocked(BLUE, auto_kind[BLUE]),
-		not solo and rules.auto_default() and is_unlocked(RED, auto_kind[RED])])
+	# Human players start manually. Computer recruitment has its own scheduler.
+	auto_enabled.assign([false, false])
 	for side in 2:
 		_remap_auto_target(side)
 	_summon_ready_at.clear()

@@ -1,0 +1,112 @@
+{
+  "baseline": {
+    "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "draw_calls": [
+      11.0,
+      11.0,
+      11.0
+    ],
+    "nodes": [
+      26.0,
+      26.0,
+      26.0
+    ],
+    "per_round": 180,
+    "renderer": "gl_compatibility",
+    "rounds": 3,
+    "texture_mem_bytes": 54054244.0,
+    "version": "4.7.2-stable (official)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "warmup_frames": 50,
+    "frames": 540,
+    "mean_ms": 16.932,
+    "median_ms": 16.701,
+    "p95_ms": 21.723,
+    "p99_ms": 32.139,
+    "effective_fps": 59.06,
+    "per_round_stats": [
+      {
+        "frames": 180,
+        "mean_ms": 17.803,
+        "median_ms": 17.462,
+        "p95_ms": 26.834,
+        "p99_ms": 34.815,
+        "effective_fps": 56.17
+      },
+      {
+        "frames": 180,
+        "mean_ms": 15.669,
+        "median_ms": 14.98,
+        "p95_ms": 18.787,
+        "p99_ms": 26.683,
+        "effective_fps": 63.82
+      },
+      {
+        "frames": 180,
+        "mean_ms": 17.323,
+        "median_ms": 17.534,
+        "p95_ms": 19.986,
+        "p99_ms": 23.134,
+        "effective_fps": 57.73
+      }
+    ]
+  },
+  "candidate": {
+    "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "draw_calls": [
+      16.0,
+      16.0,
+      16.0
+    ],
+    "nodes": [
+      33.0,
+      33.0,
+      33.0
+    ],
+    "per_round": 180,
+    "renderer": "gl_compatibility",
+    "rounds": 3,
+    "texture_mem_bytes": 49709847.0,
+    "version": "4.7.2-stable (official)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "warmup_frames": 50,
+    "frames": 540,
+    "mean_ms": 20.198,
+    "median_ms": 19.229,
+    "p95_ms": 28.324,
+    "p99_ms": 39.542,
+    "effective_fps": 49.51,
+    "per_round_stats": [
+      {
+        "frames": 180,
+        "mean_ms": 18.22,
+        "median_ms": 17.357,
+        "p95_ms": 22.047,
+        "p99_ms": 36.815,
+        "effective_fps": 54.88
+      },
+      {
+        "frames": 180,
+        "mean_ms": 20.714,
+        "median_ms": 20.39,
+        "p95_ms": 26.928,
+        "p99_ms": 54.441,
+        "effective_fps": 48.28
+      },
+      {
+        "frames": 180,
+        "mean_ms": 21.661,
+        "median_ms": 20.588,
+        "p95_ms": 35.097,
+        "p99_ms": 39.542,
+        "effective_fps": 46.17
+      }
+    ]
+  }
+}

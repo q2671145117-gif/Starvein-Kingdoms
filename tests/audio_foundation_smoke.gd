@@ -213,10 +213,8 @@ func _measure_shipped_mix() -> void:
 func _open_match(solo: bool) -> bool:
 	var settings := root.get_node("GameSettings")
 	settings.solo = solo
-	settings.voice_enabled = false
 	settings.ai_level = 2
 	settings.battle_rules.assist_preset = BattleModel.Rules.AssistPreset.STANDARD
-	settings.battle_rules.standard_auto_default = false
 	settings.battle_rules.guide_enabled = false
 	settings.battle_rules.castle_defense_enabled = false
 	settings.battle_rules.evolution_enabled = true

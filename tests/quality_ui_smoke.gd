@@ -7,7 +7,6 @@ const TEACHER := "res://scenes/ui/teacher_settings.tscn"
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.voice_enabled = false
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
 		change_scene_to_file(TEACHER)
@@ -20,26 +19,29 @@ func _run() -> void:
 
 
 func _teacher_layout() -> void:
-	var panel := current_scene.get_node("FormsPanel") as Control
+	var panel := current_scene.get_node("%FormsPanel") as Control
 	var reset := current_scene.get_node("%ClassDefaults") as Button
 	var math := current_scene.get_node("%Math") as OptionButton
 	for grade in 3:
+		_click_button("%LessonTab")
 		math.select(grade)
 		math.item_selected.emit(grade)
+		_click_button("%FormsTab")
 		await process_frame
 		await process_frame
 		var box := panel.get_global_rect()
-		_check(current_scene.get_global_rect().encloses(box) and box.end.y < 865.0
+		_check(current_scene.get_global_rect().encloses(box) and box.end.y < current_scene.get_node("%Save").global_position.y
 				and box.encloses(reset.get_global_rect()), "all controls fit above the footer in grade %d" % grade)
-		var field := current_scene.get_node_or_null("CombatTextMode") as OptionButton
-		if field:
-			_check(current_scene.get_global_rect().encloses(field.get_global_rect())
-					and not box.intersects(field.get_global_rect()), "combat mode has an independent touch rectangle")
 		var extras := current_scene.get_node("%ExtendedForms")
 		var form := extras.get_child(0) as CheckBox
 		form.button_pressed = true
 		_click_button("%ClassDefaults")
 		_check(not (extras.get_child(0) as CheckBox).button_pressed, "touch can restore the default class options")
+		_click_button("%MatchTab")
+		var field := current_scene.get_node("%CombatTextMode") as OptionButton
+		_check(field.is_visible_in_tree() and not panel.is_visible_in_tree()
+				and current_scene.get_global_rect().encloses(field.get_global_rect()),
+				"match settings have a dedicated touch area on their own page")
 
 
 func _answer_skins() -> void:

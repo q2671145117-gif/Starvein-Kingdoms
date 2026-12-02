@@ -34,10 +34,6 @@ const MAX_ANSWER_REVEAL := 5.0
 @export_range(0.0, 120.0, 1.0) var preparation_seconds: float = 30.0
 @export_range(1, 120) var army_limit: int = 30
 @export var assist_preset: AssistPreset = AssistPreset.STANDARD
-@export var beginner_auto_default := true
-@export var standard_auto_default := false
-@export var challenge_auto_default := false
-@export var preschool_auto_default := true
 @export var guide_enabled := false
 @export var show_teaching_stats := false
 @export var combat_text_mode := CombatTextMode.SIMPLE
@@ -91,18 +87,6 @@ func experience_for_age(age: Age) -> int:
 		Age.MAGIC: return maxi(1, magic_experience)
 		Age.LEGENDARY: return maxi(experience_for_age(Age.MAGIC) + 1, legendary_experience)
 		_: return 0
-
-
-func auto_default() -> bool:
-	return get(auto_default_property(assist_preset))
-
-
-static func auto_default_property(preset: int) -> StringName:
-	match preset:
-		AssistPreset.BEGINNER: return &"beginner_auto_default"
-		AssistPreset.CHALLENGE: return &"challenge_auto_default"
-		AssistPreset.PRESCHOOL: return &"preschool_auto_default"
-		_: return &"standard_auto_default"
 
 
 func is_preschool() -> bool:

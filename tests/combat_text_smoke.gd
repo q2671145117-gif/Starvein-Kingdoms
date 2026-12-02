@@ -210,12 +210,13 @@ func _teacher() -> void:
 	change_scene_to_file("res://scenes/ui/teacher_settings.tscn")
 	if not await _expect_scene("res://scenes/ui/teacher_settings.tscn"):
 		return
-	var select := current_scene.get_node("CombatTextMode") as OptionButton
+	_click_button("%MatchTab")
+	var select := current_scene.get_node("%CombatTextMode") as OptionButton
 	_check(select.item_count == 3 and select.selected == Mode.SIMPLE, "actual teacher control exposes off / simple / full")
 	for mode: int in [0,1,2]:
 		current_scene._change_class(mode)
 		await process_frame
-		_check(not select.get_global_rect().intersects(current_scene.get_node("FormsPanel").get_global_rect()),
+		_check(select.is_visible_in_tree() and not current_scene.get_node("%FormsPanel").is_visible_in_tree(),
 			"display control stays outside the teacher form panel for grade %d" % mode)
 	select.select(Mode.FULL)
 	current_scene._save(path)

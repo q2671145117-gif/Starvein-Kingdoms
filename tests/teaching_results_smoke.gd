@@ -83,6 +83,9 @@ func _test_recruits() -> void:
 	var budget := model.begin_question(Sim.BLUE)
 	_check(model.answer_question(Sim.BLUE, budget.token, budget.correct) == &"correct",
 		"a real first answer funds blue's automatic recruit")
+	_check(not model.auto_enabled[Sim.BLUE] and successes[Sim.BLUE] == 1,
+		"preschool starts in manual mode and has only counted the child's purchase")
+	model.set_auto_enabled(Sim.BLUE, true)
 	model.step(30.0)
 	_check(successes[Sim.BLUE] >= 2 and successes[Sim.RED] >= 1 and model.teaching_summary(Sim.BLUE).summoned == successes[Sim.BLUE]
 		and model.teaching_summary(Sim.RED).summoned == successes[Sim.RED], "manual, automatic and CPU purchases are counted from successful summons")
@@ -114,7 +117,7 @@ func _test_result_screen() -> void:
 			return
 		var model: Sim = current_scene.model
 		var result: Results = current_scene.get_node("MatchResults")
-		current_scene._restart() # Discard any default auto-recruit during scene loading.
+		current_scene._restart()
 		result.show_result(model)
 		_check(not result.visible, "results stay hidden in an active game")
 		for winner in [Sim.BLUE, Sim.RED, Sim.DRAW]:

@@ -63,7 +63,6 @@ func _ready() -> void:
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
-		panel.read_requested.connect(_read_question)
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
 	_combat_text.name = "CombatText"
@@ -167,7 +166,7 @@ func _sync_question(side: int, keep_reward := true) -> void:
 	if question.is_empty():
 		panel.wait_for_ore(model.collection_phase_progress(side), model.collection_phase(side), keep_reward)
 	elif not panel.shows_question(question.token):
-		panel.present(model.begin_question(side), GameSettings.hints_enabled, GameSettings.voice_enabled, keep_reward)
+		panel.present(model.begin_question(side), GameSettings.hints_enabled, keep_reward)
 
 
 func _answer(side: int, token: int, choice: int, ore_id := -1) -> void:
@@ -195,11 +194,6 @@ func _on_refinement_finished(side: int, ore_id: int, result: StringName, crystal
 		_guides[side].earned(crystals_added)
 	if crystals_added > 0:
 		$SummonDock.clear_feedback(side)
-
-
-func _read_question(side: int, text: String) -> void:
-	if GameSettings.voice_enabled and not AudioManager.speak_question(text):
-		panels[side].voice_unavailable()
 
 
 func _exit_tree() -> void:

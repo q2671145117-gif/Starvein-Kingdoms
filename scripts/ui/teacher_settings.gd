@@ -28,6 +28,8 @@ var _audio_draft: Dictionary
 
 
 func _ready() -> void:
+	for tab: Button in [%LessonTab, %MatchTab, %FormsTab]:
+		tab.pressed.connect(_show_section)
 	for label in ["关闭", "简洁", "完整"]:
 		_combat_text.add_item(label)
 	_add_badged_options(%Math, ["小班", "中班", "大班"], AGE_BADGES)
@@ -64,6 +66,12 @@ func _ready() -> void:
 	%Math.grab_focus()
 
 
+func _show_section() -> void:
+	%LessonPage.visible = %LessonTab.button_pressed
+	%MatchPage.visible = %MatchTab.button_pressed
+	%FormsPanel.visible = %FormsTab.button_pressed
+
+
 func _add_badged_options(field: OptionButton, labels: Array, badges: Array[Texture2D]) -> void:
 	for index in labels.size():
 		var icon := MenuIcon.new()
@@ -81,10 +89,8 @@ func _fill_form(values: Dictionary) -> void:
 	%Population.select(%Population.get_item_index(limit if limit in POPULATION_OPTIONS else CUSTOM_ID))
 	_population_selected(%Population.selected)
 	%Hints.button_pressed = values.hints_enabled
-	%Voice.button_pressed = values.voice_enabled
 	%Evolution.button_pressed = values.evolution_enabled
 	%Defense.button_pressed = values.castle_defense_enabled
-	%AutoDefault.button_pressed = values.auto_summon_default
 	%Guide.button_pressed = values.guide_enabled
 	%TeachingStats.button_pressed = values.show_teaching_stats
 	_combat_text.select(values.combat_text_mode)
@@ -120,8 +126,8 @@ func _show_forms(level: int, mask: int) -> void:
 		button.name = "Form_" + str(entry.key)
 		button.text = entry.label
 		button.accessibility_name = entry.label
-		button.custom_minimum_size = Vector2(202, 62)
-		button.add_theme_font_size_override("font_size", 24)
+		button.custom_minimum_size = Vector2(238, 70)
+		button.add_theme_font_size_override("font_size", 26)
 		_checks[entry.mask] = button
 		var group: GridContainer = %CoreForms if entry.weight > 0 else %ExtendedForms
 		group.add_child(button)
@@ -176,10 +182,10 @@ func _collection_selected(_index: int) -> void:
 
 func _preparation_selected(_index: int) -> void:
 	%CustomSeconds.visible = %Preparation.get_selected_id() == CUSTOM_ID
-	if %CustomSeconds.visible:
-		%CustomSeconds.get_line_edit().grab_focus()
-	else:
+	if not %CustomSeconds.visible:
 		%CustomSeconds.value = %Preparation.get_selected_id()
+	elif %CustomSeconds.is_visible_in_tree():
+		%CustomSeconds.get_line_edit().grab_focus()
 
 
 func _restore_defaults() -> void:
@@ -214,9 +220,7 @@ func _form_values() -> Dictionary:
 		"ai_level": %AI.selected,
 		"army_limit": limit,
 		"hints_enabled": %Hints.button_pressed,
-		"voice_enabled": %Voice.button_pressed,
 		"evolution_enabled": %Evolution.button_pressed,
-		"auto_summon_default": %AutoDefault.button_pressed,
 		"guide_enabled": %Guide.button_pressed,
 		"show_teaching_stats": %TeachingStats.button_pressed,
 		"combat_text_mode": _combat_text.selected,

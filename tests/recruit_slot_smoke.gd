@@ -12,9 +12,6 @@ const PAINTED_BACKGROUNDS := [&"frost_mage", &"phoenix", &"star_queen"]
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	settings.solo = false
-	settings.voice_enabled = false
-	settings.battle_rules.standard_auto_default = false
-	settings.battle_rules.preschool_auto_default = false
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
 		change_scene_to_file(ARENA)

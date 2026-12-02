@@ -2,7 +2,6 @@ extends Panel
 ## A permanent row in the command bar. The simulation owns the question and its reward.
 
 signal answer_chosen(side: int, token: int, answer: int, ore_id: int)
-signal read_requested(side: int, text: String)
 
 @export_enum("Blue", "Red") var side := 0
 
@@ -14,7 +13,6 @@ const INK := Color("#304054")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
 const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
-const READER_SLOT := 3
 const DISPLAY_MATH_GLYPHS := "0123456789+-−=<> ↑↓·"
 const AnswerButton := preload("res://scripts/ui/components/answer_button.gd")
 const Graphic := preload("res://scripts/math/question_graphic.gd")
@@ -24,17 +22,6 @@ const COLLECTION_CAPTIONS := {
 	&"mining": "正在采矿",
 	&"returning": "运回城堡",
 }
-
-class SpeakerMark extends Control:
-	func _draw() -> void:
-		var center := size * 0.5
-		draw_set_transform(center, 0, Vector2.ONE * minf(size.x, size.y) / 64)
-		var ink := Color("#375b71")
-		draw_colored_polygon(PackedVector2Array([Vector2(-19,-6), Vector2(-10,-6), Vector2(0,-16),
-			Vector2(0,16), Vector2(-10,6), Vector2(-19,6)]), ink)
-		for radius in [9,16]:
-			draw_arc(Vector2(1,0), radius, -0.9, 0.9, 20, ink, 3, true)
-
 
 class HintDots extends Control:
 	var groups: Array[int] = []
@@ -53,7 +40,6 @@ var _waiting_for_ore := false
 var _collection_phase: StringName
 var _lock_seconds := 0
 var _show_hints := true
-var _voice_available := true
 var _visual: Label
 var _graphic: Graphic
 var _collection_cue: Cue
@@ -61,7 +47,6 @@ var _ore_badge: Cue
 var _feedback: Cue
 var _collection_progress: ProgressBar
 var _hint_dots: HintDots
-var _reader: Button
 var _choices: Array[AnswerButton] = []
 var _submitted := -1
 var _verdict_flash: Tween
@@ -111,14 +96,6 @@ func _ready() -> void:
 	_hint_dots.mouse_filter = MOUSE_FILTER_IGNORE
 	_hint_dots.hide()
 	_place(_hint_dots, Rect2(250, 98, 264, 30))
-	_reader = _button("ReadButton", "", Rect2(2, 34, 60, 60), 22)
-	_reader.pressed.connect(_read)
-	_reader.accessibility_name = "听题"
-	var speaker := SpeakerMark.new()
-	speaker.name = "SpeakerMark"
-	speaker.mouse_filter = MOUSE_FILTER_IGNORE
-	_reader.add_child(speaker)
-	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in 3:
 		var choice := _button("Choice%d" % i, "", Rect2(522 + 146 * i, 11, 136, 106), 64)
 		choice.pressed.connect(_choose.bind(i))
@@ -164,7 +141,7 @@ func shows_question(token: int) -> bool:
 	return not _question.is_empty() and _question.token == token
 
 
-func present(question: Dictionary, hints: bool, voice: bool, keep_reward := false) -> void:
+func present(question: Dictionary, hints: bool, keep_reward := false) -> void:
 	_cancel_touch_answers()
 	_clear_verdicts()
 	_question = question
@@ -177,10 +154,6 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 	_ore_badge.show_cue(&"holding", "已采到原矿")
 	_lock_seconds = 0
 	_show_hints = hints
-	_voice_available = voice
-	_reader.visible = voice
-	_reader.disabled = not voice
-	_reader.accessibility_description = ""
 	accessibility_description = question.speech
 	var document: Dictionary = question.get("draw", {})
 	var tree: bool = document.get("layout") == "part_whole"
@@ -207,8 +180,6 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 		var spoken: String = question.get("choice_speech", {}).get(answer, choice.text)
 		choice.accessibility_name = "选择答案 " + spoken if not spoken.is_empty() else "选项 %d" % (i + 1)
 		choice.disabled = false
-	if voice:
-		_read()
 
 
 func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> void:
@@ -234,7 +205,6 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_ore_badge.hide()
 	_collection_progress.show()
 	_hint_dots.hide()
-	_reader.hide()
 	for i in _choices.size():
 		var choice := _choices[i]
 		choice.text = ""
@@ -359,7 +329,6 @@ func _update_lock(blocked: bool, remaining: float) -> void:
 	_lock_seconds = _shown_seconds(remaining)
 	for choice in _choices:
 		choice.disabled = blocked or _waiting_for_ore or _revealing or _lock_seconds > 0
-	_reader.disabled = blocked or _waiting_for_ore or _revealing or not _voice_available
 	if _retrying:
 		if _lock_seconds == 0 and _submitted >= 0:
 			_clear_verdicts()
@@ -401,7 +370,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var slot := _slot_at(event.position)
 	if event.pressed and slot != -1 and not event.is_canceled():
-		var button := _reader if slot == READER_SLOT else _choices[slot]
+		var button := _choices[slot]
 		_touch_attempts[event.index] = [] if button.disabled or _question.is_empty() else [_question.token, slot]
 		get_viewport().set_input_as_handled()
 	elif _touch_attempts.has(event.index):
@@ -409,17 +378,10 @@ func _input(event: InputEvent) -> void:
 		_touch_attempts.erase(event.index)
 		get_viewport().set_input_as_handled()
 		if not _question.is_empty() and not event.is_canceled() and attempt == [_question.token, slot]:
-			if slot == READER_SLOT:
-				_reader.pressed.emit()
-			else:
-				_choose(slot)
+			_choose(slot)
 
 
 func _slot_at(point: Vector2) -> int:
-	if _reader.is_visible_in_tree():
-		var local := _reader.get_global_transform_with_canvas().affine_inverse() * point
-		if Rect2(Vector2.ZERO, _reader.size).has_point(local):
-			return READER_SLOT
 	for i in _choices.size():
 		var choice := _choices[i]
 		var local := choice.get_global_transform_with_canvas().affine_inverse() * point
@@ -431,17 +393,6 @@ func _slot_at(point: Vector2) -> int:
 func _choose(index: int) -> void:
 	if not _blocked and not _revealing and _lock_seconds == 0 and not _question.is_empty():
 		answer_chosen.emit(side, _question.token, int(_question.answers[index]), _question.get("ore_id", -1))
-
-
-func _read() -> void:
-	if not _blocked and not _revealing and _voice_available and not _question.is_empty():
-		read_requested.emit(side, str(_question.speech))
-
-
-func voice_unavailable() -> void:
-	_voice_available = false
-	_reader.disabled = true
-	_reader.accessibility_description = "此设备暂无中文语音。"
 
 
 func _cue(id: String, bounds: Rect2) -> Cue:

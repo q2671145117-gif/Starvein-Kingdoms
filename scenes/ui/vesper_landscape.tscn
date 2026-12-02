@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/vesper_landscape.gd" id="Stage"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/river_at_dawn.webp" id="River"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/mist_high.png" id="Far"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/mist_low.png" id="Near"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/harebells.png" id="Plant"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/drifting_petal.png" id="Petal"]
+[ext_resource type="Shader" path="res://assets/ui/title_v2/landscape/dawn_light.gdshader" id="Light"]
+
+[sub_resource type="ShaderMaterial" id="PaintLight"]
+resource_local_to_scene = true
+shader = ExtResource("Light")
+
+[sub_resource type="Animation" id="Breeze"]
+resource_name = "valley_wind"
+length = 120.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:wind_phase")
+tracks/0/loop_wrap = false
+tracks/0/keys = {"times": PackedFloat32Array(0, 120), "transitions": PackedFloat32Array(1, 1), "update": 0, "values": [0.0, 1.0]}
+
+[sub_resource type="AnimationLibrary" id="Cycles"]
+_data = {&"valley_wind": SubResource("Breeze")}
+
+[node name="VesperLandscape" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+clip_contents = true
+script = ExtResource("Stage")
+
+[node name="World" type="Node2D" parent="."]
+texture_filter = 2
+
+[node name="Painting" type="Sprite2D" parent="World"]
+centered = false
+material = SubResource("PaintLight")
+texture = ExtResource("River")
+
+[node name="FarMist" type="Sprite2D" parent="World"]
+position = Vector2(177, 655)
+self_modulate = Color(0.96, 0.92, 1, 0.31)
+scale = Vector2(0.76, 0.33)
+texture = ExtResource("Far")
+centered = false
+
+[node name="NearMist" type="Sprite2D" parent="World"]
+position = Vector2(1000, 716)
+self_modulate = Color(0.83, 0.88, 1, 0.24)
+scale = Vector2(0.83, 0.40)
+texture = ExtResource("Near")
+centered = false
+
+[node name="Harebells" type="Sprite2D" parent="World"]
+position = Vector2(1934, 1102)
+scale = Vector2(-0.61, 0.61)
+self_modulate = Color(0.83, 0.85, 0.95, 0.98)
+texture = ExtResource("Plant")
+centered = false
+offset = Vector2(0, -248)
+
+[node name="PetalA" type="Sprite2D" parent="World"]
+scale = Vector2(0.26, 0.26)
+texture = ExtResource("Petal")
+
+[node name="PetalB" type="Sprite2D" parent="World"]
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("Petal")
+
+[node name="Atmosphere" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Cycles")}
+autoplay = "valley_wind"

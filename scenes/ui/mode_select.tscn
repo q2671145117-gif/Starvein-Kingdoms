@@ -2,13 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/ui/mode_select.gd" id="Page"]
 [ext_resource type="Theme" path="res://resources/ui/formal.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/background.png" id="Backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/vesper_landscape.tscn" id="Landscape"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mode_card.tscn" id="Card"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/mode_duel.png" id="Duel"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage5_badges/mode_cpu.png" id="Computer"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage1_menu/emblem_teacher.png" id="Teacher"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/title_frame.png" id="TitleFrame"]
-[ext_resource type="Texture2D" path="res://starvein-ui/stage2_buttons/glyph_back.png" id="Back"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_aux_action.tscn" id="Secondary"]
+[ext_resource type="FontFile" path="res://assets/ui/title_v2/menu/frontispiece.otf" id="HeadingFont"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/modes/clockwork_trial.webp" id="Computer"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/modes/banner_duel.webp" id="Duel"]
 
 [node name="ModeSelect" type="Control"]
 anchor_right = 1.0
@@ -17,40 +16,28 @@ mouse_filter = 2
 theme = ExtResource("Theme")
 script = ExtResource("Page")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Landscape" parent="." instance=ExtResource("Landscape")]
+
+[node name="Veil" type="ColorRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("Backdrop")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="TitleFrame" type="TextureRect" parent="."]
-anchor_left = 0.5
-anchor_top = 0.0
-anchor_right = 0.5
-anchor_bottom = 0.0
-offset_left = -408.0
-offset_top = 75.0
-offset_right = 408.0
-offset_bottom = 233.0
-mouse_filter = 2
-texture = ExtResource("TitleFrame")
-expand_mode = 1
-stretch_mode = 5
+color = Color(0.045, 0.052, 0.12, 0.23)
 
 [node name="Heading" type="Label" parent="."]
 anchor_left = 0.5
-anchor_top = 0.0
 anchor_right = 0.5
-anchor_bottom = 0.0
-offset_left = -340.0
-offset_top = 102.0
-offset_right = 340.0
-offset_bottom = 208.0
+offset_left = -425.0
+offset_top = 74.0
+offset_right = 425.0
+offset_bottom = 202.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.065, 0.16, 0.29, 1)
-theme_override_font_sizes/font_size = 53
+theme_override_fonts/font = ExtResource("HeadingFont")
+theme_override_colors/font_color = Color(1.0, 0.966, 0.877, 1.0)
+theme_override_colors/font_shadow_color = Color(0.055, 0.052, 0.14, 0.88)
+theme_override_constants/shadow_offset_y = 3
+theme_override_constants/shadow_outline_size = 2
+theme_override_font_sizes/font_size = 67
 text = "选择对战模式"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -61,12 +48,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -347.0
-offset_top = -284.0
-offset_right = -43.0
-offset_bottom = 304.0
+offset_left = -482.0
+offset_top = -318.0
+offset_right = -42.0
+offset_bottom = 322.0
+focus_neighbor_right = NodePath("../DuelButton")
+focus_neighbor_bottom = NodePath("../TeacherButton")
 caption = "单人对战"
-badge = ExtResource("Computer")
+illustration = ExtResource("Computer")
 
 [node name="DuelButton" parent="." instance=ExtResource("Card")]
 unique_name_in_owner = true
@@ -74,58 +63,52 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 43.0
-offset_top = -284.0
-offset_right = 347.0
-offset_bottom = 304.0
+offset_left = 42.0
+offset_top = -318.0
+offset_right = 482.0
+offset_bottom = 322.0
+focus_neighbor_left = NodePath("../PlayButton")
+focus_neighbor_bottom = NodePath("../TeacherButton")
 caption = "双人对战"
-badge = ExtResource("Duel")
+illustration = ExtResource("Duel")
 
-[node name="BackButton" type="Button" parent="."]
-anchor_left = 0.0
-anchor_top = 1.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_left = 94.0
-offset_top = -144.0
-offset_right = 302.0
-offset_bottom = -70.0
+[node name="BackButton" parent="." instance=ExtResource("Secondary")]
 unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_type_variation = &"Back"
-theme_override_font_sizes/font_size = 30
-icon = ExtResource("Back")
-theme_override_constants/icon_max_width = 36
-theme_override_constants/h_separation = 16
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 88.0
+offset_top = -141.0
+offset_right = 306.0
+offset_bottom = -65.0
+focus_neighbor_right = NodePath("../TeacherButton")
+focus_neighbor_top = NodePath("../PlayButton")
 text = "返回"
 
-[node name="TeacherButton" type="Button" parent="."]
+[node name="TeacherButton" parent="." instance=ExtResource("Secondary")]
+unique_name_in_owner = true
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -143.0
-offset_top = -144.0
-offset_right = 143.0
-offset_bottom = -70.0
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 30
-icon = ExtResource("Teacher")
-theme_override_constants/icon_max_width = 55
-theme_override_constants/h_separation = 16
+offset_left = -145.0
+offset_top = -141.0
+offset_right = 145.0
+offset_bottom = -65.0
+focus_neighbor_left = NodePath("../BackButton")
+focus_neighbor_right = NodePath("../BattlefieldButton")
+focus_neighbor_top = NodePath("../PlayButton")
 text = "教师设置"
 
-[node name="BattlefieldButton" type="Button" parent="."]
+[node name="BattlefieldButton" parent="." instance=ExtResource("Secondary")]
+unique_name_in_owner = true
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -326.0
-offset_top = -144.0
-offset_right = -94.0
-offset_bottom = -70.0
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 29
+offset_left = -306.0
+offset_top = -141.0
+offset_right = -88.0
+offset_bottom = -65.0
+focus_neighbor_left = NodePath("../TeacherButton")
+focus_neighbor_top = NodePath("../DuelButton")
 text = "输入测试"
