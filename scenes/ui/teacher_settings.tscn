@@ -6,22 +6,6 @@
 
 [ext_resource type="Theme" path="res://resources/ui/interface.tres" id="Interface"]
 
-[sub_resource type="StyleBoxFlat" id="FormsPanel"]
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
-bg_color = Color(0.067, 0.115, 0.176, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.28, 0.35, 0.41, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_left = 10
-corner_radius_bottom_right = 10
-
 [sub_resource type="StyleBoxFlat" id="AudioTrack"]
 content_margin_top = 6.0
 content_margin_bottom = 6.0
@@ -61,11 +45,45 @@ mouse_filter = 2
 script = ExtResource("Art")
 
 
+[node name="LessonPanel" type="PanelContainer" parent="."]
+offset_left = 100.0
+offset_top = 199.0
+offset_right = 774.0
+offset_bottom = 850.0
+mouse_filter = 2
+theme_type_variation = &"TeacherCard"
+
+[node name="LessonTitle" type="Label" parent="."]
+offset_left = 118.0
+offset_top = 143.0
+offset_right = 774.0
+offset_bottom = 195.0
+text = "教学与采集"
+theme_type_variation = &"Section"
+mouse_filter = 2
+
+[node name="MatchPanel" type="PanelContainer" parent="."]
+offset_left = 782.0
+offset_top = 199.0
+offset_right = 1320.0
+offset_bottom = 850.0
+mouse_filter = 2
+theme_type_variation = &"TeacherCard"
+
+[node name="MatchTitle" type="Label" parent="."]
+offset_left = 800.0
+offset_top = 143.0
+offset_right = 1320.0
+offset_bottom = 195.0
+text = "对局设置"
+theme_type_variation = &"Section"
+mouse_filter = 2
+
 [node name="Heading" type="Label" parent="."]
 offset_left = 105.0
-offset_top = 80.0
+offset_top = 46.0
 offset_right = 850.0
-offset_bottom = 180.0
+offset_bottom = 138.0
 text = "教师设置"
 theme_override_font_sizes/font_size = 62
 
@@ -77,6 +95,7 @@ offset_bottom = 286.0
 text = "数学难度"
 
 [node name="Math" type="OptionButton" parent="."]
+theme_type_variation = &"TeacherField"
 offset_left = 370.0
 offset_top = 220.0
 offset_right = 660.0
@@ -92,6 +111,7 @@ offset_bottom = 364.0
 text = "电脑难度"
 
 [node name="AI" type="OptionButton" parent="."]
+theme_type_variation = &"TeacherField"
 offset_left = 370.0
 offset_top = 298.0
 offset_right = 660.0
@@ -107,6 +127,7 @@ offset_bottom = 442.0
 text = "每方最大人口"
 
 [node name="Population" type="OptionButton" parent="."]
+theme_type_variation = &"TeacherField"
 offset_left = 370.0
 offset_top = 376.0
 offset_right = 547.0
@@ -196,6 +217,7 @@ offset_bottom = 832.0
 text = "星晶采集时间"
 
 [node name="Collection" type="OptionButton" parent="."]
+theme_type_variation = &"TeacherField"
 unique_name_in_owner = true
 offset_left = 370.0
 offset_top = 766.0
@@ -216,23 +238,24 @@ accessibility_name = "自定义星晶采集时间"
 [node name="PreparationLabel" type="Label" parent="."]
 offset_left = 804.0
 offset_top = 220.0
-offset_right = 1040.0
+offset_right = 1008.0
 offset_bottom = 286.0
 text = "开局备战时间"
 
 [node name="Preparation" type="OptionButton" parent="."]
+theme_type_variation = &"TeacherField"
 unique_name_in_owner = true
-offset_left = 1056.0
+offset_left = 1012.0
 offset_top = 220.0
-offset_right = 1310.0
+offset_right = 1178.0
 offset_bottom = 286.0
 accessibility_name = "开局备战时间"
 
 [node name="CustomSeconds" type="SpinBox" parent="."]
 unique_name_in_owner = true
-offset_left = 1322.0
+offset_left = 1186.0
 offset_top = 220.0
-offset_right = 1528.0
+offset_right = 1311.0
 offset_bottom = 286.0
 max_value = 120.0
 step = 1.0
@@ -388,10 +411,10 @@ unique_name_in_owner = true
 
 [node name="FormsPanel" type="PanelContainer" parent="."]
 offset_left = 1332.0
-offset_top = 298.0
+offset_top = 199.0
 offset_right = 1896.0
 offset_bottom = 850.0
-theme_override_styles/panel = SubResource("FormsPanel")
+theme_type_variation = &"TeacherCard"
 
 [node name="Forms" type="VBoxContainer" parent="FormsPanel"]
 theme_override_constants/separation = 9
@@ -473,7 +496,7 @@ offset_right = 490.0
 offset_bottom = 309.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("FormsPanel")
+theme_type_variation = &"TeacherCard"
 
 [node name="Stack" type="VBoxContainer" parent="AudioDialog/Panel"]
 layout_mode = 2

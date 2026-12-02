@@ -156,11 +156,13 @@ func _answer(side: int, token: int, choice: int, ore_id := -1) -> void:
 	var result := model.answer_question(side, token, choice, ore_id)
 	match result:
 		&"wrong":
-			panels[side].wrong(model.question_lock_left(side))
+			panels[side].wrong(model.question_lock_left(side), choice)
 		&"missed":
-			panels[side].reveal_answer()
+			panels[side].reveal_answer(choice)
 		&"correct", &"corrected":
+			var slot: int = panels[side].answer_slot(choice)
 			_sync_question(side)
+			panels[side].show_success(slot)
 
 
 func _on_refinement_finished(side: int, ore_id: int, result: StringName, crystals_added: int) -> void:

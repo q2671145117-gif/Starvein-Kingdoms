@@ -10,13 +10,12 @@ const DESIGN_SIZE := Vector2(952, 128)
 const QUESTION_BOUNDS := Rect2(62, 5, 452, 91)
 const TREE_BOUNDS := Rect2(62, 1, 452, 98)
 const INK := Color("#304054")
-const MUTED := Color("#475769")
 const TEAM_INK := [Color("#245e86"), Color("#944448")]
 const TEAM_PAPER := [Color("#edf6fa"), Color("#fff0ea")]
 const TEAM_EDGE := [Color("#a2c4d6"), Color("#deb4a9")]
 const READER_SLOT := 3
-const SUCCESS := Color("#286b49")
 const DISPLAY_MATH_GLYPHS := "0123456789+-−=<> ↑↓·"
+const AnswerButton := preload("res://scripts/ui/components/answer_button.gd")
 const Graphic := preload("res://scripts/math/question_graphic.gd")
 const Cue := preload("res://scripts/math/question_cue.gd")
 const COLLECTION_CAPTIONS := {
@@ -62,7 +61,9 @@ var _feedback: Cue
 var _collection_progress: ProgressBar
 var _hint_dots: HintDots
 var _reader: Button
-var _choices: Array[Button] = []
+var _choices: Array[AnswerButton] = []
+var _submitted := -1
+var _verdict_flash: Tween
 var _choice_graphics: Array[Graphic] = []
 var _choice_marks: Array[Cue] = []
 var _confirmation: Tween
@@ -152,6 +153,7 @@ func shows_question(token: int) -> bool:
 
 func present(question: Dictionary, hints: bool, voice: bool, keep_reward := false) -> void:
 	_cancel_touch_answers()
+	_clear_verdicts()
 	_question = question
 	_blocked = false
 	_retrying = false
@@ -189,8 +191,6 @@ func present(question: Dictionary, hints: bool, voice: bool, keep_reward := fals
 		var spoken: String = question.get("choice_speech", {}).get(answer, choice.text)
 		choice.accessibility_name = "选择答案 " + spoken if not spoken.is_empty() else "选项 %d" % (i + 1)
 		choice.disabled = false
-		choice.add_theme_color_override("font_disabled_color", MUTED)
-		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
 	if voice:
 		_read()
 
@@ -223,8 +223,8 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 		choice.text = ""
 		_choice_graphics[i].hide()
 		_choice_marks[i].hide()
+		choice.clear_verdict()
 		choice.accessibility_name = "等待题目"
-		choice.add_theme_stylebox_override("disabled", _box(Color("#edeae4"), TEAM_EDGE[side], 14))
 	_reset_question_feedback(keep_reward)
 	_update_lock(_blocked, 0.0)
 
@@ -236,10 +236,11 @@ func _reset_question_feedback(keep_reward: bool) -> void:
 	_feedback.show_cue(&"none", "")
 
 
-func wrong(remaining: float) -> void:
+func wrong(remaining: float, answer := -1) -> void:
 	_clear_confirmation()
 	_cancel_touch_answers()
 	_retrying = true
+	_show_wrong_choice(answer)
 	if _show_hints:
 		_hint_dots.groups.assign(_question.get("hint_groups", []))
 		_hint_dots.visible = not _hint_dots.groups.is_empty()
@@ -247,17 +248,52 @@ func wrong(remaining: float) -> void:
 	_update_lock(_blocked, remaining)
 
 
-func reveal_answer() -> void:
+func answer_slot(answer: int) -> int:
+	return -1 if _question.is_empty() else _question.answers.find(answer)
+
+
+func _clear_verdicts() -> void:
+	if _verdict_flash:
+		_verdict_flash.kill()
+		_verdict_flash = null
+	_submitted = -1
+	for i in _choices.size():
+		_choices[i].clear_verdict()
+		_choice_marks[i].hide()
+
+
+func _show_wrong_choice(answer: int) -> void:
+	_clear_verdicts()
+	_submitted = answer_slot(answer)
+	if _submitted >= 0:
+		_choices[_submitted].show_verdict(false)
+		_choice_marks[_submitted].show_cue(&"retry_ready", "再试一次")
+
+
+func show_success(slot: int) -> void:
+	if not _waiting_for_ore or slot < 0 or slot >= _choices.size():
+		return
+	_clear_verdicts()
+	_choices[slot].show_verdict(true)
+	_choice_marks[slot].show_cue(&"correct_choice", "答对")
+	_verdict_flash = create_tween()
+	_verdict_flash.tween_interval(0.6)
+	_verdict_flash.tween_callback(_clear_verdicts)
+
+
+func reveal_answer(answer_id := -1) -> void:
 	_cancel_touch_answers()
 	_retrying = false
 	_revealing = true
+	_show_wrong_choice(answer_id)
+	if _submitted >= 0:
+		_choice_marks[_submitted].hide()
 	_hint_dots.hide()
 	_ore_badge.hide()
 	_update_lock(_blocked, 0.0)
 	var index: int = _question.answers.find(_question.correct)
 	var correct := _choices[index]
-	correct.add_theme_color_override("font_disabled_color", SUCCESS)
-	correct.add_theme_stylebox_override("disabled", _box(Color("#d9efdf"), SUCCESS, 14))
+	correct.show_verdict(true)
 	_choice_marks[index].show_cue(&"correct_choice", "正确答案")
 	var answer: String = _question.get("choice_speech", {}).get(_question.correct, correct.text)
 	_feedback.show_cue(&"revealed", "正确答案是%s，下题再试" % answer)
@@ -308,6 +344,8 @@ func _update_lock(blocked: bool, remaining: float) -> void:
 		choice.disabled = blocked or _waiting_for_ore or _revealing or _lock_seconds > 0
 	_reader.disabled = blocked or _waiting_for_ore or _revealing or not _voice_available
 	if _retrying:
+		if _lock_seconds == 0 and _submitted >= 0:
+			_clear_verdicts()
 		var message := "稍等 %d 秒" % _lock_seconds if _lock_seconds > 0 else "再试一次吧！"
 		if _show_hints and not str(_question.get("hint", "")).is_empty():
 			message += "，" + _question.hint
@@ -452,21 +490,11 @@ func _box(fill: Color, edge: Color, radius: int) -> StyleBoxFlat:
 	return box
 
 
-func _button(id: String, value: String, bounds: Rect2, font_size: int) -> Button:
-	var button := Button.new()
+func _button(id: String, value: String, bounds: Rect2, font_size: int) -> AnswerButton:
+	var button := AnswerButton.new()
 	button.name = id
 	button.text = value
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", font_size)
-	for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, INK)
-	var normal := _box(Color("#fffefa"), TEAM_EDGE[side], 14)
-	normal.border_width_bottom = 5
-	var pressed := _box(TEAM_EDGE[side].lightened(0.3), TEAM_INK[side], 14)
-	pressed.content_margin_top = 8
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", _box(Color("#fff5d6"), TEAM_INK[side], 14))
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("hover_pressed", pressed)
 	_place(button, bounds)
 	return button

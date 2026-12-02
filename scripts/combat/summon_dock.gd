@@ -2,6 +2,9 @@ extends Control
 ## Each side gets one continuous strip. Only the model can approve a purchase.
 signal summon_requested(side: int, kind: int)
 
+const CrystalIcon := preload("res://scripts/ui/components/crystal_icon.gd")
+const CrystalEnergyBar := preload("res://scripts/ui/components/crystal_energy_bar.gd")
+const HeroProgress := preload("res://scripts/ui/components/hero_progress.gd")
 const EraArt := preload("res://scripts/combat/kingdom_eras.gd")
 const Rules := preload("res://scripts/combat/battle_rules.gd")
 const Stats := preload("res://scripts/combat/unit_stats.gd")
@@ -16,151 +19,19 @@ const STOCK_FONT_SIZE := 23
 const SIDE_NAMES := ["蓝方", "红方"]
 
 const BENCH_WIDTH := 948.0
-const ROW_LEFT := 76.0
+const ROW_LEFT := 4.0
 const SLOT_GAP := 3.0
 const SLOT_HEIGHT := 206.0
 const ENERGY_BAR_WIDTH := 560.0
 const BAR_LEFT := 56.0
 const WALLET_WIDTH := BAR_LEFT + ENERGY_BAR_WIDTH + 107.0
 
-class CrystalIcon extends Control:
-	func _draw() -> void:
-		var center := size * 0.5
-		var radius := minf(size.x * 0.42, size.y * 0.34)
-		var top := center + Vector2(0, -radius * 1.25)
-		var right := center + Vector2(radius, 0)
-		var bottom := center + Vector2(0, radius * 1.25)
-		var left := center + Vector2(-radius, 0)
-		draw_polygon(PackedVector2Array([top, right, bottom, left]), PackedColorArray([
-			Color("#f5e3ff"), Color("#9a62dd"), Color("#452c87"), Color("#b29df6")]))
-		draw_colored_polygon(PackedVector2Array([top, right, center]), Color("#bca4ff"))
-		draw_colored_polygon(PackedVector2Array([top, center, left]), Color("#ead7fb"))
-		draw_colored_polygon(PackedVector2Array([center, right, bottom]), Color("#6746b0"))
-		draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color("#e0cefb"), 1.3, true)
-		if radius > 15.0:
-			draw_line(top.lerp(left, 0.28), top.lerp(left, 0.7), Color("#fff7ff"), 2.4, true)
-
-
-class CrystalMeter extends Control:
-	var capacity := 1
-	var filled := 0
-	var golden := false
-
-	func _ready() -> void:
-		accessibility_description = "%d/%d" % [filled, capacity]
-
-	func sync(amount: int) -> void:
-		if amount != filled:
-			filled = amount
-			accessibility_description = "%d/%d" % [filled, capacity]
-			queue_redraw()
-
-	func _draw() -> void:
-		var pitch := size.x / capacity
-		var edge := Color("#e7c77f") if golden else Color("#b9a9ec")
-		var shine := Color("#ffe5a5") if golden else Color("#e2caff")
-		var shade := Color("#be7c37") if golden else Color("#8c61dc")
-		for index in capacity:
-			var active := index < filled
-			var well := Rect2(index * pitch + 1, 1, pitch - 2, size.y - 2)
-			draw_rect(well, Color("#3b2f24") if golden else Color("#292441"))
-			draw_rect(well, edge if active else Color("#687087"), false)
-			var center := well.get_center()
-			var radius := Vector2(well.size.x * 0.40, well.size.y * 0.31)
-			var points := PackedVector2Array([
-				center - Vector2(0, radius.y), center + Vector2(radius.x, 0),
-				center + Vector2(0, radius.y), center - Vector2(radius.x, 0),
-			])
-			if active:
-				draw_polygon(points, PackedColorArray([shine, shade, shade, shine]))
-			else:
-				draw_colored_polygon(points, Color("#65647d"))
-
-
-class CrystalEnergyBar extends Control:
-	const INSET := 4.0
-	var capacity := Rules.CRYSTAL_LIMIT
-	var filled := 0
-	var team_tint := Color.WHITE
-	var number: Label
-	var _frame := StyleBoxFlat.new()
-	var _track := StyleBoxFlat.new()
-	var _fill := StyleBoxFlat.new()
-	var _gloss := StyleBoxFlat.new()
-	var _pulse := StyleBoxFlat.new()
-	var _motion: Tween
-	var _gain_start := 0
-	var _shine := 0.0:
-		set(value):
-			_shine = value
-			queue_redraw()
-
-	func _ready() -> void:
-		_frame.bg_color = Color("#15182c")
-		_frame.border_color = team_tint.darkened(0.22)
-		_frame.set_border_width_all(1)
-		_frame.set_corner_radius_all(17)
-		_track.bg_color = Color("#2e334a")
-		_track.set_corner_radius_all(13)
-		_fill.bg_color = Color("#7864c8").lerp(team_tint, 0.18)
-		_fill.set_corner_radius_all(13)
-		_gloss.bg_color = Color("#e3d5ff8a")
-		_gloss.set_corner_radius_all(5)
-		_pulse.set_corner_radius_all(10)
-
-	func sync(amount: int, animate_gain: bool) -> void:
-		_gain_start = filled
-		filled = clampi(amount, 0, capacity)
-		number.text = "%d/%d" % [filled, capacity]
-		accessibility_description = number.text
-		reset_flash()
-		if animate_gain and filled > _gain_start:
-			_shine = 1.0
-			_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_motion.tween_property(self, "_shine", 0.0, 0.42)
-
-	func reset_flash() -> void:
-		if _motion:
-			_motion.kill()
-			_motion = null
-		_shine = 0.0
-
-	func segment_center(index: int) -> Vector2:
-		var slot := _inner_rect()
-		var pitch := slot.size.x / capacity
-		return Vector2(slot.position.x + pitch * (clampi(index, 0, capacity - 1) + 0.5), slot.get_center().y)
-
-	func _inner_rect() -> Rect2:
-		return Rect2(Vector2.ZERO, size).grow(-INSET)
-
-	func _draw() -> void:
-		draw_style_box(_frame, Rect2(Vector2.ZERO, size))
-		var slot := _inner_rect()
-		var pitch := slot.size.x / capacity
-		draw_style_box(_track, slot)
-		if filled > 0:
-			var energy := Rect2(slot.position, Vector2(pitch * filled, slot.size.y))
-			draw_style_box(_fill, energy)
-			if _shine > 0.0:
-				_pulse.bg_color = Color("#fff4cd", 0.62 * _shine)
-				for index in range(_gain_start, filled):
-					var cell := Rect2(slot.position + Vector2(pitch * index, 0), Vector2(pitch, slot.size.y))
-					draw_style_box(_pulse, cell.grow(-1.0))
-			# A rounded reflected strip gives the continuous fill a glass surface.
-			var reflection := Rect2(energy.position + Vector2(8, 2), Vector2(energy.size.x - 16, energy.size.y * 0.34))
-			draw_style_box(_gloss, reflection)
-		for index in range(1, capacity):
-			var x := slot.position.x + index * pitch
-			draw_line(Vector2(x, slot.position.y + 1), Vector2(x, slot.end.y - 1), Color("#1b1a32"), 2.0, true)
-			draw_line(Vector2(x + 1.5, slot.position.y + 2), Vector2(x + 1.5, slot.end.y - 2), Color("#deceff42"), 1, true)
-
-
 var _model
 var _art := RecruitArt.new()
 var _cards: Array[RecruitSlot] = []
 var _state_labels: Array[Label] = []
 var _block_markers: Array[Symbol] = []
-var _hero_meters: Array[CrystalMeter] = []
+var _hero_meters: Array[HeroProgress] = []
 var _seats := PackedInt32Array()
 var _roster_sizes := PackedInt32Array([0, 0, 0])
 var _row_capacity := 0
@@ -270,7 +141,10 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	population.name = prefix + "Population"
 	population.accessibility_name = title + "人口"
 	_population_labels.append(population)
-	var feedback := _label(bench, Rect2(0, 173, ROW_LEFT, 35), "", 17, CREAM)
+	var hint_x := x + WALLET_WIDTH + 5 if side == 0 else x - 117
+	var feedback := _label(bench, Rect2(hint_x, -178, 112, 40), "", 20, CREAM)
+	feedback.add_theme_stylebox_override("normal", _glass_style(Color("#18253ce8"), 10))
+	feedback.hide()
 	feedback.name = prefix + "Feedback"
 	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback.append(feedback)
@@ -295,15 +169,14 @@ func _build_card(bench: Control, side: int, kind: int, seat: int) -> void:
 
 	# Attach the price to the right edge, clear of the portrait's eye line.
 	if profile.is_hero():
-		var plaque := _chip(card, Rect2(-64, 9, 52, 33), Color("#261e2ded"))
-		_anchor_horizontal(plaque, 1.0, -64)
-		var meter := CrystalMeter.new()
+		var plaque := _chip(card, Rect2(-77, 9, 64, 28), Color("#261e2ded"))
+		_anchor_horizontal(plaque, 1.0, -77)
+		var meter := HeroProgress.new()
 		meter.name = "HeroCharge"
-		meter.golden = true
 		meter.capacity = Rules.HERO_PROGRESS_LIMIT
 		meter.accessibility_name = "英雄进度"
-		_place(card, meter, Rect2(-61, 14, 46, 22))
-		_anchor_horizontal(meter, 1.0, -61)
+		_place(card, meter, Rect2(-73, 15, 56, 16))
+		_anchor_horizontal(meter, 1.0, -73)
 		_hero_meters[slot] = meter
 	else:
 		var plaque := _chip(card, Rect2(-58, 9, 46, 33), Color("#161b30ed"))
@@ -421,6 +294,7 @@ func refresh() -> void:
 		_population_labels[side].text = "%d/%d" % [occupied, limit]
 		_population_labels[side].modulate = Color("#ffc290") if occupied >= limit else Color.WHITE
 		var locked: bool = _model.paused or _model.winner != -1 or not _model.is_human(side)
+		_feedback[side].visible = _shortage[side]
 		_feedback[side].text = "去答题" if _shortage[side] else ""
 		for kind in _model.unit_types.size():
 			var slot: int = side * _model.unit_types.size() + kind
@@ -482,6 +356,7 @@ func show_shortage(side: int) -> void:
 func clear_feedback(side: int) -> void:
 	_shortage[side] = false
 	_feedback[side].text = ""
+	_feedback[side].hide()
 
 
 func show_new_era(side: int) -> void:

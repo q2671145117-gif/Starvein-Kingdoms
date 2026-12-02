@@ -21,6 +21,10 @@ func _run() -> void:
 	_test_collection_settings()
 	await _test_teacher_page()
 	print("Teacher presets: %d passed, %d failed" % [_passed, _failed])
+	# The final fixture leaves a live battle. Remove it before draining the mixer
+	# so a last physics tick cannot start another sound during teardown.
+	unload_current_scene()
+	await process_frame
 	await root.get_node("AudioManager").drain()
 	quit(int(_failed > 0))
 

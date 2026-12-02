@@ -89,7 +89,6 @@ func _change_class(level: int) -> void:
 func _show_forms(level: int, mask: int) -> void:
 	_form_level = level
 	_form_mask = mask & Bank.available_mask(level)
-	%CoreForms.columns = 1 if level == Bank.Difficulty.INTERMEDIATE else 2
 	for button: CheckBox in _checks.values():
 		button.get_parent().remove_child(button)
 		button.queue_free()

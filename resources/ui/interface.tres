@@ -3,6 +3,11 @@
 [ext_resource type="FontFile" path="res://assets/fonts/interface.otf" id="Interface"]
 [ext_resource type="FontFile" path="res://assets/fonts/title.otf" id="Title"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/components/enamel_raised.png" id="enamel_raised"]
+[ext_resource type="Texture2D" path="res://assets/ui/components/enamel_recessed.png" id="enamel_recessed"]
+[ext_resource type="Texture2D" path="res://assets/ui/components/midnight_panel.png" id="midnight_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/components/enamel_meter.png" id="enamel_meter"]
+
 [sub_resource type="StyleBoxFlat" id="Primary"]
 bg_color = Color(0.84314, 0.72941, 0.50980, 1.00000)
 border_color = Color(0.94902, 0.83922, 0.62353, 1.00000)
@@ -76,6 +81,174 @@ expand_margin_right = 5.0
 expand_margin_top = 5.0
 expand_margin_bottom = 5.0
 
+[sub_resource type="StyleBoxTexture" id="AnswerUp"]
+texture = ExtResource("enamel_raised")
+modulate_color = Color(1.0000, 0.9961, 0.9804, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="AnswerHover"]
+texture = ExtResource("enamel_raised")
+modulate_color = Color(1.0000, 0.9451, 0.8039, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="AnswerDown"]
+texture = ExtResource("enamel_recessed")
+modulate_color = Color(0.8235, 0.8745, 0.9020, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="AnswerOff"]
+texture = ExtResource("enamel_recessed")
+modulate_color = Color(0.8078, 0.8078, 0.8157, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="AnswerGood"]
+texture = ExtResource("enamel_raised")
+modulate_color = Color(0.6392, 0.8902, 0.7412, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="AnswerTry"]
+texture = ExtResource("enamel_recessed")
+modulate_color = Color(0.9608, 0.8118, 0.6235, 1.0000)
+texture_margin_left = 18.0
+content_margin_left = 4.0
+texture_margin_top = 18.0
+content_margin_top = 2.0
+texture_margin_right = 18.0
+content_margin_right = 4.0
+texture_margin_bottom = 19.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxTexture" id="TeacherCard"]
+texture = ExtResource("midnight_panel")
+modulate_color = Color(1.0000, 1.0000, 1.0000, 1.0000)
+texture_margin_left = 20.0
+content_margin_left = 24.0
+texture_margin_top = 20.0
+content_margin_top = 20.0
+texture_margin_right = 20.0
+content_margin_right = 24.0
+texture_margin_bottom = 20.0
+content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxTexture" id="CastleTrack"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(0.3216, 0.3804, 0.4392, 1.0000)
+texture_margin_left = 7.0
+content_margin_left = 0.0
+texture_margin_top = 5.0
+content_margin_top = 0.0
+texture_margin_right = 7.0
+content_margin_right = 0.0
+texture_margin_bottom = 5.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="BlueLife"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(0.3922, 0.7804, 0.9098, 1.0000)
+texture_margin_left = 7.0
+content_margin_left = 0.0
+texture_margin_top = 5.0
+content_margin_top = 0.0
+texture_margin_right = 7.0
+content_margin_right = 0.0
+texture_margin_bottom = 5.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="RedLife"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(0.9412, 0.5490, 0.5098, 1.0000)
+texture_margin_left = 7.0
+content_margin_left = 0.0
+texture_margin_top = 5.0
+content_margin_top = 0.0
+texture_margin_right = 7.0
+content_margin_right = 0.0
+texture_margin_bottom = 5.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="AgeExperience"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(0.9137, 0.7137, 0.2980, 1.0000)
+texture_margin_left = 7.0
+content_margin_left = 0.0
+texture_margin_top = 5.0
+content_margin_top = 0.0
+texture_margin_right = 7.0
+content_margin_right = 0.0
+texture_margin_bottom = 5.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="CrystalLustre"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(0.6353, 0.6000, 0.9529, 1.0000)
+texture_margin_left = 12.0
+content_margin_left = 0.0
+texture_margin_top = 8.0
+content_margin_top = 0.0
+texture_margin_right = 12.0
+content_margin_right = 0.0
+texture_margin_bottom = 8.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="HeroLustre"]
+texture = ExtResource("enamel_meter")
+modulate_color = Color(1.0000, 0.8510, 0.5137, 1.0000)
+texture_margin_left = 3.0
+content_margin_left = 0.0
+texture_margin_top = 3.0
+content_margin_top = 0.0
+texture_margin_right = 3.0
+content_margin_right = 0.0
+texture_margin_bottom = 3.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="TeacherField"]
+texture = ExtResource("midnight_panel")
+modulate_color = Color(0.7961, 0.8627, 0.9059, 1.0000)
+texture_margin_left = 15.0
+content_margin_left = 16.0
+texture_margin_top = 15.0
+content_margin_top = 4.0
+texture_margin_right = 15.0
+content_margin_right = 20.0
+texture_margin_bottom = 15.0
+content_margin_bottom = 4.0
+
 [resource]
 default_font = ExtResource("Interface")
 default_font_size = 26
@@ -115,3 +288,38 @@ Primary/colors/font_pressed_color = Color(0.11373, 0.14118, 0.15294, 1.00000)
 Primary/colors/font_hover_color = Color(0.11373, 0.14118, 0.15294, 1.00000)
 Primary/colors/font_focus_color = Color(0.11373, 0.14118, 0.15294, 1.00000)
 Primary/colors/font_hover_pressed_color = Color(0.11373, 0.14118, 0.15294, 1.00000)
+QuizAnswer/base_type = &"Button"
+QuizAnswer/styles/normal = SubResource("AnswerUp")
+QuizAnswer/styles/hover = SubResource("AnswerHover")
+QuizAnswer/styles/pressed = SubResource("AnswerDown")
+QuizAnswer/styles/hover_pressed = SubResource("AnswerDown")
+QuizAnswer/styles/disabled = SubResource("AnswerOff")
+QuizAnswer/styles/correct = SubResource("AnswerGood")
+QuizAnswer/styles/retry = SubResource("AnswerTry")
+QuizAnswer/colors/font_color = Color(0.1725, 0.2510, 0.3176, 1.0000)
+QuizAnswer/colors/font_hover_color = Color(0.1725, 0.2510, 0.3176, 1.0000)
+QuizAnswer/colors/font_focus_color = Color(0.1725, 0.2510, 0.3176, 1.0000)
+QuizAnswer/colors/font_pressed_color = Color(0.1725, 0.2510, 0.3176, 1.0000)
+QuizAnswer/colors/font_hover_pressed_color = Color(0.1725, 0.2510, 0.3176, 1.0000)
+QuizAnswer/colors/font_disabled_color = Color(0.3765, 0.4078, 0.4549, 1.0000)
+BlueCastleHealth/base_type = &"ProgressBar"
+BlueCastleHealth/styles/background = SubResource("CastleTrack")
+BlueCastleHealth/styles/fill = SubResource("BlueLife")
+RedCastleHealth/base_type = &"ProgressBar"
+RedCastleHealth/styles/background = SubResource("CastleTrack")
+RedCastleHealth/styles/fill = SubResource("RedLife")
+CivilizationExperience/base_type = &"ProgressBar"
+CivilizationExperience/styles/background = SubResource("CastleTrack")
+CivilizationExperience/styles/fill = SubResource("AgeExperience")
+CrystalEnergy/base_type = &"Control"
+CrystalEnergy/styles/fill = SubResource("CrystalLustre")
+HeroProgress/base_type = &"Control"
+HeroProgress/styles/fill = SubResource("HeroLustre")
+TeacherCard/base_type = &"PanelContainer"
+TeacherCard/styles/panel = SubResource("TeacherCard")
+TeacherField/base_type = &"OptionButton"
+TeacherField/styles/normal = SubResource("TeacherField")
+TeacherField/styles/pressed = SubResource("TeacherCard")
+TeacherField/styles/hover = SubResource("TeacherCard")
+TeacherField/styles/hover_pressed = SubResource("TeacherCard")
+TeacherField/styles/focus = SubResource("Focus")

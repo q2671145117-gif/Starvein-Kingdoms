@@ -264,7 +264,8 @@ func _exercise_initial_purchases() -> void:
 	_touch(4, at, false)
 	var feedback := dock.find_child("BlueFeedback", true, false) as Label
 	var population := dock.find_child("BluePopulation", true, false) as Label
+	var resource_strip := Rect2(0, 679, 960, 48)
 	_check("答题" in feedback.text and feedback.is_visible_in_tree() and model.crystals[0] == 0
-			and dock.get_global_rect().encloses(feedback.get_global_rect())
+			and resource_strip.encloses(feedback.get_global_rect())
 			and not population.get_global_rect().intersects(feedback.get_global_rect()),
-			"the shortage suggestion fits below the population without falling outside the screen")
+			"the shortage suggestion fits beside its own stock above the quiz without reserving a portrait column")
