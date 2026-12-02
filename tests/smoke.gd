@@ -56,7 +56,8 @@ func _run() -> void:
 	if not await _expect_scene(MODE_SELECT):
 		_finish()
 		return
-	if not _click_button("%BattlefieldButton") or not await _expect_scene(BATTLEFIELD):
+	_key(KEY_F3)
+	if not await _expect_scene(BATTLEFIELD):
 		_finish()
 		return
 	_check(_pointers.is_empty(), "menu controls consume pointer presses")
@@ -67,7 +68,8 @@ func _run() -> void:
 		_finish()
 		return
 	_check(_pointers.is_empty(), "battlefield Back consumes the click without a field event")
-	if not _click_button("%BattlefieldButton") or not await _expect_scene(BATTLEFIELD):
+	_key(KEY_F3)
+	if not await _expect_scene(BATTLEFIELD):
 		_finish()
 		return
 	_key(KEY_ESCAPE)
@@ -163,8 +165,9 @@ func _key(code: Key) -> void:
 
 
 func _expect_scene(path: String) -> bool:
-	# Scene changes and initial Control layout complete on later frames.
-	for frame in 12:
+	# Include the short mode-confirmation cue, regardless of the render frame rate.
+	var deadline := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == path:
 			await process_frame

@@ -330,7 +330,8 @@ func _open(path: String) -> bool:
 
 
 func _expect_scene(path: String) -> bool:
-	for frame in 12:
+	var deadline := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		if current_scene and current_scene.scene_file_path == path:
 			return true

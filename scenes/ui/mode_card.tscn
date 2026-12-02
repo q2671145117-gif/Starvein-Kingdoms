@@ -1,16 +1,28 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/mode_card.gd" id="Card"]
-[ext_resource type="Shader" path="res://assets/ui/title_v2/modes/card_ink.gdshader" id="Ink"]
+[ext_resource type="Shader" path="res://assets/ui/mode_sanctum/card_glaze.gdshader" id="Glaze"]
 [ext_resource type="FontFile" path="res://assets/ui/title_v2/menu/frontispiece.otf" id="TitleFont"]
+
+[ext_resource type="Texture2D" path="res://starvein-ui/stage3_controls/divider.png" id="Fleuron"]
+
+[sub_resource type="AtlasTexture" id="SapphireSeal"]
+atlas = ExtResource("Fleuron")
+region = Rect2(343, 0, 282, 96)
+filter_clip = true
 
 [sub_resource type="StyleBoxEmpty" id="Clear"]
 
-[sub_resource type="ShaderMaterial" id="CardState"]
+[sub_resource type="ShaderMaterial" id="CardGlaze"]
 resource_local_to_scene = true
-shader = ExtResource("Ink")
+shader = ExtResource("Glaze")
+shader_parameter/attention = 0.0
 shader_parameter/selected = 0.0
 shader_parameter/pressure = 0.0
+
+[sub_resource type="FontVariation" id="Inscription"]
+base_font = ExtResource("TitleFont")
+spacing_glyph = 3
 
 [node name="ModeCard" type="Button"]
 mouse_default_cursor_shape = 2
@@ -20,6 +32,7 @@ theme_override_styles/pressed = SubResource("Clear")
 theme_override_styles/hover = SubResource("Clear")
 theme_override_styles/hover_pressed = SubResource("Clear")
 theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/disabled = SubResource("Clear")
 script = ExtResource("Card")
 
 [node name="Face" type="Control" parent="."]
@@ -28,7 +41,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Illustration" type="TextureRect" parent="Face"]
-material = SubResource("CardState")
+material = SubResource("CardGlaze")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -36,26 +49,37 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Caption" type="Label" parent="Face"]
-anchor_top = 0.744
+anchor_top = 0.683
 anchor_right = 1.0
-anchor_bottom = 0.884
+anchor_bottom = 0.815
 mouse_filter = 2
-theme_override_fonts/font = ExtResource("TitleFont")
-theme_override_colors/font_color = Color(1.0, 0.958, 0.813, 1.0)
-theme_override_colors/font_shadow_color = Color(0.035, 0.045, 0.14, 0.86)
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 48
+theme_override_fonts/font = SubResource("Inscription")
+theme_override_colors/font_color = Color(0.105, 0.17, 0.245, 1)
+theme_override_font_sizes/font_size = 46
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Detail" type="Label" parent="Face"]
-anchor_top = 0.872
+anchor_top = 0.80
 anchor_right = 1.0
-anchor_bottom = 0.957
+anchor_bottom = 0.88
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.92, 0.916, 0.96, 1.0)
-theme_override_colors/font_shadow_color = Color(0.035, 0.045, 0.14, 0.86)
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.22, 0.25, 0.31, 1)
+theme_override_font_sizes/font_size = 25
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SelectionSeal" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -77.0
+offset_top = 2.0
+offset_right = 77.0
+offset_bottom = 54.0
+mouse_filter = 2
+texture = SubResource("SapphireSeal")
+expand_mode = 1
+stretch_mode = 5

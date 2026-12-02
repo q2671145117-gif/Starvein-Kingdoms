@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/mode_sanctum/sanctuary.webp" id="Sanctuary"]
+
+[node name="Sanctuary" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("Sanctuary")
+expand_mode = 1
+stretch_mode = 6
