@@ -167,6 +167,14 @@ func _check_wallet_text() -> void:
 				"%s has a wider ten-cell bar within its own foreground strip, clear of population and math" % prefix)
 		_check(meter.FRAME.get_size() == Vector2(1120, 68) and meter.FRAME.get_size() == meter.DIVISIONS.get_size()
 				and meter.TRACK.get_size() == meter.FILL.get_size(), "%s uses registered formal layers" % prefix)
+		var glass := meter.material as ShaderMaterial
+		_check(glass != null and glass.get_shader_parameter(&"gemstone") == meter.FILL
+				and glass.get_shader_parameter(&"bezel") == meter.FRAME and glass.get_shader_parameter(&"grille") == meter.DIVISIONS
+				and is_equal_approx(glass.get_shader_parameter(&"capacity"), 10.0),
+				"%s uses registered crystal artwork and the ten-cell aperture" % prefix)
+		_check(stock.get_theme_font("font") == dock.STOCK_FONT and stock.get_theme_font_size("font_size") == dock.STOCK_FONT_SIZE
+				and not stock.use_parent_material and stock.get_theme_font("font").has_char(47),
+				"%s keeps the counter and its slash above the current" % prefix)
 		for segment in BattleModel.Rules.CRYSTAL_LIMIT:
 			var anchor: Vector2 = dock.crystal_feedback_position(side, segment)
 			var native_center := Vector2(38 + (segment + 0.5) * 104.5, 34)
@@ -179,6 +187,7 @@ func _check_wallet_text() -> void:
 				and stock.mouse_filter == Control.MOUSE_FILTER_IGNORE and meter.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 				"%s centers the translucent count inside the energy bar without taking touch input" % prefix)
 	_check(meters[0].size.is_equal_approx(meters[1].size), "both kingdoms have equal-sized energy bars")
+	_check(meters[0].material != meters[1].material, "each side has independent flow and gain uniforms")
 	for amount in range(11):
 		model.crystals.assign([amount, 10 - amount])
 		dock.refresh()
@@ -189,6 +198,7 @@ func _check_wallet_text() -> void:
 			var size_of_font := stock.get_theme_font_size("font_size")
 			var text_width := stock.get_theme_font("font").get_string_size(stock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of_font).x
 			_check(meter.get("capacity") == 10 and meter.get("filled") == value
+					and is_equal_approx(meter.material.get_shader_parameter(&"balance"), float(value))
 					and stock.text == "%d/10" % value and stock.text == meter.accessibility_description
 					and stock.is_visible_in_tree() and stock.get_line_count() == 1 and text_width <= stock.size.x,
 					"team %d displays its exact balance %d, including the accessible count" % [side, value])

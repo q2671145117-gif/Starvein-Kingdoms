@@ -1,0 +1,74 @@
+{
+  "baseline": {
+    "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "ores": 4,
+    "phase": "outbound",
+    "renderer": "gl_compatibility",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "unit_count": 4,
+    "warmup": 60,
+    "samples": 720,
+    "mean_ms": 50.282,
+    "median_ms": 49.448,
+    "p95_ms": 62.688,
+    "fps": 19.89,
+    "mean_draw_calls": 322.1,
+    "runs": [
+      {
+        "samples": 360,
+        "mean_ms": 49.233,
+        "median_ms": 48.803,
+        "p95_ms": 62.007,
+        "fps": 20.31,
+        "mean_draw_calls": 322.11
+      },
+      {
+        "samples": 360,
+        "mean_ms": 51.332,
+        "median_ms": 50.054,
+        "p95_ms": 65.264,
+        "fps": 19.48,
+        "mean_draw_calls": 322.09
+      }
+    ]
+  },
+  "candidate": {
+    "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "ores": 4,
+    "phase": "outbound",
+    "renderer": "gl_compatibility",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "unit_count": 4,
+    "warmup": 60,
+    "samples": 720,
+    "mean_ms": 53.14,
+    "median_ms": 50.996,
+    "p95_ms": 68.993,
+    "fps": 18.82,
+    "mean_draw_calls": 308.74,
+    "runs": [
+      {
+        "samples": 360,
+        "mean_ms": 52.946,
+        "median_ms": 50.624,
+        "p95_ms": 68.079,
+        "fps": 18.89,
+        "mean_draw_calls": 308.74
+      },
+      {
+        "samples": 360,
+        "mean_ms": 53.334,
+        "median_ms": 51.513,
+        "p95_ms": 69.525,
+        "fps": 18.75,
+        "mean_draw_calls": 308.75
+      }
+    ]
+  }
+}

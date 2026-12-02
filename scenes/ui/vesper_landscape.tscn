@@ -7,10 +7,12 @@
 [ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/harebells.png" id="Plant"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/drifting_petal.png" id="Petal"]
 [ext_resource type="Shader" path="res://assets/ui/title_v2/landscape/dawn_light.gdshader" id="Light"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_v2/landscape/valley_motion.png" id="Motion"]
 
 [sub_resource type="ShaderMaterial" id="PaintLight"]
 resource_local_to_scene = true
 shader = ExtResource("Light")
+shader_parameter/valley_motion = ExtResource("Motion")
 
 [sub_resource type="Animation" id="Breeze"]
 resource_name = "valley_wind"
@@ -47,6 +49,14 @@ texture = ExtResource("River")
 position = Vector2(177, 655)
 self_modulate = Color(0.96, 0.92, 1, 0.31)
 scale = Vector2(0.76, 0.33)
+texture = ExtResource("Far")
+centered = false
+
+[node name="CastleMist" type="Sprite2D" parent="World"]
+position = Vector2(1236, 628)
+self_modulate = Color(0.98, 0.83, 0.88, 0.28)
+scale = Vector2(0.48, 0.23)
+flip_h = true
 texture = ExtResource("Far")
 centered = false
 

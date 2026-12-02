@@ -1,0 +1,128 @@
+{
+  "knight": {
+    "source_files_sha256": {
+      "星晶矿工挥镐动画序列": "b3b880922a23a7728fa5a34b37d9547ad8472cbe75e8cd34bfbc619120fa7c99",
+      "星晶矿工推车运晶": "f1e1c7fbff51c96b5389b2595080bbce0b9e2a7ffafad3368ec4c3149ccc786d"
+    },
+    "runtime_sha256": {
+      "mining.png": "e6f7ca56f4f54fe2ef917078305ddd71092604a70a228cbcc451c26e73e19791",
+      "transport.png": "6c587036593bf2168a0ca3f65186ea5c62dfac09df078d61528fdc2979de236b",
+      "mining.tres": "c9a291d1cbcc0b3f806800ae0351243a55e3485cc71b20498f51b5eb9ee8e98c"
+    },
+    "8_distinct_frames": true,
+    "silhouette_union": [
+      32,
+      10,
+      212,
+      237
+    ],
+    "foot_color_roi_bottom_y_by_frame": [
+      233,
+      233,
+      233,
+      233,
+      233,
+      234,
+      234,
+      233
+    ],
+    "foot_uv": [
+      0.4375,
+      0.9140625
+    ],
+    "contact_frame_0_based": 5,
+    "contact_uv": [
+      0.6653125,
+      0.717890625
+    ],
+    "carry_foot_uv": [
+      0.5,
+      0.9296875
+    ],
+    "sprite_gen_motion_classification": "needs-review"
+  },
+  "magic": {
+    "source_files_sha256": {
+      "魔法水晶采集动画序列": "5ca1118614ec92c633b5356f244238717c1064c3f717754d7897b4d707fda0e7",
+      "精灵法师推车运水晶": "3391f996f8bf38252942067de3981bba4201a9c574748b15c6c4c41bbac7e58e"
+    },
+    "runtime_sha256": {
+      "mining.png": "3bfe12a33f12773a7a5ef8c5ab7813a81aee0e6ba882846d1150a666a9b924f0",
+      "transport.png": "8009be0b2fc83d5d58ef6fa5072b6623fef8ca8d241bb56f736d7f9920fcb28a",
+      "mining.tres": "bdc5d0cce212c351a52044721b7ae6124b93bff544b1820f9a13a6001c7cc130"
+    },
+    "8_distinct_frames": true,
+    "silhouette_union": [
+      11,
+      11,
+      214,
+      236
+    ],
+    "foot_color_roi_bottom_y_by_frame": [
+      233,
+      233,
+      233,
+      233,
+      233,
+      233,
+      233,
+      234
+    ],
+    "foot_uv": [
+      0.4375,
+      0.9140625
+    ],
+    "contact_frame_0_based": 5,
+    "contact_uv": [
+      0.678671875,
+      0.594140625
+    ],
+    "carry_foot_uv": [
+      0.5,
+      0.9296875
+    ],
+    "sprite_gen_motion_classification": "needs-review"
+  },
+  "legendary": {
+    "source_files_sha256": {
+      "星晶灵兽采矿动画帧序列": "2e5e3fb8520eefe3ba03729823ea157842caf4f4f144d9f2c2630941fe45efb8",
+      "星辉晶驮兽角色图标": "6ceaac031c26057be42e29d31c21c10414e160f57fc8501f2c0e7f96c6271ba6"
+    },
+    "runtime_sha256": {
+      "mining.png": "02c7ee7f210aa20de0474dca19f718baf3afde0096385eaac34e740fac1132f8",
+      "transport.png": "22260b1c1a248d1666045a58de86a5c560135bb73bf487fb6db0b62a4fa54593",
+      "mining.tres": "332391a7913c7bb2c9b4543165499d643236e7b8ab4fb664450bd3bc8d5c5c83"
+    },
+    "8_distinct_frames": true,
+    "silhouette_union": [
+      12,
+      44,
+      236,
+      246
+    ],
+    "foot_color_roi_bottom_y_by_frame": [
+      234,
+      234,
+      234,
+      232,
+      232,
+      233,
+      234,
+      234
+    ],
+    "foot_uv": [
+      0.4375,
+      0.9140625
+    ],
+    "contact_frame_0_based": 4,
+    "contact_uv": [
+      0.6625,
+      0.8240625
+    ],
+    "carry_foot_uv": [
+      0.5,
+      0.9296875
+    ],
+    "sprite_gen_motion_classification": "needs-review"
+  }
+}

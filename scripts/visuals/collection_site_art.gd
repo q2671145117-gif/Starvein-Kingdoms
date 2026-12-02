@@ -1,12 +1,24 @@
 extends Resource
-## Collector clips can contain idle, walk, collect and carry. A single profile
-## can also use a still with the model driving the foot position and facing.
+## Landing and contact marks are measured in each original, right-facing art.
+## The complete site (including its route and contact marks) is mirrored for red.
 
-@export var worker_name: String
-@export var deposit_name: String
-@export var stone: Texture2D
+@export var mine: Texture2D
+@export var mining_frames: SpriteFrames
+@export var transport: Texture2D
 @export var raw_ore: Texture2D
 @export var refined_crystal: Texture2D
-@export var worker_still: Texture2D
-@export var worker_frames: SpriteFrames
 @export var accent := Color.WHITE
+
+@export_group("Mine")
+@export var site_ground: Vector2
+@export var mine_width: float
+@export var mine_ground_uv: Vector2
+@export var mine_contact_uv: Vector2
+
+@export_group("Collector")
+@export var mining_height: float
+@export var mining_foot_uv: Vector2
+@export var mining_contact_uv: Vector2
+@export var impact_frame: int
+@export var transport_height: float
+@export var transport_foot_uv: Vector2

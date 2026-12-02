@@ -1,17 +1,27 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/visuals/collection_site_art.gd" id="Art"]
-[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/loaded_stone.png" id="Stone"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/knight/mine.png" id="Mine"]
+[ext_resource type="SpriteFrames" path="res://assets/art/collectors/knight/mining.tres" id="Frames"]
+[ext_resource type="Texture2D" path="res://assets/art/collectors/knight/transport.png" id="Cargo"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/crystal_chip.png" id="Ore"]
 [ext_resource type="Texture2D" path="res://assets/art/units/golem/terra/heart_cut.png" id="Crystal"]
-[ext_resource type="Texture2D" path="res://assets/art/collectors/knight/worker.png" id="Worker"]
 
 [resource]
 script = ExtResource("Art")
-worker_still = ExtResource("Worker")
-worker_name = "星晶矿工"
-deposit_name = "采石场"
-stone = ExtResource("Stone")
+mine = ExtResource("Mine")
+mining_frames = ExtResource("Frames")
+transport = ExtResource("Cargo")
 raw_ore = ExtResource("Ore")
 refined_crystal = ExtResource("Crystal")
 accent = Color(0.74, 0.9, 1, 1)
+site_ground = Vector2(108, 685)
+mine_width = 163.0
+mine_ground_uv = Vector2(0.5, 0.975)
+mine_contact_uv = Vector2(0.2, 0.67)
+mining_height = 125.0
+mining_foot_uv = Vector2(0.4375, 0.914062)
+mining_contact_uv = Vector2(0.665312, 0.717891)
+impact_frame = 5
+transport_height = 108.0
+transport_foot_uv = Vector2(0.5, 0.929688)

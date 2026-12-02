@@ -5,7 +5,8 @@ extends Node2D
 const Simulation := preload("res://scripts/combat/simulation.gd")
 const SiteArt := preload("res://scripts/visuals/collection_site_art.gd")
 const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
-const FONT := preload("res://assets/fonts/interface.otf")
+const CLIP := &"collect"
+const FOOT_SHADOW := preload("res://resources/visuals/collection/foot_shadow.tres")
 const CHIPPING_STONE := preload("res://assets/art/units/golem/terra/rock_chip.png")
 const PROFILES: Array[SiteArt] = [preload("res://resources/visuals/collection/knight.tres"),
 	preload("res://resources/visuals/collection/magic.tres"), preload("res://resources/visuals/collection/legendary.tres")]
@@ -13,8 +14,6 @@ const PROFILES: Array[SiteArt] = [preload("res://resources/visuals/collection/kn
 const ARC_SECONDS := 0.59
 const ARC_LAG := 0.09
 const FLASH_SECONDS := 0.86
-const WORKER_HEIGHT := 82.0
-const INK := Color("#242a43e8")
 const BLUE := Color("#a7e8ff")
 const RED := Color("#ffd1b3")
 
@@ -106,8 +105,17 @@ func _on_refined(side: int, _ore_id: int, result: StringName, crystals_added: in
 	_redraw()
 
 
-static func deposit_anchor(side: int) -> Vector2:
-	return Vector2(342.0 if side == Simulation.BLUE else 1578.0, 707.0)
+func deposit_anchor(side: int) -> Vector2:
+	return _side_point(side, PROFILES[_model.ages[side]].site_ground)
+
+
+func mine_contact(side: int) -> Vector2:
+	var profile := PROFILES[_model.ages[side]]
+	var size := profile.mine.get_size() * (profile.mine_width / profile.mine.get_width())
+	var offset := size * (profile.mine_contact_uv - profile.mine_ground_uv)
+	# Put the working seam toward its castle and keep the outcrop outside the combat field.
+	offset.x = -offset.x
+	return _side_point(side, profile.site_ground + offset)
 
 
 func delivery_anchor(side: int) -> Vector2:
@@ -115,19 +123,51 @@ func delivery_anchor(side: int) -> Vector2:
 	return CastleLayout.gate_floor(side, _model.ages[side]) + Vector2(facing * 18, 12)
 
 
+static func _side_point(side: int, blue_point: Vector2) -> Vector2:
+	return blue_point if side == Simulation.BLUE else Vector2(CastleLayout.WIDTH - blue_point.x, blue_point.y)
+
+
 func worker_foot(side: int) -> Vector2:
-	var progress := _model.collection_phase_progress(side)
-	var facing := 1.0 if side == Simulation.BLUE else -1.0
-	var threshold := delivery_anchor(side)
-	var mine := deposit_anchor(side) + Vector2(-facing * 45, -1)
-	match _model.collection_phase(side):
-		&"outbound": return threshold.lerp(mine, progress)
-		&"returning": return mine.lerp(threshold, progress)
-	return mine
+	var profile := PROFILES[_model.ages[side]]
+	var frame := profile.mining_frames.get_frame_texture(CLIP, profile.impact_frame)
+	var size := frame.get_size() * (profile.mining_height / frame.get_height())
+	var reach := (profile.mining_contact_uv - profile.mining_foot_uv) * size
+	if side == Simulation.BLUE:
+		reach.x = -reach.x
+	var foot := mine_contact(side) - reach
+	var phase := _model.collection_phase(side)
+	if phase == &"outbound" or phase == &"returning":
+		var travel := _model.collection_phase_progress(side)
+		var from_gate := travel if phase == &"outbound" else 1.0 - travel
+		# One shallow arc on the grass, with matching ends in both directions.
+		foot = delivery_anchor(side).lerp(foot, from_gate)
+		foot.y += sin(PI * from_gate) * 7.0
+	return foot
 
 
 func worker_has_ore(side: int) -> bool:
 	return _model.collection_phase(side) in [&"question", &"returning"]
+
+
+func _mining_frame_time(side: int) -> float:
+	var profile := PROFILES[_model.ages[side]]
+	var count := profile.mining_frames.get_frame_count(CLIP)
+	# Fit complete authored gestures into the remaining model phase. The
+	# approach time is also in the collection clock, so remove it first.
+	var phase_progress := _model.collection_phase_progress(side)
+	var clock_progress := _model.collection_progress(side)
+	var remaining := (1.0 - clock_progress) * _model.rules.collection_seconds
+	var mining_seconds := remaining / maxf(1.0 - phase_progress, 0.000001)
+	var clip_seconds := count / profile.mining_frames.get_animation_speed(CLIP)
+	var cycles := maxi(1, roundi(snappedf(mining_seconds / clip_seconds, 0.0001)))
+	return phase_progress * cycles * count
+
+
+func mining_frame_index(side: int) -> int:
+	if _model.collection_phase(side) != &"mining":
+		return 0
+	var count := PROFILES[_model.ages[side]].mining_frames.get_frame_count(CLIP)
+	return floori(_mining_frame_time(side)) % count
 
 
 func _draw() -> void:
@@ -138,55 +178,69 @@ func _draw() -> void:
 
 
 func _draw_site(side: int, profile: SiteArt) -> void:
-	var deposit := deposit_anchor(side)
+	var face_left := side == Simulation.BLUE
 	var phase := _model.collection_phase(side)
-	var stage_progress := _model.collection_phase_progress(side)
-	var tint := (BLUE if side == Simulation.BLUE else RED).lerp(profile.accent, 0.45)
-	var harvest := 1.0 - clampf((_time - _collected_at[side]) / FLASH_SECONDS, 0.0, 1.0)
-	_paint(self, profile.stone, deposit - Vector2(0, 19), 96)
-	var facing := 1.0 if side == Simulation.BLUE else -1.0
-	if harvest > 0:
-		_paint(self, profile.raw_ore, deposit + Vector2(facing * 16, -49 - 9 * (1.0 - harvest)),
-				24, Color(tint, harvest))
+	var size := profile.mine.get_size() * (profile.mine_width / profile.mine.get_width())
+	_draw_anchored(profile.mine, deposit_anchor(side), size, profile.mine_ground_uv, face_left)
+
+	var foot := worker_foot(side)
+	var frames := profile.mining_frames
+	var frame_time := _mining_frame_time(side) if phase == &"mining" else 0.0
+	var count := frames.get_frame_count(CLIP)
+	var cycle := fposmod(frame_time, float(count))
+	var sprite := frames.get_frame_texture(CLIP, floori(cycle))
+	var foot_uv := profile.mining_foot_uv
+	var height := profile.mining_height
+	if worker_has_ore(side):
+		# The delivered cart, vessel and pannier are already painted full.
+		sprite = profile.transport
+		height = profile.transport_height
+		foot_uv = profile.transport_foot_uv
+		face_left = not face_left
+	size = sprite.get_size() * (height / sprite.get_height())
+	var shadow_size := Vector2(size.x * (0.63 if worker_has_ore(side) else 0.48), height * 0.13)
+	var shadow_center := foot
+	if worker_has_ore(side):
+		shadow_center.x += (0.5 - foot_uv.x) * size.x * (-1.0 if face_left else 1.0)
+	draw_texture_rect(FOOT_SHADOW, Rect2(shadow_center - shadow_size * 0.5, shadow_size), false)
+	_draw_anchored(sprite, foot, size, foot_uv, face_left)
+	var contact := mine_contact(side)
 	if phase == &"mining":
-		var strike := fposmod(_time * 1.25, 1.0)
-		var chip := deposit + Vector2(-facing * (21 + 22 * strike), -30 - sin(strike * PI) * 26)
-		_paint(self, CHIPPING_STONE, chip, 16 - 6 * strike, Color(Color.WHITE, 1.0 - strike))
-	_draw_worker(side, profile, phase, stage_progress)
-	_draw_legend(deposit, profile.deposit_name, tint, _model.collection_progress(side))
+		_draw_contact(side, profile, contact, cycle, count)
+	var harvest := 1.0 - clampf((_time - _collected_at[side]) / FLASH_SECONDS, 0.0, 1.0)
+	if harvest > 0.0:
+		_paint(self, profile.raw_ore, contact - Vector2(0, 12 + 18 * (1.0 - harvest)), 17,
+				Color(Color.WHITE, harvest))
+	var tint := (BLUE if side == Simulation.BLUE else RED).lerp(profile.accent, 0.45)
 	_draw_delivery_feedback(side, profile, tint)
 
 
-func _draw_worker(side: int, profile: SiteArt, phase: StringName, progress: float) -> void:
-	var art := profile.worker_still
-	var step := 0.0
-	var action: StringName = &"idle"
-	if phase == &"outbound" or phase == &"returning":
-		step = sin(PI * progress) * (1.8 + absf(sin(TAU * progress * 4.0)) * 3.0)
-		action = &"carry" if phase == &"returning" else &"walk"
-	elif phase == &"mining":
-		step = absf(sin(_time * 5.5)) * 2.4
-		action = &"collect"
-	elif phase == &"question":
-		action = &"carry"
-	if profile.worker_frames:
-		var frame := _frame(profile.worker_frames, action, _time)
-		if frame:
-			art = frame
-	if not art:
-		return
-	var foot := worker_foot(side)
-	var facing := 1.0 if side == Simulation.BLUE else -1.0
-	if phase == &"returning":
-		facing = -facing
-	var size := art.get_size() * (WORKER_HEIGHT / art.get_height())
-	draw_set_transform(foot, 0.0, Vector2(1, 0.27))
-	draw_circle(Vector2.ZERO, 21, Color("#24233370"), true, -1, true)
-	draw_set_transform(foot - Vector2(0, step), 0.0, Vector2(facing, 1))
-	draw_texture_rect(art, Rect2(Vector2(-size.x * 0.5, -size.y), size), false)
-	if worker_has_ore(side):
-		_paint(self, profile.raw_ore, Vector2(19, -39), 28, Color(Color.WHITE, 0.99))
+func _draw_anchored(art: Texture2D, at: Vector2, size: Vector2, anchor_uv: Vector2, face_left: bool) -> void:
+	draw_set_transform(at, 0.0, Vector2(-1.0 if face_left else 1.0, 1.0))
+	draw_texture_rect(art, Rect2(-size * anchor_uv, size), false)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_contact(side: int, profile: SiteArt, at: Vector2, cycle: float, count: int) -> void:
+	var since_impact := cycle - profile.impact_frame
+	var forward := -1.0 if side == Simulation.BLUE else 1.0
+	if _model.ages[side] == Simulation.Rules.Age.KNIGHT:
+		if since_impact < 0.0 or since_impact >= 2.4:
+			return
+		var t := since_impact / 2.4
+		var chip := at + Vector2(-forward * (3.0 + 20.0 * t), t * (-47.0 + 63.0 * t))
+		var facet := at + Vector2(forward * 12.0 * t, t * (-62.0 + 48.0 * t))
+		_paint(self, CHIPPING_STONE, chip, 9.0 - 3.0 * t, Color(Color.WHITE, 1.0 - t))
+		_paint(self, profile.raw_ore, facet, 8.0 - 2.0 * t, Color(Color.WHITE, 1.0 - t))
+		return
+	# In the supplied frames the spell travels all the way to the seam.
+	# Lift a crystal from that very seam; the rest of the spell is baked art.
+	var t := clampf(inverse_lerp(float(profile.impact_frame) - 1.0, float(count), cycle), 0.0, 1.0)
+	if t <= 0.0:
+		return
+	var highest := 20.0 if _model.ages[side] == Simulation.Rules.Age.MAGIC else 30.0
+	var lift := at + Vector2(-forward * 8.0 * t, -highest * smoothstep(0.0, 1.0, t))
+	_paint(self, profile.raw_ore, lift, lerpf(6.0, 13.0, t), Color(Color.WHITE, sin(PI * t) * 0.88))
 
 
 func _draw_delivery_feedback(side: int, profile: SiteArt, tint: Color) -> void:
@@ -200,37 +254,8 @@ func _draw_delivery_feedback(side: int, profile: SiteArt, tint: Color) -> void:
 			var center := at - Vector2(0, 33 + (1.0 - alpha) * 13)
 			_paint(self, profile.refined_crystal, center, 22 + 6 * alpha, Color(tint.lightened(0.35), alpha * strength))
 		&"missed":
-			var ore := deposit_anchor(side) - Vector2(0, 43 + alpha * 8)
+			var ore := mine_contact(side) - Vector2(0, 10 + alpha * 8)
 			_paint(self, profile.raw_ore, ore, 20, Color(Color.WHITE, alpha * 0.7))
-
-
-func _draw_legend(at: Vector2, name: String, tint: Color, progress: float) -> void:
-	var panel := Rect2(at + Vector2(-54, 0), Vector2(108, 29))
-	draw_rect(panel, INK)
-	_text(panel.position + Vector2(4, 20), name, 100, 19, tint)
-	if progress >= 0:
-		var meter := Rect2(panel.position + Vector2(5, 24), Vector2(98, 3))
-		draw_rect(meter, Color("#77718e"))
-		meter.size.x *= progress
-		if meter.size.x > 0.0:
-			draw_rect(meter, tint)
-
-
-func _text(at: Vector2, value: String, width: float, font_size: int, tint: Color) -> void:
-	draw_string_outline(FONT, at, value, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 3, Color(INK, tint.a))
-	draw_string(FONT, at, value, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, tint)
-
-
-static func _frame(frames: SpriteFrames, action: StringName, elapsed: float) -> Texture2D:
-	var clip := action if frames.has_animation(action) else &"default"
-	if not frames.has_animation(clip):
-		return null
-	var count := frames.get_frame_count(clip)
-	if count <= 0:
-		return null
-	var step := floori(elapsed * frames.get_animation_speed(clip))
-	var index := posmod(step, count) if frames.get_animation_loop(clip) else mini(step, count - 1)
-	return frames.get_frame_texture(clip, index)
 
 
 func _draw_crystals() -> void:

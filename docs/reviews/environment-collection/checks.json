@@ -1,0 +1,173 @@
+{
+  "godot": "4.7.2",
+  "seed": 612029,
+  "simulation_hz": 60,
+  "source_sha": "18cf074fb4b69ef05ae6965162d3ed52e17eae15",
+  "matching_transcript_sha256": "e7d5902a8df73dff13ba04df772fa8ef5f4b31c2d25a7858cad24377f0bb5109",
+  "scenarios": [
+    {
+      "mode": "local_duel",
+      "rows": 558,
+      "events": {
+        "snapshot": 192,
+        "ore": 46,
+        "leave": 40,
+        "input": 222,
+        "wallet": 9,
+        "credit": 45,
+        "era": 4
+      },
+      "outcomes": {
+        "correct": 29,
+        "corrected": 10,
+        "missed": 6
+      },
+      "delivered_return_steps": [
+        90
+      ],
+      "ages": [
+        {
+          "side": 0,
+          "to_age": 1,
+          "elapsed_seconds": 68.2
+        },
+        {
+          "side": 1,
+          "to_age": 1,
+          "elapsed_seconds": 97.5
+        },
+        {
+          "side": 0,
+          "to_age": 2,
+          "elapsed_seconds": 153.683
+        },
+        {
+          "side": 1,
+          "to_age": 2,
+          "elapsed_seconds": 178.833
+        }
+      ]
+    },
+    {
+      "mode": "human_vs_cpu",
+      "rows": 129,
+      "events": {
+        "snapshot": 54,
+        "ore": 10,
+        "leave": 9,
+        "input": 35,
+        "wallet": 12,
+        "credit": 9
+      },
+      "outcomes": {
+        "correct": 7,
+        "corrected": 1,
+        "missed": 1
+      },
+      "delivered_return_steps": [
+        90
+      ],
+      "ages": []
+    }
+  ],
+  "headless_tests": [
+    {
+      "suite": "title_landscape_smoke",
+      "seconds": "2",
+      "exit": "0",
+      "passed": "31",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "formal_menu_navigation_smoke",
+      "seconds": "3",
+      "exit": "0",
+      "passed": "17",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "sanctum_card_smoke",
+      "seconds": "5",
+      "exit": "0",
+      "passed": "51",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "quality_ui_smoke",
+      "seconds": "5",
+      "exit": "0",
+      "passed": "70",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "resource_collection_smoke",
+      "seconds": "1",
+      "exit": "0",
+      "passed": "127",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "resource_collection_ui_smoke",
+      "seconds": "5",
+      "exit": "0",
+      "passed": "80",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "collection_art_smoke",
+      "seconds": "1",
+      "exit": "0",
+      "passed": "45",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "economy_v2_smoke",
+      "seconds": "2",
+      "exit": "0",
+      "passed": "112",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "preschool_touch_smoke",
+      "seconds": "9",
+      "exit": "0",
+      "passed": "152",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "progression_smoke",
+      "seconds": "4",
+      "exit": "0",
+      "passed": "85",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "era_dock_smoke",
+      "seconds": "5",
+      "exit": "0",
+      "passed": "272",
+      "failed": "0",
+      "errors": "0"
+    },
+    {
+      "suite": "recruit_slot_smoke",
+      "seconds": "3",
+      "exit": "0",
+      "passed": "1760",
+      "failed": "0",
+      "errors": "0"
+    }
+  ],
+  "headless_assertions": 2802,
+  "headless_failures": 0
+}

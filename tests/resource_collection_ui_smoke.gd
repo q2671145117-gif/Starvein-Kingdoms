@@ -62,7 +62,8 @@ func _test_human_controls(resolution: Vector2i) -> void:
 	_step(36)
 	_check(_phase_is(&"outbound") and _battle.panels[0].collection_state() == &"outbound" and _battle.panels[1].collection_state() == &"outbound",
 			"both panels identify the trip to the mine")
-	_check(_visuals.worker_foot(0).x > gate_feet[0].x and _visuals.worker_foot(1).x < gate_feet[1].x
+	_check(_visuals.worker_foot(0).distance_to(_visuals.deposit_anchor(0)) < gate_feet[0].distance_to(_visuals.deposit_anchor(0))
+			and _visuals.worker_foot(1).distance_to(_visuals.deposit_anchor(1)) < gate_feet[1].distance_to(_visuals.deposit_anchor(1))
 			and not _visuals.worker_has_ore(0) and not _visuals.worker_has_ore(1),
 			"both workers visibly walk from their own gate toward the mine without ore")
 	await _snapshot("outbound", resolution)

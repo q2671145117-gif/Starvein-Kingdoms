@@ -15,7 +15,8 @@ const Landscape := preload("res://scripts/combat/kingdom_landscape.gd")
 const MEADOW := preload("res://assets/art/battlefields/emerald_plain/panorama.png")
 const GLASS_TEAM := [Color("#82bce7"), Color("#e68e88")]
 const CREAM := Color("#fff3d6")
-const STOCK_FONT_SIZE := 23
+const STOCK_FONT := preload("res://assets/fonts/crystal_numerals.otf")
+const STOCK_FONT_SIZE := 28
 const SIDE_NAMES := ["蓝方", "红方"]
 
 const BENCH_WIDTH := 948.0
@@ -128,9 +129,14 @@ func _build_wallet(bench: Control, side: int, prefix: String, title: String) -> 
 	var stock := _label(meter, Rect2(Vector2.ZERO, meter.size), "", STOCK_FONT_SIZE, Color("#faf6ff"))
 	stock.name = prefix + "Stock"
 	stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stock.add_theme_color_override("font_outline_color", Color("#111526"))
-	stock.add_theme_constant_override("outline_size", 5)
-	stock.modulate.a = 0.86
+	stock.add_theme_font_override("font", STOCK_FONT)
+	stock.add_theme_color_override("font_outline_color", Color("#172039"))
+	stock.add_theme_constant_override("outline_size", 4)
+	stock.add_theme_color_override("font_shadow_color", Color(0.04, 0.07, 0.13, 0.55))
+	stock.add_theme_constant_override("shadow_offset_x", 0)
+	stock.add_theme_constant_override("shadow_offset_y", 1)
+	stock.add_theme_constant_override("shadow_outline_size", 1)
+	stock.modulate.a = 0.89
 	meter.number = stock
 	var people := Symbol.new()
 	people.symbol = &"population"

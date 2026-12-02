@@ -1,0 +1,90 @@
+{
+  "renderer": "gl_compatibility",
+  "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "version": "4.7.2-stable (official)",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "software_threads": 4,
+  "lock": "/tmp/starvein-env-performance.lock",
+  "order": [
+    "pair-base1",
+    "pair-new1",
+    "pair-new2",
+    "pair-base2"
+  ],
+  "interval": "50 warmup then 3 windows of 180 render-complete intervals per run. No capture, vsync disabled; 1,080 frame intervals per version.",
+  "runs": {
+    "pair-base1": {
+      "n": 540,
+      "fps": 53.005,
+      "mean_ms": 18.866,
+      "median_ms": 17.827,
+      "p95_ms": 21.833,
+      "p99_ms": 35.529
+    },
+    "pair-new1": {
+      "n": 540,
+      "fps": 47.019,
+      "mean_ms": 21.268,
+      "median_ms": 19.989,
+      "p95_ms": 26.337,
+      "p99_ms": 38.205
+    },
+    "pair-new2": {
+      "n": 540,
+      "fps": 45.767,
+      "mean_ms": 21.85,
+      "median_ms": 19.984,
+      "p95_ms": 33.103,
+      "p99_ms": 49.683
+    },
+    "pair-base2": {
+      "n": 540,
+      "fps": 54.78,
+      "mean_ms": 18.255,
+      "median_ms": 17.554,
+      "p95_ms": 21.496,
+      "p99_ms": 31.761
+    }
+  },
+  "base": {
+    "n": 1080,
+    "fps": 53.878,
+    "mean_ms": 18.561,
+    "median_ms": 17.652,
+    "p95_ms": 21.772,
+    "p99_ms": 32.147,
+    "draw_calls": [
+      16.0,
+      16.0,
+      16.0
+    ],
+    "nodes": [
+      33.0,
+      33.0,
+      33.0
+    ],
+    "texture_bytes": 49709847.0
+  },
+  "candidate": {
+    "n": 1080,
+    "fps": 46.384,
+    "mean_ms": 21.559,
+    "median_ms": 19.984,
+    "p95_ms": 30.829,
+    "p99_ms": 40.606,
+    "draw_calls": [
+      17.0,
+      17.0,
+      17.0
+    ],
+    "nodes": [
+      34.0,
+      34.0,
+      34.0
+    ],
+    "texture_bytes": 51783012.0
+  }
+}

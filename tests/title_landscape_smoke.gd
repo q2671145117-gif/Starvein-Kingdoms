@@ -39,9 +39,29 @@ func _run() -> void:
 	var base_transform := painting.global_transform
 	var far_origin := distant.global_position
 	var near_origin := near.global_position
+	var castle_haze: Sprite2D = backdrop.get_node("World/CastleMist")
+	var castle_origin := castle_haze.global_position
 	var lights := painting.material as ShaderMaterial
 	var dawn_origin: float = lights.get_shader_parameter(&"daylight")
+	var mask: Texture2D = lights.get_shader_parameter(&"valley_motion")
+	if _check(mask != null and mask.get_size() == Vector2(960, 540), "the local motion map fits the approved painting"):
+		var field := mask.get_image()
+		_check(field.get_pixel(220, 128).r > 0.60 and field.get_pixel(32, 463).r > 0.65
+			and field.get_pixel(323, 478).r > 0.5, "canopy tips, purple flowers and grass take the wind")
+		for anchor in [Vector2i(10, 225), Vector2i(80, 118), Vector2i(200, 440), Vector2i(710, 317)]:
+			_check(field.get_pixelv(anchor).r == 0.0 and field.get_pixelv(anchor).g == 0.0,
+				"trunk, main branch, rock and castle stay pinned at %s" % anchor)
+		var upper_curve := field.get_pixel(890, 434)
+		var lower_curve := field.get_pixel(845, 459)
+		_check(upper_curve.g > 0.8 and lower_curve.g > 0.8 and upper_curve.b < 0.4 and lower_curve.b > 0.6,
+			"the reflection current changes direction at the river bend")
+		_check(field.get_pixel(820, 398).g == 0.0 and field.get_pixel(905, 478).g == 0.0,
+			"the flow stops on opposite banks")
 	player.seek(animation.length * 0.1, true)
+	_check(is_equal_approx(lights.get_shader_parameter(&"wind_phase"), 0.1),
+		"foliage and water share the looping atmosphere clock")
+	_check(castle_haze.global_position.distance_to(castle_origin) > 1.0,
+		"the small castle foothill veil drifts independently")
 	var far_travel := distant.global_position - far_origin
 	var near_travel := near.global_position - near_origin
 	_check(painting.global_transform == base_transform, "the landscape is fixed while wind passes")
