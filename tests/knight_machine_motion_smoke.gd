@@ -40,9 +40,20 @@ func _run() -> void:
 		_check((arm*axle).is_equal_approx(axle) and is_equal_approx((arm*stone).distance_to(axle),stone.distance_to(axle)), "original stone cup and steel axle share a solid lever at %d degrees" % angle)
 	_check(Sling.shot_origin(CartProfile).is_equal_approx(Sling.staff_anchor(CartProfile,&"attack",0,0.34*Sling.LAUNCH,0.34,0.68)),"stone leaves the lifted painted cup at its fixed sling launch instant")
 	_check(Bow.shot_origin(BowProfile).is_equal_approx(Bow.staff_anchor(BowProfile,&"attack",0,0.24*Bow.LAUNCH,0.24,0.62)), "bolt leaves the fired rail socket")
+	var wheel_scale := Sling.C.fit(CartProfile, Sling.Art.source_size).x.length() * Sling.ViewScale.wide_unit_scale
+	var travelled := TAU * Sling.WHEEL_RADII.x * wheel_scale
+	var angle := Sling.wheel_angles(CartProfile, travelled)
+	_check(is_equal_approx(angle.x, TAU) and angle.y > angle.x
+			and Sling.wheel_angles(CartProfile, -travelled).is_equal_approx(-angle),
+			"both solid wheels roll with signed travelled distance and their own radii")
+	var reach := Bow._reload_hand(0.22)
+	var draw := Bow._reload_hand(0.47)
+	var seat := Bow._reload_hand(0.72)
+	_check(reach.x > 0 and draw.x < 0 and seat.x > 0 and Bow._reload_hand(1.0).is_zero_approx(),
+			"reload reaches, pulls back, seats the bolt and restores its supporting hand")
 	for side in 2:
-		_attack(K.CATAPULT,Sling,77,20.0,side)
-		_attack(K.CROSSBOWMAN,Bow,36,18.0,side)
+		_attack(K.CATAPULT,Sling,77,24.0,side)
+		_attack(K.CROSSBOWMAN,Bow,36,22.0,side)
 	_finish()
 
 

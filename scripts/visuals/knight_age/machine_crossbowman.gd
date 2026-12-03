@@ -8,6 +8,9 @@ const LAUNCH := 0.68
 const CONTACT := 18
 const END := 38
 const STRIDE_FRAMES := 48
+# In the painted coordinate system, the 43-world-pixel full stride
+# at this unit's battle scale is 192 px. Each leg plants for half.
+const HALF_STEP := 48.0
 static var _meshes: Dictionary[int, ArrayMesh] = {}
 static var _rest := PackedVector2Array()
 static var _uv := PackedVector2Array()
@@ -34,15 +37,20 @@ static func _pose(state: Vector2i) -> Vector4:
 		1:
 			if state.y < CONTACT:
 				var u := f/CONTACT
-				var aim := smoothstep(0.0,0.50,u)
-				var kick := smoothstep(0.61,0.72,u) * (1.0-smoothstep(0.72,0.98,u))
-				return Vector4(-3.5*aim-2.5*kick,-8.0*kick,3.0*aim-1.3*kick,2.4*aim)
-			var r := (f-CONTACT)/(END-CONTACT)
-			var heft := sin(PI*r)
-			return Vector4(-3.5*(1.0-r)+5.8*heft, -3.0*heft,3.0*(1.0-r)+3.0*heft,2.4*(1.0-r)+2.8*heft)
+				var aim := smoothstep(0.03, 0.51, u)
+				var brace := smoothstep(0.28, 0.66, u)
+				var kick := smoothstep(LAUNCH, LAUNCH + 0.11, u) * (1.0 - smoothstep(LAUNCH + 0.11, 1.0, u))
+				return Vector4(-6.0 * aim - 6.0 * kick, 3.0 * brace - 15.0 * kick,
+						6.0 * aim - 3.8 * kick, 4.0 * brace - 2.0 * kick)
+			var r := (f - CONTACT) / (END - CONTACT)
+			var release := 1.0 - smoothstep(0.0, 0.18, r)
+			var reload := smoothstep(0.06, 0.33, r) * (1.0 - smoothstep(0.72, 1.0, r))
+			return Vector4(-6.0 * release + 11.0 * reload, 3.0 * release - 5.0 * reload,
+					6.0 * release + 8.0 * reload, 4.0 * release + 6.0 * reload)
 		2:
 			var a := TAU*f/STRIDE_FRAMES
-			return Vector4(1.9*sin(a),2.5*sin(a),-0.85*sin(a),-2.5*absf(sin(a)))
+			var loaded_step := 0.5 + 0.5 * cos(2.0 * a - 0.45)
+			return Vector4(1.2 * sin(a), 2.5 * sin(a), -0.80 * sin(a), 5.0 * loaded_step)
 		3:
 			var q := 1.0-smoothstep(0,1,f/12)
 			return Vector4(-4.0*q,-8.5*q,-4.3*q,2.4*q)
@@ -69,7 +77,7 @@ static func _register() -> void:
 			var weapon := smoothstep(123,158,v.x)*smoothstep(193,233,v.y) + smoothstep(248,277,v.x)
 			weapon = minf(1,weapon) * (1.0-smoothstep(297,319,v.y)) if v.x < 310 else 1.0
 			var head := (1.0-smoothstep(162,213,v.y))*(1.0-smoothstep(260,285,v.x))
-			var legs := smoothstep(343,438,v.y)
+			var legs := smoothstep(331, 412, v.y)
 			var far := smoothstep(126,192,v.x)
 			_rest.append(v)
 			_uv.append(uv)
@@ -82,9 +90,24 @@ static func _register() -> void:
 static func _sole(phase: float) -> Vector2:
 	var u := fposmod(phase,1.0)
 	if u < 0.5:
-		return Vector2(lerpf(24,-24,2*u),0)
+		return Vector2(lerpf(HALF_STEP, -HALF_STEP, 2.0 * u), 0.0)
 	var swing := 2*(u-0.5)
-	return Vector2(lerpf(-24,24,smoothstep(0,1,swing)),-17*sin(PI*swing))
+	return Vector2(lerpf(-HALF_STEP, HALF_STEP, smoothstep(0,1,swing)), -23.0 * sin(PI * swing))
+
+
+static func _reload_hand(r: float) -> Vector2:
+	# The supporting arm reaches up to the track, draws back while the latch
+	# moves, then presses the fresh shaft down and takes the weight again.
+	var reach := smoothstep(0.06, 0.22, r) * (1.0 - smoothstep(0.24, 0.42, r))
+	var draw := smoothstep(0.22, 0.47, r) * (1.0 - smoothstep(0.53, 0.72, r))
+	var seat := smoothstep(0.53, 0.72, r) * (1.0 - smoothstep(0.78, 0.99, r))
+	return Vector2(21, -16) * reach + Vector2(-25, -14) * draw + Vector2(13, -10) * seat
+
+
+static func _hand_offset(state: Vector2i) -> Vector2:
+	if state.x == 1 and state.y >= CONTACT:
+		return _reload_hand(float(state.y - CONTACT) / (END - CONTACT))
+	return Vector2.ZERO
 
 
 static func _mesh(state: Vector2i) -> ArrayMesh:
@@ -101,21 +124,17 @@ static func _mesh(state: Vector2i) -> ArrayMesh:
 	var phase := float(state.y)/STRIDE_FRAMES
 	var first := _sole(phase)
 	var other := _sole(phase+0.5)
-	# The support hand slides back under the track to draw the cord, then
-	# lifts back to the rail as a new bolt is seated.
-	var reload_pull := 0.0
-	if state.x == 1 and state.y >= CONTACT:
-		var recovery := float(state.y-CONTACT)/(END-CONTACT)
-		reload_pull = sin(PI*smoothstep(0.0,0.74,recovery))
+	var reload_offset := _hand_offset(state)
 	for i in points.size():
 		var v := _rest[i]
 		var blend := _blend[i]
 		var trunk := smoothstep(333,223,v.y)
 		var base := Vector2(pose.y*0.23,pose.w*trunk) * trunk
 		var shift := base.lerp(head*v-v,blend.y).lerp(stock*v-v,blend.x)
-		if reload_pull > 0:
-			var hand := smoothstep(230,266,v.x)*(1.0-smoothstep(313,327,v.x))*smoothstep(253,276,v.y)*(1.0-smoothstep(304,318,v.y))
-			shift += Vector2(-17,5) * (hand*reload_pull)
+		if not reload_offset.is_zero_approx():
+			var cuff := smoothstep(230, 265, v.x) * (1.0 - smoothstep(309, 328, v.x))
+			cuff *= smoothstep(273, 289, v.y) * (1.0 - smoothstep(306, 322, v.y))
+			shift += reload_offset * cuff
 		if state.x == 2:
 			shift += (first.lerp(other,blend.w)) * blend.z
 		points[i] = v+shift
@@ -145,26 +164,31 @@ static func draw_actor(canvas: CanvasItem, profile: Resource,side: int,action: S
 		return false
 	var state := _state(action,t,p,hit,end)
 	var fit := C.fit(profile,Art.source_size)
-	var grip := fit*_stock(_pose(state))
+	var stock := _stock(_pose(state))
+	var grip := fit * stock
 	var slack := 0.0
 	var loading := 1.0
 	if action == &"attack":
 		var u := clampf(p/hit,0,1)
 		var r := clampf((p-hit)/(end-hit),0,1)
-		slack = smoothstep(LAUNCH-0.055,LAUNCH+0.04,u)*(1.0-smoothstep(0.12,0.62,r))
-		loading = 1.0 if u<LAUNCH else smoothstep(0.56,0.81,r)
+		slack = smoothstep(LAUNCH - 0.012, LAUNCH + 0.045, u) * (1.0 - smoothstep(0.22, 0.53, r))
+		loading = 1.0 if u < LAUNCH else smoothstep(0.56, 0.88, r)
 	var latch: Vector2 = Art.joints[&"trigger"].lerp(Art.joints[&"slack"],slack)
 	# Rear run passes behind the stock and the support hand. The upper run is in front.
 	C.cable(canvas,Art.plates[&"cord"],grip,latch,Art.joints[&"lower_nock"],5.6,tint)
 	canvas.draw_mesh(_mesh(state),base,fit,tint)
 	C.cable(canvas,Art.plates[&"cord"],grip,Art.joints[&"upper_nock"],latch,5.7,tint)
 	if loading>0.001:
-		var insertion := Vector2(-36,-18)*(1.0-loading)
+		var insertion := Vector2(-50, -14) * (1.0 - loading)
 		var ink := tint
-		ink.a *= loading
+		ink.a *= smoothstep(0.0, 0.24, loading)
 		C.plate(canvas,Art.plates[&"bolt"],grip.translated_local(Vector2(234,185)+insertion),Vector2(283,50),ink)
 		# The collector band on top of the near rail occludes the loaded bolt shaft.
 		C.plate(canvas,Art.plates[&"clamp"],grip.translated_local(Vector2(366,196)),Vector2(27,29),tint)
+	# The fingers remain a rigid foreground painting as the flexible sleeve
+	# follows the wrist underneath. Their outline keeps its original volume.
+	var palm := fit * Transform2D(0.0, _hand_offset(state)) * stock
+	C.plate(canvas, Art.plates[&"palm"], palm.translated_local(Vector2(252, 251)), Vector2(70, 51), tint)
 	return true
 
 

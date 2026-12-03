@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/unloaded_red.png" id="unloaded_red"]
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/bolt.png" id="bolt"]
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/cord.png" id="cord"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/support_palm.png" id="palm"]
 
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/motion/rail_clamp.png" id="clamp"]
 
@@ -15,6 +16,7 @@ plates = Dictionary[StringName, Texture2D]({
 &"unloaded": ExtResource("unloaded"),
 &"unloaded_red": ExtResource("unloaded_red"),
 &"clamp": ExtResource("clamp"),
+&"palm": ExtResource("palm"),
 &"bolt": ExtResource("bolt"),
 &"cord": ExtResource("cord")
 })

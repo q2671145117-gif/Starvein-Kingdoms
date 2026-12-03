@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/banner.png" id="banner"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/banner_red.png" id="banner_red"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/spokes.png" id="spokes"]
+[ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/lead_spokes.png" id="lead_spokes"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/lever.png" id="lever"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/loaded_stone.png" id="loaded_stone"]
 [ext_resource type="Texture2D" path="res://assets/art/units/catapult/motion/boulder.png" id="boulder"]
@@ -27,6 +28,7 @@ plates = Dictionary[StringName, Texture2D]({
 &"banner": ExtResource("banner"),
 &"banner_red": ExtResource("banner_red"),
 &"spokes": ExtResource("spokes"),
+&"lead_spokes": ExtResource("lead_spokes"),
 &"lever": ExtResource("lever"),
 &"loaded_stone": ExtResource("loaded_stone"),
 &"boulder": ExtResource("boulder"),

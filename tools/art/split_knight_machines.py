@@ -55,6 +55,8 @@ def catapult(pixels, out, side):
         return
     metal = (np.square((xx-63.5)/38.6)+np.square((yy-344.2)/41.8)) <= 1
     write(out/'spokes.png', layer(pixels,metal),(24,301,103,388))
+    leading_disk = (np.square((xx-284.0)/38.6)+np.square((yy-346.5)/41.8)) <= 1
+    write(out/'lead_spokes.png', layer(pixels,leading_disk),(244,303,323,390))
     arm = layer(pixels,thrower & ~stone)
     # The lip in front of the resting rock already exists. Reconstruct the hidden inside of
     # the spoon from the original cup, behind that lip, while it is briefly empty.
@@ -124,8 +126,33 @@ def crossbow(pixels,out,side):
     body[clear & top_string & (xx>=292)&(xx<=320),3]=0
     body[tip,3]=0
     body[body[...,3]==0]=0
+    # Lift the existing three painted fingers off the stock. The skin
+    # boundary follows its original feathering, including the knuckles.
+    palm_area=(xx>=254)&(xx<322)&(yy>=252)&(yy<301)
+    channels=body[...,:3].astype(float)
+    skin=np.clip((channels[...,1]-151)/25,0,1)*palm_area
+    skin*=np.clip((channels[...,0]-channels[...,2]-40)/20,0,1)
+    hand=body.copy()
+    hand[...,3]=np.rint(hand[...,3]*skin).astype(np.uint8)
+    hand[hand[...,3]==0]=0
+    # Patch only the hand's old cover with uninterrupted paint swatches
+    # from the same rail and sleeve. The wood stops at its real lower edge.
+    # A few sampled pixels immediately under this line keep the cuff seam.
+    rail_y=276.7-0.051*(xx-254)
+    rail_x=np.rint(326+(xx-254)*0.32).astype(int).clip(325,349)
+    rail_sample=np.rint(yy-0.061*(rail_x-xx)).astype(int).clip(0,h-1)
+    stock=body[rail_sample,rail_x]
+    cuff_x=np.rint(246+(xx-254)*0.18).astype(int).clip(246,257)
+    cuff=body[yy.clip(284,307),cuff_x].copy()
+    cuff_edge=np.interp(xx,[254,264,283,301,318,322],[317,317,313,307,295,291])
+    cuff[...,3]=np.rint(cuff[...,3]*np.clip(cuff_edge-yy+0.5,0,1)).astype(np.uint8)
+    lower_mix=np.clip((yy-rail_y+0.8)/1.6,0,1)[...,None]
+    donor=stock*(1-lower_mix)+cuff*lower_mix
+    erase=binary_dilation(skin>0.02,iterations=1)[...,None]
+    body=np.where(erase,np.rint(donor),body).astype(np.uint8)
     write(out/f'unloaded{side}.png',body)
     if side:return
+    write(out/'support_palm.png',hand,(252,251,322,302))
     original=Image.fromarray(pixels)
     clamp=poly((w,h),[(369,198),(375,196),(383,197),(389,200),(392,206),(392,224),(367,224),(367,205)])
     write(out/'rail_clamp.png',layer(pixels,clamp),(366,196,393,225))

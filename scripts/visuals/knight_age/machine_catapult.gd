@@ -3,8 +3,11 @@ extends RefCounted
 ## articulate in the space of the original painting. Flight is decorative until the model hits.
 const Art := preload("res://resources/visuals/knight_age/machine_catapult.tres")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
+const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
 const LAUNCH := 0.66
 const CONTACT := 24
+const SLING_RELEASE := 52.0
+const WHEEL_RADII := Vector2(60.5, 57.0)
 const CHIPS := [&"chip0", &"chip1", &"chip2"]
 
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, end: float, _stride := 0.0) -> int:
@@ -16,13 +19,16 @@ static func frame_for(action: StringName, elapsed: float, progress: float, hit: 
 static func _arm(action: StringName, t: float, p: float, hit: float, end: float) -> float:
 	match action:
 		&"attack":
-			var u := clampf(p / hit, 0, 1)
+			var u := clampf(p / hit, 0.0, 1.0)
 			if p < hit:
-				var level := -12.0 * smoothstep(0.0, 0.34, u) + 64 * smoothstep(0.38, LAUNCH, u)
-				return level - 4.0 * sin(PI * clampf((u-LAUNCH)/(1.0-LAUNCH),0,1))
-			var r := clampf((p-hit)/(end-hit),0,1)
-			return 52.0 * (1.0-smoothstep(0.03,0.85,r)) - 2.0 * sin(PI * smoothstep(0.70,1.0,r))
-		&"walk", &"charge": return 1.15 * sin(TAU * t * 2)
+				# A slow crank under load, a brief latch hold, then acceleration
+				# around the same steel axle. Cup and stone agree at release.
+				var crank := -17.0 * smoothstep(0.02, 0.42, u)
+				var pull := smoothstep(0.49, LAUNCH, u)
+				var rebound := clampf((u - LAUNCH) / (1.0 - LAUNCH), 0.0, 1.0)
+				return lerpf(crank, SLING_RELEASE, pull) + 4.0 * sin(PI * rebound)
+			var r := clampf((p-hit)/(end-hit), 0.0, 1.0)
+			return SLING_RELEASE * (1.0 - smoothstep(0.02, 0.70, r)) - 3.0 * sin(PI * smoothstep(0.62, 0.93, r))
 		&"hit": return -4.4 * (1.0-smoothstep(0.0,0.23,t))
 		&"die": return -11.0 * smoothstep(0.0,0.46,t)
 	return 0.0
@@ -33,7 +39,7 @@ static func _thrower(degrees: float) -> Transform2D:
 
 
 static func shot_origin(profile: Resource) -> Vector2:
-	return C.fit(profile, Art.source_size) * (_thrower(52.0) * Art.joints[&"stone"])
+	return C.fit(profile, Art.source_size) * (_thrower(SLING_RELEASE) * Art.joints[&"stone"])
 
 
 static func staff_anchor(profile: Resource, action: StringName, elapsed: float, p: float, hit: float, end: float) -> Vector2:
@@ -41,39 +47,43 @@ static func staff_anchor(profile: Resource, action: StringName, elapsed: float, 
 	return C.fit(profile, Art.source_size) * (matrix * Art.joints[&"stone"])
 
 
-static func _spokes(canvas: CanvasItem, matrix: Transform2D, hub: Vector2, angle: float, tint: Color) -> void:
+static func wheel_angles(profile: Resource, travel: float) -> Vector2:
+	var source_pixel: float = C.fit(profile, Art.source_size).x.length() * ViewScale.wide_unit_scale * profile.scale_factor
+	return Vector2.ONE * (travel / source_pixel) / WHEEL_RADII
+
+
+static func _spokes(canvas: CanvasItem, matrix: Transform2D, hub: Vector2, angle: float, plate: Texture2D, tint: Color) -> void:
 	# Rotate in the wheel's own circular plane, then project to its painted oval.
 	var axis := Transform2D(0.0, hub).scaled_local(Vector2(38.6,41.8)) * Transform2D(angle,Vector2.ZERO)
-	C.plate(canvas, Art.plates[&"spokes"], matrix * axis.translated_local(Vector2(-39.5/38.6,-43.2/41.8)), Vector2(79.0/38.6,87.0/41.8),tint)
+	C.plate(canvas, plate, matrix * axis.translated_local(Vector2(-39.5/38.6,-43.2/41.8)), Vector2(79.0/38.6,87.0/41.8),tint)
 
 
-static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action: StringName, t: float, p: float, hit: float, end: float, _stride: float, tint: Color) -> bool:
+static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action: StringName, t: float, p: float, hit: float, end: float, stride: float, tint: Color) -> bool:
 	var base: Texture2D = Art.plates[&"chassis" if side == 0 else &"chassis_red"]
 	if not base or not profile.standee_for(side) or base.get_size() != Art.source_size:
 		return false
 	var matrix := C.fit(profile, Art.source_size)
 	var move := action in [&"walk",&"charge"]
-	var travel := t * TAU if move else 0.0
+	var wheels := wheel_angles(profile, stride)
 	var thrower := _thrower(_arm(action,t,p,hit,end))
 	var upper_end := thrower * Art.joints[&"rope_top"]
-	var tension := Vector2(0, sin(travel*2) * 1.5) if move else Vector2.ZERO
 	# The tether is behind the wooden framework; the fixed winch covers its lower end.
-	C.cable(canvas,Art.plates[&"rope"],matrix,Art.joints[&"winch"]+tension,upper_end,12.0,tint)
+	C.cable(canvas, Art.plates[&"rope"], matrix, Art.joints[&"winch"], upper_end, 12.0, tint)
 	C.plate(canvas,Art.plates[&"lever"],matrix * thrower.translated_local(Vector2(0,47)),Vector2(270,155),tint)
 	var load := 1.0
 	if action == &"attack":
-		load = 1.0 if p < hit * LAUNCH else smoothstep(0.70,0.92,clampf((p-hit)/(end-hit),0,1))
+		load = 1.0 if p < hit * LAUNCH else smoothstep(0.78, 0.97, clampf((p-hit)/(end-hit), 0.0, 1.0))
 	if load > 0.0:
 		var load_tint := tint
 		load_tint.a *= load
-		var settle := Vector2(0,-12.0*(1.0-load))
+		var settle := Vector2(10, -20) * (1.0 - load)
 		C.plate(canvas,Art.plates[&"loaded_stone"], matrix * thrower.translated_local(Vector2(20,8)+settle),Vector2(132,88),load_tint)
 	C.plate(canvas,base,matrix,Art.source_size,tint)
-	if move:
-		_spokes(canvas,matrix,Art.joints[&"rear_wheel"],travel,tint)
-		_spokes(canvas,matrix,Art.joints[&"lead_wheel"],travel,tint)
+	if not is_zero_approx(stride):
+		_spokes(canvas, matrix, Art.joints[&"rear_wheel"], wheels.x, Art.plates[&"spokes"], tint)
+		_spokes(canvas, matrix, Art.joints[&"lead_wheel"], wheels.y, Art.plates[&"lead_spokes"], tint)
 	# Only the cloth is free to move; mount, pennon spike and axle stay fixed.
-	var flutter := sin(t * (TAU if move else 3.0)) * (2.8 if move else 1.8)
+	var flutter := sin(wheels.x * 1.8) * 2.8 if move else sin(t * 3.0) * 1.8
 	if action == &"attack":
 		flutter = -3.8*sin(PI*clampf(p/hit,0,1)) + 1.6*sin(PI*clampf((p-hit)/(end-hit),0,1))
 	var flag_transform := Transform2D(deg_to_rad(flutter),Art.joints[&"flag"])
