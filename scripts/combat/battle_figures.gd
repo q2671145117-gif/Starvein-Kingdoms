@@ -20,8 +20,9 @@ const SHADOW := Color("#26253868")
 const GATE_EXIT_SECONDS := 0.38
 const HERO_ARRIVAL_SECONDS := 1.45
 const IMPACT_HEIGHT := Vector2(0, 27)
+const SWORDSMAN_COMMITTED_TRAVEL := 4.0
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE, WIND_BREATH }
 
 class VisualEffect:
 	var type: int
@@ -71,6 +72,10 @@ class ActorState:
 	var last_position := Vector2.ZERO
 	var gait_distance := 0.0
 	var gait_cycles := 0.0
+	var last_step_at := -INF
+	var walking_facing := 1
+	var turn_travel := 0.0
+	var recovery_walk_distance := 0.0
 	var recoil := Vector2.ZERO
 	var contact_time := -INF
 
@@ -169,19 +174,47 @@ func advance_visuals(delta: float) -> void:
 		if state.sword_guard_until > _clock and (unit.effects.shield_hp <= 0.0
 				or unit.effects.shield_left > state.sword_guard_until - _clock + delta * 1.5):
 			state.sword_guard_until = 0.0
+		var step_distance := 0.0
 		if state.gait_distance > 0.0:
 			var velocity := unit.voluntary_velocity
 			if unit.moving and not velocity.is_zero_approx():
 				var travel := (unit.position - state.last_position).dot(velocity.normalized())
-				var cycle_step := clampf(travel, 0.0, velocity.length() * delta) / state.gait_distance
+				step_distance = clampf(travel, 0.0, velocity.length() * delta)
+				var cycle_step := step_distance / state.gait_distance
 				# Ranged units keep facing the threat while stepping backwards.
-				if velocity.x * unit.facing < 0:
+				if unit.stats.id == &"swordsman":
+					if cycle_step > 0.0:
+						state.last_step_at = _clock
+					if unit.facing == state.walking_facing:
+						state.turn_travel = 0.0
+					else:
+						# A sideways collision or a one-tick retarget cannot flip
+						# the illustration. A committed turn needs four units.
+						state.turn_travel += maxf(0.0, velocity.normalized().x * unit.facing) * cycle_step * state.gait_distance
+						if state.turn_travel >= SWORDSMAN_COMMITTED_TRAVEL:
+							state.walking_facing = unit.facing
+							state.turn_travel = 0.0
+				elif velocity.x * unit.facing < 0:
 					cycle_step = -cycle_step
 				state.gait_cycles = fposmod(state.gait_cycles + cycle_step, 1.0)
 			state.last_position = unit.position
 		if not state.pending_skills.is_empty() and Animator.action_for(unit) != &"attack" and _clock >= state.skill_until:
 			_start_skill(unit, state, state.pending_skills.pop_front())
 		var action := Animator.action_for(unit, state.skill if _clock < state.skill_until else &"")
+		if unit.stats.id == &"swordsman":
+			if action == &"walk" and unit.attack_phase == Unit.AttackPhase.RECOVERY:
+				# During recovery, the model may briefly reposition less than
+				# one pixel. Wait for a visible step before lifting the feet.
+				state.recovery_walk_distance += step_distance
+				if state.action != &"walk" and state.recovery_walk_distance < SWORDSMAN_COMMITTED_TRAVEL:
+					action = &"idle"
+			else:
+				state.recovery_walk_distance = 0.0
+			if action == &"attack":
+				state.walking_facing = unit.attack_facing
+				state.turn_travel = 0.0
+			elif action == &"idle" and state.action == &"walk" and _clock - state.last_step_at < 0.075:
+				action = &"walk"  # Brief separation stops hold the last planted foot.
 		if state.action != action:
 			state.since = state.skill_since if action in [&"skill", &"cast"] else _clock
 			state.action = action
@@ -207,10 +240,18 @@ func advance_visuals(delta: float) -> void:
 				var pose := _state_for(source)
 				var profile := Animator.profile_for(source.stats.id)
 				var timing := source.stats.attack_timing
-				var mouth: Vector2 = effect.motion.breath_mouth(profile, pose.action, _clock - pose.since,
-						source.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
-				effect.start = _unit_attachment(source) * mouth
-				effect.end = effect.start + effect.breath_ray
+				var attachment := _unit_attachment(source)
+				if effect.type == Effect.WIND_BREATH:
+					# Keep the released jet on the painted moving lips. Its downstream
+					# pressure mark stays at the contact actually resolved by the model.
+					var mouth: Vector2 = effect.motion.breath_mouth(profile, pose.action, _clock - pose.since,
+							source.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio, pose.release_aim)
+					effect.start = attachment * mouth
+				else:
+					var mouth: Vector2 = effect.motion.breath_mouth(profile, pose.action, _clock - pose.since,
+							source.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
+					effect.start = attachment * mouth
+					effect.end = effect.start + effect.breath_ray
 			else:
 				# The already emitted plume finishes fading where the bearer fell.
 				effect.breath_unit = null
@@ -236,6 +277,7 @@ func _state_for(unit: Unit) -> ActorState:
 		var state := ActorState.new()
 		var profile := Animator.profile_for(unit.stats.id)
 		state.gait_distance = profile.gait_cycle_distance
+		state.walking_facing = unit.facing
 		state.last_position = unit.position
 		if profile.standee_for(unit.side):
 			var span := profile.standee_rect().size.x * profile.scale_factor
@@ -426,6 +468,9 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	var type: Effect
 	var seconds := 0.24
 	match _model.unit_types[kind].id:
+		&"wyvern":
+			type = Effect.WIND_BREATH
+			seconds = 0.36
 		&"knight", &"captain", &"templar": type = Effect.BASH
 		&"archer", &"crossbowman", &"sharpshooter", &"sky_warrior":
 			type = Effect.ARROW
@@ -471,6 +516,8 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 		if stats.frost_duration > 0 and is_equal_approx(victim.effects.frost_left, stats.frost_duration) and is_equal_approx(victim.effects.frost_interval, stats.frost_interval_factor):
 			_state_for(victim).frost_motion = motion
 	var effect := VisualEffect.new(type, side, anchor, contact, seconds)
+	if type == Effect.WIND_BREATH:
+		effect.breath_unit = source
 	effect.motion = motion
 	# A successful charge has just consumed its stored distance and started its
 	# own cooldown before the model emits attacked. A later ordinary thrust has not.
@@ -819,6 +866,8 @@ func _draw_unit(unit: Unit) -> void:
 	if state.action in [&"walk", &"charge"] and state.gait_distance > 0:
 		elapsed = state.gait_cycles
 	var facing := unit.attack_facing if state.action == &"attack" else unit.facing
+	if unit.stats.id == &"swordsman":
+		facing = state.walking_facing
 	var body_foot := foot - Vector2(0, bob)
 	var body := battle_body_transform(profile, body_foot + _recoil_offset(unit, state), facing, zoom, state.action, elapsed, state.skill)
 	draw_set_transform_matrix(body)

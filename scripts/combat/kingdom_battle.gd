@@ -63,6 +63,7 @@ func _ready() -> void:
 	for panel in panels:
 		panel.answer_chosen.connect(_answer)
 		panel.visible = model.is_human(panel.side)
+		panel.set_single_player_layout(model.solo)
 	$BattleView/CastleDefense.bind(model)
 	$BattleView/Figures.bind(model)
 	_combat_text.name = "CombatText"

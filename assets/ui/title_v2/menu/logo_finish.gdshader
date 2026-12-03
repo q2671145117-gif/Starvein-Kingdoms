@@ -3,6 +3,7 @@ render_mode unshaded;
 
 // R = painted gold, G = lapis facets, B = the top star. The two wordmarks are unmasked.
 uniform sampler2D finish_mask : filter_linear, repeat_disable;
+uniform float finish_strength : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec4 ink = COLOR;
@@ -15,5 +16,5 @@ void fragment() {
 	vec3 finish = mix(ink.rgb, vec3(1.0, 0.96, 0.75), 0.80 * mask.r * sweep);
 	finish = mix(finish, vec3(0.51, 0.85, 1.0), mask.g * (0.10 + 0.49 * jewel_flow));
 	finish = mix(finish, vec3(0.98, 0.96, 1.0), mask.b * star_glint * 0.76);
-	COLOR = vec4(finish, ink.a);
+	COLOR = vec4(mix(ink.rgb, finish, finish_strength), ink.a);
 }

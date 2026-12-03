@@ -6,7 +6,10 @@ const DESIGN := preload("res://resources/visuals/legendary_age/sky_wyvern.tres")
 const FLIGHT_PLANES := preload("res://assets/art/animation/legendary_sky/wyvern_flight_planes.png")
 const CHEST := Vector2(303, 191)
 const NECK := Vector2(331, 171)
-const NOSE := Vector2(397, 134)
+const LIPS := Vector2(393, 132)
+const JAW_PHASES := preload("res://assets/art/vfx/wyvern_wind/jaw_phases.png")
+const JAW_CELL := Vector2(52, 48)
+const JAW_ORIGIN := Vector2(350, 116)
 const NEAR_WRIST := Vector2(198, 48)
 const FAR_WRIST := Vector2(429, 88)
 const TAIL_JOINTS := [Vector2(238,204), Vector2(165,246), Vector2(94,246)]
@@ -21,14 +24,14 @@ const BEAT := [
 	Vector4(-2,25,0,5), Vector4(-11,-5,0,0)]
 const STRIKE_KEYS := [0, 5, 8, 12, 15, 21, 26, 30]
 const STRIKE_WING := [
-	Vector4(1,4,.3,1), Vector4(-9,8,0,3), Vector4(-13,18,0,6),
-	Vector4(26,31,.2,10), Vector4(30,31,.3,11), Vector4(16,-4,1,7),
-	Vector4(-5,-8,1,-2), Vector4(1,4,.3,1)]
+	Vector4(1,4,.3,1), Vector4(-7,4,.2,2), Vector4(-11,9,.4,4),
+	Vector4(12,5,.9,6), Vector4(18,6,1,7), Vector4(19,5,1,7),
+	Vector4(5,-3,.6,3), Vector4(1,4,.3,1)]
 # Body pitch (degrees), forward/downward displacement and neck reach.
 const STRIKE_BODY := [
-	Vector4(0,0,0,0), Vector4(-5,-6,-5,-.2), Vector4(-11,-12,-12,-.6),
-	Vector4(21,23,22,1), Vector4(24,26,25,.9), Vector4(9,12,10,.32),
-	Vector4(-3,1,-2,-.1), Vector4(0,0,0,0)]
+	Vector4(0,0,0,0), Vector4(-4,-4,-3,-.2), Vector4(-11,-12,-6,-.68),
+	Vector4(7,-2,3,.75), Vector4(8,-4,5,.70), Vector4(6,-5,4,.52),
+	Vector4(1,-3,1,.16), Vector4(0,0,0,0)]
 const DEPART_KEYS := [0, 6, 13, 20, 28]
 const DEPART_WING := [
 	Vector4(2,2,.4,1), Vector4(-9,-8,1,0), Vector4(-4,0,1,4),
@@ -37,6 +40,30 @@ const DEPART_BODY := [
 	Vector4(0,0,0,0), Vector4(-7,-3,-5,-.3), Vector4(-12,-6,2,-.25),
 	Vector4(-5,-8,14,-.15), Vector4(4,-10,28,.1)]
 static var _meshes := {}
+static var _jaws: Array[ArrayMesh] = []
+
+
+static func gape(frame: int) -> float:
+	return smoothstep(3, 12, frame) * (1.0 - smoothstep(20, 29, frame))
+
+
+static func _jaw_mesh(frame: int) -> ArrayMesh:
+	if _jaws.is_empty():
+		_jaws.resize(8)
+	if _jaws[frame]:
+		return _jaws[frame]
+	var uv := float(frame) / 8.0
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector2Array([JAW_ORIGIN, JAW_ORIGIN + Vector2(JAW_CELL.x,0),
+			JAW_ORIGIN + JAW_CELL, JAW_ORIGIN + Vector2(0,JAW_CELL.y)])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(uv,0),Vector2(uv+.125,0),
+			Vector2(uv+.125,1),Vector2(uv,1)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0,1,2,0,2,3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_jaws[frame] = mesh
+	return mesh
 
 
 ## Shape-preserving Hermite tracks, with matching slopes on the loop seam.
@@ -199,7 +226,9 @@ static func _placement(profile: Resource, action: StringName, frame: int, target
 
 static func socket(profile: Resource, action: StringName, frame: int, target := Vector2.INF) -> Vector2:
 	var pose := _body_pose(action,frame)
-	var point := _spine(NOSE,pose,TAU*frame/SkyMotion.LOOP,action)
+	var open := gape(frame) if action == &"attack" else 0.0
+	var lip_center := LIPS + Vector2(-2.0, 6.5)*open
+	var point := _spine(lip_center,pose,TAU*frame/SkyMotion.LOOP,action)
 	return _placement(profile,action,frame,target) * (_chest_transform(pose)*point)
 
 
@@ -220,4 +249,12 @@ static func paint(canvas: CanvasItem, profile: Resource, action: StringName, fra
 		SkyMotion.Stamp.stamp(canvas,SkyMotion.WIND,drift,Vector2(1,-.16),
 				26+35*t,Color(1,1,1,.68*sin(PI*t)),9+9*t)
 	canvas.draw_mesh(pose_mesh(action,frame,SkyMotion.Crowd.is_active(canvas)),FLIGHT_PLANES,xf,ink)
+	if action == &"attack":
+		var index := roundi(gape(frame)*7.0)
+		if index > 0:
+			var body := _body_pose(action,frame)
+			# Every vertex of the bill lies in the rigid head region used by _spine.
+			var head := Transform2D(deg_to_rad(-5.0*body.w),Vector2.ZERO)
+			head.origin = NECK - head*NECK + Vector2(10,3)*body.w
+			canvas.draw_mesh(_jaw_mesh(index),JAW_PHASES,xf*_chest_transform(body)*head,ink)
 	return true

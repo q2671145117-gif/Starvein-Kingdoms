@@ -38,7 +38,7 @@ func _run() -> void:
 			"crowd mode uses the compact registered mesh")
 	var crown := Flight._body_pose(&"attack",8)
 	var contact := Flight._body_pose(&"attack",Motion.CONTACT)
-	_check(crown.z<0 and contact.z>0 and contact.y>crown.y+25, "dive coils before moving forward and down")
+	_check(crown.z<0 and contact.z>0 and contact.y>crown.y and absf(contact.z)<8.0, "flight braces behind the head as the mouth releases")
 	var socket := Motion.release_anchor(profile)
 	_check(socket.is_equal_approx(Animator.weapon_point(profile,0,.2,.2,.5)),
 			"socket remains on the first contact frame")

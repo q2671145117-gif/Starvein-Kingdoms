@@ -22,6 +22,18 @@ func _run() -> void:
 	_check(backdrop.get_index() < logo.get_index() and backdrop.get_index() < start.get_index(),
 		"the moving scenery is behind the emblem and primary action")
 	_check(start.has_focus(), "the primary action keeps keyboard focus")
+	var entrance: AnimationPlayer = current_scene.get_node("TitleEntrance")
+	var finish := logo.material as ShaderMaterial
+	var initial_logo_rect := logo.get_global_rect()
+	_check(entrance.is_playing() and not start.disabled, "the title timeline and the start button are active together")
+	entrance.pause()
+	for sample in [[0.0, 0.0, 0.0], [1.19, 0.0, 0.0], [1.8, 0.5, 0.0],
+			[2.4, 1.0, 0.0], [2.7, 1.0, 0.5], [3.0, 1.0, 1.0]]:
+		entrance.seek(sample[0], true)
+		_check(is_equal_approx(logo.modulate.a, sample[1])
+				and is_equal_approx(finish.get_shader_parameter(&"finish_strength"), sample[2])
+				and logo.get_global_rect() == initial_logo_rect,
+				"the full emblem fades in place ahead of its local highlights at %.2fs" % sample[0])
 
 	var player: AnimationPlayer = backdrop.get_node("Atmosphere")
 	var animation := player.get_animation(player.current_animation)
@@ -92,6 +104,7 @@ func _run() -> void:
 	_check(absf(after_light - before_light) < 0.02, "the dawn light crosses the seam smoothly")
 	player.play()
 
+	entrance.seek(0.25, true)
 	if _click_button("%StartButton"):
 		await _expect_scene(MODE_SELECT)
 	_finish()

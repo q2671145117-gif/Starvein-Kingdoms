@@ -1,0 +1,137 @@
+{
+  "columns": [
+    "tick",
+    "screen_x",
+    "screen_y",
+    "moving",
+    "attacking",
+    "sequence",
+    "hp",
+    "locked_facing",
+    "facing",
+    "action",
+    "gait",
+    "attack_progress",
+    "position_x",
+    "position_y",
+    "voluntary_velocity_x"
+  ],
+  "baseline_matches_candidate": {
+    "all_combat_events": true,
+    "position_facing_hp_attack_and_movement_each_tick": true,
+    "blue_compared_ticks": 234,
+    "red_compared_ticks": 234
+  },
+  "blue": [
+    [
+      116,
+      "windup",
+      [
+        1
+      ]
+    ],
+    [
+      158,
+      "release",
+      [
+        847.630859375,
+        637.986877441406,
+        935.387939453125,
+        631.747924804688
+      ]
+    ],
+    [
+      158,
+      "impact",
+      [
+        1,
+        true
+      ]
+    ],
+    [
+      158,
+      "enemy_damage",
+      [
+        15.0,
+        "damage",
+        false
+      ]
+    ],
+    [
+      199,
+      "hurt",
+      [
+        14.0,
+        "damage",
+        false
+      ]
+    ]
+  ],
+  "red": [
+    [
+      116,
+      "windup",
+      [
+        1
+      ]
+    ],
+    [
+      158,
+      "release",
+      [
+        1072.369140625,
+        637.986877441406,
+        984.612060546875,
+        631.747924804688
+      ]
+    ],
+    [
+      158,
+      "impact",
+      [
+        1,
+        true
+      ]
+    ],
+    [
+      158,
+      "enemy_damage",
+      [
+        15.0,
+        "damage",
+        false
+      ]
+    ],
+    [
+      199,
+      "hurt",
+      [
+        14.0,
+        "damage",
+        false
+      ]
+    ]
+  ],
+  "red_summary": {
+    "hits": [
+      [
+        158,
+        "impact",
+        [
+          1,
+          true
+        ]
+      ],
+      [
+        158,
+        "enemy_damage",
+        [
+          15.0,
+          "damage",
+          false
+        ]
+      ]
+    ],
+    "successful_impacts": 1
+  }
+}

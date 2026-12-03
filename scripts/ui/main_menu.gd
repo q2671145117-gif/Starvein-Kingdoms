@@ -11,9 +11,6 @@ var _focus_light: Tween
 
 
 func _ready() -> void:
-	var logo: TextureRect = $Logo
-	logo.modulate.a = 0.0
-	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT).tween_property(logo, "modulate:a", 1.0, 0.86)
 	_start.focus_entered.connect(_sync_attention)
 	_start.focus_exited.connect(_sync_attention)
 	_start.mouse_entered.connect(_sync_attention)

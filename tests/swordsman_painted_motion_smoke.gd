@@ -42,7 +42,7 @@ func _run() -> void:
 	for i in 101:
 		var phase := Motion.attack_pose(end * i / 100.0, hit, end)
 		var frame := Motion.body_frame(&"attack", 0, phase)
-		var origin := Motion.drawing_origin(Profile, frame, &"attack", 0, scale)
+		var origin := Motion.drawing_origin(Profile, frame, &"attack", 0, scale, phase)
 		var tx := Motion.blade_transform(origin, Motion.GRIPS[frame], scale, Motion.weapon_angle(&"attack", 0, phase))
 		var point := tx * grip
 		rigid = rigid and point.distance_to(origin + Motion.GRIPS[frame] * scale) < 0.001
@@ -51,7 +51,7 @@ func _run() -> void:
 		var b := Animator.actor_transform(Profile, Vector2.ZERO, -1, 1, &"attack", 0)
 		mirrors = mirrors and is_equal_approx((a * (tx * tip)).x, -(b * (tx * tip)).x) and is_equal_approx((a * point).y, (b * point).y)
 	_check(rigid and mirrors, "101 actual swing samples retain rigid length, wrist attachment and mirrored registration")
-	_test_gait(blue, scale)
+	_test_gait(scale)
 	var unit := Animator.Unit.new(1, 0, 0, Stats, Vector2.ZERO)
 	unit.moving = true
 	unit.hurt_flash = 0.8
@@ -69,24 +69,56 @@ func _run() -> void:
 	_finish()
 
 
-func _test_gait(blue: Image, scale: float) -> void:
-	var steps := {}
-	var drift := 0.0
-	var baseline_error := 0.0
+func _test_gait(scale: float) -> void:
+	var blue: Image = Motion.STRIDE[0].get_image()
+	var red: Image = Motion.STRIDE[1].get_image()
+	_check(blue.get_size() == Vector2i(8,4) * Motion.CELL and red.get_size() == blue.get_size(),
+			"both kingdoms load identically registered stride exposures")
+	var max_slip := 0.0
+	var max_crown_shift := 0.0
+	var max_hand_shift := 0.0
+	var last_head := Vector2.ZERO
+	var last_hand := Vector2.ZERO
 	var support_painted := true
-	for i in 512:
-		var phase := i / 512.0
+	var grip_painted := true
+	# Analyze the rendered texture silhouette itself. A frozen ankle alone
+	# cannot detect a torso dragged backward by contact compensation.
+	for sample in range(Motion.STRIDE_SAMPLES + 1):
+		var i := sample % Motion.STRIDE_SAMPLES
+		var phase := float(i) / Motion.STRIDE_SAMPLES
 		var frame := Motion.body_frame(&"walk", phase, 0)
-		steps[frame] = true
-		var foot := Motion.stance_foot(frame)
-		var src := Vector2i((frame % 8) * Motion.CELL + 1, floori(frame / 8.0) * Motion.CELL + 1) + Vector2i(foot * 0.5 - Vector2(0,1))
-		support_painted = support_painted and blue.get_pixelv(src).a > 0.5
-		var point := Motion.drawing_origin(Profile, frame, &"walk", phase, scale) + foot * scale
-		var visible := point * Motion.ViewScale.infantry_scale + Vector2(phase * Profile.gait_cycle_distance,0)
-		var target: float = Profile.gait_cycle_distance * (0.25 if phase < 0.5 else 0.75)
-		drift = maxf(drift, absf(visible.x - target))
-		baseline_error = maxf(baseline_error, absf(visible.y))
-	_check(steps.size() == 10 and steps.has(23) and steps.has(24), "ten walking exposures include both overlapping/alternate passing drawings")
-	_check(support_painted, "registered stance contacts lie on actual opaque boot pixels")
-	_check(drift < 0.001 and baseline_error < 0.001, "512 nominal-scale contact samples remain planted, max XY %.6f / %.6f" % [drift,baseline_error])
-	_check(Motion.body_frame(&"walk",0,0) == Motion.body_frame(&"walk",1,0), "traveled-distance phase closes the stride")
+		var origin := Motion.drawing_origin(Profile, frame, &"walk", phase, scale)
+		var cell := Vector2i(i % 8, floori(i / 8.0)) * Motion.CELL + Vector2i.ONE
+		var root_travel := phase * Profile.gait_cycle_distance
+		var stance_x := Profile.gait_cycle_distance * (0.25 if phase < 0.5 else 0.75)
+		var heel := Vector2((stance_x - root_travel) / Motion.ViewScale.infantry_scale,0)
+		var pixel := cell + Vector2i(((heel-origin) / (scale * 2)).round()) - Vector2i(0,1)
+		support_painted = support_painted and blue.get_pixelv(pixel).a > 0.5 and red.get_pixelv(pixel).a > 0.5
+		var crown := Vector2.ZERO
+		var count := 0
+		for y in range(2,70,2):
+			for x in range(20,188,2):
+				if blue.get_pixelv(cell + Vector2i(x,y)).a > 0.92:
+					crown += Vector2(x,y)
+					count += 1
+		var head := origin + crown / maxf(1,count) * 2 * scale
+		var hand := origin + Motion.stride_socket(i) * scale
+		var palm_pixel := cell + Vector2i((Motion.stride_socket(i) * 0.5).round())
+		grip_painted = grip_painted and blue.get_pixelv(palm_pixel).a > 0.85 and red.get_pixelv(palm_pixel).a > 0.85
+		if sample > 0:
+			max_crown_shift = maxf(max_crown_shift, head.distance_to(last_head) * Motion.ViewScale.infantry_scale)
+			max_hand_shift = maxf(max_hand_shift, hand.distance_to(last_hand) * Motion.ViewScale.infantry_scale)
+		last_head = head
+		last_hand = hand
+		for sub_tick in 16:
+			var subphase := phase + float(sub_tick) / (16 * Motion.STRIDE_SAMPLES)
+			var held_origin := Motion.drawing_origin(Profile, frame, &"walk", subphase, scale)
+			var local_foot := heel + held_origin - origin
+			var screen_x := local_foot.x * Motion.ViewScale.infantry_scale + subphase * Profile.gait_cycle_distance
+			max_slip = maxf(max_slip,absf(screen_x - stance_x))
+	_check(support_painted, "registered contact positions coincide with boot pixels in both kingdoms")
+	_check(grip_painted, "both team textures contain an opaque fist at the animated rigid socket")
+	_check(max_crown_shift < 1.3 and max_hand_shift < 0.5,
+			"consecutive registered exposures, including wrap: crown %.3f px, grip %.3f px" % [max_crown_shift,max_hand_shift])
+	_check(max_slip < Profile.gait_cycle_distance / Motion.STRIDE_SAMPLES, "maximum intra-exposure support slip %.3f px" % max_slip)
+	_check(Motion.body_frame(&"walk",0,0) == Motion.body_frame(&"walk",1,0), "the registered stride closes at the same head, hand and support")

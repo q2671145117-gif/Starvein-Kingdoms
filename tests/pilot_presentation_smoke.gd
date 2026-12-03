@@ -157,8 +157,47 @@ func _test_footfall(model: BattleModel, figures: Figures) -> void:
 	actor.voluntary_velocity = Vector2(-120.0, 0)
 	actor.position.x -= 2.0
 	figures.advance_visuals(DT)
-	_check(is_equal_approx(state.gait_cycles, fposmod(last - 2.0 / state.gait_distance, 1.0)),
-			"retreat reverses the foot cycle while the painted face still looks towards the enemy")
+	_check(is_equal_approx(state.gait_cycles, fposmod(last + 2.0 / state.gait_distance, 1.0)),
+			"melee retreat keeps a forward-running stride clock while the painted face stays on its target")
+	var phase_held := state.gait_cycles
+	actor.moving = false
+	actor.facing = -1
+	actor.voluntary_velocity = Vector2.ZERO
+	figures.advance_visuals(DT)
+	_check(state.action == &"walk" and state.walking_facing == 1 and state.gait_cycles == phase_held,
+			"a one-tick stop and target flip preserve the planted exposure and travel facing")
+	figures.advance_visuals(0.10)
+	_check(state.action == &"idle" and state.gait_cycles == phase_held, "a sustained stop reaches idle without resetting locomotion")
+	actor.moving = true
+	actor.voluntary_velocity = Vector2(-120, 0)
+	for i in 3:
+		actor.position.x -= 2
+		figures.advance_visuals(DT)
+	_check(state.walking_facing == -1 and state.action == &"walk" and state.gait_cycles != phase_held,
+			"a committed reverse course turns once and continues the same forward cycle")
+	actor.begin_attack(pair[1], -1, model.normal_attack_cycle(actor.stats))
+	figures.advance_visuals(DT)
+	_check(state.action == &"attack" and state.walking_facing == actor.attack_facing,
+			"an actual target lock immediately owns weapon facing even directly after a turn")
+	actor.attack_phase = U.AttackPhase.RECOVERY
+	actor.moving = false
+	actor.voluntary_velocity = Vector2.ZERO
+	figures.advance_visuals(DT)
+	actor.moving = true
+	actor.voluntary_velocity = Vector2(-120, 0)
+	actor.position.x -= 0.63 # The short reposition at tick 258 of the recorded duel.
+	figures.advance_visuals(DT)
+	_check(state.action == &"idle", "a fractional recovery correction does not expose a walking cel")
+	actor.moving = false
+	actor.voluntary_velocity = Vector2.ZERO
+	figures.advance_visuals(DT)
+	_check(state.action == &"idle", "returning to rest after a tiny correction keeps the neutral pose")
+	actor.moving = true
+	actor.voluntary_velocity = Vector2(-120, 0)
+	for i in 2:
+		actor.position.x -= 2.0
+		figures.advance_visuals(DT)
+	_check(state.action == &"walk", "a committed pursuit resumes walking during recovery")
 	figures.reset_visuals()
 	_check(figures._actors.is_empty() and figures._effects.is_empty(), "restart discards per-unit motion and pending effects")
 func _check_contact_direction(model: BattleModel, figures: Figures) -> void:

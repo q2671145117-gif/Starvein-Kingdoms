@@ -55,7 +55,8 @@ func _contact(kind: int, side: int) -> void:
 	else:
 		_check(not hits.has(nearby) and not first.ground_burst.is_finite(), "direct hit has no AoE circle")
 	if kind == K.WYVERN:
-		_check(not first.charged_contact, "an ordinary claw cannot emit the legendary charge wake")
+		_check(not first.charged_contact and first.type == Figures.Effect.WIND_BREATH,
+				"an ordinary breath uses the wind effect without the legendary charge wake")
 		source.charge_run = source.stats.charge_distance
 		hits.clear()
 		model._resolve_normal_attack(source, victim, victim.position, teams, hits, heals)

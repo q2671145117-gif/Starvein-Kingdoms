@@ -76,7 +76,8 @@ func _ready() -> void:
 	_graphic.hide()
 	_place(_graphic, QUESTION_BOUNDS)
 	_collection_cue = COLLECTION_SCENE.instantiate()
-	_place(_collection_cue, Rect2(24, 8, 485, 88))
+	add_child(_collection_cue)
+	set_single_player_layout(false)
 	_ore_badge = _cue("OreBadge", Rect2(11, 4, 32, 30))
 	_feedback = _cue("Feedback", Rect2(8, 97, 506, 30))
 	_hint_dots = HintDots.new()
@@ -105,6 +106,13 @@ func _ready() -> void:
 		mark.hide()
 		choice.add_child(mark)
 		_choice_marks.append(mark)
+
+
+func set_single_player_layout(solo: bool) -> void:
+	_collection_cue.single_player = solo
+	# The solo region spans the full board height up to the first answer.
+	var area := Rect2(0, 0, 522, DESIGN_SIZE.y) if solo else Rect2(24, 8, 485, 88)
+	_set_bounds(_collection_cue, area)
 
 
 func collection_state() -> StringName:
@@ -183,7 +191,7 @@ func wait_for_ore(progress: float, phase: StringName, keep_reward := true) -> vo
 	_cancel_touch_answers()
 	_question = {}
 	_waiting_for_ore = true
-	_set_bounds(_feedback, Rect2(8, 97, 506, 30))
+	_set_bounds(_feedback, Rect2(8, 104, 506, 24) if _collection_cue.single_player else Rect2(8, 97, 506, 30))
 	_retrying = false
 	_revealing = false
 	_visual.hide()

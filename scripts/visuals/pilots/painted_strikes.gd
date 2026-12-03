@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shared read-only flipbook. Each row is a different painting with eight
 ## shader-developed stages. Contact callbacks receive confirmed model events.
+const LunarFlow := preload("res://scripts/visuals/pilots/lunar_flow.gd")
 const ATLAS := preload("res://assets/art/vfx/pilot_strikes/strikes.png")
 const CELLS := 8
 const CELL := 144
@@ -55,51 +56,17 @@ static func steel(canvas: CanvasItem, start: Vector2, target: Vector2, t: float,
 
 static func moon_approach(canvas: CanvasItem, socket: Vector2, target: Vector2,
 		windup: float, quality: int) -> void:
-	const LAUNCH := 0.63
-	var axis := socket.direction_to(target)
-	if axis == Vector2.ZERO:
-		return
-	var glow := smoothstep(0.04, 0.55, windup) * (1.0 - smoothstep(0.57, 0.80, windup))
-	var wind := clampf(windup / LAUNCH, 0.0, 1.0)
-	if glow > 0.0:
-		var turn := -0.44 + 0.74*wind
-		var facing := 1.0 if axis.x >= 0.0 else -1.0
-		_plate(canvas, Plate.COIL, 0.20 + 0.24*wind, socket, axis.rotated(facing * turn),
-				Vector2.ONE * lerpf(16.0, 42.0, wind), glow)
-		if quality >= 2:
-			_plate(canvas, Plate.BLOOM, 0.6*(1.0-wind), socket, axis,
-					Vector2.ONE * lerpf(7.0, 20.0, wind), glow*0.83, BLOOM_CORE)
-	if windup <= LAUNCH:
-		return
-	# The model releases and applies damage in one tick. The painted tip
-	# meets the moving target on that tick; the impact never launches a second shot.
-	var flight := clampf(inverse_lerp(LAUNCH, 1.0, windup), 0.0, 1.0)
-	var tip := socket.lerp(target, flight)
-	var width := minf(46.0 + 4.0*quality, maxf(5.0, socket.distance_to(tip)))
-	_plate(canvas, Plate.COMET, 0.1 + 0.36*flight, tip, axis, Vector2.ONE * width,
-			1.0, Vector2(0.97, 0.5))
+	LunarFlow.approach(canvas, socket, target, windup, quality)
 
 
 static func moon_impact(canvas: CanvasItem, start: Vector2, target: Vector2,
 		t: float, quality: int) -> void:
-	var axis := start.direction_to(target)
-	var fade := 1.0 - smoothstep(0.50, 1.0, t)
-	var growth := ease(t, 0.34)
-	_plate(canvas, Plate.BLOOM, t, target, Vector2.RIGHT,
-			Vector2.ONE * lerpf(38.0, 70.0, growth), fade, BLOOM_CORE)
-	if quality >= 2:
-		_plate(canvas, Plate.COIL, t, target + axis * (4.0*t), axis,
-				Vector2.ONE * lerpf(22.0, 58.0, growth), fade * 0.86)
+	LunarFlow.impact(canvas, start, target, t, quality)
 
 
 static func moon_ripple(canvas: CanvasItem, foot: Vector2, radius: float,
 		t: float, depth: float, quality: int) -> void:
-	if radius <= 0.0:
-		return
-	var bloom := ease(t, 0.38)
-	var width := 2.0 * radius * lerpf(0.18, 0.98, bloom)
-	var opacity := (1.0 - smoothstep(0.36, 1.0, t)) * (0.46 if quality == 0 else 0.73)
-	_plate(canvas, Plate.COIL, t, foot, Vector2.RIGHT, Vector2(width, width * depth), opacity)
+	LunarFlow.ground(canvas, foot, radius, t, depth, quality)
 
 
 static func air_contact(canvas: CanvasItem, start: Vector2, target: Vector2,

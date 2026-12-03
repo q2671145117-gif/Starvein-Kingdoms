@@ -23,6 +23,7 @@ offset_bottom = 106.9444
 scale = Vector2(0.72, 0.72)
 mouse_filter = 2
 texture = ExtResource("2_paper")
+axis_stretch_horizontal = 2
 patch_margin_left = 100
 patch_margin_right = 100
 patch_margin_top = 14
