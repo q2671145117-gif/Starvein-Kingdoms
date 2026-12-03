@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("Visual")
 pilot_motion = ExtResource("Motion")
-gait_cycle_distance = 40.0
+gait_cycle_distance = 94.0
 unit_id = &"knight"
 template = &"shield"
 amplitude = 0.9

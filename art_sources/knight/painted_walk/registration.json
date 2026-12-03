@@ -1,0 +1,108 @@
+{
+  "cell": [
+    252,
+    258
+  ],
+  "anchor": [
+    116,
+    238
+  ],
+  "poses": [
+    {
+      "source": "near_steps.webp",
+      "cell": 0,
+      "belt_x": 230,
+      "floor_y": 426,
+      "scale": 0.55,
+      "registered_offset": [
+        6,
+        4
+      ],
+      "stance": "near heel / far toe"
+    },
+    {
+      "source": "near_steps.webp",
+      "cell": 1,
+      "belt_x": 613,
+      "floor_y": 428,
+      "scale": 0.55,
+      "registered_offset": [
+        7,
+        3
+      ],
+      "stance": "near flat"
+    },
+    {
+      "source": "near_steps.webp",
+      "cell": 2,
+      "belt_x": 997,
+      "floor_y": 428,
+      "scale": 0.55,
+      "registered_offset": [
+        7,
+        3
+      ],
+      "stance": "near flat / far passing"
+    },
+    {
+      "source": "far_swing.webp",
+      "cell": 0,
+      "belt_x": 698,
+      "floor_y": 1119,
+      "scale": 0.197,
+      "registered_offset": [
+        -5,
+        18
+      ],
+      "stance": "near toe / far swing"
+    },
+    {
+      "source": "far_steps.webp",
+      "cell": 0,
+      "belt_x": 443,
+      "floor_y": 458,
+      "scale": 0.48,
+      "registered_offset": [
+        -80,
+        18
+      ],
+      "stance": "far heel / near toe"
+    },
+    {
+      "source": "far_steps.webp",
+      "cell": 1,
+      "belt_x": 1144,
+      "floor_y": 461,
+      "scale": 0.48,
+      "registered_offset": [
+        -47,
+        17
+      ],
+      "stance": "far flat"
+    },
+    {
+      "source": "near_passing.webp",
+      "cell": 0,
+      "belt_x": 693,
+      "floor_y": 1056,
+      "scale": 0.214,
+      "registered_offset": [
+        -15,
+        12
+      ],
+      "stance": "far flat / near passing"
+    },
+    {
+      "source": "far_steps.webp",
+      "cell": 3,
+      "belt_x": 1145,
+      "floor_y": 455,
+      "scale": 0.48,
+      "registered_offset": [
+        -48,
+        20
+      ],
+      "stance": "far sole / near swing"
+    }
+  ]
+}
