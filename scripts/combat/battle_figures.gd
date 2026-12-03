@@ -21,8 +21,12 @@ const GATE_EXIT_SECONDS := 0.38
 const HERO_ARRIVAL_SECONDS := 1.45
 const IMPACT_HEIGHT := Vector2(0, 27)
 const SWORDSMAN_COMMITTED_TRAVEL := 4.0
+const JUDGMENT_DURATION := 0.69
+const PIERCING_DURATION := 0.60
+const JUDGMENT_POSE_SECONDS := 0.28
+const PIERCING_POSE_SECONDS := 0.20
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE, WIND_BREATH }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE, WIND_BREATH, ROYAL_JUDGMENT, KNIGHT_SKILL_CONTACT }
 
 class VisualEffect:
 	var type: int
@@ -47,6 +51,7 @@ class VisualEffect:
 	var skill_key: StringName
 	var charged_contact := false
 	var contact_facing := 1.0
+	var contact_axis := Vector2.RIGHT
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -62,6 +67,9 @@ class ActorState:
 	var skill: StringName
 	var skill_since := 0.0
 	var skill_until := 0.0
+	var knight_skill: StringName
+	var knight_skill_since := -INF
+	var knight_skill_facing := 1.0
 	var pending_skills: Array[StringName] = []
 	var painted_contact_until := 0.0
 	var frost_motion: Script
@@ -120,6 +128,7 @@ func bind(model: Simulation) -> void:
 		_model.sword_landed.disconnect(_on_sword_landed)
 		_model.skill_effect.disconnect(_on_skill_effect)
 		_model.skill_performed.disconnect(_on_skill)
+		_model.knight_hero_skill_resolved.disconnect(_on_knight_hero_skill)
 		_model.unit_removed.disconnect(_on_removed)
 		_model.health_restored.disconnect(_on_health_restored)
 		_model.blessing_shield_applied.disconnect(_on_blessing_shield)
@@ -131,6 +140,7 @@ func bind(model: Simulation) -> void:
 		_model.sword_landed.connect(_on_sword_landed)
 		_model.skill_effect.connect(_on_skill_effect)
 		_model.skill_performed.connect(_on_skill)
+		_model.knight_hero_skill_resolved.connect(_on_knight_hero_skill)
 		_model.unit_removed.connect(_on_removed)
 		_model.health_restored.connect(_on_health_restored)
 		_model.blessing_shield_applied.connect(_on_blessing_shield)
@@ -294,8 +304,10 @@ func _state_for(unit: Unit) -> ActorState:
 
 
 func _on_skill(unit: Unit, skill: StringName) -> void:
-	var state := _state_for(unit)
 	var profile := Animator.profile_for(unit.stats.id)
+	if _uses_knight_skill_art(profile.active_motion(), skill):
+		return
+	var state := _state_for(unit)
 	if skill in [&"barrier", &"sword_guard", &"rebirth"]:
 		state.blessing_shield_motion = null
 	if skill == &"rebirth":
@@ -574,8 +586,52 @@ func _draw_sword(shot: Simulation.SwordFlight.Shot) -> void:
 	SwordView.draw_sword(self, tip, end - start, shot.side, shot.wave > 0, _accent_quality())
 
 
+static func _uses_knight_skill_art(motion: Script, skill: StringName) -> bool:
+	if not motion:
+		return false
+	return (skill == &"royal_judgment" and motion.has_method(&"draw_judgment_release")) \
+			or (skill == &"piercing" and motion.has_method(&"draw_skill_contact"))
+
+
+func _on_knight_hero_skill(unit: Unit, skill: StringName, victims: Array[Unit]) -> void:
+	var profile := Animator.profile_for(unit.stats.id)
+	var motion := profile.active_motion()
+	if victims.is_empty() or not _uses_knight_skill_art(motion, skill):
+		return
+	var judgment := skill == &"royal_judgment"
+	var toward := signf(victims[0].position.x - unit.position.x)
+	var facing := float(unit.facing) if is_zero_approx(toward) else toward
+	var state := _state_for(unit)
+	state.knight_skill = skill
+	state.knight_skill_since = _clock
+	state.knight_skill_facing = facing
+	var caster_foot := _body_foot(unit) - Vector2(0, _bob(unit, profile, _swing(unit), battle_zoom(unit.stats) * body_height_scale()))
+	var body := _attachment_transform(unit.stats, caster_foot, facing)
+	var local_anchor: Vector2 = motion.judgment_tip(profile, 0.0) if judgment else motion.piercing_point(profile)
+	var start := body * local_anchor
+	var end := _ground_foot(unit) if judgment else visual_hit_point(victims.back())
+	var lifetime := JUDGMENT_DURATION if judgment else PIERCING_DURATION
+	var cast := VisualEffect.new(Effect.ROYAL_JUDGMENT if judgment else Effect.PIERCING, unit.side, start, end, lifetime)
+	cast.motion = motion
+	cast.skill_key = skill
+	cast.contact_facing = facing
+	_effects.append(cast)
+	var axis := Vector2(facing, 0) if judgment or start.is_equal_approx(end) else start.direction_to(end)
+	for victim in victims:
+		var point := visual_hit_point(victim)
+		var burst := VisualEffect.new(Effect.KNIGHT_SKILL_CONTACT, unit.side, start, point, lifetime)
+		burst.motion = motion
+		burst.skill_key = skill
+		burst.contact_facing = facing
+		burst.contact_axis = axis
+		_effects.append(burst)
+	queue_redraw()
+
+
 func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Vector2, extent: float) -> void:
 	var profile := Animator.profile_for(unit.stats.id)
+	if _uses_knight_skill_art(profile.active_motion(), skill):
+		return # Handled once per cast from the authoritative victim list.
 	var body := _unit_attachment(unit)
 	var start := CastleLayout.ground_in_front_of_castles(origin)
 	var end := CastleLayout.ground_in_front_of_castles(target)
@@ -732,6 +788,8 @@ func _draw() -> void:
 	for effect in _effects:
 		if effect.type == Effect.SWORD_ARRAY and effect.casting_unit.sword_art.casting:
 			draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
+		if effect.type == Effect.ROYAL_JUDGMENT:
+			effect.motion.draw_judgment_ground(self, effect.end, effect.contact_facing, effect.age, _accent_quality())
 		if effect.ground_burst.is_finite():
 			_draw_ground_burst(effect)
 	var ordered := _drawing_order()
@@ -808,6 +866,10 @@ func _draw_protection_marks() -> void:
 	if bearers.is_empty():
 		return
 	var quality := _accent_quality()
+	for bearer in bearers:
+		var motion := Animator.profile_for(bearer.stats.id).active_motion()
+		if motion and motion.has_method(&"draw_royal_standard"):
+			motion.draw_royal_standard(self, _ground_foot(bearer), _clock, quality)
 	for ally in _model.units:
 		var source := Simulation.Abilities.aura_source(ally, bearers)
 		if source:
@@ -879,7 +941,6 @@ func _draw_unit(unit: Unit) -> void:
 		facing = state.walking_facing
 	var body_foot := foot - Vector2(0, bob)
 	var body := battle_body_transform(profile, body_foot + _recoil_offset(unit, state), facing, zoom, state.action, elapsed, state.skill)
-	draw_set_transform_matrix(body)
 	var stride := state.gait_cycles if timing and timing.move_during_swing and state.gait_distance > 0 else swing * 3.5
 	var body_motion := profile.active_motion()
 	if unit.stats.id == &"catapult":
@@ -894,8 +955,10 @@ func _draw_unit(unit: Unit) -> void:
 			var target := _windup_destination(unit)
 			if target.is_finite():
 				local_aim = body.affine_inverse() * target
-	Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end,
-			stride, false, state.skill, unit.hurt_flash, local_aim)
+	if not _draw_knight_skill_actor(unit, profile, state, body_motion, body_foot):
+		draw_set_transform_matrix(body)
+		Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end,
+				stride, false, state.skill, unit.hurt_flash, local_aim)
 	var attachment := _attachment_transform(unit.stats, body_foot, facing)
 	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
@@ -1052,7 +1115,31 @@ func _draw_ground_burst(effect: VisualEffect) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _draw_knight_skill_actor(unit: Unit, profile: Animator.Profile, state: ActorState,
+		motion: Script, foot: Vector2) -> bool:
+	var age := _clock - state.knight_skill_since
+	if unit.hp <= 0 or not motion or age >= JUDGMENT_POSE_SECONDS:
+		return false
+	var tint := Animator.standee_tint(&"skill", age, unit.hurt_flash)
+	draw_set_transform_matrix(_attachment_transform(unit.stats, foot, state.knight_skill_facing))
+	if state.knight_skill == &"royal_judgment":
+		return motion.draw_judgment_actor(self, profile, unit.side, age, tint)
+	if state.knight_skill == &"piercing" and age < PIERCING_POSE_SECONDS:
+		return motion.draw_named_actor(self, profile, unit.side, &"piercing", age, tint)
+	return false
+
+
 func _draw_effect(effect: VisualEffect) -> void:
+	if effect.type == Effect.ROYAL_JUDGMENT:
+		effect.motion.draw_judgment_release(self, effect.start, effect.contact_facing, effect.age, _accent_quality())
+		return
+	if effect.type == Effect.KNIGHT_SKILL_CONTACT:
+		if effect.skill_key == &"royal_judgment":
+			effect.motion.draw_judgment_contact(self, effect.end, effect.contact_facing, effect.age, _accent_quality())
+		else:
+			effect.motion.draw_skill_contact(self, effect.skill_key, effect.end, effect.contact_axis,
+					effect.age, effect.duration, _accent_quality())
+		return
 	if effect.type in [Effect.SWORD_GUARD, Effect.MAGIC_RING, Effect.CHAIN, Effect.BREATH, Effect.SIEGE, Effect.PIERCING]:
 		draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
 		return

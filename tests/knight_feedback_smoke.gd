@@ -12,6 +12,7 @@ func _run() -> void:
 	_review_framing()
 	for side in 2:
 		_guard(model, side)
+		_judgment(model, side)
 		_piercing(model, side)
 		_mount(model, side)
 	_finish()
@@ -27,7 +28,8 @@ func _guard(model: BattleModel, side: int) -> void:
 	var damage_without := 100.0 * (1.0 - ally.stats.physical_reduction)
 	var damage_with := damage_without * (1.0 - captain.stats.aura_reduction)
 	var protection := Animator.profile_for(captain.stats.id).active_motion()
-	_check(protection != null and protection.has_method(&"draw_protection"), "original shield badge can be drawn")
+	_check(protection != null and protection.has_method(&"draw_protection")
+			and protection.has_method(&"draw_royal_standard"), "the captain has a standard and a separate beneficiary mark")
 	_check(not BattleModel.Abilities.aura_source(captain, bearers), "captain's badge excludes its own aura and enemy captains")
 	ally.position.x += captain.stats.aura_radius
 	_check(BattleModel.Abilities.aura_source(ally, bearers) == captain and
@@ -47,6 +49,39 @@ func _guard(model: BattleModel, side: int) -> void:
 			"deceased bearer cannot leave lingering protection")
 
 
+func _judgment(model: BattleModel, side: int) -> void:
+	model.reset()
+	var figures := Figures.new()
+	root.add_child(figures)
+	figures.bind(model)
+	var hero := U.new(1, side, K.CAPTAIN, model.unit_types[K.CAPTAIN], Vector2(860, 600))
+	var direction := 1 if side == 0 else -1
+	var foes: Array[U] = []
+	model.units.assign([hero])
+	for i in 4:
+		var foe := U.new(i + 2, 1 - side, K.KNIGHT, model.unit_types[K.KNIGHT],
+				hero.position + Vector2(direction * (25 + i * 14), i * 5))
+		model.units.append(foe)
+		foes.append(foe)
+	var damage: Dictionary[U, float] = {}
+	model._try_royal_judgment(hero, foes, damage)
+	_check(damage.size() == 3 and figures._effects.size() == 4,
+			"one royal sword release creates exactly one ground wave and three real contacts")
+	if figures._effects.size() == 4:
+		var cast: Figures.VisualEffect = figures._effects[0]
+		_check(cast.type == Figures.Effect.ROYAL_JUDGMENT and cast.contact_facing == direction
+				and cast.end == figures._ground_foot(hero) and cast.age == 0.0,
+				"royal wave has its own event, facing, and real caster origin")
+		for i in 3:
+			var impact: Figures.VisualEffect = figures._effects[i + 1]
+			_check(damage.has(foes[i]) and impact.type == Figures.Effect.KNIGHT_SKILL_CONTACT
+					and impact.end == figures.visual_hit_point(foes[i]) and impact.age == 0.0,
+					"judgment impact %d shares the real victim and event tick" % i)
+		_check(not damage.has(foes[3]) and figures._state_for(hero).knight_skill == &"royal_judgment",
+				"the skill cap excludes the fourth foe and selects the dedicated release pose")
+	figures.free()
+
+
 func _piercing(model: BattleModel, side: int) -> void:
 	model.reset()
 	var figures := Figures.new()
@@ -63,8 +98,8 @@ func _piercing(model: BattleModel, side: int) -> void:
 		enemies.append(foe)
 	var damage: Dictionary[U, float] = {}
 	model._try_piercing_arrow(hero, enemies[0], enemies, damage)
-	_check(damage.size() == 3 and figures._effects.size() == 1, "one actual shot crosses the three model victims")
-	if not figures._effects.is_empty():
+	_check(damage.size() == 3 and figures._effects.size() == 4, "one actual shot and three independent contact bursts")
+	if figures._effects.size() == 4:
 		var fx: Figures.VisualEffect = figures._effects[0]
 		var profile := Animator.profile_for(hero.stats.id)
 		var origin: Vector2 = figures._unit_attachment(hero) * profile.active_motion().piercing_point(profile)
@@ -72,6 +107,11 @@ func _piercing(model: BattleModel, side: int) -> void:
 				and fx.motion.has_method(&"draw_skill_effect"), "emitted piercing shot selects the marksman's dedicated painted effect")
 		_check(fx.start.is_equal_approx(origin) and fx.end.is_equal_approx(figures.visual_hit_point(enemies.back())),
 				"piercing effect connects the dedicated bow shelf to the final genuine contact")
+		for i in 3:
+			var impact: Figures.VisualEffect = figures._effects[i + 1]
+			_check(impact.type == Figures.Effect.KNIGHT_SKILL_CONTACT
+					and impact.end == figures.visual_hit_point(enemies[i]) and impact.age == fx.age,
+					"piercing impact %d shares the true victim and cast tick" % i)
 		var frozen := fx.age
 		model.paused = true
 		figures.advance_visuals(0.12)

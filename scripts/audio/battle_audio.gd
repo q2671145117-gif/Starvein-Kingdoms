@@ -171,8 +171,7 @@ func _on_attack_impact(unit: Sim.Unit, _sequence: int, did_hit: bool) -> void:
 
 func _on_skill_performed(unit: Sim.Unit, action: StringName) -> void:
 	match action:
-		&"piercing": AudioManager.play_event(&"bow_shot", unit.side)
-		&"royal_judgment": AudioManager.play_event(&"sword_hit", unit.side)
+		&"piercing", &"royal_judgment": AudioManager.play_event(action, unit.side)
 		&"cleave", &"storm", &"breath", &"rebirth": AudioManager.play_event(&"magic_hit", unit.side)
 		&"barrier", &"ward", &"blessing", &"sword_array", &"sword_guard":
 			AudioManager.play_event(&"magic_cast", unit.side)

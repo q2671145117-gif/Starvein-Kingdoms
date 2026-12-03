@@ -28,6 +28,8 @@ events = {
 &"crossbow_release": {"bus": &"Combat", "gain_db": -8.0, "interval": 0.2, "path": "res://assets/audio/combat/crossbow_release.ogg", "pitch": 0.035, "priority": 0, "scope": &"match"},
 &"siege_impact": {"bus": &"Combat", "gain_db": -7.0, "interval": 0.29, "path": "res://assets/audio/combat/siege_impact.ogg", "pitch": 0.035, "priority": 0, "scope": &"match"},
 &"magic_charge": {"bus": &"Combat", "gain_db": -11.0, "interval": 0.22, "path": "res://assets/audio/combat/magic_charge.ogg", "pitch": 0.035, "priority": 0, "scope": &"match"},
+&"royal_judgment": {"bus": &"Combat", "gain_db": -3.5, "interval": 0.0, "path": "res://assets/audio/heroes/royal_judgment.ogg", "pitch": 0.0, "priority": 3, "scope": &"match"},
+&"piercing": {"bus": &"Combat", "gain_db": -4.0, "interval": 0.0, "path": "res://assets/audio/heroes/star_piercing.ogg", "pitch": 0.0, "priority": 3, "scope": &"match"},
 &"castle_hit": {"bus": &"Combat", "gain_db": -8.0, "interval": 0.31, "path": "res://assets/audio/combat/castle_hit.ogg", "pitch": 0.03, "priority": 2, "scope": &"match"},
 &"castle_destroyed": {"bus": &"Combat", "gain_db": -5.0, "interval": 0.3, "path": "res://assets/audio/combat/castle_destroyed.ogg", "pitch": 0.0, "priority": 4, "scope": &"result"},
 &"hero_summon": {"bus": &"UI", "gain_db": -4.0, "interval": 0.32, "path": "res://assets/audio/heroes/captain.ogg", "pitch": 0.0, "priority": 5, "scope": &"match"},

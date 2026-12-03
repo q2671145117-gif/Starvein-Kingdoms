@@ -7,6 +7,8 @@ signal attack_finished(unit: Unit, sequence: int, cancelled: bool)
 signal skill_performed(unit: Unit, action: StringName)
 ## One world geometry event per ring or segment, with its actual source unit.
 signal skill_effect(unit: Unit, action: StringName, origin: Vector2, target: Vector2, extent: float)
+## Presentation reads the exact targets already accepted by the two knight hero skills.
+signal knight_hero_skill_resolved(unit: Unit, action: StringName, victims: Array[Unit])
 signal sword_landed(shot: SwordFlight.Shot)
 signal unit_removed(unit: Unit)
 ## Net healing after same-step damage, defeat/rebirth and the health cap.
@@ -1157,12 +1159,15 @@ func _try_royal_judgment(unit: Unit, enemies: Array, hits: Dictionary[Unit, floa
 	var targets := Magic.nearby(unit.position, enemies, stats.judgment_radius, stats.target_mask)
 	if targets.is_empty():
 		return
-	for index in mini(targets.size(), stats.judgment_limit):
+	var count := mini(targets.size(), stats.judgment_limit)
+	for index in count:
 		var victim := targets[index]
 		_add_armored_hit(hits, victim, stats.judgment_damage, stats, true)
 		skill_effect.emit(unit, &"royal_judgment", unit.visual_position(), victim.visual_position(), 0.0)
 	unit.effects.judgment_left = stats.judgment_cooldown
 	skill_performed.emit(unit, &"royal_judgment")
+	if knight_hero_skill_resolved.has_connections():
+		knight_hero_skill_resolved.emit(unit, &"royal_judgment", targets.slice(0, count))
 
 
 func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Dictionary[Unit, float]) -> void:
@@ -1178,6 +1183,7 @@ func _try_piercing_arrow(unit: Unit, target: Unit, enemies: Array, hits: Diction
 	var end: Vector2 = victims.back().visual_position()
 	piercing_fired.emit(unit.side, unit.visual_position(), end)
 	skill_effect.emit(unit, &"piercing", unit.visual_position(), end, 0.0)
+	knight_hero_skill_resolved.emit(unit, &"piercing", victims)
 
 
 func _show_skill_area(unit: Unit, action: StringName, at: Vector2, radius: float) -> void:

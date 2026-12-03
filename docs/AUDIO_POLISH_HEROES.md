@@ -21,3 +21,14 @@
 - **龙吟拟音。** Wildfire Games，© 2009，0 A.D. 音频，`actor/fauna/animal/lion_attack2.ogg` 的录音作者标签为 Bidone。经选段、降调、分层、滤波，与原创低音管弦动机混音。衍生文件 `dragon_king.ogg` 按 CC BY-SA 3.0 分发，署名及许可链接已写入 OGG 注释。[Wildfire Games](https://www.wildfiregames.com/) · [上游样本](https://github.com/0ad/0ad/blob/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio/actor/fauna/animal/lion_attack2.ogg) · [上游授权](../assets/audio/licenses/Wildfire-Games-Audio.txt) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 
 七段均为一次性登场音频。低频在教室小扬声器上的再现、龙吟的刺激程度、人声与现场童声之间的辨识度需在目标设备试听后判断。
+
+## 骑士时代专属技能试听
+
+两段 44.1 kHz 立体声拟音分别从原始武器、环境及乐器录音重新剪辑。技能实际触发时播放一次。每个真实命中目标有独立画面反馈，声音以一次整体释放和冲击呈现。音量随现有 Combat 总线，优先级高于普通攻击，两方同帧释放也可分别播放。
+
+| 技能 | 声音层次 | 时长 | LUFS-I | dBTP |
+| --- | --- | ---: | ---: | ---: |
+| [王者裁决](../assets/audio/heroes/royal_judgment.ogg) | 钢刃和切风从出招帧起音，石材和实录大鼓迅速接入，圆号与火焰纹理渐退。 | 1.26 s | −22.26 | −4.41 |
+| [贯星神箭](../assets/audio/heroes/star_piercing.ogg) | 双弓弦录音支撑首个瞬态，错向穿行的气流构成风压，从石击、低频雷鸣过渡为短余风。 | 1.15 s | −21.49 | −3.92 |
+
+成品共 51,893 字节。逐轨来源、锁定版本和修改范围随包分发，音频采用 CC BY-SA 3.0。表内数据由 FFmpeg 对成品解码测得，实机听感仍需在目标设备验收。[技能音频署名](../assets/audio/licenses/Knight-Hero-Skill-Credits.txt)

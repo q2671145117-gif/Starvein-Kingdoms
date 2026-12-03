@@ -1,0 +1,31 @@
+Starvein Kingdoms — knight-era special skill audio
+
+heroes/royal_judgment.ogg
+heroes/star_piercing.ogg
+
+Both recordings are released under Creative Commons Attribution-ShareAlike 3.0
+Unported. Local edits include excerpting, retiming, filtering, panning and mixing.
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Combat and environmental field recordings © 2009 Wildfire Games, 0 A.D.
+http://www.wildfiregames.com/
+https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio
+Royal Judgment uses attack/weapon/sword_attack_01.ogg,
+attack/impact/sling_stone_03.ogg, attack/impact/shield_metal_02.ogg and
+attack/fire/sp_11.ogg.
+Star-Piercing Arrow uses attack/weapon/bow_attack_01.ogg and bow_attack_05.ogg,
+attack/weapon/arrowfly_01.ogg and arrowfly_03.ogg, attack/impact/sling_stone_03.ogg,
+attack/fire/sp_11.ogg and ambient/weather/thunder_10.ogg.
+
+Royal Judgment also uses Kenney RPG Audio (CC0 1.0), draw_knife_3 and knife_slice_2.
+https://kenney.nl/assets/rpg-audio
+https://github.com/Boyquotes/kenney-rpg-audio-for-godot/tree/22eb79bb843bbcadcaa6ed119353a33265ffad11
+
+Instrument recordings from Versilian Studios, Sam Gossner and VSCO 2 CE
+contributors (CC0 1.0). Royal Judgment uses Percussion/BDrumNewhit_v6_rr2_Sum.wav
+and the French Horn samples Brass/F Horn/stac/MOHorn_stac_C3_v3_rr1.wav and
+Brass/F Horn/sus/MOHorn_sus_C3_v3_1.wav. Star-Piercing Arrow uses
+Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_1.wav.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+
+Editing, arrangement and mix for Starvein Kingdoms, December 2026.

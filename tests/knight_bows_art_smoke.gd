@@ -5,6 +5,7 @@ const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
 const Scout := preload("res://resources/visuals/knight_age/bows_archer.tres")
 const Royal := preload("res://resources/visuals/knight_age/bows_sharpshooter.tres")
+const StarArrow := preload("res://scripts/visuals/knight_age/sharpshooter_piercing.gd")
 
 func _run() -> void:
 	for rig in [Scout,Royal]:
@@ -69,4 +70,34 @@ func _run() -> void:
 		var nock_pos := rect.position + Skinner._shift(rig,rig.nock,taut)*scale
 		_check(is_equal_approx(tip.distance_to(nock_pos), rig.arrow.get_width()*scale.x), id+" release starts at the loaded arrow tip")
 	_check(Scout.body!=Royal.body and Scout.impact!=Royal.impact and Scout.rest_draw!=Royal.rest_draw and Scout.stride_half!=Royal.stride_half,"two registered characters and distinct motion and impact profiles")
+	_test_piercing_art()
 	_finish()
+
+
+func _test_piercing_art() -> void:
+	var profile := Animator.profile_for(&"sharpshooter")
+	var motion := profile.active_motion()
+	var release := Skinner.posture(Royal, Vector2i(5, 0))
+	var rebound := Skinner.posture(Royal, Vector2i(5, 3))
+	var ordinary := Skinner.posture(Royal, Vector2i(2, Skinner.CONTACT - 1))
+	_check(motion.has_method(&"draw_named_actor") and motion.has_method(&"draw_skill_contact"),
+			"piercing has its own release pose and actual-victim impact")
+	_check(release.bow.y < ordinary.bow.y - 20.0 and release.loose == 0.0
+			and rebound.loose == 1.0 and rebound.cheek.x < release.cheek.x,
+			"high braced skill pose yields to a connected snap-back and recoil")
+	var release_anchor: Vector2 = motion.piercing_point(profile)
+	var rect := profile.standee_rect()
+	var shelf := Skinner._bow_shelf(Royal, release)
+	_check(release_anchor.is_equal_approx(rect.position + (shelf + Vector2(21, 0)) * rect.size / Royal.canvas),
+			"painted skill arrow starts along the high bow's authored shelf")
+	var arrow := StarArrow.ARROW.get_image()
+	var atlas := StarArrow.WIND.get_image()
+	_check(arrow.get_size() == Vector2i(352, 104) and arrow.get_pixel(0, 0).a == 0.0
+			and StarArrow.ARROW != Royal.arrow, "the skill arrow is distinct full-color transparent artwork")
+	_check(atlas.get_size() == Vector2i(1536, 384), "eight registered shader exposures per painted layer")
+	for strip in 3:
+		var fingerprints := {}
+		for frame in 8:
+			var cell := atlas.get_region(Rect2i(frame * 192, strip * 128, 192, 128))
+			fingerprints[cell.get_data().hex_encode().hash()] = true
+		_check(fingerprints.size() == 8, "animated ink strip %d has eight distinct exposures" % strip)

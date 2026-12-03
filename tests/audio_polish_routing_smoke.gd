@@ -9,6 +9,7 @@ var model: BattleModel
 var router
 var audio_manager
 var events: Array[Array] = []
+var audible: Array[Array] = []
 
 
 func _run() -> void:
@@ -21,12 +22,15 @@ func _run() -> void:
 	router = load("res://scripts/audio/battle_audio.gd").new()
 	router.bind(model)
 	audio_manager.event_requested.connect(_on_event)
+	audio_manager.event_started.connect(_on_started)
 	for side in 2:
 		_melee(side, K.SWORDSMAN, &"sword_hit")
 		_melee(side, K.KNIGHT, &"shield_block")
 		_release(side, K.SPEARMAN, &"spear_attack", &"sword_hit")
 		_release(side, K.ARCHER, &"", &"bow_shot")
 		_release(side, K.CROSSBOWMAN, &"", &"crossbow_release")
+		_release(side, K.CAPTAIN, &"sword_attack", &"sword_hit")
+		_release(side, K.SHARPSHOOTER, &"", &"bow_shot")
 		_release(side, K.CATAPULT, &"siege_fire", &"siege_impact")
 		_release(side, K.STAR_CANNON, &"magic_charge", &"siege_impact")
 		_release(side, K.MAGE, &"magic_charge", &"magic_hit")
@@ -35,13 +39,16 @@ func _run() -> void:
 		_heal(side)
 		_sword_flight(side)
 		_castle(side)
+		_royal_judgment(side)
+		_star_piercing(side)
 	_cancelled(K.SWORDSMAN, &"sword_hit")
 	_cancelled(K.ARCHER, &"bow_shot")
 	_cancelled(K.CROSSBOWMAN, &"crossbow_release")
 	_cancelled(K.CATAPULT, &"siege_impact")
 	_cancelled(K.MAGE, &"magic_hit")
-	_royal_judgment()
+	_simultaneous_piercing()
 	audio_manager.event_requested.disconnect(_on_event)
+	audio_manager.event_started.disconnect(_on_started)
 	await audio_manager.drain()
 	_finish()
 
@@ -50,10 +57,15 @@ func _on_event(cue: StringName, side: int) -> void:
 	events.append([cue, side])
 
 
+func _on_started(cue: StringName, side: int) -> void:
+	audible.append([cue, side])
+
+
 func _reset() -> void:
 	model.reset()
 	router.begin_match()
 	events.clear()
+	audible.clear()
 
 
 func _fighter(side: int, kind: int, x: float) -> BattleModel.Unit:
@@ -93,6 +105,8 @@ func _release(side: int, kind: int, windup: StringName, release: StringName) -> 
 	_reset()
 	var attacker := _fighter(side, kind, 900)
 	var defender := _fighter(1 - side, K.SWORDSMAN, 942)
+	if kind == K.CAPTAIN:
+		attacker.effects.judgment_left = 12.0
 	var hp := defender.hp
 	attacker.cooldown = 0
 	_tick()
@@ -174,12 +188,39 @@ func _castle(side: int) -> void:
 			"one catapult launch and one masonry impact follow the castle HP change")
 
 
-func _royal_judgment() -> void:
+func _royal_judgment(side: int) -> void:
 	_reset()
-	_fighter(0, K.CAPTAIN, 930)
+	_fighter(side, K.CAPTAIN, 930)
 	for x in [885, 980, 998]:
-		_fighter(1, K.SPEARMAN, x)
+		_fighter(1 - side, K.SPEARMAN, x)
 	_tick()
-	_check(events.count([&"sword_hit", 0]) == 1 and events.count([&"sword_attack", 0]) == 0
+	_check(events == [[&"royal_judgment", side]] and audible == events
 			and model.units[1].hp == 35 and model.units[2].hp == 35 and model.units[3].hp == 35,
 			"one actual royal judgment is heard once across three targets, independent of the basic attack clock")
+
+
+func _star_piercing(side: int) -> void:
+	_reset()
+	var shooter := _fighter(side, K.SHARPSHOOTER, 900)
+	shooter.skill_left = 2.0 * DT
+	var direction := 1.0 if side == 0 else -1.0
+	for distance in [45.0, 95.0, 145.0, 195.0]:
+		_fighter(1 - side, K.SPEARMAN, 900.0 + distance * direction)
+	_tick()
+	_check(events.is_empty() and model.units[1].hp == 65, "piercing is silent before the actual skill is ready")
+	_tick()
+	var victims_after_hit := model.units.slice(1)
+	_check(events == [[&"piercing", side]] and audible == events
+			and victims_after_hit.all(func(victim): return victim.hp == 33),
+			"one actual four-target piercing plays its unique cue and deals damage on the same model step")
+
+
+func _simultaneous_piercing() -> void:
+	_reset()
+	var left := _fighter(0, K.SHARPSHOOTER, 900)
+	var right := _fighter(1, K.SHARPSHOOTER, 1040)
+	left.skill_left = 0.0
+	right.skill_left = 0.0
+	_tick()
+	_check(audible == [[&"piercing", 0], [&"piercing", 1]] and left.hp == 123 and right.hp == 123,
+			"both sides can play their real skill on one step without the ordinary shot throttle")

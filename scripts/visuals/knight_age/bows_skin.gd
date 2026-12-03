@@ -117,15 +117,29 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 			q.sweep = -11 * retire
 			q.bow_roll += 0.10 * retire
 		5:
-			# The independent piercing event is instantaneous. The displayed body
-			# follows through on the extended gilded longbow after the event.
-			var tail := 1.0 - smoothstep(0.12, 0.95, state.y / 18.0)
-			q.cheek = q.cheek.lerp(Vector2(-22, -12), tail)
-			q.bow = carry.lerp(Vector2(8, -5), tail)
-			q.sweep = -11.0 * tail
-			q.bow_bend += 5.0 * tail
-			q.bow_roll = lerpf(carry_roll, -0.054, tail)
-			q.turn = -0.025 * tail
+			if not hero:
+				var tail := 1.0 - smoothstep(0.12, 0.95, state.y / 18.0)
+				q.cheek = q.cheek.lerp(Vector2(-22, -12), tail)
+				q.bow = carry.lerp(Vector2(8, -5), tail)
+				q.sweep = -11.0 * tail
+				q.bow_bend = 5.0 * tail
+				q.bow_roll = lerpf(carry_roll, -0.054, tail)
+				q.turn = -0.025 * tail
+				return q
+			# At the instantaneous release the archer is braced beneath a high bow.
+			# The string snaps away from the draw hand before the torso unwinds.
+			var phase := state.y / 18.0
+			var release := smoothstep(0.0, 0.13, phase)
+			var recover := smoothstep(0.23, 0.95, phase)
+			var brace := 1.0 - recover
+			q.loose = release
+			q.cheek = Vector2(-15, -15).lerp(Vector2(-32, -8), release).lerp(Vector2(rest, 5), recover)
+			q.bow = Vector2(17, -32).lerp(carry, recover)
+			q.weight = Vector2(-14 + 12 * release, 8) * brace
+			q.sweep = lerpf(19.0, -22.0, release) * brace
+			q.bow_bend = lerpf(-23.0, 6.0, release) * brace
+			q.bow_roll = lerpf(-0.073, carry_roll, recover)
+			q.turn = -0.061 * brace
 	return q
 
 

@@ -293,6 +293,16 @@ static func weapon_point(rig: Rig, profile: Resource, progress: float, hit: floa
 	return rect.position + (hand*rig.blade_tip)*(rect.size.y/rig.image_size.y)
 
 
+## Both endpoints use the exact rigid hand transform sampled by the painted pose.
+static func weapon_segment(rig: Rig, profile: Resource, progress: float, hit: float, finish: float) -> PackedVector2Array:
+	var tick := floori(attack_key(progress, hit, finish) * 6.0 + 0.000001)
+	var hand := _bones(rig, &"attack", tick / 6.0)[4]
+	var rect: Rect2 = profile.standee_rect()
+	var scale_ := rect.size.y / rig.image_size.y
+	return PackedVector2Array([rect.position + (hand * rig.wrist) * scale_,
+			rect.position + (hand * rig.blade_tip) * scale_])
+
+
 static func shield_impact(rig: Rig, canvas: CanvasItem, end: Vector2, age: float,
 		span: float, facing: float) -> void:
 	if age < 0 or age >= span or not rig.contact:

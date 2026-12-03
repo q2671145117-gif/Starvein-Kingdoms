@@ -3,6 +3,12 @@ extends RefCounted
 const Motion := preload("res://scripts/visuals/knight_age/guard_motion.gd")
 const Rig := preload("res://resources/visuals/knight_age/guard_captain.tres")
 const Crescent := preload("res://assets/art/vfx/knight_guard/captain_crescent.png")
+const RoyalJudgment := preload("res://scripts/visuals/knight_age/royal_judgment_view.gd")
+const JUDGMENT_BODY_SECONDS := 0.28
+const JUDGMENT_CONTACT := 0.30
+const JUDGMENT_FOLLOW := 0.68
+
+static var _judgment_rig := _make_judgment_rig()
 
 
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, finish: float, _stride := 0.0) -> int:
@@ -36,6 +42,60 @@ static func draw_facing_impact(canvas: CanvasItem, _start: Vector2, end: Vector2
 	canvas.draw_texture_rect_region(Crescent, Rect2(Vector2(-0.55,-0.52)*width,Vector2.ONE*width),
 			Rect2(frame*128,0,128,128),Color.WHITE)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Judgment poses are sampled only after an accepted simulation release. The
+## same rigid sword and shield paint are used, with a separate follow-through.
+static func draw_judgment_actor(canvas: CanvasItem, profile: Resource, side: int, age: float, tint: Color) -> bool:
+	if age < 0.0 or age >= JUDGMENT_BODY_SECONDS:
+		return false
+	var progress := _judgment_progress(age)
+	if not Motion.render(canvas, _judgment_rig, profile, side, &"attack", age,
+			progress, JUDGMENT_CONTACT, JUDGMENT_FOLLOW, tint):
+		return false
+	var blade := Motion.weapon_segment(_judgment_rig, profile, progress, JUDGMENT_CONTACT, JUDGMENT_FOLLOW)
+	RoyalJudgment.draw_blade_charge(canvas, blade[0], blade[1], age, tint)
+	return true
+
+
+static func judgment_tip(profile: Resource, age: float) -> Vector2:
+	return Motion.weapon_point(_judgment_rig, profile, _judgment_progress(age), JUDGMENT_CONTACT, JUDGMENT_FOLLOW)
+
+
+static func draw_judgment_ground(canvas: CanvasItem, caster_foot: Vector2, facing: float, age: float, quality: int) -> void:
+	RoyalJudgment.draw_ground(canvas, caster_foot, facing, age, quality)
+
+
+static func draw_judgment_release(canvas: CanvasItem, sword_tip: Vector2, facing: float, age: float, quality: int) -> void:
+	RoyalJudgment.draw_release(canvas, sword_tip, facing, age, quality)
+
+
+static func draw_judgment_contact(canvas: CanvasItem, contact: Vector2, facing: float, age: float, quality: int) -> void:
+	RoyalJudgment.draw_contact(canvas, contact, facing, age, quality)
+
+
+static func draw_royal_standard(canvas: CanvasItem, foot: Vector2, clock: float, quality: int) -> void:
+	RoyalJudgment.draw_standard(canvas, foot, clock, quality)
+
+
+static func _judgment_progress(age: float) -> float:
+	var phase := clampf(age / JUDGMENT_BODY_SECONDS, 0.0, 1.0)
+	return lerpf(JUDGMENT_CONTACT, 1.0, smoothstep(0.0, 1.0, phase))
+
+
+static func _make_judgment_rig() -> Motion.Rig:
+	var rig := Rig.duplicate() as Motion.Rig
+	rig.id = &"captain_royal_judgment"
+	# The exact release starts at key 4. A low rolled shoulder and withdrawn
+	# shield distinguish it from the tall overhead ordinary slash.
+	rig.guard_poses = [Vector4.ZERO, Vector4(13, -10, -27, -13), Vector4(18, -8, -34, -18),
+			Vector4(21, -8, -34, -20), Vector4(19, -2, -30, -21), Vector4(-4, -10, 22, -15),
+			Vector4(-9, -7, 14, -5), Vector4.ZERO]
+	rig.weight_poses = [Vector4.ZERO, Vector4(-6, 5, -5, -3), Vector4(-11, 7, -8, -8),
+			Vector4(5, 13, 1, -14), Vector4(23, 16, 11, -24), Vector4(26, 13, 9, -18),
+			Vector4(7, 5, 4, -6), Vector4.ZERO]
+	return rig
+
 
 ## A passive royal standard, sampled only on another living ally within the
 ## authoritative aura radius. Gold paint is isolated from the original tabard.
