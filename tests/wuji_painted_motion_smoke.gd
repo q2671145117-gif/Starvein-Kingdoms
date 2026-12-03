@@ -51,7 +51,9 @@ func _run() -> void:
 	var seen := {}
 	for index in 12:
 		var ink_cell := sheet.get_region(Rect2i(Rig.region_for(index)))
-		_check(ink_cell.get_used_rect().has_area() and ink_cell.get_pixel(0,0).a < 0.04,
+		_check(not ink_cell.get_used_rect().has_point(Vector2i.ZERO)
+				and Rect2i(Vector2i.ONE, ink_cell.get_size() - Vector2i(2,2)).encloses(ink_cell.get_used_rect())
+				and ink_cell.get_used_rect().has_area(),
 				"key %d retains a complete clear-edged figure" % index)
 		seen[ink_cell.get_data().hex_encode().sha256_text()] = true
 	_check(seen.size()==12, "all twelve whole poses have independently painted pixels")

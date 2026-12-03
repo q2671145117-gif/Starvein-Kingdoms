@@ -7,6 +7,9 @@ const SWORD_SEAL := preload("res://assets/art/units/wuji_sword_immortal/painted/
 const INK := preload("res://resources/visuals/pilots/wuji_ink.tres")
 const Canvas := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
 const SOURCE := Vector2(418, 520)
+## 24 transparent pixels extend each edge of the original registered cell.
+const ORIGINAL_CELL := Vector2(251, 312)
+const CELL_BLEED := 24.0
 const HOVER := [0, 1, 2, 3]
 
 
@@ -45,7 +48,10 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, _side: int, action
 	var floor_pose := Canvas.around(floor_pivot, sin(time * 0.54) * 0.016)
 	Canvas.plate(canvas, INK.cloud_seal, place * floor_pose.translated_local(Vector2(38, 439)), Vector2(339, 76), tint)
 	var index := frame_for(action, elapsed, progress, hit, end, stride)
-	canvas.draw_texture_rect_region(GESTURES, profile.standee_rect(), region_for(index), tint)
+	var body: Rect2 = profile.standee_rect()
+	var bleed := CELL_BLEED * body.size / ORIGINAL_CELL
+	var region := Rect2(body.position - bleed, body.size + 2.0 * bleed)
+	canvas.draw_texture_rect_region(GESTURES, region, region_for(index), tint)
 	return true
 
 

@@ -42,5 +42,34 @@
     "separate_ornament": [
       "empty_orbital_setting"
     ]
+  },
+  "cell_registration": {
+    "source": "hover_and_cast.webp",
+    "grid": [
+      4,
+      3
+    ],
+    "guide_reference_size": [
+      418,
+      520
+    ],
+    "image_scale_to_guide": 1.4,
+    "unbled_runtime_cell": [
+      251,
+      312
+    ],
+    "bleed_per_side_in_runtime_px": 24,
+    "actual_runtime_cell": [
+      299,
+      360
+    ],
+    "sheet_px": [
+      1196,
+      1080
+    ],
+    "preserve_world_registration": "Register the full face and body in the original 251 x 312 viewport, then render from the uncut matte with 24 pixels of transparent bleed on every edge. The original viewport starts at [24,24] in each full cell. Expand the destination rect by the same margin in registered texture coordinates. Do not scale the character to the enlarged bounds.",
+    "runtime_file": "assets/art/units/wuji_sword_immortal/painted/celestial_gestures.png",
+    "render_script": "scripts/visuals/pilots/wuji_motion.gd",
+    "recovered_from_original_matte": "356 additional pixels at alpha > 16 during cel 6 (zero-based). All twelve original viewport rectangles are byte-identical."
   }
 }
