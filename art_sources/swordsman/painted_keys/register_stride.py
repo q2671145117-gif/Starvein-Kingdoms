@@ -157,11 +157,12 @@ def register_arms(base, frame, key, layers, team_cloth):
     glove = np.array(GLOVES[key]) + [0, torso_lift]
     # The original near pauldron remains in the body cel. Its sleeve starts
     # underneath, so that the slight bend can be animated independently.
-    # Upper arm initiates the reversal; the forearm follows one frame later.
+    # Drive the arc at the shoulder. Keep a bent elbow, with less lag and a
+    # smaller independent swing so the wrist follows the upper arm's weight.
     shoulder_home = np.array([95., 122.])
     elbow = (84., 136.)
-    upper = math.radians(-6 + 7 * math.cos(arm_phase))
-    lower = math.radians(-15 + 9 * math.cos(arm_phase - .19))
+    upper = math.radians(-6 + 9.2 * math.cos(arm_phase))
+    lower = math.radians(-15 + 7.7 * math.cos(arm_phase - .11))
     pivot_weight = 1 - smoothstep(121, 151, AY)
     # Follow the painted attachment only in the upper sleeve. A change of
     # key should not move the entire forearm or the heel of the palm.
@@ -183,7 +184,8 @@ def register_arms(base, frame, key, layers, team_cloth):
     # At the far shoulder the inside of the arm disappears behind the chest.
     # The distal forearm and entire sword glove travel together with the grip.
     socket_ref = ((326 + 5 * math.sin(-.5)) / 2, (258 + 5) / 2)
-    target = (163 + 1.45 * math.cos(arm_phase), 129 + 1.1 * math.sin(arm_phase))
+    # Must match stride_socket() in swordsman_motion.gd at half paint scale.
+    target = (163 + 1.77 * math.cos(arm_phase), 129 + 1.23 * math.sin(arm_phase))
     grip_dx, grip_dy = target[0] - socket_ref[0], target[1] - socket_ref[1]
     fixed = smoothstep(137, 154, AX)
     sword = sample(far, AX - grip_dx * fixed, AY - grip_dy * fixed)

@@ -91,9 +91,8 @@ static func weapon_angle(action: StringName, elapsed: float, pose: float) -> flo
 	match action:
 		&"walk", &"charge":
 			# The blade reaches forward just after the far hand (phase 0.04).
-			# A small second harmonic softens the reversal on the backswing.
-			var swing := TAU * (fposmod(elapsed, 1.0) - 0.10)
-			return -1.0 + 2.45 * cos(swing) + 0.25 * cos(2.0 * swing)
+			var swing := TAU * (fposmod(elapsed, 1.0) - 0.085)
+			return -1.0 + 2.72 * cos(swing) + 0.17 * cos(2.0 * swing)
 		&"attack": return _angle_between(ATTACK_ANGLE, pose)
 		&"hit": return lerpf(12.0, 0.0, smoothstep(0.06, 0.28, elapsed))
 		&"die": return lerpf(7.0, 52.0, smoothstep(0.075, 0.38, elapsed))
@@ -120,7 +119,8 @@ static func stride_index(phase: float) -> int:
 
 static func stride_socket(index: int) -> Vector2:
 	var arm_phase := TAU * (float(index) / STRIDE_SAMPLES - 0.04)
-	return Vector2(326.0 + 2.9 * cos(arm_phase), 258.0 + 2.2 * sin(arm_phase))
+	# Full-size paint coordinates, paired with register_stride.py.
+	return Vector2(326.0 + 3.54 * cos(arm_phase), 258.0 + 2.46 * sin(arm_phase))
 
 
 static func blade_transform(origin: Vector2, grip: Vector2, scale: float, degrees: float) -> Transform2D:
