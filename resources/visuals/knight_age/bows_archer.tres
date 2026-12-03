@@ -8,12 +8,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/grove_fletch.png" id="impact"]
 [ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/feather_wake.png" id="wake"]
 
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body_core.png" id="walking_body"]
-
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body_core_red.png" id="walking_red"]
-
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_legs.png" id="walking_legs"]
-
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/bow_gripped.png" id="bow"]
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/bow_gripped_red.png" id="red_bow"]
 
@@ -22,9 +16,6 @@ script = ExtResource("Rig")
 body = ExtResource("body")
 bow = ExtResource("bow")
 red_bow = ExtResource("red_bow")
-walking_legs = ExtResource("walking_legs")
-walking_red = ExtResource("walking_red")
-walking_body = ExtResource("walking_body")
 red_body = ExtResource("red_body")
 arrow = ExtResource("arrow")
 strand = ExtResource("strand")
@@ -40,11 +31,4 @@ crown = Vector2(246, 212)
 hips = Vector2(225, 350)
 hero = false
 rest_draw = 43.0
-stride_half = 48.23
 bow_lowering = 19.0
-far_hip = Vector2(188, 365)
-far_knee = Vector2(171, 416)
-far_ankle = Vector2(148, 458)
-near_hip = Vector2(258, 364)
-near_knee = Vector2(281, 417)
-near_ankle = Vector2(308, 460)

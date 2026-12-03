@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const DUST := preload("res://assets/art/vfx/knight_contact/stone.png")
 ## Right-facing spoon engine. Axle, torsion rope, crank, wheel spokes, banner, and ammunition
 ## articulate in the space of the original painting. Flight is decorative until the model hits.
 const Art := preload("res://resources/visuals/knight_age/machine_catapult.tres")
@@ -69,15 +72,20 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 	var upper_end := thrower * Art.joints[&"rope_top"]
 	# The tether is behind the wooden framework; the fixed winch covers its lower end.
 	C.cable(canvas, Art.plates[&"rope"], matrix, Art.joints[&"winch"], upper_end, 12.0, tint)
-	C.plate(canvas,Art.plates[&"lever"],matrix * thrower.translated_local(Vector2(0,47)),Vector2(270,155),tint)
-	var load := 1.0
-	if action == &"attack":
-		load = 1.0 if p < hit * LAUNCH else smoothstep(0.78, 0.97, clampf((p-hit)/(end-hit), 0.0, 1.0))
-	if load > 0.0:
-		var load_tint := tint
-		load_tint.a *= load
-		var settle := Vector2(10, -20) * (1.0 - load)
-		C.plate(canvas,Art.plates[&"loaded_stone"], matrix * thrower.translated_local(Vector2(20,8)+settle),Vector2(132,88),load_tint)
+	var reload := 1.0
+	if action == &"attack" and p >= hit * LAUNCH:
+		reload = smoothstep(0.32, 0.88, (p - hit) / maxf(end - hit, 0.001))
+	# The next stone travels out from behind the chassis along the returning
+	# lever. The cup occludes its lower facets when it reaches the socket.
+	if reload > 0.0 and reload < 1.0:
+		var roll := 1.0 - reload
+		var center := Vector2(86, 68.5).lerp(Art.joints[&"axle"] + Vector2(7, 18), roll)
+		center.y -= 12.0 * sin(PI * reload)
+		var stone := Transform2D(roll * 2.8, center).translated_local(Vector2(-62, -60.5))
+		C.plate(canvas, Art.plates[&"boulder"], matrix * thrower * stone, Vector2(124, 121), tint)
+	C.plate(canvas, Art.plates[&"lever"], matrix * thrower.translated_local(Vector2(0, 47)), Vector2(270, 155), tint)
+	if reload >= 1.0:
+		C.plate(canvas, Art.plates[&"loaded_stone"], matrix * thrower.translated_local(Vector2(20, 8)), Vector2(132, 88), tint)
 	C.plate(canvas,base,matrix,Art.source_size,tint)
 	if not is_zero_approx(stride):
 		_spokes(canvas, matrix, Art.joints[&"rear_wheel"], wheels.x, Art.plates[&"spokes"], tint)
@@ -107,6 +115,7 @@ static func draw_impact(canvas: CanvasItem, start: Vector2, end: Vector2, age: f
 	# Three sunlit stone chips from the actual boulder break at the one struck target.
 	var n := 3 if quality>0 else 2
 	var facing := 1.0 if end.x >= start.x else -1.0
+	Contact.draw(canvas, DUST, end, Vector2(facing, 0), 66.0, t, Vector2(0.4375, 0.708333))
 	for i in n:
 		var direction := Vector2(-0.9+i*0.86,-1.0+0.09*i)
 		direction.x *= facing

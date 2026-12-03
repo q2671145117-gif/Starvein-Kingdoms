@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyp7jr528qmqc"
-path="res://.godot/imported/walking_legs.png-c11f83df37a91170155f61ae3a0afc1d.ctex"
+uid="uid://qawmm4ic0rdy"
+path="res://.godot/imported/die_red.png-692f8a384aa1afe35642f48300e1df5e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/units/sharpshooter/animation/walking_legs.png"
-dest_files=["res://.godot/imported/walking_legs.png-c11f83df37a91170155f61ae3a0afc1d.ctex"]
+source_file="res://assets/art/units/sharpshooter/field_poses/die_red.png"
+dest_files=["res://.godot/imported/die_red.png-692f8a384aa1afe35642f48300e1df5e.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

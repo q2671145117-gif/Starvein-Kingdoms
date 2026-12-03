@@ -1,6 +1,7 @@
 extends Resource
 ## Appearance only. Replacing this resource never changes a unit's battle stats.
 const Clip = preload("res://scripts/visuals/unit_visual_clip.gd")
+const RegisteredPoseSheet := preload("res://scripts/visuals/registered_pose_sheet.gd")
 const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 
 @export var unit_id: StringName
@@ -26,6 +27,8 @@ const SkillVisual := preload("res://scripts/visuals/unit_skill_visual.gd")
 ## Optional stateless painter for an approved flat illustration. The script only
 ## receives sampled visual data. A future authored clip can replace a single action.
 @export var pilot_motion: Script
+## Only completed, reviewed actions are bound here. An empty entry retains the existing action.
+@export var painted_actions: Dictionary[StringName, RegisteredPoseSheet] = {}
 ## Foot-local envelope of moving equipment for the F6 workbench only.
 @export var motion_preview_bounds := Rect2()
 ## World distance per full left/right gait cycle. Zero selects action time in seconds.

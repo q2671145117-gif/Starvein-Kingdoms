@@ -2,7 +2,6 @@ extends "res://tests/smoke.gd"
 ## Verify two distinct bow silhouettes, real painted fibres and foot support.
 const Skinner := preload("res://scripts/visuals/knight_age/bows_skin.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
-const ViewScale := preload("res://resources/visuals/battle_view_scale.tres")
 const Scout := preload("res://resources/visuals/knight_age/bows_archer.tres")
 const Royal := preload("res://resources/visuals/knight_age/bows_sharpshooter.tres")
 const StarArrow := preload("res://scripts/visuals/knight_age/sharpshooter_piercing.gd")
@@ -27,7 +26,7 @@ func _run() -> void:
 		_check(taut.loaded==1 and taut.loose==0 and open.loaded==0 and open.loose==1,id+" arrow leaves the actual string only on release")
 		_check(ready.cheek.x-taut.cheek.x>26 and open.cheek.x<taut.cheek.x,id+" draw toward the cheek, release backwards")
 		_check(Skinner._bow_point(rig,rig.upper_notch,open).distance_to(Skinner._bow_point(rig,rig.upper_notch,taut))>4,id+" bow limbs spring forward at release")
-		_check(ready.loaded == 0 and ready.loose == 1 and Skinner.posture(rig, Vector2i(1,5)).loaded == 0,id+" carries a bare, untensioned bow")
+		_check(ready.loaded == 0 and ready.loose == 1,id+" carries a bare, untensioned bow")
 		var seating := Skinner.posture(rig, Vector2i(2,5))
 		var relaxed_string := (Skinner._bow_point(rig,rig.upper_notch,seating) + Skinner._bow_point(rig,rig.lower_notch,seating)) * 0.5
 		_check(Skinner._shift(rig,rig.nock,seating).distance_to(relaxed_string) < 34.0 and seating.loaded > 0.8,id+" nocking hand meets the released string before drawing")
@@ -35,41 +34,41 @@ func _run() -> void:
 		_check(grip_delta.length() < 0.1,id+" the hand and central riser hold through release")
 		var original := profile.standee_for(0).get_image()
 		var red := profile.standee_for(1).get_image()
-		var layers := [rig.body.get_image(),rig.red_body.get_image(),rig.walking_body.get_image(),rig.walking_red.get_image()]
+		var layers := [rig.body.get_image(),rig.red_body.get_image()]
 		var face_pixel := Vector2i(282,200)
-		var boot_pixel := Vector2i(151,443)
 		for side in 2:
 			var source: Image=original if side==0 else red
 			_check(layers[side].get_size()==source.get_size() and rig.canvas==Vector2(source.get_size()),id+" exact same painting dimensions")
 			_check(layers[side].get_pixelv(face_pixel).is_equal_approx(source.get_pixelv(face_pixel)),id+" face pigment kept")
-			_check(layers[side+2].get_pixelv(boot_pixel).a<0.05 and rig.walking_legs.get_image().get_pixelv(boot_pixel).a>0.96,id+" moving foot is separate from the cloak and bow")
 		var fiber: Image=rig.strand.get_image()
 		_check(fiber.get_pixelv(fiber.get_size()/2).a>0.8 and fiber.get_pixel(8,0).a<0.1,id+" clean source fibre and alpha edges")
 		var arrow: Image=rig.arrow.get_image()
 		_check(arrow.get_width()>260 and arrow.get_width()/float(arrow.get_height())>6.0 and arrow.get_pixel(0,0).a<0.1,id+" independent painted arrow with head, shaft, fletching")
-		var phase_length: float=profile.gait_cycle_distance
-		var pixel: float=ViewScale.troop_scale(stats)*profile.standee_rect().size.y/rig.canvas.y
-		var max_slip:=0.0
-		for near in [false,true]:
-			var sole: Vector2=rig.near_ankle if near else rig.far_ankle
-			var previous:=Vector2.ZERO
-			for i in 17:
-				var phase:=float(i)/32 + (0.5 if near else 0.0)
-				var pose:=Skinner.posture(rig,Vector2i(1,roundi(phase*32)%32))
-				var foot:=Skinner._stepped_point(rig,pose,sole,near)*pixel+Vector2(phase*phase_length,0)
-				if i==0: previous=foot
-				max_slip=maxf(max_slip,foot.distance_to(previous))
-		_check(max_slip<1.0,id+" support phase drifts less than 1 world pixel, measured %.3f"%max_slip)
-		print(id," ground contact maximum drift = ",max_slip)
-		var walk:=Skinner.posture(rig,Vector2i(1,3))
-		_check(Skinner._pose_mesh(rig,Vector2i(1,3),walk,true)==Skinner._pose_mesh(rig,Vector2i(1,3),walk,true),id+" shared leg geometry across units and factions")
-		_check(Skinner._pose_mesh(rig,Vector2i(1,3),walk)!=Skinner._pose_mesh(rig,Vector2i(1,3),walk,true),id+" fixed bow and clothing rendered separately from walking legs")
+		var sheet = profile.painted_actions[&"walk"]
+		_check(sheet == profile.painted_actions[&"charge"] and sheet.frame_count == 8,
+				id + " locomotion uses eight registered full-body drawings")
+		for atlas in [sheet.texture, sheet.red_texture]:
+			var plate: Image = atlas.get_image()
+			var size := Vector2i(sheet.cell_size())
+			var footprints := {}
+			for i in sheet.frame_count:
+				@warning_ignore("integer_division")
+				var region := Rect2i(Vector2i(i % sheet.columns, i / sheet.columns) * size, size)
+				var cell := plate.get_region(region)
+				footprints[hash(cell.get_data())] = true
+				var bounds := cell.get_used_rect()
+				_check(absi(bounds.end.y - roundi(sheet.foot_uv.y * size.y)) <= 3,
+						id + " foot registration in drawing " + str(i))
+				_check(Animator.frame_for(profile, &"walk", (i + 0.25) / 8.0, 0, 0.5, 0.9) == i,
+						id + " follows the distance clock at drawing " + str(i))
+			_check(footprints.size() == 8, id + " all eight walk drawings are distinct")
+		_check(Animator.frame_for(profile, &"walk", 1, 0, 0.5, 0.9) == 0, id + " loops on contact")
 		var tip := Skinner.muzzle(rig,profile,&"attack",0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio)
 		var rect: Rect2 = profile.standee_rect()
 		var scale: Vector2 = rect.size / rig.canvas
 		var nock_pos := rect.position + Skinner._shift(rig,rig.nock,taut)*scale
 		_check(is_equal_approx(tip.distance_to(nock_pos), rig.arrow.get_width()*scale.x), id+" release starts at the loaded arrow tip")
-	_check(Scout.body!=Royal.body and Scout.impact!=Royal.impact and Scout.rest_draw!=Royal.rest_draw and Scout.stride_half!=Royal.stride_half,"two registered characters and distinct motion and impact profiles")
+	_check(Scout.body!=Royal.body and Scout.impact!=Royal.impact and Scout.rest_draw!=Royal.rest_draw,"two registered characters and distinct motion and impact profiles")
 	_test_piercing_art()
 	_finish()
 

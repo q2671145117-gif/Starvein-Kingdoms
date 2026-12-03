@@ -4,8 +4,60 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/knight_age/bows_sharpshooter.gd" id="Motion"]
 
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Sheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/walk.png" id="walk"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/walk_red.png" id="walk_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/idle_red.png" id="idle_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/hit.png" id="hit"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/hit_red.png" id="hit_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/die.png" id="die"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/field_poses/die_red.png" id="die_red"]
+
+[sub_resource type="Resource" id="Sheet_walk"]
+script = ExtResource("Sheet")
+texture = ExtResource("walk")
+red_texture = ExtResource("walk_red")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5, 0.9351852)
+display_height = 73.0
+duration = 1.0
+
+[sub_resource type="Resource" id="Sheet_idle"]
+script = ExtResource("Sheet")
+texture = ExtResource("idle")
+red_texture = ExtResource("idle_red")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5, 0.9351852)
+display_height = 73.0
+duration = 2.6
+idle_boundaries = PackedFloat32Array(0.42, 0.68, 0.735, 1.0)
+
+[sub_resource type="Resource" id="Sheet_hit"]
+script = ExtResource("Sheet")
+texture = ExtResource("hit")
+red_texture = ExtResource("hit_red")
+columns = 2
+frame_count = 2
+foot_uv = Vector2(0.5, 0.9351852)
+display_height = 73.0
+duration = 0.28
+
+[sub_resource type="Resource" id="Sheet_die"]
+script = ExtResource("Sheet")
+texture = ExtResource("die")
+red_texture = ExtResource("die_red")
+columns = 3
+frame_count = 3
+foot_uv = Vector2(0.5, 0.9351852)
+display_height = 73.0
+duration = 0.63
+
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"walk": SubResource("Sheet_walk"), &"charge": SubResource("Sheet_walk"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 46.0
 unit_id = &"sharpshooter"

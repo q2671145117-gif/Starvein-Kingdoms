@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ct1homkkv3225"
-path="res://.godot/imported/walking_body_core_red.png-f476c131544078ffcdb9cb139b2bfa21.ctex"
+uid="uid://ok870m5q27yx"
+path="res://.godot/imported/idle.png-e9179e54cce43d773bf7a966c449298e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/units/sharpshooter/animation/walking_body_core_red.png"
-dest_files=["res://.godot/imported/walking_body_core_red.png-f476c131544078ffcdb9cb139b2bfa21.ctex"]
+source_file="res://assets/art/units/sharpshooter/field_poses/idle.png"
+dest_files=["res://.godot/imported/idle.png-e9179e54cce43d773bf7a966c449298e.ctex"]
 
 [params]
 

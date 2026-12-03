@@ -1,15 +1,16 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const STEEL := preload("res://assets/art/vfx/knight_contact/steel.png")
 ## The already drawn bow is lowered, loaded, drawn against the cheek, and loosed.
 ## Only material from the current character's painting and separate illustrated
 ## effects is sampled. The caller owns the foot projection and team reflection.
 const Rig = preload("res://scripts/visuals/knight_age/bows_rig.gd")
 const CONTACT := 16
 const END := 32
-const GAIT := 32
 const XS := 32
 const YS := 34
 const TORSO := 0
-const LEGS := 1
 const BOW := 2
 static var _meshes := {}
 
@@ -22,11 +23,8 @@ class Pose:
 	var loaded := 0.0
 	var bow_roll := 0.0
 	var sweep := 0.0
-	var stride := 0.0
-	var lift := 0.0
 	var crouch := 0.0
 	var turn := 0.0
-	var legs: Array[Transform2D] = []
 
 
 static func sample(action: StringName, elapsed: float, progress: float, hit: float, end: float) -> Vector2i:
@@ -35,8 +33,6 @@ static func sample(action: StringName, elapsed: float, progress: float, hit: flo
 			if progress < hit:
 				return Vector2i(2, mini(CONTACT - 1, floori(CONTACT * progress / maxf(hit, 0.001))))
 			return Vector2i(2, CONTACT + roundi((END - CONTACT) * clampf((progress - hit) / maxf(end - hit, 0.001), 0, 1)))
-		&"walk", &"charge":
-			return Vector2i(1, floori(fposmod(elapsed, 1.0) * GAIT))
 		&"hit":
 			return Vector2i(3, roundi(clampf(elapsed / 0.28, 0, 1) * 10))
 		&"die":
@@ -62,15 +58,6 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 			q.weight.y = -2.45 * wind if hero else -2.0 * wind
 			q.sweep = wind * (4.0 if hero else 5.2)
 			q.bow.y += wind * 1.8
-		1:
-			var phase := TAU * state.y / GAIT
-			q.stride = sin(phase)
-			q.lift = cos(phase)
-			q.crouch = (13.0 if hero else 15.0) + pow(cos(phase), 2) * (1.7 if hero else 3.2)
-			q.legs = _gait_joints(rig, q, state.y / float(GAIT))
-			q.bow += Vector2(1.4 * q.stride, 2.4 * q.lift)
-			q.sweep = -sin(phase - 0.4) * (7.8 if hero else 10.5)
-			q.turn = 0.009 * sin(phase)
 		2:
 			var extend := Vector2(6 if hero else 3, -3)
 			var cheek_anchor := Vector2(-3 if hero else 0, -4)
@@ -143,45 +130,6 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 	return q
 
 
-# Both support feet move backwards linearly against the actor's forward travel.
-# Hips/knees solve the pictured bone lengths; boots translate with the lifted ankle.
-static func _gait_joints(r: Rig, q: Pose, phase: float) -> Array[Transform2D]:
-	var joints: Array[Transform2D] = []
-	for near in [false,true]:
-		var h := r.near_hip if near else r.far_hip
-		var k := r.near_knee if near else r.far_knee
-		var a := r.near_ankle if near else r.far_ankle
-		var p := fposmod(phase+(0.5 if near else 0.0),1.0)
-		var t := 2.0*fposmod(p,0.5)
-		var stride := lerpf(r.stride_half,-r.stride_half,t) if p<0.5 else lerpf(-r.stride_half,r.stride_half,smoothstep(0.0,1.0,t))
-		var lift := 0.0 if p<0.5 else -(19.0 if r.hero else 22.0)*sin(t*PI)
-		var h1 := h+Vector2(0,q.crouch)
-		var destination := a+Vector2(stride+(-32 if near else 32),lift)
-		var upper := k-h
-		var lower := a-k
-		var direction := h1.direction_to(destination)
-		var d := clampf(h1.distance_to(destination),absf(upper.length()-lower.length())+0.001,upper.length()+lower.length()-0.001)
-		var along := (upper.length_squared()-lower.length_squared()+d*d)/(2*d)
-		var bend := sqrt(maxf(0,upper.length_squared()-along*along))
-		var k1 := h1+along*direction+bend*Vector2(direction.y,-direction.x)
-		var a1 := h1+direction*d
-		for pair in [[h,h1,upper.angle_to(k1-h1)],[k,k1,lower.angle_to(a1-k1)],[a,a1,0.0]]:
-			var tr := Transform2D(float(pair[2]),Vector2.ZERO)
-			tr.origin = Vector2(pair[1])-tr.basis_xform(Vector2(pair[0]))
-			joints.append(tr)
-	return joints
-
-
-static func _stepped_point(r: Rig, q: Pose, point: Vector2, near: bool) -> Vector2:
-	var knee := r.near_knee if near else r.far_knee
-	var ankle := r.near_ankle if near else r.far_ankle
-	var i := 3 if near else 0
-	var upper := q.legs[i]*point
-	var shin := q.legs[i+1]*point
-	var boot := q.legs[i+2]*point
-	return upper.lerp(shin,smoothstep(knee.y-11,knee.y+11,point.y)).lerp(boot,smoothstep(ankle.y-12,ankle.y-2,point.y))
-
-
 static func _shift(r: Rig, p: Vector2, q: Pose) -> Vector2:
 	var hip := r.hips.y
 	var upper := 1.0 - smoothstep(hip - 12, hip + 45, p.y)
@@ -214,8 +162,8 @@ static func _bow_point(r: Rig, p: Vector2, q: Pose) -> Vector2:
 	return r.bow_grip + local.rotated(q.bow_roll) + q.bow + q.weight + Vector2(0, q.crouch)
 
 
-static func _pose_mesh(r: Rig, state: Vector2i, q: Pose, legs := false, bow := false) -> ArrayMesh:
-	var layer := BOW if bow else (LEGS if legs else TORSO)
+static func _pose_mesh(r: Rig, state: Vector2i, q: Pose, bow := false) -> ArrayMesh:
+	var layer := BOW if bow else TORSO
 	var key := 8192 * layer + (4096 if r.hero else 0) + state.x * 64 + state.y
 	if _meshes.has(key):
 		return _meshes[key]
@@ -231,7 +179,7 @@ static func _pose_mesh(r: Rig, state: Vector2i, q: Pose, legs := false, bow := f
 		for x in columns:
 			var point := Vector2(lerpf(left, right, float(x) / (columns - 1)), float(y) / (YS - 1))
 			var source := r.canvas * point
-			var p := _bow_point(r, source, q) if bow else (_stepped_point(r,q,source,source.x>r.hips.x) if legs else _shift(r,source,q))
+			var p := _bow_point(r, source, q) if bow else _shift(r, source, q)
 			verts.append(p)
 			uv.append(point)
 			if x > 0 and y > 0:
@@ -278,14 +226,8 @@ static func draw_body(r: Rig, canvas: CanvasItem, profile: Resource, side: int, 
 	var rect: Rect2 = profile.standee_rect()
 	var scale := rect.size / r.canvas
 	var fit := Transform2D(Vector2(scale.x,0),Vector2(0,scale.y),rect.position)
-	if state.x == 1:
-		var cloak := r.walking_body if side == 0 else r.walking_red
-		if not cloak or not r.walking_legs:
-			return false
-		canvas.draw_mesh(_pose_mesh(r,state,q,true),r.walking_legs,fit,tint)
-		body = cloak
 	canvas.draw_mesh(_pose_mesh(r,state,q),body,fit,tint)
-	canvas.draw_mesh(_pose_mesh(r, state, q, false, true), bow, fit, tint)
+	canvas.draw_mesh(_pose_mesh(r, state, q, true), bow, fit, tint)
 	var top := _bow_point(r, r.upper_notch, q)
 	var bottom := _bow_point(r, r.lower_notch, q)
 	var hand := _shift(r,r.nock,q)
@@ -336,7 +278,10 @@ static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: f
 	_arrow_stamp(canvas,r.arrow,arrowhead,axis,length,Color(1,1,1,fade))
 	var contact := Color(1,1,1,fade*0.90)
 	var width := lerpf(13 if r.hero else 10, 32 if r.hero else 25, smoothstep(0,0.75,t))
-	_arrow_stamp(canvas,r.impact,end+axis*width*0.45,axis,width,contact)
+	if r.hero:
+		_arrow_stamp(canvas,r.impact,end+axis*width*0.45,axis,width,contact)
+	else:
+		Contact.draw(canvas, STEEL, end, axis, 30.0, t)
 	if quality > 0:
 		_arrow_stamp(canvas,r.wake,arrowhead-axis*(length*0.64 + 8*t),axis,
 				lerpf(35,16,t),Color(1,1,1,fade*0.57))

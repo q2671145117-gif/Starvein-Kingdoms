@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpei0nmkjntl1"
-path="res://.godot/imported/walking_body_core_red.png-edbd66693d81af90880673bf6a966be7.ctex"
+uid="uid://b384fg3swiw6s"
+path="res://.godot/imported/idle.png-da94dee6dac6f7741734247d9002b05f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/units/archer/animation/walking_body_core_red.png"
-dest_files=["res://.godot/imported/walking_body_core_red.png-edbd66693d81af90880673bf6a966be7.ctex"]
+source_file="res://assets/art/units/archer/field_poses/idle.png"
+dest_files=["res://.godot/imported/idle.png-da94dee6dac6f7741734247d9002b05f.ctex"]
 
 [params]
 

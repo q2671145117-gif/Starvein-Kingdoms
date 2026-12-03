@@ -38,6 +38,9 @@ static func artwork_for(profile: Profile, action: StringName, force_vector := fa
 ## anchor and team transform as the body. A missing rig uses the profile anchor.
 static func weapon_point(profile: Profile, elapsed: float, progress: float, hit: float, end: float,
 		local_target := Vector2.INF) -> Vector2:
+	var attack := profile.painted_actions.get(&"attack") as Profile.RegisteredPoseSheet
+	if attack and attack.release_uvs.size() == attack.frame_count:
+		return attack.release_point(attack.frame_for(&"attack", elapsed, progress, hit, end))
 	var motion := profile.active_motion()
 	if motion:
 		if local_target.is_finite() and motion.has_method(&"weapon_point_aimed"):
@@ -122,6 +125,9 @@ static func frame_for(profile: Profile, action: StringName, elapsed: float, prog
 	if clip:
 		return clip.frame_index(elapsed, progress, hit_ratio, end_ratio, action == &"attack")
 	if not force_vector and profile.standee_for(0):
+		var sheet := profile.painted_actions.get(action) as Profile.RegisteredPoseSheet
+		if sheet:
+			return sheet.frame_for(action, elapsed, progress, hit_ratio, end_ratio)
 		var motion := profile.active_motion()
 		if motion and motion.has_method(&"frame_for"):
 			return motion.frame_for(action, elapsed, progress, hit_ratio, end_ratio, 0.0)
@@ -181,6 +187,10 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			rect = profile.standee_rect()
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
+			var sheet := profile.painted_actions.get(action) as Profile.RegisteredPoseSheet
+			if sheet:
+				sheet.draw_frame(canvas, side, sheet.frame_for(action, elapsed, progress, hit_ratio, end_ratio), tint)
+				return true
 			var motion := profile.active_motion()
 			if action == &"attack" and local_target.is_finite() and motion:
 				if motion.has_method(&"draw_aimed_striding_actor"):

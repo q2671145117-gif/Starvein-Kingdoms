@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cunyc5aqg1s1w"
-path="res://.godot/imported/walking_body_core.png-11313389fdade61e8e06c5b212e9114a.ctex"
+uid="uid://dn8cx5phi50of"
+path="res://.godot/imported/hit_red.png-9821e3adfc177e89b91c031b110da1d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/units/archer/animation/walking_body_core.png"
-dest_files=["res://.godot/imported/walking_body_core.png-11313389fdade61e8e06c5b212e9114a.ctex"]
+source_file="res://assets/art/units/archer/field_poses/hit_red.png"
+dest_files=["res://.godot/imported/hit_red.png-9821e3adfc177e89b91c031b110da1d6.ctex"]
 
 [params]
 
