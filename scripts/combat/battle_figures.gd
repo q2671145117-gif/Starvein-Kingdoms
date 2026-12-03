@@ -72,6 +72,7 @@ class ActorState:
 	var last_position := Vector2.ZERO
 	var gait_distance := 0.0
 	var gait_cycles := 0.0
+	var wheel_travel := 0.0
 	var last_step_at := -INF
 	var walking_facing := 1
 	var turn_travel := 0.0
@@ -196,6 +197,9 @@ func advance_visuals(delta: float) -> void:
 							state.turn_travel = 0.0
 				elif velocity.x * unit.facing < 0:
 					cycle_step = -cycle_step
+				if unit.stats.id == &"catapult":
+					# Keep the spoke orientation when motion gives way to a shot.
+					state.wheel_travel += cycle_step * state.gait_distance
 				state.gait_cycles = fposmod(state.gait_cycles + cycle_step, 1.0)
 			state.last_position = unit.position
 		if not state.pending_skills.is_empty() and Animator.action_for(unit) != &"attack" and _clock >= state.skill_until:
@@ -591,7 +595,10 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 		&"piercing", &"siege":
 			var timing := unit.stats.attack_timing
 			var anchor := profile.weapon_anchor
-			if timing and (unit.stats.piercing_targets > 0 or unit.stats.siege_charge_cooldown > 0):
+			var motion := profile.active_motion()
+			if skill == &"piercing" and motion and motion.has_method(&"piercing_point"):
+				anchor = motion.piercing_point(profile)
+			elif timing and (unit.stats.piercing_targets > 0 or unit.stats.siege_charge_cooldown > 0):
 				anchor = Animator.weapon_point(profile, 0, timing.hit_ratio, timing.hit_ratio, timing.follow_through_end_ratio)
 			start = body * anchor
 			end = _target_contact(target, 1 - unit.side)
@@ -872,8 +879,13 @@ func _draw_unit(unit: Unit) -> void:
 	var body := battle_body_transform(profile, body_foot + _recoil_offset(unit, state), facing, zoom, state.action, elapsed, state.skill)
 	draw_set_transform_matrix(body)
 	var stride := state.gait_cycles if timing and timing.move_during_swing and state.gait_distance > 0 else swing * 3.5
+	var body_motion := profile.active_motion()
+	if unit.stats.id == &"catapult":
+		stride = state.wheel_travel
 	var local_aim := Vector2.INF
-	if state.action == &"attack" and profile.pilot_motion and profile.pilot_motion.has_method(&"draw_aimed_actor"):
+	if state.action == &"attack" and body_motion and (body_motion.has_method(&"draw_aimed_actor") or body_motion.has_method(&"draw_aimed_striding_actor")):
+		if body_motion.has_method(&"draw_aimed_striding_actor"):
+			stride = state.gait_cycles
 		if unit.attack_phase == Unit.AttackPhase.FOLLOW_THROUGH and state.aimed_sequence == unit.attack_sequence:
 			local_aim = state.release_aim
 		elif unit.attack_phase == Unit.AttackPhase.WINDUP:
@@ -924,14 +936,13 @@ func _draw_unit(unit: Unit) -> void:
 		var hit_center := center + Vector2(-10, -6)
 		_draw_spark(self, hit_center, 3.0 + 9.0 * unit.hurt_flash, Color(SPARK, unit.hurt_flash))
 	if unit.attack_phase == Unit.AttackPhase.WINDUP and profile.pilot_motion and profile.pilot_motion.has_method(&"draw_approach"):
-		var motion := profile.active_motion()
 		var destination := _windup_destination(unit)
-		if motion and destination.is_finite():
+		if body_motion and destination.is_finite():
 			var grip := Animator.weapon_point(profile, elapsed, unit.attack_progress(), hit, end, local_aim)
-			if motion.has_method(&"shot_origin"):
-				grip = motion.shot_origin(profile)
+			if body_motion.has_method(&"shot_origin"):
+				grip = body_motion.shot_origin(profile)
 			draw_set_transform(Vector2.ZERO)
-			motion.draw_approach(self, attachment * grip, destination, unit.attack_progress() / hit, _accent_quality())
+			body_motion.draw_approach(self, attachment * grip, destination, unit.attack_progress() / hit, _accent_quality())
 	draw_set_transform(foot)
 	var ratio := clampf(float(unit.hp) / float(_model.unit_types[unit.kind].max_hp), 0.0, 1.0)
 	var bar := health_bar_rect(profile, unit.side, unit.stats.is_hero(), bob, y_scale, zoom)

@@ -182,9 +182,14 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
 			var motion := profile.active_motion()
-			if action == &"attack" and local_target.is_finite() and motion and motion.has_method(&"draw_aimed_actor"):
-				if motion.draw_aimed_actor(canvas, profile, side, elapsed, progress, hit_ratio, end_ratio, tint, local_target):
-					return true
+			if action == &"attack" and local_target.is_finite() and motion:
+				if motion.has_method(&"draw_aimed_striding_actor"):
+					if motion.draw_aimed_striding_actor(canvas, profile, side, elapsed, progress,
+							hit_ratio, end_ratio, stride, tint, local_target):
+						return true
+				elif motion.has_method(&"draw_aimed_actor"):
+					if motion.draw_aimed_actor(canvas, profile, side, elapsed, progress, hit_ratio, end_ratio, tint, local_target):
+						return true
 			if motion and not skill.is_empty() and action == skill_action(skill) and motion.has_method(&"draw_named_actor"):
 				if motion.draw_named_actor(canvas, profile, side, skill, elapsed, tint):
 					return true
