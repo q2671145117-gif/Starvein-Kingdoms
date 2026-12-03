@@ -2,6 +2,7 @@ extends RefCounted
 
 const Motion := preload("res://scripts/visuals/knight_age/guard_motion.gd")
 const Rig := preload("res://resources/visuals/knight_age/guard_captain.tres")
+const Crescent := preload("res://assets/art/vfx/knight_guard/captain_crescent.png")
 
 
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, finish: float, _stride := 0.0) -> int:
@@ -13,9 +14,28 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 	return Motion.render(canvas, Rig, profile, side, action, elapsed, progress, hit, finish, tint)
 
 
+static func weapon_point(profile: Resource, _action: StringName, _elapsed: float, progress: float,
+		hit: float, finish: float) -> Vector2:
+	return Motion.weapon_point(Rig,profile,progress,hit,finish)
+
+
 static func draw_impact(canvas: CanvasItem, start: Vector2, end: Vector2, age: float,
 		duration: float, _radius: float, _depth_scale := 1.0, quality := 1) -> void:
-	Motion.impact(Rig, canvas, start, end, age, duration, quality)
+	draw_facing_impact(canvas,start,end,age,duration,_radius,_depth_scale,quality,signf(end.x-start.x))
+
+
+static func draw_facing_impact(canvas: CanvasItem, _start: Vector2, end: Vector2, age: float,
+		duration: float, _radius: float, _depth_scale: float, quality: int, facing: float) -> void:
+	if age < 0.0 or duration <= 0.0 or age >= duration:
+		return
+	var progress := age / duration
+	var frame := mini(5,floori(progress*6.0))
+	var width := 60.0 if quality > 0 else 49.0
+	var forward := -1.0 if facing < 0 else 1.0
+	canvas.draw_set_transform(end, forward * 0.55, Vector2(forward,1.0))
+	canvas.draw_texture_rect_region(Crescent, Rect2(Vector2(-0.55,-0.52)*width,Vector2.ONE*width),
+			Rect2(frame*128,0,128,128),Color.WHITE)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 ## A passive royal standard, sampled only on another living ally within the
 ## authoritative aura radius. Gold paint is isolated from the original tabard.

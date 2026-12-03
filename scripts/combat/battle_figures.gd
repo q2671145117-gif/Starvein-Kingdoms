@@ -46,6 +46,7 @@ class VisualEffect:
 	var motion: Script
 	var skill_key: StringName
 	var charged_contact := false
+	var contact_facing := 1.0
 
 	func _init(which: int, team: int, origin: Vector2, target: Vector2, seconds: float) -> void:
 		type = which
@@ -523,6 +524,7 @@ func _on_attacked(side: int, kind: int, origin: Vector2, target: Vector2) -> voi
 	if type == Effect.WIND_BREATH:
 		effect.breath_unit = source
 	effect.motion = motion
+	effect.contact_facing = signf(body.x.x)
 	# A successful charge has just consumed its stored distance and started its
 	# own cooldown before the model emits attacked. A later ordinary thrust has not.
 	effect.charged_contact = (source != null and stats.charge_cooldown > 0.0
@@ -1060,6 +1062,10 @@ func _draw_effect(effect: VisualEffect) -> void:
 		return
 	if effect.charged_contact and effect.motion and effect.motion.has_method(&"draw_charged_impact"):
 		effect.motion.draw_charged_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())
+		return
+	if effect.type == Effect.BASH and effect.motion and effect.motion.has_method(&"draw_facing_impact"):
+		effect.motion.draw_facing_impact(self, effect.start, effect.end, effect.age, effect.duration,
+				effect.radius, effect.ground_depth_scale, _accent_quality(), effect.contact_facing)
 		return
 	if effect.type != Effect.HEAL and effect.motion and effect.motion.has_method(&"draw_impact"):
 		effect.motion.draw_impact(self, effect.start, effect.end, effect.age, effect.duration, effect.radius, effect.ground_depth_scale, _accent_quality())

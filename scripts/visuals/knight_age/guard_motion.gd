@@ -29,9 +29,25 @@ static func frame_for(action: StringName, elapsed: float, progress: float, hit: 
 	return floori(fposmod(elapsed / 2.8, 1.0) * LOOP_SAMPLES)
 
 
+## Shape-preserving Hermite tangents carry the sweep through the intermediate
+## poses. A reversal (or a held lift) really does come to rest at its apex.
+static func _slope(before: Vector4, after: Vector4) -> Vector4:
+	var result := Vector4.ZERO
+	for axis in 4:
+		if before[axis] * after[axis] > 0:
+			result[axis] = 2.0 * before[axis] * after[axis] / (before[axis] + after[axis])
+	return result
+
+
 static func _sample(keys: Array[Vector4], p: float) -> Vector4:
 	var i := clampi(floori(p), 0, keys.size() - 1)
-	return keys[i].lerp(keys[mini(i + 1, keys.size() - 1)], smoothstep(0, 1, p - i))
+	if i + 1 >= keys.size():
+		return keys[i]
+	var t := p - i
+	var delta := keys[i + 1] - keys[i]
+	var entry := Vector4.ZERO if i == 0 else _slope(keys[i] - keys[i-1], delta)
+	var exit := Vector4.ZERO if i + 2 >= keys.size() else _slope(delta, keys[i+2] - keys[i+1])
+	return keys[i].lerp(keys[i + 1], t*t*(3.0-2.0*t)) + entry*t*(1.0-t)*(1.0-t) + exit*t*t*(t-1.0)
 
 
 static func _at(at: Vector2, degrees: float) -> Transform2D:
@@ -54,6 +70,31 @@ static func _sole(rig: Rig, phase: float) -> Vector3:
 			-rig.boot_lift * sin(PI * swing), -5.0 * sin(TAU * swing))
 
 
+## Align a rigid painted limb about its upper joint. The footwear remains at the
+## planted location; the two leg joints fold toward the toe as the pelvis loads.
+static func _align(start: Vector2, end: Vector2, target: Vector2, direction: Vector2) -> Transform2D:
+	var turn := Transform2D((end - start).angle_to(direction), Vector2.ZERO)
+	turn.origin = target - turn * start
+	return turn
+
+
+static func _knee_chain(joints: PackedVector2Array, body: Transform2D, boot: Transform2D,
+		engage: float) -> Array[Transform2D]:
+	var hip := body * joints[0]
+	var ankle := boot * joints[2]
+	var line := hip.direction_to(ankle)
+	var distance := maxf(hip.distance_to(ankle), 0.001)
+	var thigh := joints[0].distance_to(joints[1])
+	var shin := joints[1].distance_to(joints[2])
+	var reach := clampf(distance, absf(thigh-shin)+0.01, thigh+shin-0.01)
+	var along := (thigh*thigh - shin*shin + reach*reach)/(2.0*reach)
+	var lift := sqrt(maxf(0, thigh*thigh-along*along))
+	var knee := hip + line*along + Vector2(line.y,-line.x)*lift
+	# At rest the joints use the exact original drawing, including its stylised stance.
+	knee = (body*joints[1]).lerp(knee,engage)
+	return [_align(joints[0],joints[1],hip,knee-hip), _align(joints[1],joints[2],knee,ankle-knee)]
+
+
 static func _bones(rig: Rig, action: StringName, p: float) -> Array[Transform2D]:
 	var knight := rig.id == &"knight"
 	var arms := Vector4.ZERO
@@ -68,18 +109,21 @@ static func _bones(rig: Rig, action: StringName, p: float) -> Array[Transform2D]
 			weight = _sample(rig.weight_poses, p)
 			head = -weight.z * 0.46
 			cloth = -0.55 * weight.z + 1.2 * sin(PI * p / 7)
+			# Both soles stay down while the rear heel pivots on the finish.
+			rear.z = (-5.5 if knight else -7.5) * smoothstep(2.8,4.0,p) * (1.0-smoothstep(5.0,6.8,p))
 		&"walk":
 			var wave := sin(TAU * p)
 			rear = _sole(rig, p)
 			fore = _sole(rig, p + 0.5)
-			var step_pulse := cos(2 * TAU * p)
+			var step_pulse := cos(2 * TAU * p - 0.75)
+			var roll := sin(2 * TAU * p - 0.28)
 			if knight:
-				weight = Vector4(1.8 * wave, 4 + 2 * step_pulse, 1.1 - 0.7 * wave, 2 + wave)
-				arms = Vector4(2 * wave, 2 * wave, 3 * wave, -1.6 + 1.2 * wave)
+				weight = Vector4(6 * wave, 8 + 6 * step_pulse, 2.6 - 2.3 * wave + 0.8 * roll, 8 + 3 * wave)
+				arms = Vector4(6.3 * wave, 3 * wave, -4.8 * wave, -3.0 + 3.2 * wave)
 				cloth = -2.0 * sin(TAU * p - 0.8)
 			else:
-				weight = Vector4(2 * wave, 2.0 + 2.4 * step_pulse, 0.8 * wave, -1.8 * wave)
-				arms = Vector4(3 * wave, 2 * wave, -5 * wave, 1.8 * wave)
+				weight = Vector4(5.5 * wave, 5.8 + 4.3 * step_pulse, 1.7 * wave - 0.9 * roll, -3.8 * wave)
+				arms = Vector4(6.2 * wave, 3.4 * wave, -5.2 * wave, 2.2 * wave)
 				cloth = -3.4 * sin(TAU * p - 0.35)
 			head = -weight.z * 0.7
 		&"hit":
@@ -107,10 +151,27 @@ static func _bones(rig: Rig, action: StringName, p: float) -> Array[Transform2D]
 	var shield := torso * _move(Vector2(weight.w, -0.35 * weight.w)) * _at(rig.shield_grip, arms.w)
 	var back_sole := Vector2(147, 485) if knight else Vector2(185, 464)
 	var front_sole := Vector2(352, 485) if knight else Vector2(333, 464)
+	var rear_boot := _move(Vector2(rear.x, rear.y)) * _at(back_sole, rear.z)
+	var front_boot := _move(Vector2(fore.x, fore.y)) * _at(front_sole, fore.z)
+	var engage := 1.0 if action == &"walk" else clampf(absf(weight.y)/10.0,0.0,1.0)
+	var rear_joints := _knee_chain(rig.rear_leg,torso,rear_boot,engage)
+	var front_joints := _knee_chain(rig.front_leg,torso,front_boot,engage)
 	return [torso, torso * _at(rig.neck, head), upper, lower, hand, shield,
 			torso * _at(rig.shoulder, cloth),
-			_move(Vector2(rear.x, rear.y)) * _at(back_sole, rear.z),
-			_move(Vector2(fore.x, fore.y)) * _at(front_sole, fore.z)]
+			rear_boot, front_boot, rear_joints[0], rear_joints[1], front_joints[0], front_joints[1]]
+
+
+## One atlas and one draw. Faction shields occupy an unused area of the weapon
+## panel; a clockwise packed shield is counter-rotated only by its UV coordinates.
+static func _equipment_quad(rest: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array,
+		bounds: Rect2, packed: Vector2, sheet: Vector2, turned: bool) -> void:
+	var first := rest.size()
+	for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
+		var at: Vector2 = corner * bounds.size
+		rest.append(bounds.position + at)
+		var texel := Vector2(bounds.size.y-at.y,at.x) if turned else at
+		uv.append((packed + texel)/sheet)
+	indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
 
 
 static func _topology(rig: Rig) -> Dictionary:
@@ -120,6 +181,7 @@ static func _topology(rig: Rig) -> Dictionary:
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var body_weights := PackedVector4Array()
+	var joint_weights := PackedVector4Array()
 	var kit_weights := PackedVector4Array()
 	var size := Vector2(rig.image_size)
 	var sheet := Vector2(size.x * 2 + 16, size.y)
@@ -133,23 +195,26 @@ static func _topology(rig: Rig) -> Dictionary:
 				var i := rest.size() - 1
 				indices.append_array(PackedInt32Array([i-COLUMNS-1,i-COLUMNS,i, i-COLUMNS-1,i,i-1]))
 			var neck_weight := 1.0 - smoothstep(rig.neck.y - 16.0, rig.neck.y + 28.0, p.y)
-			var leg := smoothstep(rig.hip.y + 29, size.y - 58, p.y)
+			var leg := smoothstep(rig.hip.y + 4, rig.hip.y + 56, p.y)
 			var right_leg := smoothstep(rig.hip.x - 36, rig.hip.x + 16, p.x)
 			var distance := p.distance_to(Geometry2D.get_closest_point_to_segment(p, rig.shoulder, rig.wrist))
 			var arm := (1.0 - smoothstep(25, 51, distance)) * smoothstep(rig.shoulder.y-26, rig.shoulder.y+16, p.y)
 			var forearm := smoothstep(rig.elbow.y-13,rig.elbow.y+12,p.y)
-			var shield_edge := (327.0 + maxf(0,p.y - 307) * 0.54) if knight else (326.0 + maxf(0,p.y-279) * 0.55)
-			var shield_top := 139.0 if knight else 173.0
-			var shield := smoothstep(shield_edge - 21, shield_edge+2, p.x) * smoothstep(shield_top - 8,shield_top+24,p.y)
 			var cape := (1.0-smoothstep(94,156,p.x)) * smoothstep(rig.shoulder.y-12,rig.shoulder.y+85,p.y) * (1.0-smoothstep(425,458,p.y))
 			body_weights.append(Vector4(neck_weight,leg,right_leg,cape))
-			kit_weights.append(Vector4(arm,forearm,shield,0))
-	var first := rest.size()
-	for p: Vector2 in [Vector2.ZERO, Vector2(size.x,0),size, Vector2(0,size.y)]:
-		rest.append(p)
-		uv.append((p + Vector2(size.x + 16, 0)) / sheet)
-	indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
-	var t := {"rest":rest,"uv":uv,"indices":indices,"body":body_weights,"gear":kit_weights,"blade":first}
+			kit_weights.append(Vector4(arm,forearm,0,0))
+			joint_weights.append(Vector4(
+					smoothstep(rig.rear_leg[1].y-17,rig.rear_leg[1].y+12,p.y),
+					smoothstep(rig.rear_leg[2].y-15,rig.rear_leg[2].y+5,p.y),
+					smoothstep(rig.front_leg[1].y-16,rig.front_leg[1].y+13,p.y),
+					smoothstep(rig.front_leg[2].y-17,rig.front_leg[2].y+4,p.y)))
+	var shield_begin := rest.size()
+	var panel := Vector2(size.x + 16,0)
+	_equipment_quad(rest,uv,indices,rig.shield_rect,panel+rig.shield_slot,sheet,rig.shield_turned)
+	var blade_begin := rest.size()
+	_equipment_quad(rest,uv,indices,rig.sword_rect,panel+rig.sword_rect.position,sheet,false)
+	var t := {"rest":rest,"uv":uv,"indices":indices,"body":body_weights,"gear":kit_weights,
+			"joints":joint_weights,"shield":shield_begin,"blade":blade_begin}
 	_topologies[rig.id] = t
 	return t
 
@@ -173,19 +238,25 @@ static func _mesh(rig: Rig, action: StringName, f: int) -> ArrayMesh:
 	dst.resize(rest.size())
 	var body: PackedVector4Array = data.body
 	var kit: PackedVector4Array = data.gear
-	for i in int(data.blade):
+	var joints: PackedVector4Array = data.joints
+	for i in int(data.shield):
 		var p := rest[i]
 		var w := body[i]
 		var k := kit[i]
 		var v := (bones[0] * p).lerp(bones[1] * p, w.x)
 		if w.y > 0:
-			var legs := (bones[7] * p).lerp(bones[8] * p, w.z)
+			var j := joints[i]
+			var rear := (bones[9]*p).lerp(bones[10]*p,j.x).lerp(bones[7]*p,j.y)
+			var fore := (bones[11]*p).lerp(bones[12]*p,j.z).lerp(bones[8]*p,j.w)
+			var legs := rear.lerp(fore,w.z)
 			v = v.lerp(legs,w.y)
 		if w.w > 0:
 			v = v.lerp(bones[6] * p,w.w)
 		if k.x > 0:
 			v = v.lerp((bones[2] * p).lerp(bones[3] * p,k.y),k.x)
-		dst[i] = v.lerp(bones[5] * p,k.z)
+		dst[i] = v
+	for i in range(int(data.shield),int(data.blade)):
+		dst[i] = bones[5] * rest[i]
 	for i in range(int(data.blade), rest.size()):
 		dst[i] = bones[4] * rest[i]
 	var surface := []
@@ -215,20 +286,23 @@ static func render(canvas: CanvasItem, rig: Rig, profile: Resource, side: int, a
 	return true
 
 
-static func impact(rig: Rig, canvas: CanvasItem, start: Vector2, end: Vector2, age: float,
-		span: float, quality: int) -> void:
+static func weapon_point(rig: Rig, profile: Resource, progress: float, hit: float, finish: float) -> Vector2:
+	var tick := floori(attack_key(progress,hit,finish)*6.0 + 0.000001)
+	var hand := _bones(rig,&"attack",tick/6.0)[4]
+	var rect: Rect2 = profile.standee_rect()
+	return rect.position + (hand*rig.blade_tip)*(rect.size.y/rig.image_size.y)
+
+
+static func shield_impact(rig: Rig, canvas: CanvasItem, end: Vector2, age: float,
+		span: float, facing: float) -> void:
 	if age < 0 or age >= span or not rig.contact:
 		return
-	var t := age / span
-	var knight := rig.id == &"knight"
-	var sign_x := 1.0 if end.x >= start.x else -1.0
-	var length := (25.0 if knight else 36.0) * (0.75 + 0.25 * sin(PI * t))
-	var glint_size := rig.contact.get_size() * (length/rig.contact.get_width())
-	var ink := Color("#b8e5ff") if knight else Color("#ffe8a7")
-	ink.a = 1.0 - smoothstep(0.20,1.0,t)
-	canvas.draw_set_transform(end, (-0.45 if knight else 0.66) * sign_x, Vector2(sign_x,1.0))
-	canvas.draw_texture_rect(rig.contact, Rect2(-glint_size * Vector2(0.25,0.72),glint_size), false, ink)
-	if not knight and quality > 0:
-		var reflected := glint_size * 0.56
-		canvas.draw_texture_rect(rig.contact, Rect2(Vector2(5,-3)-reflected * Vector2(0.27,0.68),reflected),false,Color(1,0.9,0.72,ink.a*0.62))
+	var progress := age / span
+	var forward := -1.0 if facing < 0.0 else 1.0
+	var length := 25.0 * (0.75 + 0.25 * sin(PI * progress))
+	var size := rig.contact.get_size() * (length/rig.contact.get_width())
+	var ink := Color("#b8e5ff")
+	ink.a = 1.0-smoothstep(0.20,1.0,progress)
+	canvas.draw_set_transform(end, -0.45*forward, Vector2(forward,1.0))
+	canvas.draw_texture_rect(rig.contact,Rect2(-size*Vector2(0.25,0.72),size),false,ink)
 	canvas.draw_set_transform(Vector2.ZERO)
