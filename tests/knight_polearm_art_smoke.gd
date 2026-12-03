@@ -18,6 +18,13 @@ func _run() -> void:
 		var release_step := ceili(hit / dt)
 		_check(profile.active_motion() == skin and skin.has_method(&"weapon_point"), "%s publishes the registered painter and current spear tip" % id)
 		_check(skin.frame_for(&"attack",0,(release_step-1)*dt,hit,0.48) < Shared.CONTACT and skin.frame_for(&"attack",0,release_step*dt,hit,0.48) == Shared.CONTACT, "%s samples thrust contact on simulation step %d" % [id,release_step])
+		if id == &"spearman":
+			var stroke = profile.painted_actions[&"attack"]
+			var safe := Rect2(Vector2(0.005, 0.005), Vector2(0.99, 0.99))
+			for index in stroke.frame_count:
+				_check(safe.has_point(stroke.release_uvs[index]), "full spear tip remains inside its cell throughout the thrust")
+			_check(Profiles.weapon_point(profile, 0, hit, hit, 0.48).is_equal_approx(stroke.release_point(stroke.contact_frame)),
+					"real contact samples the newly painted forward pike tip")
 		var rest: Transform2D = Shared.weapon_pose(rig,&"attack",0)
 		var contact: Transform2D = Shared.weapon_pose(rig,&"attack",Shared.CONTACT)
 		_check(rest.is_equal_approx(Transform2D.IDENTITY) and Shared.weapon_pose(rig,&"attack",Shared.RECOVER).is_equal_approx(rest), "%s recovers the rest grip" % id)

@@ -59,10 +59,38 @@ func _test_guard(profile: Resource, stats: Resource) -> void:
 	_check((raised[4]*rig.blade_tip).distance_to(contact[4]*rig.blade_tip)>80, "the sword sweeps independently from the torso")
 	var shape := Guard._mesh(rig,&"attack",24)
 	_check(shape == Guard._mesh(rig,&"attack",24) and shape!=Guard._mesh(rig,&"attack",11), "both sides reuse the same posed UV mesh")
-	var px_to_world: float = ViewScale.troop_scale(stats)*profile.standee_rect().size.y/rig.image_size.y
-	_check(absf(4.0*rig.planted_span*px_to_world-profile.gait_cycle_distance)<0.01, "support-phase sole moves backward by exactly the voluntary forward travel")
-	var before := Guard._sole(rig,0.0)
-	var planted := Guard._sole(rig,0.45)
-	var lifted := Guard._sole(rig,0.75)
-	_check(is_zero_approx(before.y) and is_zero_approx(planted.y) and lifted.y < -12.0, "stance and swing have distinct ground contacts")
+	var atlas: Texture2D
+	var cells: Vector2i
+	var anchor_y: float
+	var columns: int
+	if profile.painted_actions.has(&"walk"):
+		var walk = profile.painted_actions[&"walk"]
+		atlas = walk.texture
+		cells = Vector2i(walk.cell_size())
+		anchor_y = walk.foot_uv.y * cells.y
+		columns = walk.columns
+	else:
+		atlas = motion.WALK_ATLASES[0]
+		cells = Vector2i(motion.WALK_CELL)
+		anchor_y = motion.WALK_ANCHOR.y
+		columns = 8
+	var sheet := atlas.get_image()
+	var contacts := PackedFloat32Array()
+	for i in 8:
+		var cell := sheet.get_region(Rect2i(Vector2i(i % columns, floori(float(i) / columns)) * cells, cells))
+		var bottom := -1
+		var sum_x := 0.0
+		var samples := 0
+		for y in range(roundi(anchor_y) - 2, roundi(anchor_y) + 2):
+			for x in cells.x:
+				if cell.get_pixel(x, y).a8 > 145:
+					bottom = y
+					sum_x += x
+					samples += 1
+		_check(absi(bottom - roundi(anchor_y)) <= 1, "painted support rests on the battle ground plane at phase %d" % i)
+		contacts.append(sum_x / maxi(1, samples))
+	var spread := contacts.duplicate()
+	spread.sort()
+	_check(spread[-1] - spread[0] > 18.0 and profile.gait_cycle_distance > 0.0,
+			"painted support alternates along a distance-driven stride")
 	print("%s sword-tip preview envelope %s" % [stats.id,extent])

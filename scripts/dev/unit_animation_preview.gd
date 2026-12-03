@@ -78,12 +78,14 @@ func _select_unit(index: int) -> void:
 	if profile.active_motion():
 		_original_painting = profile.duplicate() as Animator.Profile
 		_original_painting.pilot_motion = null
+		_original_painting.painted_actions = {}
 		_original_painting.clips = []
 		_original_painting.clip_paths = {}
 	%Source.set_item_disabled(3, _original_painting == null)
 	if not profile.standee_preferred_actions.is_empty() and not profile.backup_standee_texture_path.is_empty():
 		_legacy_appearance = profile.duplicate() as Animator.Profile
 		_legacy_appearance.pilot_motion = null
+		_legacy_appearance.painted_actions = {}
 		_legacy_appearance.standee_texture = null
 		_legacy_appearance.standee_texture_path = ""
 	%Impact.text = "查看发射点" if stats.sword_speed > 0 else "查看命中点"
@@ -230,9 +232,11 @@ func _refresh() -> void:
 	var source := "矢量绘制"
 	if Animator.artwork_for(profile, displayed_action, force_vector, skill):
 		source = "旧版素材" if %Source.selected == 2 else "正式素材"
+	elif not force_vector and profile.painted_actions.has(displayed_action):
+		source = "整姿画稿"
 	elif not force_vector and profile.standee_for(side):
 		source = "原画动作" if profile.active_motion() else "静态原图"
-	var frame := Animator.frame_for(profile, displayed_action, elapsed, progress, hit, end, force_vector, skill)
+	var frame := Animator.frame_for(profile, displayed_action, canvas.elapsed, progress, hit, end, force_vector, skill)
 	var action_label: String = %Action.get_item_text(%Action.selected)
 	var readout := "%s  ·  %s  ·  第 %d 帧  ·  %.0f%%" % [source, action_label, floori(frame) + 1, progress * 100.0]
 	if source == "原画动作" and (displayed_action != &"attack" or not profile.pilot_motion.has_method(&"frame_for")):

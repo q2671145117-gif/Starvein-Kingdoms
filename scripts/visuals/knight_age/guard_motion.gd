@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const STEEL := preload("res://assets/art/vfx/knight_contact/steel.png")
 ## The shield, face, glove and entire sword have rigid transformations. The plated
 ## sleeve, cuirass, hips, boots and trailing cloth use a continuous painted skin.
 ## Ready poses / UV topology are shared by all characters of the same type.
@@ -309,6 +312,9 @@ static func shield_impact(rig: Rig, canvas: CanvasItem, end: Vector2, age: float
 		return
 	var progress := age / span
 	var forward := -1.0 if facing < 0.0 else 1.0
+	if rig.id == &"knight":
+		Contact.draw(canvas, STEEL, end, Vector2(forward, -0.18), 57.0, progress)
+		return
 	var length := 25.0 * (0.75 + 0.25 * sin(PI * progress))
 	var size := rig.contact.get_size() * (length/rig.contact.get_width())
 	var ink := Color("#b8e5ff")

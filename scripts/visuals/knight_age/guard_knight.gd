@@ -11,7 +11,7 @@ const WALK_ATLASES: Array[Texture2D] = [
 ]
 # Normalized travel within one cycle. Heel contact is brief, while the plates
 # carrying the weight and the two passing poses stay readable at match scale.
-const WALK_EXPOSURE_ENDS := [0.095, 0.215, 0.36, 0.49, 0.585, 0.71, 0.89, 1.0]
+const WALK_EXPOSURE_ENDS := [0.105, 0.24, 0.365, 0.50, 0.605, 0.74, 0.865, 1.0]
 
 
 static func walk_frame(travel_phase: float) -> int:

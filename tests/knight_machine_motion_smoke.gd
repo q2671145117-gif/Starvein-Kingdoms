@@ -26,13 +26,18 @@ func _run() -> void:
 		var stock := Bow._stock(Bow._pose(Vector2i(1,22)))
 		_check(is_equal_approx(stock.determinant(),1.0), "whole stock and broadhead stay rigid")
 	_check(Bow._mesh(Vector2i(1,18))==Bow._mesh(Vector2i(1,18)), "shared registered meshes are reused after sampling")
-	var cycle_a := Bow._mesh(Vector2i(2,4)).surface_get_arrays(0)
-	var cycle_b := Bow._mesh(Vector2i(2,28)).surface_get_arrays(0)
-	var av = cycle_a[Mesh.ARRAY_VERTEX]
-	var bv = cycle_b[Mesh.ARRAY_VERTEX]
-	var rear := 33*33+3
-	var near_foot := 33*33+16
-	_check((av[rear].x - bv[rear].x) * (av[near_foot].x-bv[near_foot].x)<-120.0,"heavy dwarf alternates opposite feet beneath the held bow")
+	var walk = BowProfile.painted_actions[&"walk"]
+	_check(walk == BowProfile.painted_actions[&"charge"] and walk.frame_count == 8,
+			"the dwarf travels on his eight full-body drawings")
+	for team_atlas: Texture2D in [walk.texture, walk.red_texture]:
+		var sheet := team_atlas.get_image()
+		var cell := Vector2i(walk.cell_size())
+		var foot := roundi(walk.foot_uv.y * cell.y)
+		var forward := _support_center(sheet, cell, 0, foot)
+		var transfer := _support_center(sheet, cell, 2, foot)
+		var rear := _support_center(sheet, cell, 7, foot)
+		_check(forward > transfer + 32.0 and transfer > rear + 22.0,
+				"real painted soles travel back along the ground throughout the step")
 	var axle: Vector2 = Sling.Art.joints[&"axle"]
 	var stone: Vector2 = Sling.Art.joints[&"stone"]
 	for angle: float in [-12.0,0.0,23.0,52.0]:
@@ -76,3 +81,15 @@ func _attack(kind: int, motion: Script, tick: int, damage: float, side: int) -> 
 	model.step(DT)
 	_check(victim.hp==victim.stats.max_hp-damage and motion.frame_for(&"attack",0,actor.attack_progress(),timing.hit_ratio,timing.follow_through_end_ratio)==motion.CONTACT,
 			"team %s %s step %s puts this real target and the rig on the same hit" % [side,actor.stats.id,tick])
+
+
+func _support_center(atlas: Image, cell: Vector2i, frame: int, foot: int) -> float:
+	var origin := Vector2i((frame % 4) * cell.x, floori(frame / 4.0) * cell.y)
+	var sum_x := 0.0
+	var samples := 0
+	for y in range(foot - 2, foot + 1):
+		for x in cell.x:
+			if atlas.get_pixelv(origin + Vector2i(x, y)).a8 > 145:
+				sum_x += x
+				samples += 1
+	return sum_x / maxi(1, samples)

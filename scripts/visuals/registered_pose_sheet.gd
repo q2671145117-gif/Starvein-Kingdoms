@@ -1,6 +1,8 @@
 extends Resource
 ## Full-body drawings registered to the same point on every cell.
 ## The battle owns the stride, facing, contact time and recovery time.
+const Timing := preload("res://scripts/combat/attack_timing.gd")
+
 @export var texture: Texture2D
 @export var red_texture: Texture2D
 @export_range(1, 64) var columns := 4
@@ -18,7 +20,7 @@ extends Resource
 func frame_for(action: StringName, elapsed: float, progress: float, hit: float, end: float) -> int:
 	var last := frame_count - 1
 	if action == &"attack":
-		if progress < hit:
+		if progress + Timing.BOUNDARY_EPSILON < hit:
 			return mini(contact_frame - 1, floori(maxf(progress, 0.0) * contact_frame / maxf(hit, 0.001)))
 		var recovery := clampf((progress - hit) / maxf(end - hit, 0.001), 0.0, 1.0)
 		return mini(last, contact_frame + floori(recovery * (frame_count - contact_frame)))

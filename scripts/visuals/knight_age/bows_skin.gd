@@ -264,7 +264,7 @@ static func muzzle(r: Rig, profile: Resource, action: StringName,elapsed: float,
 	return rect.position + tail * scale + (tail * scale).direction_to(shelf * scale) * r.arrow.get_width() * scale.x
 
 
-static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,quality: int) -> void:
+static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,quality: int, hero_contact: Texture2D = null) -> void:
 	var t := clampf(age / maxf(duration,0.001),0,1)
 	var axis := start.direction_to(end)
 	if axis.is_zero_approx(): axis=Vector2.RIGHT
@@ -278,10 +278,12 @@ static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: f
 	_arrow_stamp(canvas,r.arrow,arrowhead,axis,length,Color(1,1,1,fade))
 	var contact := Color(1,1,1,fade*0.90)
 	var width := lerpf(13 if r.hero else 10, 32 if r.hero else 25, smoothstep(0,0.75,t))
-	if r.hero:
+	if hero_contact:
+		Contact.draw(canvas,hero_contact,end,axis,55.0,t,Vector2(0.5,0.5),55.0,contact)
+	elif r.hero:
 		_arrow_stamp(canvas,r.impact,end+axis*width*0.45,axis,width,contact)
 	else:
-		Contact.draw(canvas, STEEL, end, axis, 30.0, t)
+		Contact.draw(canvas, STEEL, end, axis, 47.0, t)
 	if quality > 0:
 		_arrow_stamp(canvas,r.wake,arrowhead-axis*(length*0.64 + 8*t),axis,
 				lerpf(35,16,t),Color(1,1,1,fade*0.57))

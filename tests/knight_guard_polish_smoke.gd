@@ -64,6 +64,22 @@ func _review(unit:StringName)->void:
 	var finish:float=stats.attack_timing.follow_through_end_ratio
 	var stroke:=Guard._bones(rig,&"attack",4.0)
 	var contact:=rect.position+(stroke[4]*rig.blade_tip)*(rect.size.y/size.y)
+	if profile.painted_actions.has(&"attack"):
+		var painted = profile.painted_actions[&"attack"]
+		var cell: Vector2 = painted.cell_size()
+		var f: int = painted.contact_frame
+		var safe := Rect2(Vector2(0.005, 0.005), Vector2(0.99, 0.99))
+		for tip: Vector2 in painted.release_uvs:
+			_check(safe.has_point(tip), "full sword tip stays inside its frame throughout the cut")
+		var local_tip: Vector2 = painted.release_uvs[f] * cell
+		var image: Image = painted.texture.get_image()
+		var peak_alpha := 0.0
+		var origin := Vector2i(f % painted.columns, floori(float(f) / painted.columns)) * Vector2i(cell)
+		for y in range(-2,3):
+			for x in range(-2,3):
+				peak_alpha = maxf(peak_alpha, image.get_pixelv(origin + Vector2i(local_tip) + Vector2i(x,y)).a)
+		_check(peak_alpha > 0.2, "registered ordinary blade tip lands on actual painted metal")
+		contact = painted.release_point(f)
 	_check(Actor.weapon_point(profile,0.0,hit,hit,finish).distance_to(contact)<0.001,"F5 asks this actual animated blade for its contact point")
 	if unit == &"knight":
 		_painted_walk(painter)
@@ -105,19 +121,14 @@ func _painted_walk(painter: Script) -> void:
 	_check(poses.size() == 8, "every finished shield walk exposure is a distinct full drawing")
 
 
-func _captain_walk(rig: Guard.Rig, profile: Actor.Profile, stats: Resource) -> void:
-	var loading:=Guard._bones(rig,&"walk",0.12)
-	var foot_a:=Guard._bones(rig,&"walk",0.20)
-	var foot_b:=Guard._bones(rig,&"walk",0.30)
-	var shoe:=Vector2(185,464)
-	var world_px:float=Scale.troop_scale(stats)*profile.standee_rect().size.y/rig.image_size.y
-	var point_a:Vector2=foot_a[7]*shoe
-	var point_b:Vector2=foot_b[7]*shoe
-	_check(absf((point_b.x-point_a.x)*world_px+profile.gait_cycle_distance*0.10)<0.01 and absf(point_a.y-point_b.y)<0.01,"plant cancels forward distance without vertical shoe travel")
-	_check(absf(foot_b[10].get_rotation()-foot_a[10].get_rotation())>0.025,"support shin articulates separately from planted outsole")
-	var upper := rig.rear_leg[1]-rig.rear_leg[0]
-	var lower := rig.rear_leg[2]-rig.rear_leg[1]
-	var bent := absf(loading[9].basis_xform(upper).angle_to(loading[10].basis_xform(lower)))
-	var extended := absf(foot_b[9].basis_xform(upper).angle_to(foot_b[10].basis_xform(lower)))
-	_check(bent>deg_to_rad(48) and extended<deg_to_rad(8),"knee flexes to catch the weight and extends as the pelvis passes the planted boot")
-	_check((foot_a[5]*rig.shield_grip).distance_to(foot_b[5]*rig.shield_grip)>1.0,"shield counterbalances torso through the gait")
+func _captain_walk(_rig: Guard.Rig, profile: Actor.Profile, _stats: Resource) -> void:
+	var walk = profile.painted_actions[&"walk"]
+	var feet: Dictionary = {}
+	var cell := Vector2i(walk.cell_size())
+	for i in walk.frame_count:
+		var offset := Vector2i(i % walk.columns, floori(float(i) / walk.columns)) * cell
+		var shoes: Image = walk.texture.get_image().get_region(Rect2i(offset + Vector2i(0, cell.y - 58), Vector2i(cell.x, 46)))
+		feet[shoes.get_data().hex_encode().sha256_text()] = true
+		_check(walk.frame_for(&"walk", (i + 0.5) / 8.0, 0, 0.3, 0.7) == i,
+				"real travel selects the captain's painted step %d" % i)
+	_check(feet.size() == 8, "both of the captain's support halves have individually painted boots")

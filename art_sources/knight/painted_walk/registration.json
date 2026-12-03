@@ -45,16 +45,16 @@
       "stance": "near flat / far passing"
     },
     {
-      "source": "far_swing.webp",
+      "source": "far_transfer.webp",
       "cell": 0,
-      "belt_x": 698,
-      "floor_y": 1119,
-      "scale": 0.197,
+      "belt_x": 290,
+      "floor_y": 513,
+      "scale": 0.4059,
       "registered_offset": [
-        -5,
-        18
+        15,
+        30
       ],
-      "stance": "near toe / far swing"
+      "stance": "near toe / far foot reaching"
     },
     {
       "source": "far_steps.webp",
@@ -81,28 +81,28 @@
       "stance": "far flat"
     },
     {
-      "source": "near_passing.webp",
+      "source": "near_transfer.webp",
       "cell": 0,
-      "belt_x": 693,
-      "floor_y": 1056,
-      "scale": 0.214,
+      "belt_x": 290,
+      "floor_y": 529,
+      "scale": 0.39481,
       "registered_offset": [
-        -15,
-        12
+        19,
+        29
       ],
-      "stance": "far flat / near passing"
+      "stance": "far support / near knee passing"
     },
     {
-      "source": "far_steps.webp",
-      "cell": 3,
-      "belt_x": 1145,
-      "floor_y": 455,
-      "scale": 0.48,
+      "source": "near_reach.webp",
+      "cell": 0,
+      "belt_x": 293,
+      "floor_y": 519,
+      "scale": 0.3972,
       "registered_offset": [
-        -48,
-        20
+        17,
+        32
       ],
-      "stance": "far sole / near swing"
+      "stance": "far toe / near foot reaching"
     }
   ]
 }

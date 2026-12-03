@@ -79,6 +79,10 @@ static func action_duration(action: StringName, profile: Profile = null, force_v
 		var clip := artwork_for(profile, action, force_vector, skill)
 		if clip:
 			return clip.duration()
+		if profile and not force_vector and action in [&"idle", &"fly"]:
+			var sheet := profile.painted_actions.get(action) as Profile.RegisteredPoseSheet
+			if sheet:
+				return sheet.duration
 	match action:
 		&"hit": return 0.28
 		&"die": return 0.63
@@ -188,10 +192,13 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			mask = profile.standee_mask_for(side)
 			tint = standee_tint(action, elapsed, hurt_flash)
 			var sheet := profile.painted_actions.get(action) as Profile.RegisteredPoseSheet
-			if sheet:
-				sheet.draw_frame(canvas, side, sheet.frame_for(action, elapsed, progress, hit_ratio, end_ratio), tint)
-				return true
 			var motion := profile.active_motion()
+			if sheet:
+				var frame := sheet.frame_for(action, elapsed, progress, hit_ratio, end_ratio)
+				sheet.draw_frame(canvas, side, frame, tint)
+				if motion and motion.has_method(&"draw_registered_overlay"):
+					motion.draw_registered_overlay(canvas, profile, side, action, elapsed, progress, frame, tint)
+				return true
 			if action == &"attack" and local_target.is_finite() and motion:
 				if motion.has_method(&"draw_aimed_striding_actor"):
 					if motion.draw_aimed_striding_actor(canvas, profile, side, elapsed, progress,
@@ -203,7 +210,7 @@ static func draw_actor(canvas: CanvasItem, profile: Profile, kind: int, side: in
 			if motion and not skill.is_empty() and action == skill_action(skill) and motion.has_method(&"draw_named_actor"):
 				if motion.draw_named_actor(canvas, profile, side, skill, elapsed, tint):
 					return true
-			if motion and motion.draw_actor(canvas, profile, side, action, elapsed, progress, hit_ratio, end_ratio, stride, tint):
+			if motion and motion.has_method(&"draw_actor") and motion.draw_actor(canvas, profile, side, action, elapsed, progress, hit_ratio, end_ratio, stride, tint):
 				return true
 	if texture:
 		canvas.draw_texture_rect(texture, rect, false, tint)

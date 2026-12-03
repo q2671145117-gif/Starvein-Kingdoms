@@ -1,0 +1,222 @@
+{
+  "captain_march_near": {
+    "file": "captain_march_near.webp",
+    "input_png_sha256": "898ad3dab4896b70f53badacde718f491291774fe49624519a3e0afd7b7913b9",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "38be29ae"
+  },
+  "captain_march_far": {
+    "file": "captain_march_far.webp",
+    "input_png_sha256": "80dc833df2be4a17e6d49dc644db9272fabb7e8c8aa8e058235030693b490c84",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "bb550860"
+  },
+  "crossbow_march_near": {
+    "file": "crossbow_march_near.webp",
+    "input_png_sha256": "af8060caf06b949d0b3d203e0be7fad8189e55fdb2d03d3c66030b0c2d25e4b1",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "fef3598b"
+  },
+  "crossbow_march_far": {
+    "file": "crossbow_march_far.webp",
+    "input_png_sha256": "6d8df933c73319d650f549544434b621ddc21bf8a74660b3e9692f11209305cc",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "04480ef9"
+  },
+  "pike_march_near": {
+    "file": "pike_march_near.webp",
+    "input_png_sha256": "997e4b5f90874102556c0a51b672d826bf2b43d15e6d3174ffebdd734032fa62",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "5bcc64e7"
+  },
+  "pike_march_far": {
+    "file": "pike_march_far.webp",
+    "input_png_sha256": "2d68c0820f431aa06dc2a55f86fbbcc53216d9cdabff15c7d19df9487233d099",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "98b4c935"
+  },
+  "pike_thrust": {
+    "file": "pike_thrust.webp",
+    "input_png_sha256": "b6ab782bf76cc2319d682a023a7ed8b13b87006cb1ecb95cccfc7b4b59faa1cd",
+    "size": [
+      1502,
+      1047
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "9abbd640"
+  },
+  "horse_canter": {
+    "file": "horse_canter.webp",
+    "input_png_sha256": "85038794ae8ef1160c60a3ba7a3c8f130d05e39f7e10d40646f6bb58ba39cdb4",
+    "size": [
+      1933,
+      814
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "ca724c16"
+  },
+  "shield_reaction": {
+    "file": "shield_reaction.webp",
+    "input_png_sha256": "f169172327c3efe9144ea2563beb285a9a77625bfd9257f4935ac2f4f9490f8f",
+    "size": [
+      1278,
+      1230
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "72537bb3"
+  },
+  "crossbow_reaction": {
+    "file": "crossbow_reaction.webp",
+    "input_png_sha256": "f9aa937d4f3b0723fe60ce6e0b37d772ce5c3be477069ecb66944a7cb2b8a82b",
+    "size": [
+      1321,
+      1191
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "46fa420c"
+  },
+  "captain_reaction": {
+    "file": "captain_reaction.webp",
+    "input_png_sha256": "8dc48148cfd78b6b67911634938b9a9190bf33b17a6d9918da6c6ab5f968ceeb",
+    "size": [
+      1293,
+      1216
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "d2a3e777"
+  },
+  "horse_reaction": {
+    "file": "horse_reaction.webp",
+    "input_png_sha256": "9a233a4b0c228b5c4288b17f5d05423926a00815038b61e7ad12bd0fbca52165",
+    "size": [
+      1434,
+      1097
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "87e3f0f3"
+  },
+  "captain_idle": {
+    "file": "captain_idle.webp",
+    "input_png_sha256": "1b17b61c11f2e44b7101271d6c73e626ad20ed8d736060c06840492048b32c74",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "ade2a08c"
+  },
+  "crossbow_idle": {
+    "file": "crossbow_idle.webp",
+    "input_png_sha256": "ddb1d71c559e9cca29acc4ec994fdab61bd3ae6465cf39333aa4a4f6d4f13012",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "a2801abe"
+  },
+  "horse_idle": {
+    "file": "horse_idle.webp",
+    "input_png_sha256": "90aa8ccfcf1b8b4a35930e5e75385725238658d9bfb5389934adfa74058bf611",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "0bfd24fd"
+  },
+  "shield_idle": {
+    "file": "shield_idle.webp",
+    "input_png_sha256": "347f3820508072794ad3ea8e044c180980d9329728d7247bb3bf43da61a96d33",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "3870cbbb"
+  },
+  "pike_idle": {
+    "file": "pike_idle.webp",
+    "input_png_sha256": "2e3567a81938634531b74f7c264a1e761d4f8ac772c74efd0244645a11349d30",
+    "size": [
+      2172,
+      724
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "0c0dfbe6"
+  },
+  "pike_reaction": {
+    "file": "pike_reaction.webp",
+    "input_png_sha256": "8a340e84149c26cb9208903c8f99ae05eeea3a33b0278e8233142c10ee0054e2",
+    "size": [
+      1448,
+      1086
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "793aac8d"
+  },
+  "shield_slash": {
+    "file": "shield_slash.webp",
+    "input_png_sha256": "ea99b0fd837ffff0d12d52c685c7351ce37d40ca9f1f67c205decb165a227289",
+    "size": [
+      1281,
+      1228
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "59926a0f"
+  },
+  "captain_cut": {
+    "file": "captain_cut.webp",
+    "input_png_sha256": "bcb8a2be85349b9385141857162974fc05cfa27c73b2e05e79c18757f92af96e",
+    "size": [
+      1310,
+      1201
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "f9495d84"
+  },
+  "horse_walk": {
+    "file": "horse_walk.webp",
+    "input_png_sha256": "7be8fdf9c8cbaecd0f9324e9befaa3a14797f3339f79cd8d56b943ae7e34986a",
+    "size": [
+      1774,
+      887
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "3be7d22f"
+  },
+  "horse_reach": {
+    "file": "horse_reach.webp",
+    "input_png_sha256": "5105226761504accbf190512f8a70f900e349313e2a0a6c7e70511988c9c6598",
+    "size": [
+      1983,
+      793
+    ],
+    "route": "Codex built-in ImageGen",
+    "take": "a02fa482"
+  }
+}

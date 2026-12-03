@@ -23,11 +23,11 @@ DRAWINGS = (
     ("near_steps.webp", (4, 2), 0, 230, 0.55, "near heel / far toe"),
     ("near_steps.webp", (4, 2), 1, 613, 0.55, "near flat"),
     ("near_steps.webp", (4, 2), 2, 997, 0.55, "near flat / far passing"),
-    ("far_swing.webp", (1, 1), 0, 698, 0.197, "near toe / far swing"),
+    ("far_transfer.webp", (1, 1), 0, 290, 0.4059, "near toe / far foot reaching"),
     ("far_steps.webp", (2, 2), 0, 443, 0.48, "far heel / near toe"),
     ("far_steps.webp", (2, 2), 1, 1144, 0.48, "far flat"),
-    ("near_passing.webp", (1, 1), 0, 693, 0.214, "far flat / near passing"),
-    ("far_steps.webp", (2, 2), 3, 1145, 0.48, "far sole / near swing"),
+    ("near_transfer.webp", (1, 1), 0, 290, 0.39481, "far support / near knee passing"),
+    ("near_reach.webp", (1, 1), 0, 293, 0.3972, "far toe / near foot reaching"),
 )
 
 
@@ -51,7 +51,11 @@ def register(name, grid, index, belt_x, scale):
     width, height = sheet.width // grid[0], sheet.height // grid[1]
     x = index % grid[0] * width
     y = index // grid[0] * height
-    art = matte(sheet.crop((x, y, x + width, y + height)))
+    cell = sheet.crop((x, y, x + width, y + height))
+    if name in {"far_transfer.webp", "near_transfer.webp", "near_reach.webp"}:
+        art = cell.convert("RGBA")
+    else:
+        art = matte(cell)
     bounds = art.getchannel("A").point(lambda p: 255 if p >= 150 else 0).getbbox()
     if not bounds:
         raise ValueError(f"Empty drawing {name}:{index}")

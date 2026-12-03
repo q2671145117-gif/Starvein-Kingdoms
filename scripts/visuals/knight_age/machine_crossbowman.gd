@@ -1,21 +1,19 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const STEEL := preload("res://assets/art/vfx/knight_contact/steel.png")
 ## The thick stock is held level by two arms; the lacquered cord and broadhead are sampled
 ## from the dwarf's actual painting. Only cloth/limbs flex. The rail never bends.
 const Art := preload("res://resources/visuals/knight_age/machine_crossbowman.tres")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
-const GLINT := preload("res://assets/art/vfx/swordsman/sword_contact.png")
 const LAUNCH := 0.68
 const CONTACT := 18
 const END := 38
-const STRIDE_FRAMES := 48
-# In the painted coordinate system, the 43-world-pixel full stride
-# at this unit's battle scale is 192 px. Each leg plants for half.
-const HALF_STEP := 48.0
 static var _meshes: Dictionary[int, ArrayMesh] = {}
 static var _rest := PackedVector2Array()
 static var _uv := PackedVector2Array()
 static var _indices := PackedInt32Array()
-static var _blend := PackedVector4Array()
+static var _blend := PackedVector2Array()
 
 static func frame_for(action: StringName, elapsed: float, p: float, hit: float, end: float, _stride:=0.0) -> int:
 	return _state(action,elapsed,p,hit,end).y
@@ -24,7 +22,6 @@ static func frame_for(action: StringName, elapsed: float, p: float, hit: float, 
 static func _state(action: StringName,t: float,p: float,hit: float,end: float) -> Vector2i:
 	match action:
 		&"attack": return Vector2i(1,C.attack_frame(p,hit,end,CONTACT,END))
-		&"walk",&"charge": return Vector2i(2,floori(fposmod(t,1.0)*STRIDE_FRAMES))
 		&"hit": return Vector2i(3,roundi(clampf(t/0.26,0,1)*12.0))
 		&"die": return Vector2i(4,roundi(clampf(t/0.63,0,1)*15.0))
 	return Vector2i(0,floori(fposmod(t,2.8)/2.8*20.0))
@@ -47,10 +44,6 @@ static func _pose(state: Vector2i) -> Vector4:
 			var reload := smoothstep(0.06, 0.33, r) * (1.0 - smoothstep(0.72, 1.0, r))
 			return Vector4(-6.0 * release + 11.0 * reload, 3.0 * release - 5.0 * reload,
 					6.0 * release + 8.0 * reload, 4.0 * release + 6.0 * reload)
-		2:
-			var a := TAU*f/STRIDE_FRAMES
-			var loaded_step := 0.5 + 0.5 * cos(2.0 * a - 0.45)
-			return Vector4(1.2 * sin(a), 2.5 * sin(a), -0.80 * sin(a), 5.0 * loaded_step)
 		3:
 			var q := 1.0-smoothstep(0,1,f/12)
 			return Vector4(-4.0*q,-8.5*q,-4.3*q,2.4*q)
@@ -77,27 +70,12 @@ static func _register() -> void:
 			var weapon := smoothstep(123,158,v.x)*smoothstep(193,233,v.y) + smoothstep(248,277,v.x)
 			weapon = minf(1,weapon) * (1.0-smoothstep(297,319,v.y)) if v.x < 310 else 1.0
 			var head := (1.0-smoothstep(162,213,v.y))*(1.0-smoothstep(260,285,v.x))
-			# The shield-shaped tabard hangs from the belt. Its emblazoned
-			# point overlaps both thighs and must not follow alternating boots.
-			var tabard_width := lerpf(66.0, 12.0, smoothstep(372.0, 430.0, v.y))
-			var tabard := 1.0 - smoothstep(tabard_width - 7.0, tabard_width + 10.0, absf(v.x - 178.0))
-			tabard *= smoothstep(315.0, 342.0, v.y) * (1.0 - smoothstep(424.0, 443.0, v.y))
-			var legs := smoothstep(331.0, 412.0, v.y) * (1.0 - tabard)
-			var far := smoothstep(126,192,v.x)
 			_rest.append(v)
 			_uv.append(uv)
-			_blend.append(Vector4(weapon,head,legs,far))
+			_blend.append(Vector2(weapon, head))
 			if row>0 and col>0:
 				var k := row*W+col
 				_indices.append_array(PackedInt32Array([k-W-1,k,k-1,k-W-1,k-W,k]))
-
-
-static func _sole(phase: float) -> Vector2:
-	var u := fposmod(phase,1.0)
-	if u < 0.5:
-		return Vector2(lerpf(HALF_STEP, -HALF_STEP, 2.0 * u), 0.0)
-	var swing := 2*(u-0.5)
-	return Vector2(lerpf(-HALF_STEP, HALF_STEP, smoothstep(0,1,swing)), -23.0 * sin(PI * swing))
 
 
 static func _reload_hand(r: float) -> Vector2:
@@ -126,9 +104,6 @@ static func _mesh(state: Vector2i) -> ArrayMesh:
 	var head := Transform2D(0.0,Vector2(pose.y*0.39,pose.w*0.9)) * C.around(neck,deg_to_rad(pose.z))
 	var points := PackedVector2Array()
 	points.resize(_rest.size())
-	var phase := float(state.y)/STRIDE_FRAMES
-	var first := _sole(phase)
-	var other := _sole(phase+0.5)
 	var reload_offset := _hand_offset(state)
 	for i in points.size():
 		var v := _rest[i]
@@ -140,8 +115,6 @@ static func _mesh(state: Vector2i) -> ArrayMesh:
 			var cuff := smoothstep(230, 265, v.x) * (1.0 - smoothstep(309, 328, v.x))
 			cuff *= smoothstep(273, 289, v.y) * (1.0 - smoothstep(306, 322, v.y))
 			shift += reload_offset * cuff
-		if state.x == 2:
-			shift += (first.lerp(other,blend.w)) * blend.z
 		points[i] = v+shift
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -209,11 +182,9 @@ static func draw_approach(canvas: CanvasItem,start: Vector2,end: Vector2,fractio
 	_flying_bolt(canvas,start.lerp(end,q),end-start,38.0,Color.WHITE)
 
 
-static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,_radius: float,_depth_scale:=1.0,quality:=1) -> void:
+static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,_radius: float,_depth_scale:=1.0,_quality:=1) -> void:
 	var f := clampf(age/maxf(0.001,duration),0,1)
 	var direction := (end-start).normalized()
 	var alpha := 1.0-smoothstep(0.28,0.95,f)
 	_flying_bolt(canvas,end+direction*4.0,direction,29.0,Color(1,1,1,alpha))
-	if quality>0:
-		var size := Vector2(19,17)*(1.0+f*0.45)
-		C.plate(canvas,GLINT,Transform2D(0.0,end-size*0.5),size,Color(0.90,0.93,1.0,alpha*0.76))
+	Contact.draw(canvas, STEEL, end, direction, 68.0, f)

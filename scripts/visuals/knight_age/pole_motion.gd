@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const STEEL := preload("res://assets/art/vfx/knight_contact/steel.png")
 ## Painted polearm rigs. Each shared surface carries the original UVs. The
 ## rigid foreground holds the shaft, metal tip and the gloves gripping the wood.
 ## Registered legs stay separate, including the horse's two partly hidden legs.
@@ -360,18 +363,11 @@ static func impact(rig: Rig, canvas: CanvasItem, start: Vector2, end: Vector2, a
 	if not rig.strike_light or duration <= 0 or age < 0 or age >= duration: return
 	var t := age / duration
 	var towards := (end-start).normalized()
-	var stamp := rig.strike_light
-	var span := (46.0 if charged else (31.0 if rig.cavalry else 23.0)) * (1.0-0.26*t)
-	var ink := Color("ffda9f") if rig.cavalry else Color("dbebff")
-	ink.a = 1.0-smoothstep(0.05,0.88,t)
-	# A short glancing light for a pike; a forward, brass-coloured flare for a lance.
-	var accent_angle := (-0.28 if rig.cavalry else 0.32) * signf(towards.x)
-	var x := towards.rotated(accent_angle)*span
-	var y := x.orthogonal()*stamp.get_height()/float(stamp.get_width())
-	var at := end-x*0.28-y*0.60
-	var uv := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
-	canvas.draw_primitive(PackedVector2Array([at,at+x,at+x+y,at+y]),PackedColorArray([ink]),uv,stamp)
+	var width := 82.0 if charged else (63.0 if rig.cavalry else 54.0)
+	var tint := Color.WHITE if rig.cavalry else Color(0.85, 0.94, 1.0)
+	Contact.draw(canvas, STEEL, end, towards, width, t, Contact.CONTACT, 0.0, tint)
 	if charged and quality > 0:
-		var offset := towards*(4.0+5.0*t)
-		ink.a *= 0.37
-		canvas.draw_primitive(PackedVector2Array([at+offset,at+offset+x*0.62,at+offset+(x+y)*0.62,at+offset+y*0.62]),PackedColorArray([ink]),uv,stamp)
+		var trailing := clampf((t - 0.12) / 0.88, 0.0, 1.0)
+		var wake_at := end - towards * (12.0 + 6.0 * trailing)
+		Contact.draw(canvas, STEEL, wake_at, towards, 30.0, trailing, Contact.CONTACT,
+				0.0, Color(1.0, 0.88, 0.72, 0.40 * smoothstep(0.12, 0.26, t)))

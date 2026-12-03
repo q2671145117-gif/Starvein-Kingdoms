@@ -4,8 +4,61 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/knight_age/guard_knight.gd" id="Motion"]
 
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="RegisteredSheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/attack.png" id="Tex_attack"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/attack_red.png" id="Tex_attack_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/idle.png" id="Tex_idle"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/idle_red.png" id="Tex_idle_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/hit.png" id="Tex_hit"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/hit_red.png" id="Tex_hit_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/die.png" id="Tex_die"]
+[ext_resource type="Texture2D" path="res://assets/art/units/knight/painted/die_red.png" id="Tex_die_red"]
+
+[sub_resource type="Resource" id="Sheet_attack"]
+script = ExtResource("RegisteredSheet")
+texture = ExtResource("Tex_attack")
+red_texture = ExtResource("Tex_attack_red")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.46041666666666664, 0.8957055214723927)
+display_height = 106.44902049180328
+contact_frame = 2
+release_uvs = PackedVector2Array(0.23724751238001038, 0.31466687443396235, 0.1597148013049368, 0.17848157635103018, 0.6832454939036716, 0.9078675025610641, 0.15523043356934926, 0.2016968143420603)
+
+[sub_resource type="Resource" id="Sheet_idle"]
+script = ExtResource("RegisteredSheet")
+texture = ExtResource("Tex_idle")
+red_texture = ExtResource("Tex_idle_red")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.378125, 0.9344262295081968)
+display_height = 79.6735
+idle_boundaries = PackedFloat32Array(0.79, 0.83, 0.88, 1.0)
+duration = 2.65
+
+[sub_resource type="Resource" id="Sheet_hit"]
+script = ExtResource("RegisteredSheet")
+texture = ExtResource("Tex_hit")
+red_texture = ExtResource("Tex_hit_red")
+columns = 4
+frame_count = 3
+foot_uv = Vector2(0.378125, 0.9344262295081968)
+display_height = 79.6735
+duration = 0.28
+
+[sub_resource type="Resource" id="Sheet_die"]
+script = ExtResource("RegisteredSheet")
+texture = ExtResource("Tex_die")
+red_texture = ExtResource("Tex_die_red")
+columns = 4
+frame_count = 3
+foot_uv = Vector2(0.378125, 0.9344262295081968)
+display_height = 79.6735
+duration = 0.63
+
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"attack": SubResource("Sheet_attack"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 94.0
 unit_id = &"knight"
