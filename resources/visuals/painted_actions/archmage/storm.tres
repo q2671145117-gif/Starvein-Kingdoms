@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archmage/painted/storm.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5219780, 0.9536082)
+display_height = 73.207547
+duration = 0.550

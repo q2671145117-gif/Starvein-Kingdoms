@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_mage/painted/walk.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.4256757, 0.9560440)
+display_height = 68.679245
+duration = 1.000

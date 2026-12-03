@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const BLOOM := preload("res://assets/art/vfx/elemental_contact/orchid.png")
 ## Two hands guide the same flowering staff around a point between the wrists.
 ## The green anemone on a patient is subscribed exclusively to positive model restoration.
 const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
@@ -71,8 +74,7 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 
 static func draw_restored(canvas: CanvasItem, center: Vector2, age: float, duration: float, quality: int) -> void:
 	var t := clampf(age / maxf(0.001,duration),0,1)
-	var alpha := 1.0-smoothstep(0.47,1.0,t)
 	var at := center+Vector2(0,-4-15*smoothstep(0,1,t))
-	GroveSkin.print_at(canvas,Art.prints[&"restorative_anemone"],at,22+11*sin(PI*t),-0.11+0.19*t,Color(1,1,1,alpha))
+	Contact.draw(canvas, BLOOM, at, Vector2.RIGHT, 61.0, t, Vector2(0.369792, 0.743056))
 	if quality>0:
 		GroveSkin.print_at(canvas,Art.prints[&"germination"],at+Vector2(13*t,-9*t),8,0.22,Color(1,1,1,sin(PI*t)*0.8))

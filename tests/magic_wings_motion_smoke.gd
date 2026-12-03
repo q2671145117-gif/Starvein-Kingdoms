@@ -26,10 +26,28 @@ func _run() -> void:
 		var end: float = stats.attack_timing.follow_through_end_ratio
 		var dt: float = 1.0/(60.0*stats.interval*sim.rules.attack_interval_scale)
 		var step := 30 if grounded else 25
-		_check(Anim.frame_for(profile,&"attack",0,(step-1)*dt,hit,end) < Motion.CONTACT,"%s pre-release pose never shows contact one tick early" % id)
-		_check(Anim.frame_for(profile,&"attack",0,step*dt,hit,end) == Motion.CONTACT,"%s release/contact on physics step %d" % [id,step])
-		_check(motion.frame_for(&"attack",0,1,hit,end) == Motion.RECOVER,"%s finishes its full recovery" % id)
-		_check(motion.weapon_point(profile,&"attack",0,step*dt,hit,end).is_equal_approx(motion.release_anchor(profile)),"%s contact reads the transformed source landmark" % id)
+		var painted := profile.painted_actions[&"attack"] as Anim.Profile.RegisteredPoseSheet
+		_check(painted != null and painted.frame_count == painted.release_uvs.size(),
+				"%s records a painted mouth or talon on every release cel" % id)
+		if not painted:
+			continue
+		_check(Anim.frame_for(profile,&"attack",0,(step-1)*dt,hit,end) < painted.contact_frame,
+				"%s pre-release pose never shows contact one tick early" % id)
+		_check(Anim.frame_for(profile,&"attack",0,step*dt,hit,end) == painted.contact_frame,
+				"%s release/contact on physics step %d" % [id,step])
+		_check(Anim.frame_for(profile,&"attack",0,1,hit,end) == painted.frame_count - 1,
+				"%s finishes its drawn recovery" % id)
+		_check(Anim.weapon_point(profile,0,step*dt,hit,end).is_equal_approx(painted.release_point(painted.contact_frame)),
+				"%s contact uses the actual drawn release landmark" % id)
+		for team in 2:
+			var atlas := painted.red_texture if team and painted.red_texture else painted.texture
+			var art := atlas.get_image()
+			var cell := Vector2i(painted.cell_size())
+			for frame in painted.frame_count:
+				var sampled := Vector2i(painted.release_uvs[frame] * Vector2(cell))
+				sampled += Vector2i((frame % painted.columns) * cell.x, floori(float(frame) / painted.columns) * cell.y)
+				_check(art.get_pixelv(sampled).a > 0.5,
+						"%s side %d frame %d socket touches the painted weapon" % [id, team, frame])
 		for side in 2:
 			var atlas := (rig.red_atlas if side else rig.blue_atlas).get_image()
 			var img := profile.standee_for(side).get_image()
@@ -61,9 +79,9 @@ func _run() -> void:
 			for f in Motion.LOOP:
 				var beat := Motion._pose(rig,action,f)
 				for toe in [Vector2(267,494),Vector2(347,490)]:
-					var painted := Motion.body_point(rig,toe,beat)*rect.size/rig.canvas_size+rect.position
-					min_clear = minf(min_clear,-painted.y)
-					max_clear = maxf(max_clear,-painted.y)
+					var toe_position := Motion.body_point(rig,toe,beat)*rect.size/rig.canvas_size+rect.position
+					min_clear = minf(min_clear,-toe_position.y)
+					max_clear = maxf(max_clear,-toe_position.y)
 			_check(min_clear>1.5 and max_clear<4.3,"dragon both relaxed feet skim 1.5–4.3 local pixels above the ground pivot for its whole movement cycle")
 			var lips := Motion.body_point(rig,rig.contact_point,Motion._pose(rig,&"attack",Motion.CONTACT))
 			_check((rect.position+lips*rect.size/rig.canvas_size).is_equal_approx(motion.release_anchor(profile)),"dragon's released flame uses the elevated lip coordinates")

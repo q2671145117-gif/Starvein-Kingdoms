@@ -32,7 +32,7 @@ func _run() -> void:
 			pilots.append(stats.id)
 			_check(profile.standee_for(0) != null and profile.standee_for(1) != null,
 					"%s retains its original still in both kingdoms" % stats.id)
-			_check(profile.active_motion().has_method(&"draw_actor"), "%s painter loads" % stats.id)
+			_check(profile.active_motion().has_method(&"draw_actor") or profile.painted_actions.has(&"attack"), "%s painter loads" % stats.id)
 	_check(pilots.size() == ANIMATED_ROSTER.size() and ANIMATED_ROSTER.all(pilots.has),
 			"production motions match the formal 28-unit roster across all three ages: %s" % [pilots])
 

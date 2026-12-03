@@ -4,8 +4,14 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/magic_age/wing_fire_spirit.gd" id="Motion"]
 
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/fire_spirit/attack.tres" id="Plate_attack"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/fire_spirit/die.tres" id="Plate_die"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/fire_spirit/fly.tres" id="Plate_fly"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/fire_spirit/hit.tres" id="Plate_hit"]
+
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"attack": ExtResource("Plate_attack"), &"die": ExtResource("Plate_die"), &"fly": ExtResource("Plate_fly"), &"hit": ExtResource("Plate_hit"), &"idle": ExtResource("Plate_fly"), &"walk": ExtResource("Plate_fly"), &"charge": ExtResource("Plate_fly")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 61.0
 unit_id = &"fire_spirit"

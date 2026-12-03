@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Sheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/elf_queen/hero_cast/life_hymn_poses.png" id="Art"]
+
+[resource]
+script = ExtResource("Sheet")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.505682, 0.94375)
+display_height = 82.0
+duration = 0.55

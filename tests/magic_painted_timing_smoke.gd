@@ -10,7 +10,7 @@ func _run() -> void:
 	for kind: int in PAINTED_MAGIC:
 		var profile := Animator.profile_for(_battle().unit_types[kind].id)
 		var motion := profile.active_motion()
-		if not _check(motion != null and motion.has_method(&"frame_for"),
+		if not _check(motion != null and (motion.has_method(&"frame_for") or profile.painted_actions.has(&"attack")),
 				"%s registers a painted attack sampler" % profile.resource_path):
 			continue
 		_check(not painters.has(motion), "%s has its own production painter" % profile.resource_path)

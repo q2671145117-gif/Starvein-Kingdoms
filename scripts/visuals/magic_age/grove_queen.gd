@@ -2,6 +2,7 @@ extends RefCounted
 ## The queen's raised hand controls her painted leaf-seed. The other palm, long sleeves,
 ## hair and train have separate weights. No staff is added to the court portrait.
 const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
+const HymnPose := preload("res://resources/visuals/hero_presentation/elf_queen_cast.tres")
 const Art := preload("res://resources/visuals/magic_age/grove_queen.tres")
 const GroveSkin := preload("res://scripts/visuals/magic_age/grove_skin.gd")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
@@ -113,14 +114,18 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 	return _render(canvas,profile,side,_state(action,t,p,hit,end),tint)
 
 
-static func draw_named_actor(canvas: CanvasItem, profile: Resource, side: int, skill: StringName, t: float, tint: Color) -> bool:
-	if skill not in [&"ward",&"blessing"]:
+static func draw_named_actor(canvas: CanvasItem, _profile: Resource, side: int, skill: StringName, t: float, tint: Color) -> bool:
+	if skill == &"blessing":
+		HymnPose.draw_frame(canvas,side,HymnPose.frame_for(&"skill",t,0,0,1),tint)
+		return true
+	if skill != &"ward":
 		return false
-	var state := Vector2i(5 if skill==&"blessing" else 6,roundi(clampf(t/0.55,0,1)*31))
-	return _render(canvas,profile,side,state,tint)
+	const WardPose := preload("res://resources/visuals/painted_actions/elf_queen/ward.tres")
+	WardPose.draw_frame(canvas, side, WardPose.frame_for(skill, t, 0, 0, 1), tint)
+	return true
 
 
-static func draw_approach(canvas: CanvasItem, start: Vector2, end: Vector2, fraction: float, _quality: int) -> void:
+static func draw_approach(canvas: CanvasItem, start: Vector2, end: Vector2, fraction: float, quality: int) -> void:
 	if fraction < SEND or start.is_equal_approx(end):
 		return
 	var p := clampf((fraction-SEND)/(1-SEND),0,1)
@@ -128,16 +133,18 @@ static func draw_approach(canvas: CanvasItem, start: Vector2, end: Vector2, frac
 	var offset := Vector2(0,-5.0*sin(PI*p))
 	var tangent := path+Vector2(0,-5*PI*cos(PI*p))
 	var width := minf(30.0,6.0+42.0*p)
-	GroveSkin.print_at(canvas,Art.prints[&"seed_comet"],start.lerp(end,p)+offset,width,tangent.angle(),Color.WHITE,Vector2(0.96,0.48))
+	var tip := start.lerp(end,p)+offset
+	GroveSkin.print_at(canvas,Art.prints[&"seed_comet"],tip,width,tangent.angle(),Color.WHITE,Vector2(0.96,0.48))
+	if quality > 0:
+		const Effects := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
+		var wake := tip-tangent.normalized()*width*0.62
+		Effects.motif(canvas,Effects.Butterfly,wake,Vector2(9+3*sin(p*12),11),tangent.angle()*0.2,0.77)
 
 
-static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,_radius: float,_depth_scale:=1.0,quality:=1) -> void:
-	var q := clampf(age/maxf(duration,0.001),0,1)
-	var ink := Color(1,1,1,1.0-smoothstep(0.28,1,q))
-	var angle := (end-start).angle() * 0.16
-	GroveSkin.print_at(canvas,Art.prints[&"germination"],end,24+12*sin(PI*q),angle,ink,Vector2(0.32,0.69))
-	if quality>0:
-		GroveSkin.print_at(canvas,Art.prints[&"germination"],end+Vector2(-6.0*q,5*q),11+4*q,angle+2.2,Color(1,1,1,ink.a*0.79))
+static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,_radius: float,_depth_scale:=1.0,__quality:=1) -> void:
+	const Strike := preload("res://assets/art/vfx/hero_manifestations/thorn_contact.png")
+	const HeroContact := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
+	HeroContact.ordinary(canvas, Strike, start, end, age, duration, 49.0)
 
 
 static func draw_skill_effect(canvas: CanvasItem,skill: StringName,_start: Vector2,end: Vector2,radius: float,age: float,duration: float,_side: int,quality: int) -> void:
@@ -145,20 +152,18 @@ static func draw_skill_effect(canvas: CanvasItem,skill: StringName,_start: Vecto
 		return
 	var q := clampf(age/maxf(duration,0.001),0,1)
 	var opacity := (0.8+0.2*sin(PI*q))*(1.0-smoothstep(0.52,1,q))
+	if skill == &"blessing":
+		const Effects := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
+		Effects.meadow(canvas,end,radius,q,quality)
+		return
 	var breadth := minf(55.0,radius*0.48)
 	# Place the flower call and enclosing boughs below waist-height; actual healed
 	# and protected units get separate stamps from their own model state.
 	for sign_x in [-1.0,1.0]:
 		var sign_f := float(sign_x)
-		if skill == &"blessing":
-			var at := end+Vector2(sign_f*breadth*(0.25+0.73*q),-6-18*q+5*q*q)
-			GroveSkin.print_at(canvas,Art.prints[&"restorative_anemone"],at,20-5*q,sign_f*(0.48-0.40*q),Color(1,1,1,opacity))
-			if quality>1:
-				GroveSkin.print_at(canvas,Art.prints[&"germination"],at+Vector2(sign_f*6*q,-6),9,sign_f*0.8,Color(1,1,1,opacity*0.8))
-		else:
-			var at := end+Vector2(sign_f*breadth*(0.85-0.26*q),-10-6*sin(PI*q))
-			var angle := -0.92 if sign_f<0 else 0.56
-			GroveSkin.print_at(canvas,Art.prints[&"leafward"],at,13.0+3.6*sin(PI*q),angle,Color(1,1,1,opacity))
+		var at := end+Vector2(sign_f*breadth*(0.85-0.26*q),-10-6*sin(PI*q))
+		var angle := -0.92 if sign_f<0 else 0.56
+		GroveSkin.print_at(canvas,Art.prints[&"leafward"],at,13.0+3.6*sin(PI*q),angle,Color(1,1,1,opacity))
 
 
 static func draw_ward(canvas: CanvasItem,center: Vector2,radius: float,remaining: float,_side: int,quality: int) -> void:

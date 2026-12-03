@@ -1,4 +1,8 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const DUST := preload("res://assets/art/vfx/knight_contact/stone.png")
+const HEX := preload("res://assets/art/vfx/elemental_contact/hexblade.png")
 ## Source texel space; immutable sampled poses can be reused across both teams.
 const CrowdDetail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Rig := preload("res://scripts/visuals/magic_age/terra_rig.gd")
@@ -246,9 +250,11 @@ static func impact(rig: Rig, canvas: CanvasItem, start: Vector2, end: Vector2,
 	var tint := Color(1,1,1,1.0-smoothstep(0.18,1.0,t))
 	var dust := rig.id == &"golem"
 	var anchor := end+Vector2(0,-2-t*4) if dust else end
-	var size := (24.0+22*t) if dust else (20.0+9*sin(PI*t))
 	var facing := Transform2D(0,anchor).scaled_local(Vector2(sign_x,1))
-	_stamp(canvas,rig.contact,facing,Vector2.ZERO,size,0.0 if dust else -0.44,tint)
+	if dust:
+		Contact.draw(canvas, DUST, end, Vector2(sign_x, 0), 72.0, t, Vector2(0.4375, 0.708333))
+	else:
+		Contact.draw(canvas, HEX, end, start.direction_to(end), 58.0, t)
 	if dust and quality>0:
 		for i in 3:
 			var drift := Vector2(-1.0+i,-1.0+i*0.09)*(4+14*t)+Vector2(0,10*t*t)
@@ -264,7 +270,10 @@ static func cleave(canvas: CanvasItem, rig: Rig, start: Vector2, end: Vector2,ra
 	var u:=smoothstep(0,0.72,t)
 	var base:=Transform2D(0,end).scaled_local(Vector2(1 if side==0 else -1,1))
 	var fade:=1.0-smoothstep(0.35,1,t)
-	_stamp(canvas,rig.sweep,base,Vector2.ZERO,radius*(1.42+0.50*u),lerpf(-0.34,0.19,u),Color(1,1,1,fade))
+	var facing := Vector2.RIGHT if side == 0 else Vector2.LEFT
+	Contact.draw(canvas, HEX, end, facing, radius * 2.20, t)
+	if quality > 0 and t < 0.38:
+		_stamp(canvas,rig.sweep,base,Vector2.ZERO,radius*(1.1+0.50*u),lerpf(-0.34,0.19,u),Color(1,1,1,0.50*(1.0-smoothstep(0.12,0.38,t))))
 	if quality>0:
 		var offset:=Vector2(minf(9,start.distance_to(end)*0.09),-2.0)
 		_stamp(canvas,rig.contact,base,offset,radius*0.38,0.2,Color(1,1,1,0.72*fade))

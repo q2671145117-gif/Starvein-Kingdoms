@@ -1,5 +1,8 @@
 extends "res://scripts/visuals/magic_age/wing_motion.gd"
 
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const JET := preload("res://assets/art/vfx/elemental_contact/dragonfire.png")
+
 const DESIGN := preload("res://resources/visuals/magic_age/wing_fire_spirit.tres")
 
 
@@ -19,7 +22,6 @@ static func weapon_point(profile: Resource, action: StringName, elapsed: float, 
 static func release_anchor(profile: Resource) -> Vector2:
 	return contact(DESIGN,profile,&"attack",CONTACT)
 
-const JET := preload("res://assets/art/effects/magic_wings/breath.png")
 const STATUS_FLAME := preload("res://assets/art/effects/magic_wings/status_flame.png")
 const BLOOM := preload("res://assets/art/effects/magic_wings/bloom.png")
 
@@ -33,11 +35,12 @@ static func draw_impact(canvas: CanvasItem, start: Vector2, end: Vector2, age: f
 	var axis := (end-start).normalized()
 	if axis == Vector2.ZERO: axis = Vector2.RIGHT
 	var length := start.distance_to(end)
-	var fade := 1.0-smoothstep(0.07,0.64,t)
-	if length > 1 and fade > 0.001:
-		var tail := start.lerp(end,smoothstep(.11,.64,t)*0.76)
-		var visible := tail.distance_to(end)
-		stamp(canvas,JET,(tail+end)*.5,axis,visible,Color(1,1,1,fade),clampf(length*0.19,11,29)*(1.0-0.34*t))
+	if length > 1.0:
+		var release := smoothstep(0.41, 1.0, t)
+		var tail := start.lerp(end, 0.55 * release)
+		var width := tail.distance_to(end) / 0.80
+		Contact.draw(canvas, JET, tail, axis, width, t, Vector2(0.052083, 0.541667),
+				clampf(length * 0.29, 18.0, 50.0))
 	if quality > 0:
 		stamp(canvas,EMBER,end+Vector2(0,-4*t),axis,12*(1.0-.43*t),Color(1,1,1,1.0-smoothstep(.05,.78,t)))
 

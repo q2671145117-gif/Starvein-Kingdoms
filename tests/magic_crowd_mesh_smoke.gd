@@ -4,7 +4,6 @@ extends "res://tests/smoke.gd"
 const Detail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Terra := preload("res://scripts/visuals/magic_age/terra_skin.gd")
-const Arcane := preload("res://scripts/visuals/magic_age/arcane_skin.gd")
 const Grove := preload("res://scripts/visuals/magic_age/grove_skin.gd")
 const Wing := preload("res://scripts/visuals/magic_age/wing_motion.gd")
 const IDS := [&"magic_swordsman",&"golem",&"frost_mage",&"griffin",&"priest",&"fire_spirit",&"archmage",&"elf_queen"]
@@ -14,9 +13,6 @@ func _mesh_for_actor(id: StringName, motion: Script, crowd: bool) -> ArrayMesh:
 	match id:
 		&"magic_swordsman", &"golem":
 			return Terra.mesh_for(motion.Rig,&"attack",24,crowd)
-		&"frost_mage", &"archmage":
-			var state := Vector2i(2,Arcane.CONTACT)
-			return Arcane._mesh(motion.INK,state,Arcane.pose(motion.INK,state),crowd)
 		&"griffin", &"fire_spirit":
 			return Wing.pose_mesh(motion.DESIGN,&"attack",Wing.CONTACT,crowd)
 		&"priest":
@@ -56,6 +52,15 @@ func _run() -> void:
 		var stats:=load("res://resources/units/%s.tres"%id) as BattleModel.Stats
 		var hit:=stats.attack_timing.hit_ratio
 		var end:=stats.attack_timing.follow_through_end_ratio
+		if id in [&"frost_mage", &"archmage"]:
+			var plate := profile.painted_actions[&"attack"]
+			var normal := Animator.weapon_point(profile, 0.0, hit, hit, end)
+			Detail.update(arena, 120)
+			_check(profile == Animator.profile_for(id) and plate == profile.painted_actions[&"attack"],
+					"%s shares its complete pose sheet across density levels" % id)
+			_check(Animator.weapon_point(profile, 0, hit, hit, end).is_equal_approx(normal),
+					"%s keeps the staff crystal synchronized under battle load" % id)
+			continue
 		var full:=_mesh_for_actor(id,motion,Detail.is_active(preview))
 		var socket:=Animator.weapon_point(profile,0,hit,hit,end)
 		var key:=Animator.frame_for(profile,&"attack",0,hit,hit,end)

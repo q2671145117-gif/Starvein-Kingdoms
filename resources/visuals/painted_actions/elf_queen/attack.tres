@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/elf_queen/painted/attack.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5074627, 0.9613527)
+display_height = 78.113208
+duration = 0.630
+contact_frame = 2
+release_uvs = PackedVector2Array(0.7513035, 0.6937198, 0.5843284, 0.4928502, 0.8375721, 0.3771111, 0.7650746, 0.6363285)

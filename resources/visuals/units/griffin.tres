@@ -4,8 +4,14 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/magic_age/wing_griffin.gd" id="Motion"]
 
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/griffin/attack.tres" id="Plate_attack"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/griffin/die.tres" id="Plate_die"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/griffin/fly.tres" id="Plate_fly"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/griffin/hit.tres" id="Plate_hit"]
+
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"attack": ExtResource("Plate_attack"), &"die": ExtResource("Plate_die"), &"fly": ExtResource("Plate_fly"), &"hit": ExtResource("Plate_hit"), &"idle": ExtResource("Plate_fly"), &"walk": ExtResource("Plate_fly"), &"charge": ExtResource("Plate_fly")}
 pilot_motion = ExtResource("Motion")
 unit_id = &"griffin"
 template = &"flight"

@@ -1,0 +1,69 @@
+{
+  "reference": "assets/art/units/priest/formal.png",
+  "production": "Codex image generation using the original unit as image reference. Whole poses, chroma extraction, fixed registration and full-color premultiplied downsampling.",
+  "sources": {
+    "action.webp": {
+      "dimensions": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frames": {
+        "attack": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "hit": [
+          4,
+          5
+        ],
+        "depart": [
+          6,
+          7
+        ]
+      },
+      "note": "For the exact exposures including alternate hurt/depart takes, see the bound runtime sheets."
+    },
+    "idle.webp": {
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "phases": [
+        "rest",
+        "inhale",
+        "blink",
+        "settle"
+      ]
+    },
+    "walk.webp": {
+      "dimensions": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "phases": [
+        "near strike",
+        "near loading, far toe off",
+        "near midstance, far passing",
+        "far forward swing",
+        "far strike",
+        "far loading, near toe off",
+        "far midstance, near passing",
+        "near forward swing"
+      ]
+    }
+  }
+}

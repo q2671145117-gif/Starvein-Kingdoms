@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/griffin/painted/fly.png" id="Art"]
+[ext_resource type="Texture2D" path="res://assets/art/units/griffin/painted/fly_red.png" id="Red"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+red_texture = ExtResource("Red")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5082645, 0.7695473)
+display_height = 91.698113
+duration = 0.920

@@ -4,8 +4,15 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/magic_age/arcane_archmage.gd" id="Motion"]
 
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/archmage/attack.tres" id="Plate_attack"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/archmage/die.tres" id="Plate_die"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/archmage/hit.tres" id="Plate_hit"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/archmage/idle.tres" id="Plate_idle"]
+[ext_resource type="Resource" path="res://resources/visuals/painted_actions/archmage/walk.tres" id="Plate_walk"]
+
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"attack": ExtResource("Plate_attack"), &"die": ExtResource("Plate_die"), &"hit": ExtResource("Plate_hit"), &"idle": ExtResource("Plate_idle"), &"walk": ExtResource("Plate_walk"), &"charge": ExtResource("Plate_walk")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 36.0
 motion_preview_bounds = Rect2(-35, -88, 95, 92)

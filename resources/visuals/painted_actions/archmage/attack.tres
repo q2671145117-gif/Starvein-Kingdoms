@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archmage/painted/attack.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.4136364, 0.9533679)
+display_height = 72.830189
+duration = 0.630
+contact_frame = 2
+release_uvs = PackedVector2Array(0.6062091, 0.2400000, 0.6065273, 0.2153938, 0.8382045, 0.4943834, 0.6493455, 0.2332124)

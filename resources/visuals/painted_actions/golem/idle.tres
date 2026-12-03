@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/painted/idle.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5033333, 0.9693487)
+display_height = 98.490566
+duration = 3.360
+idle_boundaries = PackedFloat32Array(0.53, 0.76, 0.80, 1.0)

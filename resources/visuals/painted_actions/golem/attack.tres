@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Pose"]
+[ext_resource type="Texture2D" path="res://assets/art/units/golem/painted/attack.png" id="Art"]
+
+[resource]
+script = ExtResource("Pose")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.4432133, 0.9695817)
+display_height = 99.245283
+duration = 0.630
+contact_frame = 2
+release_uvs = PackedVector2Array(0.7536898, 0.7299163, 0.1775208, 0.2249582, 0.8366898, 0.8756578, 0.7448753, 0.7137072)

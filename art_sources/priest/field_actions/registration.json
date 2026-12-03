@@ -1,0 +1,117 @@
+{
+  "unit": "priest",
+  "cell": [
+    320,
+    220
+  ],
+  "foot_point": [
+    109,
+    200
+  ],
+  "logical_height": 88,
+  "primary_source": "../field_poses/action.webp",
+  "attack_frame": 2,
+  "secondary_source": null,
+  "source_technique": "Original full-figure key drawings. One scale per master. Ground register uses the same planted sole line for all cels.",
+  "strips": [
+    {
+      "kind": "attack",
+      "frames": [
+        {
+          "file": "0.png",
+          "w": 341,
+          "h": 389,
+          "x": 61,
+          "y": 61,
+          "scaled_width": 122,
+          "scaled_height": 139
+        },
+        {
+          "file": "1.png",
+          "w": 346,
+          "h": 387,
+          "x": 61,
+          "y": 62,
+          "scaled_width": 123,
+          "scaled_height": 138
+        },
+        {
+          "file": "2.png",
+          "w": 417,
+          "h": 388,
+          "x": 60,
+          "y": 62,
+          "scaled_width": 149,
+          "scaled_height": 138
+        },
+        {
+          "file": "3.png",
+          "w": 352,
+          "h": 380,
+          "x": 61,
+          "y": 65,
+          "scaled_width": 125,
+          "scaled_height": 135
+        }
+      ],
+      "sockets": [
+        0.509731,
+        0.403636,
+        0.5135,
+        0.401,
+        0.593991,
+        0.3872,
+        0.516797,
+        0.408977
+      ]
+    },
+    {
+      "kind": "hit",
+      "frames": [
+        {
+          "file": "4.png",
+          "w": 318,
+          "h": 392,
+          "x": 57,
+          "y": 60,
+          "scaled_width": 113,
+          "scaled_height": 140
+        },
+        {
+          "file": "5.png",
+          "w": 350,
+          "h": 370,
+          "x": 57,
+          "y": 68,
+          "scaled_width": 125,
+          "scaled_height": 132
+        }
+      ],
+      "sockets": []
+    },
+    {
+      "kind": "die",
+      "frames": [
+        {
+          "file": "6.png",
+          "w": 336,
+          "h": 371,
+          "x": 63,
+          "y": 68,
+          "scaled_width": 120,
+          "scaled_height": 132
+        },
+        {
+          "file": "7.png",
+          "w": 325,
+          "h": 360,
+          "x": 71,
+          "y": 72,
+          "scaled_width": 116,
+          "scaled_height": 128
+        }
+      ],
+      "sockets": []
+    }
+  ]
+}

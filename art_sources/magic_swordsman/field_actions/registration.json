@@ -1,0 +1,144 @@
+{
+  "unit": "magic_swordsman",
+  "cell": [
+    320,
+    220
+  ],
+  "foot_point": [
+    109,
+    200
+  ],
+  "logical_height": 88,
+  "primary_source": "../field_poses/action.webp",
+  "attack_frame": 2,
+  "secondary_source": "reaction_master.webp",
+  "source_technique": "Original full-figure key drawings. One scale per master. Ground register uses the same planted sole line for all cels.",
+  "strips": [
+    {
+      "kind": "attack",
+      "frames": [
+        {
+          "file": "0.png",
+          "w": 401,
+          "h": 364,
+          "x": 39,
+          "y": 46,
+          "scaled_width": 170,
+          "scaled_height": 154
+        },
+        {
+          "file": "1.png",
+          "w": 374,
+          "h": 345,
+          "x": 38,
+          "y": 54,
+          "scaled_width": 158,
+          "scaled_height": 146
+        },
+        {
+          "file": "2.png",
+          "w": 482,
+          "h": 334,
+          "x": 46,
+          "y": 59,
+          "scaled_width": 204,
+          "scaled_height": 141
+        },
+        {
+          "file": "3.png",
+          "w": 396,
+          "h": 364,
+          "x": 40,
+          "y": 46,
+          "scaled_width": 167,
+          "scaled_height": 154
+        }
+      ],
+      "sockets": [
+        0.6453125,
+        0.6613636,
+        0.6046875,
+        0.4704545,
+        0.7734375,
+        0.6022727,
+        0.6390625,
+        0.6613636
+      ]
+    },
+    {
+      "kind": "hit",
+      "frames": [
+        {
+          "file": "4.png",
+          "w": 314,
+          "h": 289,
+          "x": 42,
+          "y": 46,
+          "scaled_width": 167,
+          "scaled_height": 154
+        },
+        {
+          "file": "5.png",
+          "w": 305,
+          "h": 289,
+          "x": 36,
+          "y": 46,
+          "scaled_width": 162,
+          "scaled_height": 154
+        },
+        {
+          "file": "6.png",
+          "w": 310,
+          "h": 281,
+          "x": 41,
+          "y": 50,
+          "scaled_width": 165,
+          "scaled_height": 150
+        },
+        {
+          "file": "7.png",
+          "w": 313,
+          "h": 289,
+          "x": 42,
+          "y": 46,
+          "scaled_width": 167,
+          "scaled_height": 154
+        }
+      ],
+      "sockets": []
+    },
+    {
+      "kind": "die",
+      "frames": [
+        {
+          "file": "8.png",
+          "w": 306,
+          "h": 302,
+          "x": 49,
+          "y": 39,
+          "scaled_width": 163,
+          "scaled_height": 161
+        },
+        {
+          "file": "9.png",
+          "w": 306,
+          "h": 288,
+          "x": 49,
+          "y": 47,
+          "scaled_width": 163,
+          "scaled_height": 153
+        },
+        {
+          "file": "11.png",
+          "w": 308,
+          "h": 277,
+          "x": 53,
+          "y": 52,
+          "scaled_width": 164,
+          "scaled_height": 148
+        }
+      ],
+      "sockets": []
+    }
+  ]
+}

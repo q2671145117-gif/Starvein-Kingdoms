@@ -1,0 +1,53 @@
+{
+  "reference": "assets/art/units/fire_spirit/formal.png",
+  "production": "Codex image generation using the original unit as image reference. Whole poses, chroma extraction, fixed registration and full-color premultiplied downsampling.",
+  "sources": {
+    "action.webp": {
+      "dimensions": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frames": {
+        "attack": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "hit": [
+          4,
+          5
+        ],
+        "depart": [
+          6,
+          7
+        ]
+      },
+      "note": "For the exact exposures including alternate hurt/depart takes, see the bound runtime sheets."
+    },
+    "flight.webp": {
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "phases": [
+        "extended",
+        "opening",
+        "horizontal",
+        "power stroke",
+        "fold",
+        "recovery",
+        "spread",
+        "raise"
+      ]
+    }
+  }
+}

@@ -3,15 +3,6 @@ extends Resource
 const Paint := preload("res://scripts/visuals/magic_age/arcane_skin.gd")
 const INK := preload("res://resources/visuals/magic_age/arcane_frost_mage.tres")
 
-static func frame_for(action: StringName,elapsed: float,progress: float,hit: float,end: float,_stride: float) -> float:
-	return Paint.sample(action,elapsed,progress,hit,end).y
-
-static func draw_actor(canvas: CanvasItem,profile: Resource,_side: int,action: StringName,elapsed: float,progress: float,hit: float,end: float,_stride: float,tint: Color) -> bool:
-	return Paint.draw(INK,canvas,profile,action,elapsed,progress,hit,end,tint)
-
-static func weapon_point(profile: Resource,action: StringName,elapsed: float,progress: float,hit: float,end: float) -> Vector2:
-	return Paint.muzzle(INK,profile,action,elapsed,progress,hit,end)
-
 static func draw_approach(canvas: CanvasItem,start: Vector2,end: Vector2,windup_fraction: float,quality: int) -> void:
 	Paint.approach(INK,canvas,start,end,windup_fraction,quality)
 
