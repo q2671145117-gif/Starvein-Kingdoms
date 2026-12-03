@@ -18,10 +18,14 @@ static func draw_actor(canvas: CanvasItem, profile: Resource, side: int, action:
 
 
 static func release_anchor(profile: Resource) -> Vector2:
-	return anchor(DESIGN,profile,&"attack",CONTACT)
+	var poses = profile.painted_actions[&"attack"]
+	return poses.release_point(poses.contact_frame)
 
 
 static func weapon_point(profile: Resource,action: StringName,elapsed: float,p: float,hit: float,end: float) -> Vector2:
+	var poses = profile.painted_actions.get(action)
+	if poses and poses.release_uvs.size() == poses.frame_count:
+		return poses.release_point(poses.frame_for(action, elapsed, p, hit, end))
 	return anchor(DESIGN,profile,action,sample(DESIGN,action,elapsed,p,hit,end))
 
 
