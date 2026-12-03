@@ -18,6 +18,8 @@ godot --headless --path /path/to/isolated-check/Starvein-Kingdoms --import
 
 安装与编辑器一致的 Godot 4.7.2 Windows x86_64 导出模板。从刚解压并重新导入的精简工程运行以下命令。输出目录应已存在。EXE 和独立 PCK 由 Godot 生成，分发时置于同一目录。
 
+基线的 Godot 二进制转换把模式选择背景的两个锚点从 `1,1` 读成 `0,0`，导出后背景尺寸为 `0×0`。项目关闭了这项导出转换。原场景在 PCK 中保留文本形式，背景实例恢复与工程一致的 `1920×1080` 尺寸。场景、UI 脚本及贴图使用基线内容。
+
 ```sh
 godot --headless --path /path/to/isolated-check/Starvein-Kingdoms \
   --export-release "Windows Desktop" /path/to/output/Starvein-Kingdoms.exe
@@ -31,6 +33,8 @@ godot --headless --path /path/to/isolated-check/Starvein-Kingdoms \
 | --- | ---: | ---: | ---: |
 | 基线完整源码 | 3,426 | 578.52 | 554.13 |
 | 候选精简 Godot 工程 | 1,369 | 110.87 | 109.40 |
+| 基线 Windows ZIP，同模板重建 | 3 | 232.33 | 159.81 |
+| 候选 Windows ZIP | 3 | 226.13 | 153.78 |
 
 精简 ZIP 下载体积减少 **80.26%**。其 1,369 个文件均与候选 Git blob 一致。同一提交重复打包可得到逐字节相同的 ZIP。间接资源缺失时，脚本报错并保留已有的精简归档。`starvein-ui` 只随包提供运行需要的 158 项，合计 8,906,899 字节。菜单仍可进入 F3 战场诊断，独立动画开发预览从精简工程和试玩导出过滤。
 
@@ -52,10 +56,10 @@ godot --headless --path /path/to/isolated-check/Starvein-Kingdoms \
 
 ## 交付验证
 
-- 将最终精简 ZIP 解压到独立空目录。Godot 4.7.2 重新导入和启动成功，资源检查覆盖 905 个文件，零错误与警告。实际 1920×1080 画面覆盖主菜单、模式选择和双人对战的三个时代。触控事件测试和画面检查共 55 项，全部通过。
+- 将最终精简 ZIP 解压到独立空目录。Godot 4.7.2 重新导入和启动成功，资源检查覆盖 905 个文件，零错误与警告。实际 1920×1080 画面覆盖主菜单、模式选择和双人对战的三个时代。触控事件测试和画面检查共 56 项，全部通过。
 - 另复制一份已导入的解压树，只在该测试副本叠加既有测试。19 套测试的 2,906 项断言全部通过，覆盖 28 种兵种、七位英雄技能、矿工采集、双人操作和音频。46,320 道生成题目无违规。音频路由测试使用 Godot Dummy 驱动。
-- Windows x86_64 使用同版官方 Godot 模板。ZIP 包含 `Starvein-Kingdoms.exe`、`Starvein-Kingdoms.pck` 和 `Godot-LICENSES.txt`，CRC 与解压后文件哈希均核对通过。ZIP 压缩后 153.80 MB，解压后 226.26 MB。与基线同平台导出相比，PCK 由 1,602 项、122,956,980 字节降至 1,502 项、116,889,872 字节。逐项解析并验证了 PCK 内容与文件摘要。
-- Linux 上的 Godot 从独立 PCK 成功引导。Windows ZIP 解压后的 AMD64 EXE 在 Wine 10.0 中进入双人对战、返回主菜单并正常退出。Windows 实机触控硬件仍待验证。
+- Windows x86_64 使用同版官方 Godot 模板。ZIP 包含 `Starvein-Kingdoms.exe`、`Starvein-Kingdoms.pck` 和 `Godot-LICENSES.txt`，CRC 与解压后文件哈希均通过。PCK 由 1,602 项、122,956,980 字节降至 1,360 项、116,764,160 字节。逐项解析并验证 PCK 内容与摘要，393 个两版共用的运行纹理逐字节一致。
+- Linux 上的 Godot 从独立 PCK 启动，完成相同的 56 项图形与交互检查。Windows ZIP 解压后的 AMD64 EXE 在 Wine 10.0 中进入双人对战、返回主菜单并正常退出。该环境使用 Dummy 音频驱动。Windows 实机触控和扬声器仍待验证。
 
 ## Skills 与原画保留
 
