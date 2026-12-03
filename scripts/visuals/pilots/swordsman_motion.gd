@@ -25,7 +25,6 @@ const ATTACK_BODY := [0, 2, 3, 16, 17, 5, 6, 0]
 const ATTACK_HEAD_X := {0:227.0, 2:229.1, 3:227.9, 16:200.3, 4:221.5, 17:261.4, 5:261.1, 6:201.4}
 const ATTACK_LEAN := [0.0, -2.0, -6.0, -11.0, 18.0, 14.0, -2.0, 0.0]
 const ATTACK_ANGLE := [0.0, -25.0, -54.0, -64.0, 43.0, 68.0, 20.0, 0.0]
-const STEP_ANGLE := [6.0, 1.0, -5.0, -2.0, 4.0, -1.0, -8.0, -3.0, 6.0]
 const PAINT_TO_FORMAL := 1.13
 const FORMAL_HEIGHT := 496.0
 const CELL := 224
@@ -90,7 +89,11 @@ static func _angle_between(values: Array, phase: float) -> float:
 
 static func weapon_angle(action: StringName, elapsed: float, pose: float) -> float:
 	match action:
-		&"walk", &"charge": return _angle_between(STEP_ANGLE, fposmod(elapsed, 1.0) * 8.0)
+		&"walk", &"charge":
+			# The blade reaches forward just after the far hand (phase 0.04).
+			# A small second harmonic softens the reversal on the backswing.
+			var swing := TAU * (fposmod(elapsed, 1.0) - 0.10)
+			return -1.0 + 2.45 * cos(swing) + 0.25 * cos(2.0 * swing)
 		&"attack": return _angle_between(ATTACK_ANGLE, pose)
 		&"hit": return lerpf(12.0, 0.0, smoothstep(0.06, 0.28, elapsed))
 		&"die": return lerpf(7.0, 52.0, smoothstep(0.075, 0.38, elapsed))
@@ -116,8 +119,8 @@ static func stride_index(phase: float) -> int:
 
 
 static func stride_socket(index: int) -> Vector2:
-	var beat := TAU * index / STRIDE_SAMPLES
-	return Vector2(326.0 + 5.0 * sin(beat - 0.5), 258.0 + 5.0 * cos(beat))
+	var arm_phase := TAU * (float(index) / STRIDE_SAMPLES - 0.04)
+	return Vector2(326.0 + 2.9 * cos(arm_phase), 258.0 + 2.2 * sin(arm_phase))
 
 
 static func blade_transform(origin: Vector2, grip: Vector2, scale: float, degrees: float) -> Transform2D:

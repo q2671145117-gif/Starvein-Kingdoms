@@ -51,6 +51,7 @@ func _run() -> void:
 		var b := Animator.actor_transform(Profile, Vector2.ZERO, -1, 1, &"attack", 0)
 		mirrors = mirrors and is_equal_approx((a * (tx * tip)).x, -(b * (tx * tip)).x) and is_equal_approx((a * point).y, (b * point).y)
 	_check(rigid and mirrors, "101 actual swing samples retain rigid length, wrist attachment and mirrored registration")
+	_test_walking_blade(scale)
 	_test_gait(scale)
 	var unit := Animator.Unit.new(1, 0, 0, Stats, Vector2.ZERO)
 	unit.moving = true
@@ -67,6 +68,36 @@ func _run() -> void:
 			"armoured recoil and the final relaxed kneel use distinct drawings")
 	_check(Animator.standee_tint(&"die", 0.63).a == 0, "the last kneeling exposure fades at the existing lifetime")
 	_finish()
+
+
+func _test_walking_blade(scale: float) -> void:
+	var angles := PackedFloat32Array()
+	var turning_points := 0
+	var max_step := 0.0
+	var rigid := true
+	var grip := Motion.GRIP_IN_BLADE
+	var tip := Vector2(199, 13)
+	var length := tip.distance_to(grip) * scale / Motion.PAINT_TO_FORMAL
+	for i in Motion.STRIDE_SAMPLES:
+		var phase := float(i) / Motion.STRIDE_SAMPLES
+		var angle := Motion.weapon_angle(&"walk", phase, 0)
+		angles.append(angle)
+		var palm := Motion.stride_socket(i)
+		var tx := Motion.blade_transform(Vector2.ZERO, palm, scale, angle)
+		rigid = rigid and (tx * grip).is_equal_approx(palm * scale)
+		rigid = rigid and is_equal_approx((tx * tip).distance_to(tx * grip), length)
+	for i in angles.size():
+		var incoming := angles[i] - angles[i - 1]
+		var outgoing := angles[(i + 1) % angles.size()] - angles[i]
+		if incoming * outgoing < 0.0:
+			turning_points += 1
+		max_step = maxf(max_step, absf(outgoing))
+	angles.sort()
+	var swing := angles[-1] - angles[0]
+	_check(swing >= 2.0 and swing <= 6.0 and turning_points == 2,
+			"walking sword eases through one restrained backswing and return per stride")
+	_check(max_step < 0.7, "no consecutive walking cels whip the blade, including the loop seam")
+	_check(rigid, "grip attachment and blade length are preserved on every walking exposure")
 
 
 func _test_gait(scale: float) -> void:
