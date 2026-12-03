@@ -85,10 +85,9 @@ func _test_piercing_art() -> void:
 			and rebound.loose == 1.0 and rebound.cheek.x < release.cheek.x,
 			"high braced skill pose yields to a connected snap-back and recoil")
 	var release_anchor: Vector2 = motion.piercing_point(profile)
-	var rect := profile.standee_rect()
-	var shelf := Skinner._bow_shelf(Royal, release)
-	_check(release_anchor.is_equal_approx(rect.position + (shelf + Vector2(21, 0)) * rect.size / Royal.canvas),
-			"painted skill arrow starts along the high bow's authored shelf")
+	var cast = motion.PiercingPose
+	_check(cast.red_texture != null and cast.frame_count == 4 and release_anchor.is_equal_approx(cast.release_point(1)),
+			"painted skill arrow starts at the metal point on the dedicated full-draw key on either team")
 	var arrow := StarArrow.ARROW.get_image()
 	var atlas := StarArrow.WIND.get_image()
 	_check(arrow.get_size() == Vector2i(352, 104) and arrow.get_pixel(0, 0).a == 0.0

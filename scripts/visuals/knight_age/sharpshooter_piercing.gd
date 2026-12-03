@@ -28,7 +28,7 @@ static func draw_release(canvas: CanvasItem, start: Vector2, end: Vector2, age: 
 	var front := start.lerp(end, advance)
 	var wake_length := distance * advance
 	var phase := smoothstep(0.0, 0.78, lifetime)
-	var wake_alpha := 1.0 - smoothstep(0.08, 1.0, lifetime)
+	var wake_alpha := 1.0 - smoothstep(0.16, 1.0, lifetime)
 	if wake_length >= 8.0:
 		var lanes := clampi(ceili(wake_length / 148.0), 1, 3 if quality > 0 else 2)
 		var reach := wake_length / lanes
@@ -38,7 +38,7 @@ static func draw_release(canvas: CanvasItem, start: Vector2, end: Vector2, age: 
 					Vector2(reach * 1.16, lerpf(74.0, 40.0, phase)),
 					wake_alpha * (0.70 + 0.28 * i / lanes))
 
-	var bright := 1.0 - smoothstep(flight * 0.65, flight + 0.115, age)
+	var bright := 1.0 - smoothstep(flight * 0.78, flight + 0.158, age)
 	if bright > 0.001:
 		var length := lerpf(82.0, 151.0, smoothstep(0.05, 0.70, advance))
 		_stamp(canvas, ARROW, Rect2(0.0, 0.0, 1.0, 1.0), front, axis, Vector2(length, length * 0.296),
@@ -51,7 +51,7 @@ static func draw_contact(canvas: CanvasItem, at: Vector2, direction: Vector2, ag
 	var phase := clampf(age / maxf(duration, 0.001), 0.0, 1.0)
 	# One pressure front per original victim. The white core starts on the
 	# settlement frame, while the drawn wind front breaks toward the exit.
-	_ink(canvas, PRESSURE, pow(phase, 0.65), at, axis, Vector2(118, 80), 1.0)
+	_ink(canvas, PRESSURE, pow(phase, 0.65), at, axis, Vector2(97, 70), 0.88)
 	if quality > 0 and phase > 0.13 and phase < 0.93:
 		var after := smoothstep(0.13, 0.26, phase) * (1.0 - smoothstep(0.50, 0.93, phase))
 		_ink(canvas, HELIX, phase, at + axis * lerpf(2.0, 22.0, phase), axis,

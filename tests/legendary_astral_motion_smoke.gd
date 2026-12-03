@@ -54,8 +54,11 @@ func _run() -> void:
 	_check(west.dot(east)<0 and absf(west.cross(Crown.orbit(true,2.4)))>6 and absf(east.cross(Crown.orbit(false,2.4)))>6,
 			"the two planets travel on distinct curved paths around the queen")
 	var q_profile := Animator.profile_for(&"star_queen")
-	_check(Animator.skill_release_point(q_profile,&"blessing").is_equal_approx(Crown.weapon_point(q_profile,&"idle",0,0,0.25,0.55)),
-			"the recorded blessing starts over the raised hand")
+	var cell := Crown.BlessedPose.cell_size()
+	var palm := Vector2i((cell * Crown.BlessedPose.release_uvs[0]).round())
+	var ink := Crown.BlessedPose.texture.get_image().get_pixelv(palm)
+	_check(Animator.skill_release_point(q_profile,&"blessing").is_equal_approx(Crown.BlessedPose.release_point(0))
+			and ink.a > 0.9 and ink.b > ink.r, "the recorded blessing starts in the violet planet of the dedicated raised-hand painting")
 	var charge := Cannon.muzzle_joint(Vector2i(1,14))
 	var kick := Cannon.muzzle_joint(Vector2i(1,Cannon.CONTACT))
 	_check(is_equal_approx(charge.determinant(),1.0) and is_equal_approx(kick.determinant(),1.0)

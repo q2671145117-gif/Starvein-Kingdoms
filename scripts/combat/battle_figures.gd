@@ -14,11 +14,13 @@ const CastleLayout := preload("res://scripts/visuals/castle_visual_layout.gd")
 const RecruitArt := preload("res://scripts/ui/recruit_art.gd")
 const HeroArrivalArt := preload("res://scripts/visuals/hero_arrival_art.gd")
 const HeroStage := preload("res://scripts/visuals/hero_presentation/hero_celestial_stage.gd")
+const HeroManifestation := preload("res://scripts/visuals/hero_presentation/hero_manifestation.gd")
+const HeroEvents := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
 const INTERFACE_FONT := preload("res://assets/fonts/interface.otf")
 const SPARK := Color("#fff1b8")
 const SHADOW := Color("#26253868")
 const GATE_EXIT_SECONDS := 0.38
-const HERO_ARRIVAL_SECONDS := 1.45
+const HERO_ARRIVAL_SECONDS := HeroManifestation.DURATION
 const IMPACT_HEIGHT := Vector2(0, 27)
 const SWORDSMAN_COMMITTED_TRAVEL := 4.0
 const JUDGMENT_DURATION := 0.69
@@ -26,7 +28,7 @@ const PIERCING_DURATION := 0.60
 const JUDGMENT_POSE_SECONDS := 0.28
 const PIERCING_POSE_SECONDS := 0.20
 
-enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE, WIND_BREATH, ROYAL_JUDGMENT, KNIGHT_SKILL_CONTACT }
+enum Effect { BASH, ARROW, SPELL, SLASH, HEAL, SLAM, DEPARTURE, BOULDER, PIERCING, FROST, FIREBALL, MAGIC_RING, CHAIN, BREATH, SIEGE, SWORD_ARRAY, SWORD_CONTACT, SWORD_GUARD, SWORD_DEPARTURE, WIND_BREATH, ROYAL_JUDGMENT, KNIGHT_SKILL_CONTACT, HERO_RECIPIENT }
 
 class VisualEffect:
 	var type: int
@@ -74,6 +76,8 @@ class ActorState:
 	var painted_contact_until := 0.0
 	var frost_motion: Script
 	var blessing_shield_motion: Script
+	var stellar_shield_hp := 0.0
+	var queen_restored := false
 	var release_aim := Vector2.INF
 	var aimed_sequence := -1
 	var sword_guard_until := 0.0
@@ -106,6 +110,7 @@ var _gate_offsets: Dictionary[Unit, Vector2] = {}
 var _gate_start: Dictionary[Unit, float] = {}
 var _hero_arrivals: Array[HeroArrival] = [null, null]
 var _hero_stages: Dictionary[Unit, HeroStage] = {}
+var _manifestations: Dictionary[Unit, HeroManifestation] = {}
 var _hero_art := RecruitArt.new()
 ## Accents only. Body, actual contact and every real sword remain visible at Low.
 @export_enum("Low", "Medium", "High") var effect_quality: int = 2
@@ -132,6 +137,8 @@ func bind(model: Simulation) -> void:
 		_model.unit_removed.disconnect(_on_removed)
 		_model.health_restored.disconnect(_on_health_restored)
 		_model.blessing_shield_applied.disconnect(_on_blessing_shield)
+		_model.hero_magic_recipient.disconnect(_on_hero_magic_recipient)
+		_model.damage_settled.disconnect(_on_hero_shield_hit)
 	_model = model
 	if is_instance_valid(_model):
 		_model.recruited.connect(_on_recruited)
@@ -144,6 +151,8 @@ func bind(model: Simulation) -> void:
 		_model.unit_removed.connect(_on_removed)
 		_model.health_restored.connect(_on_health_restored)
 		_model.blessing_shield_applied.connect(_on_blessing_shield)
+		_model.hero_magic_recipient.connect(_on_hero_magic_recipient)
+		_model.damage_settled.connect(_on_hero_shield_hit)
 	reset_visuals()
 
 
@@ -182,7 +191,15 @@ func advance_visuals(delta: float) -> void:
 			if not _hero_stages.has(unit):
 				_mount_hero_stage(unit, false)
 			_hero_stages[unit].sample(_clock, _ground_foot(unit), _accent_quality())
+		if unit.hp > 0.0 and HeroArrivalArt.SHEETS.has(unit.stats.id):
+			if not _manifestations.has(unit):
+				_mount_manifestation(unit, false)
+			_manifestations[unit].sample(_clock, _body_foot(unit), unit.facing, _accent_quality())
 		var state := _state_for(unit)
+		if state.stellar_shield_hp > 0.0 and unit.effects.shield_hp <= 0.0:
+			_recipient_effect(unit, &"star_departed", visual_hit_point(unit), 0.37)
+			state.stellar_shield_hp = 0.0
+			state.blessing_shield_motion = null
 		if state.sword_guard_until > _clock and (unit.effects.shield_hp <= 0.0
 				or unit.effects.shield_left > state.sword_guard_until - _clock + delta * 1.5):
 			state.sword_guard_until = 0.0
@@ -310,6 +327,7 @@ func _on_skill(unit: Unit, skill: StringName) -> void:
 	var state := _state_for(unit)
 	if skill in [&"barrier", &"sword_guard", &"rebirth"]:
 		state.blessing_shield_motion = null
+		state.stellar_shield_hp = 0.0
 	if skill == &"rebirth":
 		state.pending_skills.clear()
 		_start_skill(unit, state, skill)
@@ -350,6 +368,8 @@ func _on_hero_recruited(unit: Unit) -> void:
 	if HeroArrivalArt.STAGED.has(id):
 		_mount_hero_stage(unit, true)
 		arrival.duration = _hero_stages[unit].profile.duration
+	elif HeroArrivalArt.SHEETS.has(id):
+		_mount_manifestation(unit, true)
 	arrival.tint = Figure.GOLD.lerp(Animator.profile_for(id).effect_color, 0.46)
 	arrival.portrait = _hero_art.portrait_for(id)
 	if arrival.portrait:
@@ -362,6 +382,14 @@ func _on_hero_recruited(unit: Unit) -> void:
 	# the opposite player's view or stacking effects at the same doorway.
 	_hero_arrivals[unit.side] = arrival
 	queue_redraw()
+
+
+func _mount_manifestation(unit: Unit, entering: bool) -> void:
+	var layer := HeroManifestation.new()
+	layer.configure(unit.stats.id, _clock if entering else _clock-HeroManifestation.DURATION)
+	add_child(layer)
+	_manifestations[unit] = layer
+	layer.sample(_clock, _body_foot(unit), unit.facing, _accent_quality())
 
 
 func _mount_hero_stage(unit: Unit, entering: bool) -> void:
@@ -379,6 +407,10 @@ func hero_presentation(unit: Unit) -> HeroStage:
 
 
 func clear_hero_arrivals() -> void:
+	for layer: HeroManifestation in _manifestations.values():
+		layer.hide()
+		layer.queue_free()
+	_manifestations.clear()
 	for stage: HeroStage in _hero_stages.values():
 		stage.hide()
 		stage.queue_free()
@@ -436,6 +468,10 @@ func _remember_contact(victim: Unit, origin: Vector2) -> void:
 
 
 func _on_removed(unit: Unit) -> void:
+	if _manifestations.has(unit):
+		_manifestations[unit].hide()
+		_manifestations[unit].queue_free()
+		_manifestations.erase(unit)
 	var stage := hero_presentation(unit)
 	if stage:
 		stage.hide()
@@ -469,15 +505,67 @@ func _on_health_restored(patient: Unit, amount: float) -> void:
 	var effect := VisualEffect.new(Effect.HEAL, patient.side, at, at, 0.55)
 	effect.patient = patient
 	effect.patient_reborn = patient.reborn
-	effect.motion = Animator.profile_for(&"priest").active_motion()
+	var state := _state_for(patient)
+	if state.queen_restored:
+		state.queen_restored = false
+		effect.type = Effect.HERO_RECIPIENT
+		effect.skill_key = &"queen_restored"
+	else:
+		effect.motion = Animator.profile_for(&"priest").active_motion()
 	_effects.append(effect)
 	queue_redraw()
+
+
+## A concurrent regular attack retains its body pose even when a ward has been
+## accepted. Send the gift from the hand that is actually visible this tick.
+func _blessing_origin(unit: Unit) -> Vector2:
+	var profile := Animator.profile_for(unit.stats.id)
+	var body := _unit_attachment(unit)
+	var timing := unit.stats.attack_timing
+	if timing and unit.attack_phase in [Unit.AttackPhase.WINDUP, Unit.AttackPhase.FOLLOW_THROUGH]:
+		return body * Animator.weapon_point(profile, 0.0, unit.attack_progress(), timing.hit_ratio, timing.follow_through_end_ratio)
+	return body * Animator.skill_release_point(profile, &"blessing")
 
 
 func _on_blessing_shield(caster: Unit, recipient: Unit) -> void:
 	var state := _state_for(recipient)
 	state.sword_guard_until = 0.0
 	state.blessing_shield_motion = Animator.profile_for(caster.stats.id).active_motion()
+	if caster.stats.dome_shield > 0.0:
+		state.stellar_shield_hp = recipient.effects.shield_hp
+		var socket := _blessing_origin(caster)
+		_recipient_effect(recipient, &"star_arrived", socket, 0.46)
+	queue_redraw()
+
+
+func _on_hero_shield_hit(recipient: Unit, _lost: float, _kind: StringName, blocked: bool) -> void:
+	if not blocked or not _actors.has(recipient):
+		return
+	var state := _actors[recipient]
+	if state.stellar_shield_hp <= recipient.effects.shield_hp:
+		return
+	state.stellar_shield_hp = recipient.effects.shield_hp
+	_recipient_effect(recipient, &"star_blocked", visual_hit_point(recipient), 0.31)
+	if state.stellar_shield_hp <= 0.0:
+		state.blessing_shield_motion = null
+
+
+func _on_hero_magic_recipient(caster: Unit, skill: StringName, recipient: Unit) -> void:
+	if skill == &"queen_restored":
+		_state_for(recipient).queen_restored = true
+	else:
+		var contact := &"storm_contact" if skill == &"storm" else &"breath_contact"
+		_recipient_effect(recipient, contact, visual_hit_point(caster), 0.47)
+
+
+func _recipient_effect(recipient: Unit, skill: StringName, from: Vector2, duration: float) -> void:
+	var effect := VisualEffect.new(Effect.HERO_RECIPIENT, recipient.side, from, visual_hit_point(recipient), duration)
+	effect.skill_key = skill
+	# A settled offensive hit stays visible even if this contact was lethal.
+	if skill in [&"star_arrived", &"star_blocked", &"star_departed"]:
+		effect.patient = recipient
+		effect.patient_reborn = recipient.reborn
+	_effects.append(effect)
 	queue_redraw()
 
 
@@ -643,7 +731,7 @@ func _on_skill_effect(unit: Unit, skill: StringName, origin: Vector2, target: Ve
 			end = start
 			var motion := profile.active_motion()
 			if skill == &"blessing" and motion and motion.has_method(&"skill_release_anchor"):
-				start = body * Animator.skill_release_point(profile, skill)
+				start = _blessing_origin(unit)
 		&"storm", &"cleave":
 			start = _target_contact(target, 1 - unit.side, true)
 			end = start
@@ -784,7 +872,6 @@ func _target_contact(at: Vector2, side: int, on_ground := false) -> Vector2:
 func _draw() -> void:
 	if not is_instance_valid(_model):
 		return
-	_draw_hero_arrivals(false)
 	for effect in _effects:
 		if effect.type == Effect.SWORD_ARRAY and effect.casting_unit.sword_art.casting:
 			draw_skill_effect(self, effect, Transform2D.IDENTITY, _accent_quality())
@@ -817,10 +904,10 @@ func _draw() -> void:
 	for effect in _effects:
 		if effect.type != Effect.SWORD_ARRAY:
 			_draw_effect(effect)
-	_draw_hero_arrivals(true)
+	_draw_hero_arrival_badges()
 
 
-func _draw_hero_arrivals(show_badges: bool) -> void:
+func _draw_hero_arrival_badges() -> void:
 	for side in 2:
 		var progress := hero_arrival_progress(side)
 		if progress < 0.0:
@@ -832,11 +919,7 @@ func _draw_hero_arrivals(show_badges: bool) -> void:
 		var alpha := smoothstep(0.0, 0.12, progress) * (1.0 - smoothstep(0.55, 1.0, progress))
 		if alpha <= 0.0:
 			continue
-		if show_badges:
-			_draw_hero_arrival_badge(arrival, alpha, progress)
-		else:
-			var facing := 1.0 if side == Simulation.BLUE else -1.0
-			HeroArrivalArt.draw(self, arrival.unit.stats.id, arrival.gate, facing, progress)
+		_draw_hero_arrival_badge(arrival, alpha, progress)
 
 
 func _draw_hero_arrival_badge(arrival: HeroArrival, alpha: float, progress: float) -> void:
@@ -915,7 +998,7 @@ func _draw_shadow(unit: Unit) -> void:
 	draw_circle(Vector2.ZERO, radius, ink, true, -1, true)
 	if profile.standee_for(unit.side):
 		_draw_team_mark(unit.side)
-	if unit.stats.is_hero() and unit.hp > 0 and not _hero_stages.has(unit):
+	if unit.stats.is_hero() and unit.hp > 0 and not _hero_stages.has(unit) and not _manifestations.has(unit):
 		# The split gold border remains under the feet and never covers the unit.
 		var gold := Color(Figure.GOLD, 0.8)
 		draw_arc(Vector2.ZERO, radius + 6, PI * 0.18, PI * 0.82, 16, gold, 2.4, true)
@@ -957,8 +1040,13 @@ func _draw_unit(unit: Unit) -> void:
 				local_aim = body.affine_inverse() * target
 	if not _draw_knight_skill_actor(unit, profile, state, body_motion, body_foot):
 		draw_set_transform_matrix(body)
-		Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end,
-				stride, false, state.skill, unit.hurt_flash, local_aim)
+		if unit.sword_art and unit.sword_art.casting and body_motion and body_motion.has_method(&"draw_volley_actor"):
+			var phase := unit.sword_art.elapsed / unit.stats.volley_duration
+			body_motion.draw_volley_actor(self, unit.side, unit.sword_art.waves_released, phase,
+					Animator.standee_tint(&"cast",unit.sword_art.elapsed,unit.hurt_flash))
+		else:
+			Animator.draw_actor(self, profile, unit.kind, unit.side, state.action, elapsed, unit.attack_progress(), hit, end,
+					stride, false, state.skill, unit.hurt_flash, local_aim)
 	var attachment := _attachment_transform(unit.stats, body_foot, facing)
 	draw_set_transform_matrix(attachment)
 	var effects := unit.effects
@@ -1130,6 +1218,9 @@ func _draw_knight_skill_actor(unit: Unit, profile: Animator.Profile, state: Acto
 
 
 func _draw_effect(effect: VisualEffect) -> void:
+	if effect.type == Effect.HERO_RECIPIENT:
+		HeroEvents.contact(self, effect.skill_key, effect.start, effect.end, effect.age/effect.duration, _accent_quality())
+		return
 	if effect.type == Effect.ROYAL_JUDGMENT:
 		effect.motion.draw_judgment_release(self, effect.start, effect.contact_facing, effect.age, _accent_quality())
 		return

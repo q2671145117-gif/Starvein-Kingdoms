@@ -4,6 +4,8 @@ const BowSkin := preload("res://scripts/visuals/knight_age/bows_skin.gd")
 const INK := preload("res://resources/visuals/knight_age/bows_sharpshooter.tres")
 const StarArrow := preload("res://scripts/visuals/knight_age/sharpshooter_piercing.gd")
 
+const PiercingPose := preload("res://resources/visuals/hero_presentation/sharpshooter_cast.tres")
+
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, end: float, _stride: float) -> float:
 	return BowSkin.sample(action,elapsed,progress,hit,end).y
 
@@ -16,24 +18,23 @@ static func weapon_point(profile: Resource,action: StringName,elapsed: float,pro
 
 static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,
 		duration: float,_radius: float,_depth: float,quality: int) -> void:
-	BowSkin.impact(INK,canvas,start,end,age,duration,quality)
+	const FeatherContact := preload("res://assets/art/vfx/hero_manifestations/feather_contact.png")
+	BowSkin.impact(INK,canvas,start,end,age,duration,quality,FeatherContact)
 
 
-static func draw_named_actor(canvas: CanvasItem, profile: Resource, side: int, skill: StringName,
+static func draw_named_actor(canvas: CanvasItem, _profile: Resource, side: int, skill: StringName,
 		elapsed: float, tint: Color) -> bool:
 	if skill != &"piercing":
 		return false
-	# The independent release is strong and short. The existing body settles
-	# on its own without delaying the attack timer beneath this pose.
-	return BowSkin.draw_body(INK, canvas, profile, side, &"skill", elapsed * 1.65,
-			0.0, 0.3, 0.7, tint)
+	# The model supplies an instantaneous release. Her bow is already fully
+	# drawn on the first visible frame, then the string snaps and her glove opens.
+	var index := 1 if elapsed < 0.042 else (2 if elapsed < 0.145 else 3)
+	PiercingPose.draw_frame(canvas, side, index, tint)
+	return true
 
 
-static func piercing_point(profile: Resource) -> Vector2:
-	var pose := BowSkin.posture(INK, Vector2i(5, 0))
-	var p := BowSkin._bow_shelf(INK, pose) + Vector2(21, 0)
-	var rect: Rect2 = profile.standee_rect()
-	return rect.position + p * rect.size / INK.canvas
+static func piercing_point(_profile: Resource) -> Vector2:
+	return PiercingPose.release_point(1)
 
 
 static func draw_skill_effect(canvas: CanvasItem, skill: StringName, start: Vector2, end: Vector2,

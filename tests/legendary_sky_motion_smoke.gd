@@ -25,8 +25,9 @@ func _run() -> void:
 		var end:=stats.attack_timing.follow_through_end_ratio
 		var step:=1.0/(60*sim.normal_attack_cycle(stats))
 		var instant := ceili(hit / step - 0.000001)
-		_check(Anim.frame_for(profile,&"attack",0,(instant-1)*step,hit,end)<Wings.CONTACT,"%s cannot enter the contact pose one tick early" % id)
-		_check(Anim.frame_for(profile,&"attack",0,instant*step,hit,end)==Wings.CONTACT,"%s contact synchronized to physical step %d" % [id,instant])
+		var contact: int = Wings.CONTACT if id == &"wyvern" else profile.painted_actions[&"attack"].contact_frame
+		_check(Anim.frame_for(profile,&"attack",0,(instant-1)*step,hit,end)<contact,"%s cannot enter the contact pose one tick early" % id)
+		_check(Anim.frame_for(profile,&"attack",0,instant*step,hit,end)==contact,"%s contact synchronized to physical step %d" % [id,instant])
 		_check(motion.release_anchor(profile).is_equal_approx(Anim.weapon_point(profile,0,instant*step,hit,end)),"%s registered mouth is attached to the real reached key" % id)
 		var m0:=Wings.mesh(rig,&"fly",8)
 		_check(m0==Wings.mesh(rig,&"fly",8) and m0!=Wings.mesh(rig,&"fly",24),"%s shares sampled meshes across both teams, changes pose on the wingbeat" % id)
@@ -68,9 +69,9 @@ func _run() -> void:
 			feather.hp=0
 			_check(not feather.try_rebirth(sim.rules.attack_interval_scale) and feather.hp==0,"the following lethal strike takes the true death path")
 		if id==&"dragon_king":
-			var rect:=profile.standee_rect()
-			var mouth:=rect.position+Wings.body(rig,rig.mouth,Wings.posture(rig,&"breath",0))*rect.size/rig.canvas_size
-			_check(motion.skill_release_anchor(profile,&"breath").is_equal_approx(mouth) and not mouth.is_equal_approx(profile.effect_anchor),
+			var pose = motion.BreathPose
+			var mouth: Vector2 = pose.release_point(0)
+			_check(motion.skill_release_anchor(profile,&"breath").is_equal_approx(mouth) and not mouth.is_equal_approx(profile.effect_anchor) and pose.release_uvs.size() == 4 and not mouth.is_equal_approx(pose.release_point(1)),
 					"heavenly fan uses the actual registered and extended muzzle instead of the old fixed anchor")
 			_check(stats.breath_limit==5 and stats.breath_damage==45 and stats.breath_radius==150 and stats.breath_half_angle==35 and stats.breath_cooldown==11, "fan reuses the exact authored cone, damage cap and timer")
 	for texture: Texture2D in [Wings.WIND,Wings.CLAW,Wings.SUN,Wings.EGG,Wings.FEATHER,Wings.BOLT,Wings.BREATH,Wings.STAR]:

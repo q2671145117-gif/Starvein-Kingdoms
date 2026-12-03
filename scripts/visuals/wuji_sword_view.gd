@@ -43,7 +43,13 @@ static func draw_intent(canvas: CanvasItem, rect: Rect2, blades: PackedVector4Ar
 static func draw_sword(canvas: CanvasItem, tip: Vector2, axis: Vector2, side: int, array_blade: bool, quality := 2) -> void:
 	var direction := Vector2.DOWN if axis.is_zero_approx() else axis.normalized()
 	var angle := direction.angle()
-	var length: float = INK.formation_width if array_blade else INK.ordinary_width
+	var length: float = (INK.formation_width * 1.28) if array_blade else INK.ordinary_width
+	# The trail comes from this hero's own silk-cloud pattern. It remains
+	# attached to the one actual flying sword, including on a vertical flight.
+	if quality > 0:
+		var wake := tip-direction*(length*0.83)
+		_stamp(canvas, INK.right_cloud, wake, length*(1.36 if array_blade else 0.80),
+				angle, Color(_accent(side), 0.62 if array_blade else 0.40))
 	# Short motion echoes are silhouettes of the *same* illustrated blade.
 	if quality > 1:
 		_stamp(canvas, INK.blade, tip - direction * 16, length * 0.86, angle, Color(_accent(side), 0.23), INK.blade_tip_uv)
@@ -84,6 +90,9 @@ static func draw_array(canvas: CanvasItem, at: Vector2, radius: float, progress:
 static func draw_impact(canvas: CanvasItem, point: Vector2, progress: float, side: int, quality := 2) -> void:
 	var t := clampf(progress, 0.0, 1.0)
 	var ink := Color(_accent(side).lerp(PEARL, 0.60), 1.0 - t)
+	if quality > 0:
+		var width := lerpf(12.0,39.0,smoothstep(0.0,0.64,t))
+		_stamp(canvas, INK.left_cloud, point, width, -0.34+0.55*t, ink)
 	var count := 3 if quality > 0 else 2
 	for i in count:
 		var angle := TAU * i / count + 0.34

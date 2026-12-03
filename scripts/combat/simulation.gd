@@ -18,6 +18,8 @@ signal damage_settled(victim: Unit, hp_lost: float, category: StringName, blocke
 signal castle_damage_settled(side: int, hp_lost: int, contact: Vector2, category: StringName)
 ## Attach the caster's shield artwork only when the recipient actually accepts protection.
 signal blessing_shield_applied(caster: Unit, recipient: Unit)
+## Accepted storm / breath victims or a queen patient whose HP actually rose.
+signal hero_magic_recipient(caster: Unit, skill: StringName, recipient: Unit)
 signal attacked(side: int, kind: int, origin: Vector2, target: Vector2)
 signal piercing_fired(side: int, origin: Vector2, last_hit: Vector2)
 signal spell_path(side: int, spell: StringName, origin: Vector2, end: Vector2, half_angle: float)
@@ -622,6 +624,7 @@ func _tick(delta: float) -> void:
 
 	# All actions in this tick use the same living roster and post-movement positions.
 	var heals: Dictionary[Unit, float] = {}
+	var queen_patients: Dictionary[Unit, Unit] = {}
 	if not sword_flight.shots.is_empty():
 		sword_flight.advance(delta, teams, castle_hp.duplicate(), _settle_sword.bind(hits))
 	for i in units.size():
@@ -641,13 +644,13 @@ func _tick(delta: float) -> void:
 		if unit.stats.judgment_limit > 0 and unit.effects.judgment_left <= 0.000001:
 			_try_royal_judgment(unit, teams[1 - unit.side], hits)
 		if unit.stats.breath_limit > 0:
-			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed, _note_hero_hit)
+			Legendary.breath(unit, target, teams[1 - unit.side], hits, _show_skill_path, skill_performed, _note_spell_contact.bind(unit, &"breath"))
 		if unit.stats.barrier_cooldown > 0 or unit.stats.storm_cooldown > 0:
-			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed, _note_hero_hit)
+			Magic.arcane(unit, target, teams[1 - unit.side], hits, _show_skill_area, skill_performed, _note_spell_contact.bind(unit, &"storm"))
 		if unit.stats.dome_cooldown > 0:
 			Magic.star_dome(unit, teams[unit.side], _show_skill_area, skill_performed, blessing_shield_applied)
 		elif unit.stats.support_radius > 0:
-			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed, blessing_shield_applied)
+			Magic.forest(unit, teams[unit.side], heals, _show_skill_area, skill_performed, blessing_shield_applied, queen_patients)
 		if unit.stats.piercing_targets > 0 and unit.skill_left <= 0.00001 and target:
 			_try_piercing_arrow(unit, target, teams[1 - unit.side], hits)
 		if unit.stats.attack_timing:
@@ -747,6 +750,8 @@ func _tick(delta: float) -> void:
 			var previous := patient.hp
 			patient.hp = minf(patient.stats.max_hp, previous + heals[patient])
 			if patient.hp > previous:
+				if queen_patients.has(patient):
+					hero_magic_recipient.emit(queen_patients[patient], &"queen_restored", patient)
 				health_restored.emit(patient, patient.hp - previous)
 	if castle_hp[BLUE] == 0 or castle_hp[RED] == 0:
 		active_questions.assign([{}, {}])
@@ -1132,6 +1137,11 @@ func _add_armored_hit(hits: Dictionary[Unit, float], victim: Unit, raw: float, s
 
 func _heavy_attack(stats: Stats) -> bool:
 	return stats.experience_class == Stats.ExperienceClass.HEAVY or (stats.tags & Stats.Tag.SIEGE) != 0 or stats.id == &"crossbowman"
+
+
+func _note_spell_contact(victim: Unit, dealt: float, caster: Unit, skill: StringName) -> void:
+	_note_hero_hit(victim, dealt)
+	hero_magic_recipient.emit(caster, skill, victim)
 
 
 func _note_hero_hit(victim: Unit, dealt: float) -> void:

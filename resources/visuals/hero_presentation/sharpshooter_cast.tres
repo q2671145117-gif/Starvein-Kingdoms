@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Sheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/hero_cast/piercing_poses.png" id="Paint"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sharpshooter/hero_cast/piercing_poses_red.png" id="Red"]
+
+[resource]
+script = ExtResource("Sheet")
+texture = ExtResource("Paint")
+red_texture = ExtResource("Red")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.4395833, 0.9100000)
+display_height = 91.0
+duration = 0.2
+release_uvs = PackedVector2Array(0.7852083, 0.5293750, 0.7939583, 0.5031250, 0.7327083, 0.5083750, 0.6320833, 0.6868750)
+metadata/hilt_uvs = PackedVector2Array(0.6736458, 0.5530000, 0.6911458, 0.5241250, 0.6955208, 0.5110000, 0.6298958, 0.6842500)
