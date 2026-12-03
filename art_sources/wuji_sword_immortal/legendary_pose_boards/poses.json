@@ -1,0 +1,46 @@
+{
+  "character_reference": "assets/art/units/wuji_sword_immortal/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "hover_and_cast.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "fa560419d7d8c7a56c5bb860c83f71d2fadbe929c2d00e5684a28180070498cb"
+    },
+    "empty_orbital_setting.webp": {
+      "image_size": [
+        1312,
+        1199
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "original_png_sha256": "9663deca994af201a3146e3e6fd6e5faf3b325d711b56bf4e5ab3be6e40627ca"
+    }
+  },
+  "accepted_cels": {
+    "hover": [
+      "hover_and_cast:0–3"
+    ],
+    "ordinary": [
+      "hover_and_cast:4–7"
+    ],
+    "hit": [
+      "hover_and_cast:8–9"
+    ],
+    "exit": [
+      "hover_and_cast:9–11"
+    ],
+    "separate_ornament": [
+      "empty_orbital_setting"
+    ]
+  }
+}

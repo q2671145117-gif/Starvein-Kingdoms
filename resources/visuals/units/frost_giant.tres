@@ -4,8 +4,73 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/legendary_age/titan_frost_giant.gd" id="Motion"]
 
+; BEGIN registered legendary drawings
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="PoseSheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/idle.png" id="art_idle"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/hit.png" id="art_hit"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/die.png" id="art_die"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/attack.png" id="art_attack"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/skill.png" id="art_skill"]
+[ext_resource type="Texture2D" path="res://assets/art/units/frost_giant/painted/walk.png" id="art_walk"]
+
+[sub_resource type="Resource" id="key_idle"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_idle")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+duration = 1.55
+idle_boundaries = PackedFloat32Array(0.27, 0.48, 0.69, 1.0)
+
+[sub_resource type="Resource" id="key_hit"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_hit")
+columns = 3
+frame_count = 3
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+duration = 0.28
+
+[sub_resource type="Resource" id="key_die"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_die")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+duration = 0.63
+
+[sub_resource type="Resource" id="key_attack"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_attack")
+columns = 4
+frame_count = 7
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+contact_frame = 3
+release_uvs = PackedVector2Array(0.29806, 0.70743, 0.42200, 0.52640, 0.46147, 0.18594, 0.71880, 0.81956, 0.77758, 0.79125, 0.34107, 0.69887, 0.29806, 0.70743)
+
+[sub_resource type="Resource" id="key_skill"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_skill")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+duration = 0.55
+
+[sub_resource type="Resource" id="key_walk"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_walk")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 122.23140
+; END registered legendary drawings
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"idle": SubResource("key_idle"), &"hit": SubResource("key_hit"), &"die": SubResource("key_die"), &"attack": SubResource("key_attack"), &"skill": SubResource("key_skill"), &"walk": SubResource("key_walk"), &"charge": SubResource("key_walk")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 50.388000
 motion_preview_bounds = Rect2(-70, -118, 150, 132)

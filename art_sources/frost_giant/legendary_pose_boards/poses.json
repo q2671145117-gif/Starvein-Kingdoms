@@ -1,0 +1,83 @@
+{
+  "character_reference": "assets/art/units/frost_giant/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "walk_a.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "e8114e8ded8fbf950b5ba6ae82feddcaa85c6341cabca670f6a526d8bb3b66ab"
+    },
+    "walk_b.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "6e99f3a26994f12cd9f02fbe673db22ef25656fde28f6bfcaf650c0be9638e2d"
+    },
+    "reactions.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "3271dfc878be235defe2634a5a833a1ee1a1eaf2aaca46e59d41d3f21141b12b"
+    },
+    "attack.webp": {
+      "image_size": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "original_png_sha256": "4fb35f887b809e8b992f3fb9e5ad20af41d6bc8991deee2c0b97e7fa43689a79"
+    },
+    "ability.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "9d3ef260eed9326695ccb3816e16e23427800f7898f93852769a1fc3fb4bf589"
+    }
+  },
+  "accepted_cels": {
+    "walk": [
+      "walk_a:0–3",
+      "walk_b:0–3"
+    ],
+    "idle": [
+      "reactions:0–3"
+    ],
+    "hit": [
+      "reactions:5–7"
+    ],
+    "die": [
+      "reactions:8–11"
+    ],
+    "attack": [
+      "attack:0,1,2,3,4,5,0"
+    ],
+    "ability": [
+      "ability:0–3"
+    ]
+  }
+}

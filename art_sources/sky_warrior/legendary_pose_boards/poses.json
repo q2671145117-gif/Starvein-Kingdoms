@@ -1,0 +1,55 @@
+{
+  "character_reference": "assets/art/units/sky_warrior/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "walk_a.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "1183cc0a656d7a35778b07989781979aaecb8f732571a12fd006a790c88e1fc6"
+    },
+    "walk_b.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "19cb9d01151bb92e9f088be00b268fb21439b8cb1661e25dc9dc127b339843da"
+    },
+    "reactions.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "37fd885a23a07861e2892821fcdb34b8e5c41cac3c660052b28e4a1b02989f4c"
+    }
+  },
+  "accepted_cels": {
+    "walk": [
+      "walk_a:0–3",
+      "walk_b:0–3"
+    ],
+    "idle": [
+      "reactions:0–3"
+    ],
+    "hit": [
+      "reactions:5–7"
+    ],
+    "die": [
+      "reactions:8–11"
+    ]
+  }
+}

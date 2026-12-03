@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Key"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/hero_cast/myriad_swords_poses.png" id="Art"]
+
+[resource]
+script = ExtResource("Key")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 97.0
+duration = 1.8

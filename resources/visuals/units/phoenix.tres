@@ -4,8 +4,53 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/legendary_age/sky_phoenix.gd" id="Motion"]
 
+; BEGIN registered legendary drawings
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="PoseSheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/phoenix/painted/fly.png" id="art_fly"]
+[ext_resource type="Texture2D" path="res://assets/art/units/phoenix/painted/hit.png" id="art_hit"]
+[ext_resource type="Texture2D" path="res://assets/art/units/phoenix/painted/die.png" id="art_die"]
+[ext_resource type="Texture2D" path="res://assets/art/units/phoenix/painted/attack.png" id="art_attack"]
+
+[sub_resource type="Resource" id="key_fly"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_fly")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 105.60000
+duration = 0.94
+
+[sub_resource type="Resource" id="key_hit"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_hit")
+columns = 3
+frame_count = 3
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 105.60000
+duration = 0.28
+
+[sub_resource type="Resource" id="key_die"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_die")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 105.60000
+duration = 0.63
+
+[sub_resource type="Resource" id="key_attack"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_attack")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 105.60000
+contact_frame = 2
+release_uvs = PackedVector2Array(0.64091, 0.31096, 0.63448, 0.21562, 0.78281, 0.27302, 0.63860, 0.28796)
+; END registered legendary drawings
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"fly": SubResource("key_fly"), &"hit": SubResource("key_hit"), &"die": SubResource("key_die"), &"attack": SubResource("key_attack")}
 pilot_motion = ExtResource("Motion")
 unit_id = &"phoenix"
 template = &"flight"

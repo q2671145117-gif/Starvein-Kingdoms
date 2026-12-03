@@ -1,0 +1,43 @@
+{
+  "character_reference": "assets/art/units/dragon_king/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "flight.webp": {
+      "image_size": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "original_png_sha256": "5906de87460aa39ead1edc7c65f022c34a6cf674567b87a955bc127df46a1f90"
+    },
+    "air_cast_recoil_and_fall.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "f11c98c61d6fc46b900ba8a221fbcd6fa1553ce6d67b139dfa0588199c64d206"
+    }
+  },
+  "accepted_cels": {
+    "fly": [
+      "flight:0–7"
+    ],
+    "attack": [
+      "air_cast_recoil_and_fall:0–3"
+    ],
+    "hit": [
+      "air_cast_recoil_and_fall:5–7"
+    ],
+    "die": [
+      "air_cast_recoil_and_fall:8–11"
+    ]
+  }
+}

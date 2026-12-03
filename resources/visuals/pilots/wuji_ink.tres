@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_scroll.png" id="LeftCloud"]
 [ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/cloud_seal.png" id="Seal"]
 [ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/seal_engraving.png" id="Band"]
-[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/pilot/intent_inlays.png" id="Inlays"]
+[ext_resource type="Texture2D" path="res://assets/art/units/wuji_sword_immortal/painted/sword_inlays.png" id="Inlays"]
 
 [resource]
 script = ExtResource("Ink")

@@ -1,4 +1,7 @@
 extends Resource
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const HOLY_LANCE := preload("res://assets/art/vfx/celestial_contact/holylance.png")
 ## A grounded winged lancer. The same locked target that owns the real ordinary
 ## strike supplies the display bearing. No flight, projectiles, skills or hits
 ## are created by this painter.
@@ -7,14 +10,12 @@ const Brush := preload("res://scripts/visuals/magic_age/arcane_skin.gd")
 const Detail := preload("res://scripts/visuals/magic_age/crowd_detail.gd")
 const CONTACT := 18
 const END := 35
-const WALK := 32
 const GRID := Vector2i(25,32)
 const PREVIEW_BEARING := -0.29
-enum Layer { BODY, FAR_WING, NEAR_WING, FRONT_LEG, REAR_LEG }
+enum Layer { BODY, FAR_WING, NEAR_WING }
 # Native-alpha bounds, including the original faint antialiased border, used
 # solely for dense formations. Preview and ordinary fighting keep the fine mesh.
-const INK_RECTS := [Rect2(20,11,456,506),Rect2(291,13,102,290),Rect2(3,5,200,421),
-		Rect2(161,372,95,145),Rect2(259,448,138,69)]
+const INK_RECTS := [Rect2(20,11,456,506),Rect2(291,13,102,290),Rect2(3,5,200,421)]
 static var meshes := {}
 
 class Pose:
@@ -25,8 +26,6 @@ class Pose:
 	var fold := 0.0
 	var hem := Vector2.ZERO
 	var relax_arm := Vector2.ZERO
-	var crouch := 0.0
-	var strides: Array[Transform2D] = []
 
 static func sample(action: StringName,elapsed: float,progress: float,hit: float,end: float) -> Vector2i:
 	match action:
@@ -34,7 +33,6 @@ static func sample(action: StringName,elapsed: float,progress: float,hit: float,
 			if progress<hit:
 				return Vector2i(2,clampi(floori(CONTACT*progress/maxf(0.001,hit)),0,CONTACT-1))
 			return Vector2i(2,CONTACT+roundi((END-CONTACT)*clampf((progress-hit)/maxf(0.001,end-hit),0,1)))
-		&"walk",&"charge": return Vector2i(1,floori(fposmod(elapsed,1.0)*WALK))
 		&"hit": return Vector2i(3,roundi(12*clampf(elapsed/0.28,0,1)))
 		&"die": return Vector2i(4,roundi(20*clampf(elapsed/0.63,0,1)))
 	return Vector2i(0,floori(fposmod(elapsed,2.4)*10.0))
@@ -53,33 +51,6 @@ static func bearing_for(profile: Resource,target: Vector2) -> float:
 	if ray.length_squared()<1.0: return PREVIEW_BEARING
 	return clampf(atan2(ray.y,maxf(ray.x,1.0)), -1.38,0.49)
 
-static func _legs(p: float,crouch: float) -> Array[Transform2D]:
-	var bones: Array[Transform2D]=[]
-	for front in [false,true]:
-		var hip:=Vector2(236,407) if front else Vector2(276,409)
-		var knee:=Vector2(220,453) if front else Vector2(270,456)
-		var ankle:=Vector2(204,494) if front else Vector2(286,489)
-		var phase:=fposmod(p+(0.5 if front else 0.0),1.0)
-		var half:=fposmod(phase,0.5)*2
-		var swing:=phase>=0.5
-		var dx:=lerpf(-INK.stride_half,INK.stride_half,smoothstep(0,1,half)) if swing else lerpf(INK.stride_half,-INK.stride_half,half)
-		var lift: float= -18.0*sin(PI*half) if swing else 0.0
-		var goal:=ankle+Vector2(dx+(24 if front else -24),lift)
-		var root:=hip+Vector2(0,crouch)
-		var upper:=knee-hip
-		var lower:=ankle-knee
-		var direction:=root.direction_to(goal)
-		var length:=clampf(root.distance_to(goal),absf(upper.length()-lower.length())+0.001,upper.length()+lower.length()-0.001)
-		var along:=(upper.length_squared()-lower.length_squared()+length*length)/(2*length)
-		var bend:=sqrt(maxf(0,upper.length_squared()-along*along))
-		var joint:=root+direction*along+Vector2(-direction.y,direction.x)*(-bend)
-		var end_foot:=root+direction*length
-		for a in [[hip,root,upper.angle_to(joint-root)],[knee,joint,lower.angle_to(end_foot-joint)],[ankle,end_foot,0.0]]:
-			var tr:=Transform2D(float(a[2]),Vector2.ZERO)
-			tr.origin=Vector2(a[1])-tr.basis_xform(Vector2(a[0]))
-			bones.append(tr)
-	return bones
-
 static func pose(s: Vector2i,bearing: float) -> Pose:
 	var q:=Pose.new()
 	match s.x:
@@ -90,18 +61,6 @@ static func pose(s: Vector2i,bearing: float) -> Pose:
 			q.shoulders=Vector2(0,-2.2*wave)
 			q.grip=Vector2(0,-1.7*wave)
 			q.angle=0.012*wave
-		1:
-			var p:=s.y/float(WALK)
-			var step:=sin(TAU*p)
-			q.crouch=9.0+2.9*absf(cos(TAU*p))
-			q.strides=_legs(p,q.crouch)
-			q.wing=0.125*cos(TAU*p-0.27)
-			q.fold=0.010+0.021*step
-			q.shoulders=Vector2(1.4*step,2.1*cos(TAU*2*p))
-			q.hem=Vector2(10.3*step,-1.3*absf(step))
-			q.grip=Vector2(2.3*step,1.8*cos(TAU*2*p))
-			q.angle=-0.045+0.055*step
-			q.relax_arm=Vector2(-4.5*step,2*step)
 		2:
 			var u:=minf(1,s.y/float(CONTACT))
 			var thrust:=smoothstep(0.42,1,u)
@@ -145,7 +104,7 @@ static func _weight(p: Vector2,center: Vector2,r: Vector2) -> float:
 static func vertex(layer: Layer,p: Vector2,q: Pose) -> Vector2:
 	if layer==Layer.BODY:
 		var w:=1-smoothstep(349,488,p.y)
-		var off:=q.shoulders*w+Vector2(0,q.crouch)*smoothstep(287,448,p.y)
+		var off:=q.shoulders*w
 		var sleeve:=_weight(p,INK.sleeve,Vector2(41,40))
 		var hem:=smoothstep(335,459,p.y)*(1-smoothstep(475,492,p.y))
 		off+=q.hem*hem
@@ -159,13 +118,7 @@ static func vertex(layer: Layer,p: Vector2,q: Pose) -> Vector2:
 		var secondary:=smoothstep(root.y-72,root.y+106,p.y)
 		turn+=q.fold*(0.60 if far else -1.0)*secondary
 		return root+(p-root).rotated(turn)+q.shoulders*0.74
-	var i:=3 if layer==Layer.FRONT_LEG else 0
-	var knee:=453 if i else 456
-	var ankle:=494 if i else 489
-	var a:=q.strides[i]*p
-	var b:=q.strides[i+1]*p
-	var c:=q.strides[i+2]*p
-	return a.lerp(b,smoothstep(knee-9,knee+9,p.y)).lerp(c,smoothstep(ankle-11,ankle-2,p.y))
+	return p
 
 static func _mesh(layer: Layer,state: Vector2i,display_bearing: float,q: Pose,crowd:=false) -> ArrayMesh:
 	# Only the presenting sleeve depends on bearing. The pole itself is drawn
@@ -181,7 +134,6 @@ static func _mesh(layer: Layer,state: Vector2i,display_bearing: float,q: Pose,cr
 	var grid:=GRID
 	if crowd:
 		grid=Vector2i(16,20) if layer==Layer.BODY else Vector2i(10,17)
-		if layer in [Layer.FRONT_LEG,Layer.REAR_LEG]: grid=Vector2i(9,13)
 	for y in grid.y:
 		for x in grid.x:
 			var position:=bounds.position+Vector2(x,y)/Vector2(grid-Vector2i.ONE)*bounds.size
@@ -225,23 +177,25 @@ static func _draw_body(canvas: CanvasItem,profile: Resource,action: StringName,e
 	var crowd:=Detail.is_active(canvas)
 	canvas.draw_mesh(_mesh(Layer.FAR_WING,state,bearing,q,crowd),INK.leading_wing,fit,tint)
 	canvas.draw_mesh(_mesh(Layer.NEAR_WING,state,bearing,q,crowd),INK.trailing_wing,fit,tint)
-	if state.x==1:
-		canvas.draw_mesh(_mesh(Layer.REAR_LEG,state,bearing,q,crowd),INK.rear_greave,fit,tint)
-		canvas.draw_mesh(_mesh(Layer.FRONT_LEG,state,bearing,q,crowd),INK.front_greave,fit,tint)
-	canvas.draw_mesh(_mesh(Layer.BODY,state,bearing,q,crowd),INK.march_cuirass if state.x==1 else INK.cuirass,fit,tint)
+	canvas.draw_mesh(_mesh(Layer.BODY,state,bearing,q,crowd),INK.cuirass,fit,tint)
 	var hold:=fit*_pole(q)
 	canvas.draw_mesh(_spear_plate(),INK.spear,hold,tint)
 	if action==&"attack" and progress<hit:
 		var u:=progress/maxf(hit,0.001)
 		var power:=smoothstep(0.16,0.67,u)*(1-smoothstep(0.74,1,u))
 		Brush.stamp(canvas,INK.corona,hold*(INK.tip+Vector2(-19,33)),4+13*power,q.angle*0.28,Color(tint,tint.a*0.81*power))
-	elif action==&"die":
-		var t:=state.y/20.0
-		var fade:=smoothstep(0,0.3,t)*(1-smoothstep(0.60,1,t))*tint.a
-		for i in 3:
-			var p:=Vector2(0.33+0.17*i,0.61-0.075*i)+Vector2(-0.05+0.06*i,-0.17-0.04*i)*t
-			Brush.stamp(canvas,INK.feather,rect.position+p*rect.size,(7.0+i*1.8)*(1-0.24*t),-0.69+0.76*i+0.35*t,Color(1,1,1,fade))
 	return true
+
+static func draw_registered_overlay(canvas: CanvasItem, profile: Resource, _side: int, action: StringName,
+		elapsed: float, _progress: float, _frame: int, tint: Color) -> void:
+	if action != &"die":
+		return
+	var t := clampf(elapsed / 0.63, 0.0, 1.0)
+	var rect: Rect2 = profile.standee_rect()
+	var fade:=smoothstep(0,0.3,t)*(1-smoothstep(0.60,1,t))*tint.a
+	for i in 3:
+		var p:=Vector2(0.33+0.17*i,0.61-0.075*i)+Vector2(-0.05+0.06*i,-0.17-0.04*i)*t
+		Brush.stamp(canvas,INK.feather,rect.position+p*rect.size,(7.0+i*1.8)*(1-0.24*t),-0.69+0.76*i+0.35*t,Color(1,1,1,fade))
 
 static func draw_actor(canvas: CanvasItem,profile: Resource,_side: int,action: StringName,elapsed: float,progress: float,hit: float,end: float,_stride: float,tint: Color) -> bool:
 	return _draw_body(canvas,profile,action,elapsed,progress,hit,end,tint,PREVIEW_BEARING)
@@ -275,8 +229,7 @@ static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: floa
 	var fade:=1.0-smoothstep(0.09,1,t)
 	var width:=lerpf(27,58,ease(t,0.42))
 	var ray:=(end-start).normalized()
-	var roll:=ray.angle() if ray.x>=0 else PI-ray.angle()
-	Brush.stamp(canvas,INK.corona,end,width,clampf(roll,-0.65,0.65)*0.56,Color(1,1,1,fade))
+	Contact.draw(canvas, HOLY_LANCE, end, ray, 73.0, t, Vector2(0.651042, 0.520833))
 	if quality>0:
 		Brush.stamp(canvas,INK.feather,end+Vector2(-7-9*t,-5-12*t),width*0.24,-0.21+0.6*t,Color(1,1,1,fade*0.8))
 	if quality>=2:

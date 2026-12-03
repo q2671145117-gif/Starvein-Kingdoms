@@ -1,5 +1,10 @@
 extends "res://scripts/visuals/legendary_age/sky_motion.gd"
 
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const SOLAR_FEATHERS := preload("res://assets/art/vfx/celestial_contact/sunfeathers.png")
+
+const REBIRTH_STAGES := preload("res://assets/art/vfx/celestial_contact/phoenix_rebirth.png")
+
 const DESIGN = preload("res://resources/visuals/legendary_age/sky_phoenix.tres")
 
 
@@ -33,7 +38,9 @@ static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: floa
 	var size:=minf(52.0,start.distance_to(end))
 	var fade:=1.0-smoothstep(.11,.95,t)
 	# A light feather is already at the victim on the model's release step.
-	Stamp.stamp(canvas,BOLT,end-dir*size*(.45-.25*t),dir,size,Color(1,1,1,fade),10+4*(1-t))
+	if t < 0.42:
+		Stamp.stamp(canvas,BOLT,end-dir*size*(.45-.25*t),dir,size,Color(1,1,1,1.0-smoothstep(.12,.42,t)),10+4*(1-t))
+	Contact.draw(canvas, SOLAR_FEATHERS, end, dir, 69.0, t, Vector2(0.119792, 0.631944))
 	if quality>0:
 		Stamp.stamp(canvas,FEATHER,end+Vector2(-dir.x*5*t,-7*t),dir.rotated(-.39),13+2*t,Color(1,1,1,.82*fade))
 
@@ -44,23 +51,16 @@ static func draw_skill_effect(canvas: CanvasItem,skill: StringName,_start: Vecto
 	var r:=maxf(radius,1)
 	var phase:=life_stage(age)
 	var glow:=1.0-smoothstep(.43,.65,age)
-	match phase:
-		0:
-			var t:=age/.10
-			Stamp.stamp(canvas,SUN,end,Vector2.RIGHT.rotated(-.17*t),r*(1.96-.68*t),Color(1,1,1,.27+.54*t))
-			Stamp.stamp(canvas,EGG,end,Vector2.RIGHT,r*(.62+1.04*t),Color(1,1,1,.28+.72*t))
-		1:
-			var t:=clampf((age-.10)/.15,0,1)
-			Stamp.stamp(canvas,EGG,end,Vector2.RIGHT,r*(1.66+.32*t),Color.WHITE)
-			if quality>0: Stamp.stamp(canvas,SUN,end,Vector2.RIGHT.rotated(-.17-.10*t),r*1.87,Color(1,1,1,.45+.20*t))
-		_:
-			var opening:=smoothstep(.25,.455,age)
-			Stamp.stamp(canvas,SUN,end,Vector2.RIGHT.rotated(-.27+.25*opening),r*(1.45+1.31*opening),Color(1,1,1,.93*glow))
-			if phase==2: Stamp.stamp(canvas,EGG,end,Vector2.RIGHT,r*(1.98+.18*opening),Color(1,1,1,1-smoothstep(.25,.398,age)))
-			var total:=3 if quality<1 else (5 if quality<2 else 7)
-			for i in total:
-				var ratio:=float(i)/maxf(total-1,1)
-				var angle:=lerpf(-PI*.91,-PI*.09,ratio)
-				var dir:=Vector2.from_angle(angle)
-				var off:=dir*r*(.38+.98*opening)+Vector2(0,-r*.21*opening)
-				Stamp.stamp(canvas,FEATHER,end+off,dir.rotated(.42),r*(.32+.31*opening),Color(1,1,1,opening*glow))
+	# Only the rebirth event reaches this path. The registered painted flame closes
+	# into an egg, cracks, unfolds wings and finally separates into rising feathers.
+	Contact.draw(canvas, REBIRTH_STAGES, end, Vector2.RIGHT, r * 3.2, age / duration,
+			Vector2(0.5, 0.583333))
+	if phase >= 2 and quality > 0:
+		var opening := smoothstep(.25, .48, age)
+		var count := 3 if quality == 1 else 5
+		for i in count:
+			var angle := lerpf(-PI * .89, -PI * .11, float(i) / (count - 1))
+			var direction := Vector2.from_angle(angle)
+			var offset := direction * r * (.34 + 1.14 * opening) + Vector2.UP * r * .2 * opening
+			Stamp.stamp(canvas, FEATHER, end + offset, direction.rotated(.36), r * (.3 + .24 * opening),
+					Color(1, 1, 1, .78 * opening * glow))

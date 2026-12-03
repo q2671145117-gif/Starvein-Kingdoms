@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="Key"]
+[ext_resource type="Texture2D" path="res://assets/art/units/dragon_king/hero_cast/divine_breath_poses.png" id="Art"]
+
+[resource]
+script = ExtResource("Key")
+texture = ExtResource("Art")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.4855769, 0.9153605)
+display_height = 131.0
+duration = 0.55
+release_uvs = PackedVector2Array(0.6702885, 0.5115361, 0.8224038, 0.5434169, 0.7680769, 0.5752978, 0.6865865, 0.4619436)

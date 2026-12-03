@@ -4,8 +4,52 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/legendary_age/sentinel_motion.gd" id="Motion"]
 
+; BEGIN registered legendary drawings
+[ext_resource type="Script" path="res://scripts/visuals/registered_pose_sheet.gd" id="PoseSheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/painted/idle.png" id="art_idle"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/painted/hit.png" id="art_hit"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/painted/die.png" id="art_die"]
+[ext_resource type="Texture2D" path="res://assets/art/units/sky_warrior/painted/walk.png" id="art_walk"]
+
+[sub_resource type="Resource" id="key_idle"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_idle")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 90.75000
+duration = 1.55
+idle_boundaries = PackedFloat32Array(0.27, 0.48, 0.69, 1.0)
+
+[sub_resource type="Resource" id="key_hit"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_hit")
+columns = 3
+frame_count = 3
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 90.75000
+duration = 0.28
+
+[sub_resource type="Resource" id="key_die"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_die")
+columns = 4
+frame_count = 4
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 90.75000
+duration = 0.63
+
+[sub_resource type="Resource" id="key_walk"]
+script = ExtResource("PoseSheet")
+texture = ExtResource("art_walk")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5000000, 0.8800000)
+display_height = 90.75000
+; END registered legendary drawings
 [resource]
 script = ExtResource("Visual")
+painted_actions = {&"idle": SubResource("key_idle"), &"hit": SubResource("key_hit"), &"die": SubResource("key_die"), &"walk": SubResource("key_walk"), &"charge": SubResource("key_walk")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 42.0
 motion_preview_bounds = Rect2(-41,-86,135,94)

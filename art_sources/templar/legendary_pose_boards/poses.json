@@ -1,0 +1,83 @@
+{
+  "character_reference": "assets/art/units/templar/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "walk_a.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "7a85a250abd50f8d513b27b0b22722e99b9b27d6e237a369871cf93065560b76"
+    },
+    "walk_b.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "6c8316a43de0fb914d9bafe92f2e22317e10b998cb0ba9e86d51978bf0243d2b"
+    },
+    "reactions.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "eb88117e6b4ec515668e66d6aed6727f8f8523673e238ff4e0b413fe16857038"
+    },
+    "attack.webp": {
+      "image_size": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "original_png_sha256": "3216cbf03790dd220890939f1165d46951b30d289c3b960662dc3144990c7746"
+    },
+    "ability.webp": {
+      "image_size": [
+        2172,
+        724
+      ],
+      "grid": [
+        4,
+        1
+      ],
+      "original_png_sha256": "79bc1465547306428a76ac4ed2e8741ab08765ce562872374a6901e14e223861"
+    }
+  },
+  "accepted_cels": {
+    "walk": [
+      "walk_a:0–3",
+      "walk_b:0–3"
+    ],
+    "idle": [
+      "reactions:0–3"
+    ],
+    "hit": [
+      "reactions:5–7"
+    ],
+    "die": [
+      "reactions:8–11"
+    ],
+    "attack": [
+      "attack:0,1,2,3,4,5,0"
+    ],
+    "ability": [
+      "ability:0–3"
+    ]
+  }
+}

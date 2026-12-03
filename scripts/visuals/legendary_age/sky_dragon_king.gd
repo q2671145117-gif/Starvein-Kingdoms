@@ -1,5 +1,7 @@
 extends "res://scripts/visuals/legendary_age/sky_motion.gd"
 
+const BreathPose := preload("res://resources/visuals/hero_presentation/dragon_king_cast.tres")
+const Effects := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
 const DESIGN = preload("res://resources/visuals/legendary_age/sky_dragon_king.tres")
 
 
@@ -20,20 +22,46 @@ static func weapon_point(profile: Resource,action: StringName,elapsed: float,p: 
 	return anchor(DESIGN,profile,action,sample(DESIGN,action,elapsed,p,hit,end))
 
 
-static func draw_named_actor(canvas: CanvasItem,profile: Resource,side: int,skill: StringName,elapsed: float,tint: Color) -> bool:
-	return skill==&"breath" and paint(DESIGN,canvas,profile,side,skill,elapsed,0,.28,.6,tint)
+static func draw_named_actor(canvas: CanvasItem,_profile: Resource,side: int,skill: StringName,elapsed: float,tint: Color) -> bool:
+	if skill != &"breath":
+		return false
+	BreathPose.draw_frame(canvas, side, BreathPose.frame_for(&"skill", elapsed, 0, 0, 1), tint)
+	return true
 
 
 static func skill_release_anchor(profile: Resource, skill: StringName) -> Vector2:
-	return anchor(DESIGN,profile,&"breath",0) if skill==&"breath" else release_anchor(profile)
+	return BreathPose.release_point(0) if skill==&"breath" else release_anchor(profile)
 
 
 ## F5 can show a normal attack at the instant a breath is emitted. Use the
 ## same pose and registered jaw as its visible mesh, including on the red side.
 static func breath_mouth(profile: Resource, action: StringName, elapsed: float, progress: float,
 		hit: float, end: float) -> Vector2:
-	var painted_action := &"breath" if action == &"skill" else action
-	return weapon_point(profile, painted_action, elapsed, progress, hit, end)
+	if action == &"skill":
+		return BreathPose.release_point(BreathPose.frame_for(action, elapsed, 0, 0, 1))
+	var pose = profile.painted_actions.get(action)
+	if pose and pose.release_uvs.size() == pose.frame_count:
+		return pose.release_point(pose.frame_for(action, elapsed, progress, hit, end))
+	return weapon_point(profile, action, elapsed, progress, hit, end)
+
+
+## A narrow throat flame follows the locked ordinary target. The cone, its
+## victims and its independent cooldown remain exclusive to the named breath.
+static func draw_approach(canvas: CanvasItem, mouth: Vector2, target: Vector2, fraction: float, quality: int) -> void:
+	var distance := mouth.distance_to(target)
+	if distance < 1.0:
+		return
+	var axis := mouth.direction_to(target)
+	var ignition := smoothstep(0.13,0.59,fraction)
+	var release := smoothstep(0.61,1.0,fraction)
+	Stamp.stamp(canvas,STAR,mouth,axis,7.0+8.0*ignition,Color(1,0.94,1,ignition*(1.0-release)))
+	if release <= 0.0:
+		return
+	var tip := mouth.lerp(target,release)
+	var trail := minf(distance*release,49.0)
+	Stamp.stamp(canvas,BREATH,tip-axis*trail*0.5,axis,trail,Color.WHITE,7.0+4.0*release)
+	if quality > 0:
+		Stamp.stamp(canvas,BOLT,tip-axis*3.0,-axis,12.0,Color(1,0.9,1,release),4.0)
 
 
 static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,
@@ -83,10 +111,14 @@ static func draw_skill_effect(canvas: CanvasItem,skill: StringName,start: Vector
 	var throat_center := tail + direction * (throat_length * .42)
 	Stamp.stamp(canvas,BOLT,throat_center,-direction,throat_length,Color(1,.97,1,weight),5.0)
 	Stamp.stamp(canvas,STAR,tail+direction*1.5,direction,6.5,Color(1,1,1,.9*weight))
-	if quality>=2:
+	# Two flame tongues peel sideways and progress from root to tip. Each
+	# evolves through separately drawn flame exposures instead of sliding a decal.
+	if quality > 0:
 		for flank: float in [-1.0,1.0]:
-			var mark: Vector2=start+along*(.72+.17*t)+breadth*(flank*.47)
-			Stamp.stamp(canvas,STAR,mark,ray,10.0+6*t,Color(1,1,1,weight*.68))
+			var flow := clampf(t*1.45+(0.16 if flank>0.0 else 0.0),0.0,1.0)
+			var mark := start+along*(0.20+0.67*flow)+breadth*flank*(0.12+0.35*flow)
+			Effects.exposure(canvas,Effects.Dragon,mark,25.0+42.0*flow,
+					0.5+2.5*flow,ray.angle()+flank*0.18,0.66*weight)
 
 
 static func _jet(canvas: CanvasItem,from: Vector2,to: Vector2,half_width: Vector2,ink: Color) -> void:

@@ -1,4 +1,10 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const MANTLE_STAGES := preload("res://assets/art/vfx/celestial_contact/holy_mantle.png")
+const SWORD_STAGES := preload("res://assets/art/vfx/celestial_contact/holyblade.png")
+const FROST_STAGES := preload("res://assets/art/vfx/elemental_contact/ice.png")
+const BOLT_STAGES := preload("res://assets/art/vfx/celestial_contact/thunder.png")
 ## Four schools of painted material, drawn only at supplied combat sockets.
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
 const STAR := preload("res://assets/art/vfx/legendary_titans/star.png")
@@ -23,7 +29,7 @@ static func sword_hit(canvas: CanvasItem, a:Vector2,b:Vector2,t:float,quality:in
 	var side:=1 if b.x>=a.x else -1
 	var mat:=Transform2D(0,b).scaled_local(Vector2(side,1))
 	var alpha:=1-smoothstep(0.20,0.86,t)
-	_stamp(canvas,STAR,mat,Vector2.ZERO,20+9.0*sin(PI*t),0.16,alpha)
+	Contact.draw(canvas, SWORD_STAGES, b, a.direction_to(b), 62.0, t)
 	if quality>0:
 		_stamp(canvas,BLADE,mat,Vector2(-4,-3),32+16*t,-0.12+0.4*t,alpha*0.84)
 
@@ -33,7 +39,10 @@ static func barrier_pulse(canvas: CanvasItem,at:Vector2,span:float,t:float,side:
 	var matrix:=Transform2D(0,at).scaled_local(Vector2(1 if side==0 else -1,1))
 	var a:=1.0-smoothstep(0.05,0.96,t)
 	var radius:=clampf(span,24,38)
-	_stamp(canvas,SHELTER,matrix,Vector2.ZERO,radius*(1.62+0.44*smoothstep(0,0.8,t)),0,a*0.65,Vector2(0.50,0.55))
+	# Read as shelter around the shoulders without covering the face or hands.
+	var crown := at + Vector2(0, -5)
+	Contact.draw(canvas, MANTLE_STAGES, crown, matrix.x, radius * 2.9, t,
+			Vector2(0.5, 0.541667), 0.0, Color(0.86, 0.96, 1.0))
 	if quality>0:
 		_stamp(canvas,STAR,matrix,Vector2(0,-9-5*t),11+6*t,-0.07,a*0.83)
 
@@ -49,7 +58,8 @@ static func ice_hit(canvas: CanvasItem, a:Vector2,b:Vector2,t:float,quality:int)
 	if t<0 or t>=1:return
 	var axis:=Transform2D(0,b).scaled_local(Vector2(1 if b.x>=a.x else -1,1))
 	var light:=1-smoothstep(0.20,1.0,t)
-	_stamp(canvas,ICE,axis,Vector2.ZERO,32+14*smoothstep(0.0,0.56,t),-0.24,light,Vector2(0.5,0.81))
+	Contact.draw(canvas, FROST_STAGES, b, Vector2(axis.x.x, -0.15), 82.0, t)
+	_stamp(canvas, ICE, axis, Vector2.ZERO, 28.0 + 14.0 * t, -0.24, light * 0.62, Vector2(0.5, 0.81))
 	if quality>0:
 		for i in (3 if quality>1 else 2):
 			var p:=Vector2(-8+i*7,-2)+Vector2(float(i)-0.9,-1)*9*t+Vector2(0,19*t*t)
@@ -80,8 +90,14 @@ static func bolt_matrix(a:Vector2,b:Vector2,fork:=false) -> Transform2D:
 static func electricity(canvas: CanvasItem,a:Vector2,b:Vector2,t:float,jump:bool,quality:int)->void:
 	if t<0 or t>=1 or a.distance_squared_to(b)<0.01:return
 	var fade:=1-smoothstep(0.11,0.95,t)
-	var axis:=bolt_matrix(a,b)
-	C.plate(canvas,BOLT,axis,BOLT.get_size(),Color(1,1,1,fade))
+	var distance := a.distance_to(b)
+	# The two illuminated contact knots are registered at x=12 and x=180 of a 192px cel.
+	var span := distance * (192.0 / 168.0)
+	Contact.draw(canvas, BOLT_STAGES, a, b - a, span, t, Vector2(12.0 / 192, 74.0 / 144),
+			minf(distance * 0.60, 46.0))
+	if t < 0.22 and quality > 0:
+		C.plate(canvas, BOLT, bolt_matrix(a, b), BOLT.get_size(),
+				Color(1, 1, 1, 0.35 * (1.0 - smoothstep(0.02, 0.22, t))))
 	if quality>0:
 		var v:=a.direction_to(b)
 		var pivot:=a.lerp(b,0.48)

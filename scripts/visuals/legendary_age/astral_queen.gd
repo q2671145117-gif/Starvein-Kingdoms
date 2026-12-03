@@ -1,8 +1,24 @@
 extends RefCounted
-## Her open hand carries the painted planet. Hair, two sleeves and her anchored
-## crown have separate weights; the two distant planets follow unequal orbits.
+## Registered full-figure gesture keys under the orbiting court of worlds.
 const D := preload("res://scripts/visuals/legendary_age/astral_canvas.gd")
+const BlessedPose := preload("res://resources/visuals/hero_presentation/star_queen_cast.tres")
 const Art := preload("res://resources/visuals/legendary_age/astral_queen.tres")
+const Gestures := preload("res://assets/art/units/star_queen/painted/celestial_gestures.png")
+const Seal := preload("res://assets/art/units/star_queen/painted/sky_seal.png")
+const PALMS := [
+	Vector2(390.63, 229.55),
+	Vector2(388.6, 210.25),
+	Vector2(391.69, 189.95),
+	Vector2(385.84, 226.65),
+	Vector2(366.96, 214.74),
+	Vector2(343.36, 213.51),
+	Vector2(411.35, 186.77),
+	Vector2(400.2, 213.26),
+	Vector2(357.86, 195.45),
+	Vector2(379.88, 221.54),
+	Vector2(374.39, 272.75),
+	Vector2(346.45, 354.92)
+]
 const CONTACT := 18
 const END := 36
 const SEPARATE := 0.68
@@ -43,13 +59,22 @@ static func joints(state: Vector2i) -> Vector4:
 	return Vector4(-2*s,2.6*s,-0.8*s,3.8*s)
 
 
+static func gesture(state: Vector2i) -> int:
+	match state.x:
+		1: # Gather at the actual palm and open it at detachment.
+			if state.y < roundi(CONTACT * SEPARATE):
+				return 4 if state.y < 5 else 5
+			return 6 if state.y < CONTACT + 5 else 7
+		2: return mini(3, state.y / 8)
+		3: return 8 if state.y < 4 else (9 if state.y < 8 else 0)
+		4: return 9 if state.y < 4 else (10 if state.y < 12 else 11)
+	return mini(3, state.y / 8)
+
+
 static func _sphere(state: Vector2i) -> Transform2D:
-	var raise := 0.0
-	if state.x==1:
-		raise = -6.0*sin(PI*minf(1.0,state.y/float(CONTACT)))
-	elif state.x==5:
-		raise = -15.0*sin(PI*state.y/30.0)
-	return D.arm(joints(state)).translated_local(Vector2(0,raise))
+	# The guardian planet hovers above the palm, clear of the fingers.
+	var hand: Vector2 = PALMS[gesture(state)]
+	return Transform2D(0.0, hand + Vector2(0, -16) - PALM)
 
 
 static func weapon_point(profile: Resource,action: StringName,t: float,p: float,hit: float,end: float) -> Vector2:
@@ -60,8 +85,9 @@ static func shot_origin(profile: Resource) -> Vector2:
 	return weapon_point(profile,&"attack",0,SEPARATE,1,2)
 
 
-static func skill_release_anchor(profile: Resource,_skill: StringName) -> Vector2:
-	return D.RC.fit(profile,Art.source_size)*(_sphere(Vector2i(5,0))*PALM)
+static func skill_release_anchor(_profile: Resource,_skill: StringName) -> Vector2:
+	# Center of the planet in the open palm of the first dedicated blessing painting.
+	return BlessedPose.release_point(0)
 
 
 static func orbit(near: bool, seconds: float) -> Vector2:
@@ -75,12 +101,15 @@ static func _paint(canvas:CanvasItem,profile:Resource,side:int,state:Vector2i,t:
 	if not formal or formal.get_size()!=Art.source_size:
 		return false
 	var fit := D.RC.fit(profile,Art.source_size)
-	var pose := joints(state)
-	var crowd := D.Crowd.is_active(canvas)
 	var clock := D.remove_time_discontinuity(canvas,t)
-	canvas.draw_mesh(D.body_mesh(Art,state,true,crowd,pose),Art.plates[&"body"],fit,tint)
-	D.turning_plate(canvas,Art,&"zodiac",fit,Transform2D.IDENTITY,clock/5.75,tint)
+	var ring := fit.translated_local(Vector2(13, 9)) * D.RC.around(Vector2(246, 181), 0.022 * sin(clock * 0.48))
+	D.RC.plate(canvas, Seal, ring, Vector2(488, 363), tint)
 	D.turning_plate(canvas,Art,&"foot_ring",fit,Transform2D.IDENTITY,-clock/3.7,tint)
+	var cell := Gestures.get_size() / Vector2(4, 3)
+	var index := gesture(state)
+	@warning_ignore("integer_division")
+	var region := Rect2(Vector2(index % 4, index / 4) * cell, cell)
+	canvas.draw_texture_rect_region(Gestures, profile.standee_rect(), region, tint)
 	var death := smoothstep(0,18,float(state.y)) if state.x==4 else 0.0
 	var west := Transform2D(0,orbit(true,clock)+Vector2(-16,-15)*death)*D.RC.around(Vector2(93,131),0.13*sin(clock*1.10))
 	var east := Transform2D(0,orbit(false,clock)+Vector2(13,-11)*death)*D.RC.around(Vector2(482,143),-0.16*sin(clock*1.43))
@@ -111,13 +140,14 @@ static func draw_actor(canvas:CanvasItem,profile:Resource,side:int,action:String
 	return _paint(canvas,profile,side,_state(action,t,p,hit,end),t,tint)
 
 
-static func draw_named_actor(canvas:CanvasItem,profile:Resource,side:int,skill:StringName,t:float,tint:Color) -> bool:
+static func draw_named_actor(canvas:CanvasItem,_profile:Resource,side:int,skill:StringName,t:float,tint:Color) -> bool:
 	if skill!=&"blessing":
 		return false
-	return _paint(canvas,profile,side,Vector2i(5,roundi(clampf(t/0.55,0,1)*30)),t,tint)
+	BlessedPose.draw_frame(canvas,side,BlessedPose.frame_for(&"skill",t,0,0,1),tint)
+	return true
 
 
-static func draw_approach(canvas:CanvasItem,start:Vector2,end:Vector2,fraction:float,_quality:int) -> void:
+static func draw_approach(canvas:CanvasItem,start:Vector2,end:Vector2,fraction:float,quality:int) -> void:
 	if fraction < SEPARATE:
 		return
 	var q := clampf((fraction-SEPARATE)/(1.0-SEPARATE),0,1)
@@ -126,14 +156,16 @@ static func draw_approach(canvas:CanvasItem,start:Vector2,end:Vector2,fraction:f
 	var tangent := path+Vector2(0,-9*PI*cos(PI*q))
 	var tilt := tangent.angle()+0.41
 	D.stamp(canvas,D.GALAXY,tip,8+25*sin(PI*q*0.72),tilt,Color.WHITE,Vector2(0.82,0.28))
+	if quality > 0:
+		const Planet := preload("res://assets/art/vfx/star_descent/ringed_world.png")
+		var orbit := Vector2.from_angle(q*TAU)*Vector2(7,3)
+		D.stamp(canvas,Planet,tip+orbit,9.0+3.0*sin(PI*q),tilt*0.17,Color.WHITE)
 
 
-static func draw_impact(canvas:CanvasItem,start:Vector2,end:Vector2,age:float,duration:float,_radius:float,_depth:=1.0,quality:=1) -> void:
-	var q := clampf(age/maxf(.001,duration),0,1)
-	var ink := Color(1,1,1,1.0-smoothstep(0.24,1,q))
-	D.stamp(canvas,D.IMPACT,end,21+23*q,(end-start).angle()+0.08*q,ink)
-	if quality>0:
-		D.stamp(canvas,D.GALAXY,end+Vector2(-3,-5*q),13+12*q,-0.64+0.30*q,Color(1,1,1,0.73*ink.a))
+static func draw_impact(canvas:CanvasItem,start:Vector2,end:Vector2,age:float,duration:float,_radius:float,_depth:=1.0,_quality:=1) -> void:
+	const Strike := preload("res://assets/art/vfx/hero_manifestations/gravity_contact.png")
+	const HeroContact := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
+	HeroContact.ordinary(canvas, Strike, start, end, age, duration, 64.0)
 
 
 static func draw_skill_effect(canvas:CanvasItem,skill:StringName,start:Vector2,end:Vector2,radius:float,age:float,duration:float,side:int,quality:int) -> void:
@@ -152,11 +184,6 @@ static func draw_skill_effect(canvas:CanvasItem,skill:StringName,start:Vector2,e
 
 
 static func draw_blessing_shield(canvas:CanvasItem,center:Vector2,radius:float,remaining:float,quality:int) -> void:
-	if remaining <= 0:
-		return
-	var alpha := smoothstep(0,0.28,remaining)
-	var width := minf(2.0*radius,46.0)
-	var roll := sin(remaining*2.3)*0.052
-	D.stamp(canvas,D.CORONA,center+Vector2(0,-1.7),width,roll,Color(1,1,1,alpha*0.78))
-	if quality>1:
-		D.stamp(canvas,D.GALAXY,center+Vector2(0,width*0.22),13,-.26,Color(1,1,1,alpha*0.65))
+	const Effects := preload("res://scripts/visuals/hero_presentation/hero_event_art.gd")
+	if remaining > 0.0:
+		Effects.shield(canvas,center,radius,remaining,quality)

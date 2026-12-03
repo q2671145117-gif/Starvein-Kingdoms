@@ -39,31 +39,25 @@ func _run() -> void:
 	var stats = load("res://resources/units/wuji_sword_immortal.tres")
 	var hit: float = stats.attack_timing.hit_ratio
 	var end: float = stats.attack_timing.follow_through_end_ratio
-	_check(Rig._frame(&"attack", 0, hit - 0.00001, hit, end) < 40 + Rig.ATTACK_FRAMES
-			and Rig._frame(&"attack", 0, hit, hit, end) == 40 + Rig.ATTACK_FRAMES,
-			"the wrist first reaches its released pose on the authored firing point")
-	_check(is_equal_approx(Rig.attack_pose(hit, hit, end), 1) and is_zero_approx(Rig.attack_pose(end, hit, end)),
-			"release and recovery sample the normalised model clock")
-	Rig._prepare_grid()
-	var locked := true
-	var joined := true
-	for y in Rig.ROWS + 1:
-		for x in Rig.COLS + 1:
-			var idx := y * (Rig.COLS + 1) + x
-			var image_point: Vector2 = Rig._uv[idx] * Rig.SOURCE
-			if Rect2(202, 147, 67, 65).has_point(image_point) or image_point.y < 124 or image_point.y > 458:
-				locked = locked and Rig._weights[idx].is_zero_approx()
-			if image_point.distance_to(Vector2(301, 286)) < 8:
-				joined = joined and Rig._weights[idx].x > 0.80
-	_check(locked, "face, upper blade and foot sigil stay registered in every motion mesh")
-	_check(joined and Rig._weights[18 * (Rig.COLS + 1) + 19].x > 0.55, "the existing fingertips and sleeve follow the gesture")
-
-	var hit_mesh := Rig._mesh(Rig._frame(&"attack", 0, hit, hit, end))
-	var key := Rig._frame(&"attack", 0, hit, hit, end)
-	_check(hit_mesh != null and Rig._mesh(key) == hit_mesh, "both kingdoms share immutable GPU poses")
-	_check(Rig._frame(&"idle", 0.00, 0, hit, end) != Rig._frame(&"idle", 0.45, 0, hit, end),
-			"the hanging silk has an animated idle cycle")
-	_check(Rig._frame(&"die", 0.00, 0, hit, end) != Rig._frame(&"die", 0.50, 0, hit, end)
-			and Rig._frame(&"hit", 0.00, 0, hit, end) != Rig._frame(&"hit", 0.20, 0, hit, end),
-			"injury and departure are separate local poses")
+	_check(Rig.frame_for(&"attack", 0, hit - 0.00001, hit, end) == 5
+			and Rig.frame_for(&"attack", 0, hit, hit, end) == 6,
+			"the sword command extends on the actual release tick")
+	_check(Rig.frame_for(&"attack", 0, end, hit, end) == 0, "the hand returns to the neutral key by recovery")
+	var sheet := Rig.GESTURES.get_image()
+	var direction := Rig.region_for(6)
+	var gather := Rig.region_for(5)
+	_check(sheet.get_region(Rect2i(direction)).get_data() != sheet.get_region(Rect2i(gather)).get_data(),
+			"anticipation and release are distinct full body drawings on the same canvas")
+	var seen := {}
+	for index in 12:
+		var ink_cell := sheet.get_region(Rect2i(Rig.region_for(index)))
+		_check(ink_cell.get_used_rect().has_area() and ink_cell.get_pixel(0,0).a < 0.04,
+				"key %d retains a complete clear-edged figure" % index)
+		seen[ink_cell.get_data().hex_encode().sha256_text()] = true
+	_check(seen.size()==12, "all twelve whole poses have independently painted pixels")
+	_check(Rig.frame_for(&"idle", 0.0, 0, hit, end) != Rig.frame_for(&"idle", 0.55, 0, hit, end),
+			"hair and sleeves have distinct floating exposures")
+	_check(Rig.frame_for(&"die", 0.0, 0, hit, end) != Rig.frame_for(&"die", 0.50, 0, hit, end)
+			and Rig.frame_for(&"hit", 0.0, 0, hit, end) != Rig.frame_for(&"hit", 0.20, 0, hit, end),
+			"injury and departure have distinct local drawings")
 	_finish()

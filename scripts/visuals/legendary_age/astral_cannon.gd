@@ -1,4 +1,8 @@
 extends RefCounted
+
+const Contact := preload("res://scripts/visuals/painted_contact.gd")
+const PRISM := preload("res://assets/art/vfx/celestial_contact/starprism.png")
+const CURRENT := preload("res://assets/art/vfx/celestial_contact/stellar_current.png")
 ## The engraved aperture and prism carry the royal beam. It is a ground siege
 ## weapon with an airborne art anchor. There are no wheel or leg actions.
 const D := preload("res://scripts/visuals/legendary_age/astral_canvas.gd")
@@ -110,13 +114,14 @@ static func draw_approach(canvas:CanvasItem,start:Vector2,end:Vector2,fraction:f
 	var q := clampf((fraction-SEPARATE)/(1.0-SEPARATE),0,1)
 	var tip := start.lerp(end,q)
 	# The ordinary single-target bolt is a short leading lance, even against a gate.
-	D.laser(canvas,start.lerp(tip,maxf(0,1-38/maxf(1.0,start.distance_to(tip)))),tip,8,q)
+	var length := minf(51.0, start.distance_to(tip))
+	var direction := start.direction_to(end)
+	Contact.draw(canvas, CURRENT, tip, direction, length, q * 0.65, Vector2(1.0, 0.5), 11.0)
 
 
 static func draw_impact(canvas:CanvasItem,start:Vector2,end:Vector2,age:float,duration:float,_radius:float,_depth:=1.0,_quality:=1) -> void:
 	var q := clampf(age/maxf(duration,.001),0,1)
-	D.stamp(canvas,D.IMPACT,end,15+16*q,(end-start).angle(),Color(1,1,1,1.0-smoothstep(0.16,1,q)),
-			Vector2(.48,.50))
+	Contact.draw(canvas, PRISM, end, end - start, 65.0, q)
 
 
 static func draw_skill_effect(canvas:CanvasItem,skill:StringName,start:Vector2,end:Vector2,_radius:float,age:float,duration:float,_side:int,quality:int) -> void:
@@ -124,7 +129,8 @@ static func draw_skill_effect(canvas:CanvasItem,skill:StringName,start:Vector2,e
 		return
 	var q := clampf(age/maxf(.001,duration),0,1)
 	var fade := 1.0-smoothstep(.18,1.0,q)
-	D.laser(canvas,start,end,12+7*sin(PI*q),fade)
+	var axis := end - start
+	Contact.draw(canvas, CURRENT, start, axis, axis.length(), q, Vector2(0.0, 0.5), 20.0 + 8.0 * sin(PI * q))
 	D.stamp(canvas,D.CORONA,start,16+7*q,(end-start).angle()-PI*.5,Color(1,1,1,fade))
 	if quality>0:
-		D.stamp(canvas,D.IMPACT,end,28+15*q,(end-start).angle(),Color(1,1,1,fade))
+		Contact.draw(canvas, PRISM, end, end - start, 82.0, q)

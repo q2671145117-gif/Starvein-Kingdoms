@@ -1,0 +1,43 @@
+{
+  "character_reference": "assets/art/units/phoenix/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "flight.webp": {
+      "image_size": [
+        1774,
+        887
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "original_png_sha256": "1a9b8b1c762d8ffd3049e923fcf54d6cd2698dd5dcdb53877c1d70ca33c3397f"
+    },
+    "air_cast_recoil_and_fall.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "d15586980e673b0bdf623fdf58f7ae8a3ffa5e8fd82636f0c6518c9c60c941f5"
+    }
+  },
+  "accepted_cels": {
+    "fly": [
+      "flight:0–7"
+    ],
+    "attack": [
+      "air_cast_recoil_and_fall:0–3"
+    ],
+    "hit": [
+      "air_cast_recoil_and_fall:5–7"
+    ],
+    "die": [
+      "air_cast_recoil_and_fall:8–11"
+    ]
+  }
+}

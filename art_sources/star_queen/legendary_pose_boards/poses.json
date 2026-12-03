@@ -1,0 +1,46 @@
+{
+  "character_reference": "assets/art/units/star_queen/formal.png",
+  "origin": "Codex ImageGen, using the existing team character painting as the reference for independently painted poses. These WebP boards preserve native source dimensions. Runtime PNGs were keyed from the original PNG generation, then registered to a fixed canvas.",
+  "registration": "Matte: local Sprite Forge soft key; straight RGBA. Each complete pose uses uniform scale, translation and LANCZOS resampling. Rectangles are applied per shared atlas cell in runtime rather than trimming the unit bounds per frame.",
+  "boards": {
+    "hover_and_cast.webp": {
+      "image_size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "original_png_sha256": "00b55aa764498ef500862f908d06c9e5d66280127ed7413aa1c904feeabb6c0c"
+    },
+    "empty_orbital_setting.webp": {
+      "image_size": [
+        1429,
+        1101
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "original_png_sha256": "ee4fecda7974068f3f67fad08789a4d9a032dc352be55bb89acf378688fb8ce7"
+    }
+  },
+  "accepted_cels": {
+    "hover": [
+      "hover_and_cast:0–3"
+    ],
+    "ordinary": [
+      "hover_and_cast:4–7"
+    ],
+    "hit": [
+      "hover_and_cast:8–9"
+    ],
+    "exit": [
+      "hover_and_cast:9–11"
+    ],
+    "separate_ornament": [
+      "empty_orbital_setting"
+    ]
+  }
+}
