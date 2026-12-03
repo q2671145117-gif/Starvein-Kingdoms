@@ -1,0 +1,87 @@
+{
+  "baseline": "9448835ac4fbfb443e4f6152e23d267f4615069d",
+  "event_fields": "tick / actor / event / team / payload incl target identity, damage, healing or shot endpoints as applicable. Fixed 60 Hz, deterministic seed. Shader pixels are checked separately.",
+  "sha256_input": "Compact UTF-8 JSON event array",
+  "ten_deterministic_fixtures": {
+    "archmage": {
+      "count": 132,
+      "identical_full_trace": true,
+      "baseline_sha256": "d9a72fa2fc86dad8a194f2d20b7e5985bebdd01c5a26a6a21d3bbdb403b54cfb",
+      "candidate_sha256": "d9a72fa2fc86dad8a194f2d20b7e5985bebdd01c5a26a6a21d3bbdb403b54cfb"
+    },
+    "captain": {
+      "count": 316,
+      "identical_full_trace": true,
+      "baseline_sha256": "201c12b3511b728157c841d2a559a7f26d36df84de44cd6d25ace50101f08f76",
+      "candidate_sha256": "201c12b3511b728157c841d2a559a7f26d36df84de44cd6d25ace50101f08f76"
+    },
+    "dragon_king": {
+      "count": 145,
+      "identical_full_trace": true,
+      "baseline_sha256": "7df5bd53aabb4f5d7f1679f9405eb14215fc052dd85af62a50bafe16fc9cd365",
+      "candidate_sha256": "7df5bd53aabb4f5d7f1679f9405eb14215fc052dd85af62a50bafe16fc9cd365"
+    },
+    "elf_queen": {
+      "count": 413,
+      "identical_full_trace": true,
+      "baseline_sha256": "70ad347e7d9deccad6be8f9e2bf5bb3fd9a080d823ec6506497fa49e3e38d420",
+      "candidate_sha256": "70ad347e7d9deccad6be8f9e2bf5bb3fd9a080d823ec6506497fa49e3e38d420"
+    },
+    "mixed0": {
+      "count": 124,
+      "identical_full_trace": true,
+      "baseline_sha256": "6411bc1146e23661dbb2f9ca1a1d4cec1bd8c1c0f36a7c92e8d9c74940731c57",
+      "candidate_sha256": "6411bc1146e23661dbb2f9ca1a1d4cec1bd8c1c0f36a7c92e8d9c74940731c57"
+    },
+    "mixed1": {
+      "count": 110,
+      "identical_full_trace": true,
+      "baseline_sha256": "b5eaf81084bc227a869c9641abcdff9650ec28d5100485b3bd2e038ddf7de6fb",
+      "candidate_sha256": "b5eaf81084bc227a869c9641abcdff9650ec28d5100485b3bd2e038ddf7de6fb"
+    },
+    "mixed2": {
+      "count": 128,
+      "identical_full_trace": true,
+      "baseline_sha256": "82b832d49f9d58fa69cb69240eab380bd3337e0a0bcc979be5555210fe1a60de",
+      "candidate_sha256": "82b832d49f9d58fa69cb69240eab380bd3337e0a0bcc979be5555210fe1a60de"
+    },
+    "sharpshooter": {
+      "count": 174,
+      "identical_full_trace": true,
+      "baseline_sha256": "1dcf32366a16ea9287b68243bb4507978f63346cfe9a2e57a6f9389b3e34be5b",
+      "candidate_sha256": "1dcf32366a16ea9287b68243bb4507978f63346cfe9a2e57a6f9389b3e34be5b"
+    },
+    "star_queen": {
+      "count": 184,
+      "identical_full_trace": true,
+      "baseline_sha256": "4071ca81e014560e393151080fb6145369aeddf0b553b23a15d2df5d4060a0f1",
+      "candidate_sha256": "4071ca81e014560e393151080fb6145369aeddf0b553b23a15d2df5d4060a0f1"
+    },
+    "wuji_sword_immortal": {
+      "count": 223,
+      "identical_full_trace": true,
+      "baseline_sha256": "73cf7d988c44cf450b7603d16020cd91b65237df4c1ba4fece808de29f91dfe2",
+      "candidate_sha256": "73cf7d988c44cf450b7603d16020cd91b65237df4c1ba4fece808de29f91dfe2"
+    }
+  },
+  "three_legal_rosters": {
+    "mixed0": {
+      "count": 128,
+      "identical_full_trace": true,
+      "baseline_sha256": "d88a81edd40a1c47ac6146a45666bf09c793fba6f2343a9cbbec387c5d11d497",
+      "candidate_sha256": "d88a81edd40a1c47ac6146a45666bf09c793fba6f2343a9cbbec387c5d11d497"
+    },
+    "mixed1": {
+      "count": 114,
+      "identical_full_trace": true,
+      "baseline_sha256": "f88548b7996ef4e443eed70b01827b593cefa2a35e73f1b1bcd5f6da56fff5ca",
+      "candidate_sha256": "f88548b7996ef4e443eed70b01827b593cefa2a35e73f1b1bcd5f6da56fff5ca"
+    },
+    "mixed2": {
+      "count": 94,
+      "identical_full_trace": true,
+      "baseline_sha256": "c5402b851a6eaddc69a19c6e2dcc5cd23b817f10b9e23e9779834c397bf6871d",
+      "candidate_sha256": "c5402b851a6eaddc69a19c6e2dcc5cd23b817f10b9e23e9779834c397bf6871d"
+    }
+  }
+}

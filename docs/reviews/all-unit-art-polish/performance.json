@@ -1,0 +1,215 @@
+{
+  "measurement": "1920\u00d71080 Linux Godot 4.7.2 Compatibility / software llvmpipe with 4 raster threads. Match step 60 Hz, actual wall frame intervals without evidence readback. No Windows machine available. 24 units are legal; 56 units are stress-only opening both 28-unit rosters at once. Vsync request rejected by Xorg driver.",
+  "measurements": {
+    "repeat-base24": {
+      "rendered_frames": 600,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 93.276,
+      "p50_ms": 82.034,
+      "p95_ms": 175.737,
+      "mean_draw_calls": 415.37,
+      "texture_mib": 377.63,
+      "texture_basis": "end snapshot",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": 2.341,
+      "source_sha256": "4f336deabbaa02ab32e10380a1b48fd1c16592ea6a5ff12563e511a1a9d179eb",
+      "activity": {
+        "wall_seconds": 79.14,
+        "exit": 0,
+        "process_cpu_seconds_in_window": [
+          [
+            "godot godot/--path/immutable",
+            167.6
+          ],
+          [
+            "python python/process.py/lspec_templar",
+            14.19
+          ],
+          [
+            "godot godot/--path/.",
+            5.98
+          ],
+          [
+            "python python/bench.py/base:24",
+            5.23
+          ],
+          [
+            "godot godot/--headless/--path",
+            4.01
+          ],
+          [
+            "godot godot/--headless/--path",
+            2.61
+          ],
+          [
+            "godot godot/--headless/--path",
+            2.01
+          ],
+          [
+            "Xorg Xorg/:957/-nolisten",
+            1.47
+          ],
+          [
+            "godot godot/--path/.",
+            1.12
+          ],
+          [
+            "godot godot/--path/.",
+            1.08
+          ],
+          [
+            "godot godot/--path/.",
+            1.07
+          ],
+          [
+            "godot godot/--path/.",
+            1.06
+          ],
+          [
+            "godot godot/--path/.",
+            1.06
+          ],
+          [
+            "godot godot/--path/.",
+            1.04
+          ],
+          [
+            "godot godot/--path/.",
+            1.03
+          ]
+        ],
+        "notes": "At 1s sampling. Includes own Xorg and Godot. Short phases may not be sampled. Four CPU VM quota."
+      }
+    },
+    "repeat-candidate24": {
+      "rendered_frames": 600,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 76.716,
+      "p50_ms": 73.604,
+      "p95_ms": 100.757,
+      "mean_draw_calls": 386.25,
+      "texture_mib": 519.21,
+      "texture_basis": "end snapshot",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": 2.251,
+      "source_sha256": "5156c98ffdc4bb54637981cfe9ab6844c56080dbf1bd4926ae1440fd578a3c26",
+      "activity": {
+        "wall_seconds": 70.36,
+        "exit": 0,
+        "process_cpu_seconds_in_window": [
+          [
+            "godot godot/--path/Starvein-Kingdoms",
+            153.27
+          ],
+          [
+            "python python/bench.py/candidate:24",
+            4.93
+          ],
+          [
+            "Xorg Xorg/:957/-nolisten",
+            1.12
+          ]
+        ],
+        "notes": "At 1s sampling. Includes own Xorg and Godot. Short phases may not be sampled. Four CPU VM quota."
+      }
+    },
+    "repeat-base56": {
+      "rendered_frames": 300,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 147.836,
+      "p50_ms": 141.811,
+      "p95_ms": 193.599,
+      "mean_draw_calls": 739.56,
+      "texture_mib": 511.72,
+      "texture_basis": "maximum sampled",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": null,
+      "source_sha256": "4d599d6b8756f4024f2bc5bf7e2647ba467892a5af5890746373a476b51ac087",
+      "activity": {
+        "wall_seconds": 72.77,
+        "exit": 0,
+        "process_cpu_seconds_in_window": [
+          [
+            "godot godot/--path/immutable",
+            154.41
+          ],
+          [
+            "python python/build.py/templar",
+            12.63
+          ],
+          [
+            "python python/bench.py/base:24",
+            4.84
+          ],
+          [
+            "godot ",
+            1.15
+          ]
+        ],
+        "notes": "At 1s sampling. Includes own Xorg and Godot. Short phases may not be sampled. Four CPU VM quota."
+      }
+    },
+    "repeat-candidate56": {
+      "rendered_frames": 300,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 100.717,
+      "p50_ms": 98.18,
+      "p95_ms": 122.503,
+      "mean_draw_calls": 656.71,
+      "texture_mib": 788.93,
+      "texture_basis": "maximum sampled",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": null,
+      "source_sha256": "84f031f00d34cafcd9133fdfd82a6afaf954ff89f3d22b93c214a976f01996ae",
+      "activity": {
+        "wall_seconds": 59.3,
+        "exit": 0,
+        "process_cpu_seconds_in_window": [
+          [
+            "godot godot/--path/Starvein-Kingdoms",
+            118.79
+          ],
+          [
+            "python python/bench.py/candidate:24",
+            3.91
+          ]
+        ],
+        "notes": "At 1s sampling. Includes own Xorg and Godot. Short phases may not be sampled. Four CPU VM quota."
+      }
+    },
+    "baseline": {
+      "rendered_frames": 600,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 78.54,
+      "p50_ms": 75.458,
+      "p95_ms": 100.294,
+      "mean_draw_calls": 415.37,
+      "texture_mib": 377.63,
+      "texture_basis": "end snapshot",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": 1.973,
+      "source_sha256": "7ff94ec1f0a9d5f3e73476a7f4a949607203231e7b413831a4ad84a3e69835b2"
+    },
+    "base-56": {
+      "rendered_frames": 300,
+      "warmup_rendered_frames": 45,
+      "mean_ms": 174.833,
+      "p50_ms": 168.067,
+      "p95_ms": 256.681,
+      "mean_draw_calls": 739.56,
+      "texture_mib": 511.72,
+      "texture_basis": "maximum sampled",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "sim_mean_ms": null,
+      "source_sha256": "9c3fb67e1a09b7cac7b84ec9852d3c4fb8a5cbb8c61d4fb82b8a5f1ecd77c025"
+    }
+  },
+  "candidate_runtime_commit": "9c29e803175cdbe0dfb62703148fc24c893f85ec",
+  "baseline_runtime_commit": "9448835ac4fbfb443e4f6152e23d267f4615069d"
+}
