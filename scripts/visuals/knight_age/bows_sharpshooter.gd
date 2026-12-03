@@ -17,8 +17,14 @@ static func draw_impact(canvas: CanvasItem,start: Vector2,end: Vector2,age: floa
 		duration: float,_radius: float,_depth: float,quality: int) -> void:
 	BowSkin.impact(INK,canvas,start,end,age,duration,quality)
 
+static func piercing_point(profile: Resource) -> Vector2:
+	var pose := BowSkin.posture(INK, Vector2i(5, 0))
+	var p := BowSkin._bow_shelf(INK, pose) + Vector2(21, 0)
+	var rect: Rect2 = profile.standee_rect()
+	return rect.position + p * rect.size / INK.canvas
+
 ## All victims of the genuine piercing skill are solved together by the model.
-## Leave a short painted wake along that solved segment and a tip at its endpoint.
+## Sweep one gilded arrow and a tail along the complete solved segment.
 static func draw_skill_effect(canvas: CanvasItem,skill: StringName,start: Vector2,end: Vector2,
         _radius: float,age: float,duration: float,_side: int,quality: int) -> void:
 	if skill != &"piercing":
@@ -29,14 +35,16 @@ static func draw_skill_effect(canvas: CanvasItem,skill: StringName,start: Vector
 		return
 	var t := clampf(age/maxf(0.001,duration),0,1)
 	var alpha := 1.0-smoothstep(0.18,1.0,t)
-	var pieces := clampi(ceili(distance/115.0),1,4)
+	var advance := clampf(age / clampf(distance / 3000.0, 0.038, 0.11), 0.0, 1.0)
+	var front := start.lerp(end, advance)
+	var pieces := clampi(ceili(distance*advance/115.0),1,4 if quality > 0 else 2)
 	for i in pieces:
-		var tail := start.lerp(end,float(i)/pieces)
-		var tip := start.lerp(end,float(i+1)/pieces)
-		var phase_alpha := alpha*(0.50+0.38*(i+1)/pieces)
+		var tail := start.lerp(front,float(i)/pieces)
+		var tip := start.lerp(front,float(i+1)/pieces)
+		var phase_alpha := alpha * (0.34 + 0.58 * (i + 1) / pieces)
 		BowSkin._stretched_ink(canvas,INK.piercing_wake,tail,tip,
-				lerpf(10.5,4,t),Color(1,1,1,phase_alpha))
-	BowSkin._arrow_stamp(canvas,INK.arrow,end,axis,44,Color(1,1,1,alpha))
+				lerpf(15,4,t),Color(1,1,1,phase_alpha))
+	BowSkin._arrow_stamp(canvas,INK.arrow,front,axis,48,Color(1,1,1,alpha))
 	BowSkin._arrow_stamp(canvas,INK.impact,end+axis*8,axis,22+12*t,Color(1,1,1,alpha))
 	if quality > 0:
-		BowSkin._arrow_stamp(canvas,INK.wake,end-axis*24,axis,58,Color(1,1,1,alpha*0.72))
+		BowSkin._arrow_stamp(canvas,INK.wake,front-axis*26,axis,61,Color(1,1,1,alpha*0.78))

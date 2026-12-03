@@ -1,22 +1,27 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/visuals/knight_age/bows_rig.gd" id="Rig"]
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/body.png" id="body"]
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/body_red.png" id="red_body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/body_core.png" id="body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/body_core_red.png" id="red_body"]
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/arrow.png" id="arrow"]
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/bowstring.png" id="strand"]
 [ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/grove_fletch.png" id="impact"]
 [ext_resource type="Texture2D" path="res://assets/art/vfx/knight_bows/feather_wake.png" id="wake"]
 
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body.png" id="walking_body"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body_core.png" id="walking_body"]
 
-[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body_red.png" id="walking_red"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_body_core_red.png" id="walking_red"]
 
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/walking_legs.png" id="walking_legs"]
+
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/bow_gripped.png" id="bow"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/animation/bow_gripped_red.png" id="red_bow"]
 
 [resource]
 script = ExtResource("Rig")
 body = ExtResource("body")
+bow = ExtResource("bow")
+red_bow = ExtResource("red_bow")
 walking_legs = ExtResource("walking_legs")
 walking_red = ExtResource("walking_red")
 walking_body = ExtResource("walking_body")

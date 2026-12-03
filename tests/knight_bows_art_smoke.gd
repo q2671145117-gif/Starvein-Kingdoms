@@ -25,7 +25,13 @@ func _run() -> void:
 		var ready := Skinner.posture(rig,Vector2i(0,0))
 		_check(taut.loaded==1 and taut.loose==0 and open.loaded==0 and open.loose==1,id+" arrow leaves the actual string only on release")
 		_check(ready.cheek.x-taut.cheek.x>26 and open.cheek.x<taut.cheek.x,id+" draw toward the cheek, release backwards")
-		_check(Skinner._shift(rig,rig.upper_notch,open).distance_to(Skinner._shift(rig,rig.upper_notch,taut))>4,id+" bow limbs spring forward at release")
+		_check(Skinner._bow_point(rig,rig.upper_notch,open).distance_to(Skinner._bow_point(rig,rig.upper_notch,taut))>4,id+" bow limbs spring forward at release")
+		_check(ready.loaded == 0 and ready.loose == 1 and Skinner.posture(rig, Vector2i(1,5)).loaded == 0,id+" carries a bare, untensioned bow")
+		var seating := Skinner.posture(rig, Vector2i(2,5))
+		var relaxed_string := (Skinner._bow_point(rig,rig.upper_notch,seating) + Skinner._bow_point(rig,rig.lower_notch,seating)) * 0.5
+		_check(Skinner._shift(rig,rig.nock,seating).distance_to(relaxed_string) < 34.0 and seating.loaded > 0.8,id+" nocking hand meets the released string before drawing")
+		var grip_delta := Skinner._bow_point(rig,rig.bow_grip,taut)-Skinner._bow_point(rig,rig.bow_grip,open)
+		_check(grip_delta.length() < 0.1,id+" the hand and central riser hold through release")
 		var original := profile.standee_for(0).get_image()
 		var red := profile.standee_for(1).get_image()
 		var layers := [rig.body.get_image(),rig.red_body.get_image(),rig.walking_body.get_image(),rig.walking_red.get_image()]
@@ -57,5 +63,10 @@ func _run() -> void:
 		var walk:=Skinner.posture(rig,Vector2i(1,3))
 		_check(Skinner._pose_mesh(rig,Vector2i(1,3),walk,true)==Skinner._pose_mesh(rig,Vector2i(1,3),walk,true),id+" shared leg geometry across units and factions")
 		_check(Skinner._pose_mesh(rig,Vector2i(1,3),walk)!=Skinner._pose_mesh(rig,Vector2i(1,3),walk,true),id+" fixed bow and clothing rendered separately from walking legs")
+		var tip := Skinner.muzzle(rig,profile,&"attack",0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio)
+		var rect: Rect2 = profile.standee_rect()
+		var scale: Vector2 = rect.size / rig.canvas
+		var nock_pos := rect.position + Skinner._shift(rig,rig.nock,taut)*scale
+		_check(is_equal_approx(tip.distance_to(nock_pos), rig.arrow.get_width()*scale.x), id+" release starts at the loaded arrow tip")
 	_check(Scout.body!=Royal.body and Scout.impact!=Royal.impact and Scout.rest_draw!=Royal.rest_draw and Scout.stride_half!=Royal.stride_half,"two registered characters and distinct motion and impact profiles")
 	_finish()

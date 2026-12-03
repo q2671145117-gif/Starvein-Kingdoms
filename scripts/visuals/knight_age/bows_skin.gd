@@ -8,17 +8,19 @@ const END := 32
 const GAIT := 32
 const XS := 32
 const YS := 34
+const TORSO := 0
+const LEGS := 1
+const BOW := 2
 static var _meshes := {}
 
 class Pose:
 	var weight := Vector2.ZERO
 	var cheek := Vector2.ZERO
 	var bow := Vector2.ZERO
-	var fletch := Vector2.ZERO
 	var bow_bend := 0.0
-	var loose := 0.0
-	var loaded := 1.0
-	var pitch := 0.0
+	var loose := 1.0
+	var loaded := 0.0
+	var bow_roll := 0.0
 	var sweep := 0.0
 	var stride := 0.0
 	var lift := 0.0
@@ -50,9 +52,10 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 	var rest := rig.rest_draw
 	var wind := 0.0
 	q.cheek = Vector2(rest, 5)
-	q.bow = Vector2(-4, rig.bow_lowering)
-	q.bow_bend = 5
-	q.pitch = 0.06 if hero else 0.11
+	var carry := Vector2(-11, rig.bow_lowering)
+	var carry_roll := 0.10 if hero else 0.14
+	q.bow = carry
+	q.bow_roll = carry_roll
 	match state.x:
 		0:
 			wind = sin(TAU * state.y / 24.0)
@@ -69,34 +72,36 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 			q.sweep = -sin(phase - 0.4) * (7.8 if hero else 10.5)
 			q.turn = 0.009 * sin(phase)
 		2:
-			var before := state.y < CONTACT
-			if before:
+			var extend := Vector2(6 if hero else 3, -3)
+			var cheek_anchor := Vector2(-3 if hero else 0, -4)
+			if state.y < CONTACT:
 				var t := state.y / float(CONTACT - 1)
-				# A steady cheek anchor for the hero; the scout raises the bow
-				# first, then draws more quickly with a short settling beat.
-				var tension := smoothstep(0.08, 0.82, t) if hero else smoothstep(0.20, 0.94, t)
-				var raise := smoothstep(0, 0.66 if hero else 0.45, t)
-				q.cheek = Vector2(lerpf(rest, -3.0 if hero else 0.0, tension), 5.0 * (1 - raise))
-				q.bow = Vector2(lerpf(-4, 6 if hero else 2, tension), rig.bow_lowering * (1 - raise))
-				q.bow_bend = lerpf(5, -4 if hero else -1, tension)
-				q.weight.x = (-4.0 if hero else -1.6) * tension
-				q.pitch *= 1.0 - raise
-				q.sweep = 5.0 * tension
-				q.turn = -0.015 * tension
+				# Bring the bow back to meet the nocking hand, then open
+				# both arms. The royal bow reaches a steady anchor earlier.
+				var seat := smoothstep(0.0, 0.28 if hero else 0.35, t)
+				var draw := smoothstep(0.25, 0.77, t) if hero else smoothstep(0.34, 0.94, t)
+				var nocking_bow := Vector2(-62 if hero else -63, rig.bow_lowering * 0.68)
+				var nocking_hand := Vector2(61 if hero else 58, 7)
+				q.cheek = q.cheek.lerp(nocking_hand, seat).lerp(cheek_anchor, draw)
+				q.bow = carry.lerp(nocking_bow, seat).lerp(extend, draw)
+				q.bow_roll = lerpf(carry_roll, -0.027 if hero else -0.04, draw)
+				q.bow_bend = lerpf(0, -15 if hero else -11, draw)
+				q.loaded = smoothstep(0.06, 0.25, t)
+				q.loose = 1.0 - smoothstep(0.22, 0.37, t)
+				q.weight.x = lerpf(3.5 * seat, -4.0 if hero else -2.5, draw)
+				q.sweep = 6.0 * draw
+				q.turn = -0.026 * draw
 			else:
 				var u := (state.y - CONTACT) / float(END - CONTACT)
-				# The nock travels back to the bow immediately; the draw hand
-				# follows the string only during the next nocking motion.
-				var spring := exp(-u * 18.0) * sin(u * 27.0)
-				q.loose = 1.0 - smoothstep(0.51, 0.94, u)
-				q.cheek = Vector2(lerpf(-15 if hero else -10, rest, smoothstep(0.18, 0.88, u)),
-						-9 * (1.0 - smoothstep(0.22, 0.81, u)) + 5.0 * u)
-				q.bow = Vector2(lerpf(8, -4, u), rig.bow_lowering * smoothstep(0.24, 0.89, u))
-				q.bow_bend = lerpf(4, 5, u) + 10 * spring
-				q.loaded = smoothstep(0.47, 0.83, u)
-				q.fletch = Vector2(-20, -15) * (1 - q.loaded)
-				q.pitch = lerpf(-0.12, 0.06 if hero else 0.11, q.loaded)
-				q.sweep = -7 * (1 - u)
+				var settle := smoothstep(0.14 if hero else 0.08, 0.94, u)
+				var spring := exp(-u * 12.0) * sin(u * 25.0)
+				q.cheek = (cheek_anchor + Vector2(-12 if hero else -9, -2)).lerp(Vector2(rest, 5), settle)
+				q.bow = extend.lerp(carry, settle)
+				q.bow_roll = lerpf(-0.027 if hero else -0.04, carry_roll, settle)
+				q.bow_bend = 6.0 * (1 - settle) + 12.0 * spring
+				q.weight.x = (-4.0 if hero else -2.5) * (1 - settle)
+				q.turn = -0.026 * (1 - settle)
+				q.sweep = lerpf(6.0, -5.0, smoothstep(0.0, 0.35, u)) * (1 - settle)
 		3:
 			var recoil := 1.0 - smoothstep(0, 1, state.y / 10.0)
 			q.weight = Vector2(-5, 4) * recoil
@@ -110,18 +115,16 @@ static func posture(rig: Rig, state: Vector2i) -> Pose:
 			q.crouch = 10 * retire
 			q.bow += Vector2(-11, 13) * retire
 			q.sweep = -11 * retire
-			q.loaded = 1 - smoothstep(0.42, 1, retire)
-			q.pitch += 0.10 * retire
+			q.bow_roll += 0.10 * retire
 		5:
 			# The independent piercing event is instantaneous. The displayed body
 			# follows through on the extended gilded longbow after the event.
 			var tail := 1.0 - smoothstep(0.12, 0.95, state.y / 18.0)
-			q.cheek += Vector2(-56, -17) * tail
-			q.bow += Vector2(18, -24) * tail
+			q.cheek = q.cheek.lerp(Vector2(-22, -12), tail)
+			q.bow = carry.lerp(Vector2(8, -5), tail)
 			q.sweep = -11.0 * tail
 			q.bow_bend += 5.0 * tail
-			q.loose = tail
-			q.loaded = 1 - tail
+			q.bow_roll = lerpf(carry_roll, -0.054, tail)
 			q.turn = -0.025 * tail
 	return q
 
@@ -174,37 +177,52 @@ static func _shift(r: Rig, p: Vector2, q: Pose) -> Vector2:
 	# The tail/royal cape retain their individual outlines.
 	var wind := 1.0 - smoothstep(45, 149, p.x)
 	offset.x += wind * q.sweep * (0.65 + 0.35 * smoothstep(60, 145, p.y))
-	# The front hand and riser move together. Add flex only toward the limb tips.
-	var limb_edge := lerpf(365, 323, clampf(absf(p.y - r.bow_grip.y) / 124.0, 0, 1))
-	var limb := smoothstep(limb_edge - 22, limb_edge, p.x)
-	var forward_arm := smoothstep(291, 390, p.x) * (1 - smoothstep(18, 46, absf(p.y - r.bow_grip.y)))
-	offset += q.bow * maxf(limb, forward_arm)
-	offset.x += q.bow_bend * limb * pow(clampf(absf(p.y - r.bow_grip.y) / 158.0, 0, 1), 1.5)
-	# Weight the near elbow and wrist. Keep the grip and bracer relatively rigid.
-	var dx := smoothstep(r.near_shoulder.x-12, r.nock.x-13, p.x) * (1-smoothstep(r.nock.x+3, r.nock.x+43, p.x))
-	var glove := dx * (1-smoothstep(15, 32, absf(p.y-r.nock.y)))
+	# Close the sleeve onto the independently moving grip with a soft elbow.
+	var cuff := r.bow_grip.x - (29 if r.hero else 24)
+	var front_arm := smoothstep(r.bow_grip.x - 121, cuff - 12, p.x)
+	front_arm *= 1.0 - smoothstep(26, 50, absf(p.y - r.bow_grip.y))
+	offset += (_bow_point(r, p, q) - p - q.weight - Vector2(0, q.crouch)) * front_arm
+	# Keep both the shoulder and the thumb end of the drawn bracer stable.
+	var dx := smoothstep(r.near_shoulder.x - 14, r.nock.x - 16, p.x)
+	dx *= 1.0 - smoothstep(r.nock.x + 9, r.nock.x + 118, p.x)
+	var forearm := smoothstep(r.nock.y - 11, r.nock.y - 3, p.y)
+	forearm *= 1.0 - smoothstep(r.nock.y + 13, r.nock.y + 29, p.y)
+	var glove := dx * forearm
 	offset += q.cheek * glove
 
 	return p + offset
 
 
-static func _pose_mesh(r: Rig, state: Vector2i, q: Pose, legs := false) -> ArrayMesh:
-	var key := (8192 if legs else 0) + (4096 if r.hero else 0) + state.x * 64 + state.y
+static func _bow_point(r: Rig, p: Vector2, q: Pose) -> Vector2:
+	var local := p - r.bow_grip
+	var tip := pow(smoothstep(42.0, 172.0, absf(local.y)), 1.4)
+	local.x += q.bow_bend * tip
+	return r.bow_grip + local.rotated(q.bow_roll) + q.bow + q.weight + Vector2(0, q.crouch)
+
+
+static func _pose_mesh(r: Rig, state: Vector2i, q: Pose, legs := false, bow := false) -> ArrayMesh:
+	var layer := BOW if bow else (LEGS if legs else TORSO)
+	var key := 8192 * layer + (4096 if r.hero else 0) + state.x * 64 + state.y
 	if _meshes.has(key):
 		return _meshes[key]
+	# Limiting the bow grid to the painted strip also keeps its bend to a
+	# small fixed cache and reduces empty transparent triangle coverage.
+	var columns := 10 if bow else XS
+	var left := 320.0 / r.canvas.x if bow else 0.0
+	var right := 467.0 / r.canvas.x if bow else 1.0
 	var verts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
 	for y in YS:
-		for x in XS:
-			var point := Vector2(float(x)/(XS-1), float(y)/(YS-1))
+		for x in columns:
+			var point := Vector2(lerpf(left, right, float(x) / (columns - 1)), float(y) / (YS - 1))
 			var source := r.canvas * point
-			var p := _stepped_point(r,q,source,source.x>r.hips.x) if legs else _shift(r,source,q)
+			var p := _bow_point(r, source, q) if bow else (_stepped_point(r,q,source,source.x>r.hips.x) if legs else _shift(r,source,q))
 			verts.append(p)
 			uv.append(point)
 			if x > 0 and y > 0:
-				var i := x + y*XS
-				idx.append_array(PackedInt32Array([i-XS-1,i,i-1,i-XS-1,i-XS,i]))
+				var i := x + y * columns
+				idx.append_array(PackedInt32Array([i-columns-1,i,i-1,i-columns-1,i-columns,i]))
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = verts
@@ -238,7 +256,8 @@ static func _arrow_stamp(canvas: CanvasItem, ink: Texture2D, tip: Vector2, axis:
 static func draw_body(r: Rig, canvas: CanvasItem, profile: Resource, side: int, action: StringName,
 		elapsed: float, progress: float, hit: float, end: float, tint: Color) -> bool:
 	var body := r.body if side==0 else r.red_body
-	if not body or not r.arrow or not r.strand or body.get_size() != r.canvas:
+	var bow := r.bow if side == 0 else r.red_bow
+	if not body or not bow or not r.arrow or not r.strand or body.get_size() != r.canvas:
 		return false
 	var state := sample(action,elapsed,progress,hit,end)
 	var q := posture(r,state)
@@ -252,28 +271,41 @@ static func draw_body(r: Rig, canvas: CanvasItem, profile: Resource, side: int, 
 		canvas.draw_mesh(_pose_mesh(r,state,q,true),r.walking_legs,fit,tint)
 		body = cloak
 	canvas.draw_mesh(_pose_mesh(r,state,q),body,fit,tint)
-	var top := _shift(r,r.upper_notch,q)
-	var bottom := _shift(r,r.lower_notch,q)
+	canvas.draw_mesh(_pose_mesh(r, state, q, false, true), bow, fit, tint)
+	var top := _bow_point(r, r.upper_notch, q)
+	var bottom := _bow_point(r, r.lower_notch, q)
 	var hand := _shift(r,r.nock,q)
 	var nock := hand.lerp(top.lerp(bottom,0.50), q.loose)
-	# The dart and milk-white fibre travel on the same hand/nock registration.
-	var opening := (6.0 if r.hero else 8.0) * (1-q.loose)
+	# The draw thumb occludes the fibre locally. The paint ends on the
+	# actual horn/tip registrations even as the limbs bend under load.
+	var opening := 5.0 * (1.0 - q.loose)
 	for notch in [top,bottom]:
 		var to: Vector2 = notch
 		_stretched_ink(canvas,r.strand,fit*(nock+nock.direction_to(to)*opening),fit*to,14*scale.y,tint)
 	if q.loaded > 0.005:
-		var tail := nock + q.fletch + Vector2(3,-2)
-		var facing := Vector2.from_angle(q.pitch + (-0.048 if r.hero else -0.025))
+		var tail := hand
+		var facing := (fit * tail).direction_to(fit * _bow_shelf(r, q))
 		var span := r.arrow.get_width() * scale.x
 		_arrow_stamp(canvas,r.arrow,fit*tail+facing*span,facing,span,Color(tint,tint.a*q.loaded))
 	return true
 
 
+static func _bow_shelf(r: Rig, q: Pose) -> Vector2:
+	return _bow_point(r, r.bow_grip + Vector2(-2, -13), q)
+
+
 static func muzzle(r: Rig, profile: Resource, action: StringName,elapsed: float,progress: float,hit: float,end: float) -> Vector2:
-	var q := posture(r,sample(action,elapsed,progress,hit,end))
-	var p := _shift(r,r.bow_grip,q) + Vector2(29,-13)
+	var state := sample(action, elapsed, progress, hit, end)
+	# At the event boundary the projectile replaces the very same loaded
+	# arrow tip, before the glove pulls away and the string springs back.
+	if state.x == 2:
+		state.y = mini(state.y, CONTACT - 1)
+	var q := posture(r, state)
+	var tail := _shift(r, r.nock, q)
+	var shelf := _bow_shelf(r, q)
 	var rect: Rect2 = profile.standee_rect()
-	return rect.position+p*rect.size/r.canvas
+	var scale := rect.size / r.canvas
+	return rect.position + tail * scale + (tail * scale).direction_to(shelf * scale) * r.arrow.get_width() * scale.x
 
 
 static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: float,duration: float,quality: int) -> void:
@@ -282,10 +314,15 @@ static func impact(r: Rig, canvas: CanvasItem,start: Vector2,end: Vector2,age: f
 	if axis.is_zero_approx(): axis=Vector2.RIGHT
 	var fade := 1.0 - smoothstep(0.24,0.98,t)
 	var length := 39.0 if r.hero else 32.0
-	_arrow_stamp(canvas,r.arrow,end+axis*2*t,axis,length,Color(1,1,1,fade))
+	# Ordinary arrows resolve in the model at release. The first contact
+	# paint is shown immediately; the brief streak is purely presentation.
+	var distance := start.distance_to(end)
+	var sweep := clampf(age / clampf(distance / 2400.0, 0.026, 0.088), 0.0, 1.0)
+	var arrowhead := start.lerp(end, sweep)
+	_arrow_stamp(canvas,r.arrow,arrowhead,axis,length,Color(1,1,1,fade))
 	var contact := Color(1,1,1,fade*0.90)
 	var width := lerpf(13 if r.hero else 10, 32 if r.hero else 25, smoothstep(0,0.75,t))
 	_arrow_stamp(canvas,r.impact,end+axis*width*0.45,axis,width,contact)
 	if quality > 0:
-		_arrow_stamp(canvas,r.wake,end-axis*(length*0.64 + 8*t),axis,
+		_arrow_stamp(canvas,r.wake,arrowhead-axis*(length*0.64 + 8*t),axis,
 				lerpf(35,16,t),Color(1,1,1,fade*0.57))

@@ -6,6 +6,8 @@ extends Resource
 @export var walking_body: Texture2D
 @export var walking_red: Texture2D
 @export var walking_legs: Texture2D
+@export var bow: Texture2D
+@export var red_bow: Texture2D
 @export var arrow: Texture2D
 @export var strand: Texture2D
 @export var impact: Texture2D
