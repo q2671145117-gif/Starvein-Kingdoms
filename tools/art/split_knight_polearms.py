@@ -7,6 +7,7 @@ filled, by extending its two existing painted edges. Re-run from any directory.
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt, label
 
 ROOT = Path(__file__).resolve().parents[2] / "assets/art/units"
 
@@ -15,6 +16,35 @@ def outline(size, points):
     layer = Image.new("L", size)
     ImageDraw.Draw(layer).polygon(points, fill=255)
     return np.asarray(layer) > 0
+
+
+def mount_underlap(body, legs, original):
+    """Recover the narrow coat under the moving legs from adjacent painted fur."""
+    height, width = body.shape[:2]
+    y, x = np.indices((height, width))
+    r, g, b = (original[..., i].astype(int) for i in range(3))
+    fur = (r > g + 26) & (g > b + 9) & (original[..., 3] > 240)
+    fur &= (y >= 285) & (y < 326) & (x > 119) & (x < 315)
+    samples = distance_transform_edt(~fur, return_distances=False, return_indices=True)
+    coat = original[samples[0], samples[1]]
+    # Draw behind the intact saddle and badge. The original colour nearest to
+    # each opening provides the underlap and keeps the team material intact.
+    contour_x = [125, 142, 166, 183, 216, 244, 268, 289, 310, 320]
+    top = np.interp(x, contour_x, [308, 284, 278, 280, 285, 282, 280, 281, 288, 305])
+    hem = np.interp(x, contour_x, [309, 313, 319, 322, 319, 326, 318, 310, 307, 306])
+    alpha = np.clip(np.minimum(y - top, hem - y), 0, 1)
+    missing = (body[..., 3] == 0) & (x > 124) & (x < 321) & (alpha > 0)
+    body[missing] = coat[missing]
+    body[..., 3][missing] = np.rint(alpha[missing] * 255)
+    for distant in (legs[1], legs[3]):
+        parts, count = label(distant[..., 3] > 24)
+        sizes = np.bincount(parts.ravel(), minlength=count + 1)
+        sizes[0] = 0
+        island = (parts > 0) & (parts != sizes.argmax())
+        # Pixels disconnected from the visible leg belong to the stationary coat.
+        back = island & (y < 328) & (body[..., 3] < distant[..., 3])
+        body[back] = distant[back]
+        distant[island] = 0
 
 
 def separate(unit, team):
@@ -140,6 +170,8 @@ def separate(unit, team):
         leg[selected] = body[selected]
         body[selected & (yy > (300 if mounted else 291))] = 0
         legs.append(leg)
+    if mounted:
+        mount_underlap(body, legs, original)
     # Layout: body, shaft+hands on row 0; individual articulated legs on
     # subsequent rows. Whole source coordinates stay registered per layer.
     tiles = [body,tool] + legs

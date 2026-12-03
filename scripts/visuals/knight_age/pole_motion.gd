@@ -6,6 +6,8 @@ const Rig = preload("res://scripts/visuals/knight_age/pole_rig.gd")
 const CONTACT := 12
 const RECOVER := 26
 const STRIDES := 32
+const RUN_SUPPORT := [0.24, 0.23, 0.22, 0.24]
+const RUN_LIFT := [31.0, 26.0, 32.0, 29.0]
 static var _meshes := {}
 static var _topology := {}
 
@@ -37,16 +39,21 @@ static func _key(rig: Rig, f: int) -> Vector3:
 	return rig.stroke_poses[-1]
 
 
-static func weapon_pose(rig: Rig, action: StringName, frame: int) -> Transform2D:
+static func weapon_pose(rig: Rig, action: StringName, frame: int, aim_offset := 0.0) -> Transform2D:
 	var values := Vector3.ZERO
 	match action:
-		&"attack": values = _key(rig, frame)
+		&"attack":
+			values = _key(rig, frame)
+			var aim_weight := smoothstep(3.0, CONTACT, frame) * (1.0 - smoothstep(16.0, RECOVER, frame))
+			values.z += aim_offset * aim_weight
 		&"walk", &"charge":
-			var w := sin(TAU * frame / STRIDES)
+			var phase := float(frame) / STRIDES
+			var w := sin(TAU * phase)
 			if rig.cavalry:
-				# Rider cushions the horse's stride with her seat and shoulder.
-				values = Vector3(2*w, -3.5*cos(TAU*frame/STRIDES), (5.2 if action == &"charge" else 1.6) + 1.5*w)
-			else: values = Vector3(2*w, -1.6*cos(2*TAU*frame/STRIDES), -2*w)
+				values = Vector3(2.0 * w, _horse_lift(phase) * 0.63,
+						(5.2 if action == &"charge" else 1.6) + 1.5 * w)
+			else:
+				values = Vector3(1.6 * w, -1.35 * cos(2.0 * TAU * phase), -1.05 * w)
 		&"hit":
 			var recoil := sin(PI * pow(frame / 16.0, 0.66))
 			values = Vector3(-8, 1, -6 if rig.cavalry else -9) * recoil
@@ -60,34 +67,56 @@ static func weapon_pose(rig: Rig, action: StringName, frame: int) -> Transform2D
 	return _pivot(center, values.z, Vector2(values.x, values.y))
 
 
-static func registered_tip(rig: Rig, profile: Resource, action: StringName, frame: int) -> Vector2:
+static func registered_tip(rig: Rig, profile: Resource, action: StringName, frame: int, aim_offset := 0.0) -> Vector2:
 	var rect: Rect2 = profile.standee_rect()
-	return rect.position + (weapon_pose(rig, action, frame) * rig.lance_tip) * rect.size / rig.canvas_size
+	return rect.position + (weapon_pose(rig, action, frame, aim_offset) * rig.lance_tip) * rect.size / rig.canvas_size
 
 
-static func _upper_pose(rig: Rig, action: StringName, frame: int) -> Dictionary:
+static func aim_correction(rig: Rig, profile: Resource, target: Vector2) -> float:
+	var rect: Rect2 = profile.standee_rect()
+	var local_target := (target - rect.position) * rig.canvas_size / rect.size
+	var contact := weapon_pose(rig, &"attack", CONTACT)
+	var hand := contact * rig.main_grip
+	var direction := local_target - hand
+	if direction.x < 5:
+		return 0.0
+	var lance := contact * rig.lance_tip - hand
+	# Floor projection and very close opponents may put targets under the
+	# reins. Keep an anatomically plausible stroke within the painted rig.
+	return snappedf(clampf(rad_to_deg(lance.angle_to(direction)), -12.0, 12.0), 3.0)
+
+
+static func _horse_lift(phase: float) -> float:
+	# Double support compresses the front and back of the mount on alternating
+	# beats. Its body is highest through the late suspended interval.
+	return -5.3 * cos(TAU * (phase - 0.89)) - 1.5 * cos(2.0 * TAU * (phase - 0.38))
+
+
+static func _upper_pose(rig: Rig, action: StringName, frame: int, aim_offset := 0.0) -> Dictionary:
 	var shift := Vector2.ZERO
 	var pitch := 0.0
 	var cloth := 0.0
 	var nod := 0.0
+	var mount_lift := 0.0
 	match action:
 		&"attack":
 			var k := _key(rig, frame)
-			shift = Vector2(k.x * 0.44, k.y * 0.34)
-			pitch = k.x * (0.105 if rig.cavalry else 0.13)
-			nod = k.x * 0.042
+			shift = Vector2(k.x * (0.36 if rig.cavalry else 0.57), k.y * 0.43)
+			pitch = k.x * (0.25 if rig.cavalry else 0.29)
+			nod = k.x * (0.07 if rig.cavalry else 0.047)
 			cloth = -k.x * 0.2
 		&"walk", &"charge":
 			var phase := TAU * frame / STRIDES
 			var w := sin(phase)
 			if rig.cavalry:
-				shift = Vector2(1.3*w, -3.5*cos(phase))
-				pitch = 1.5 + 2.4*w
-				nod = -1.6*w
+				mount_lift = _horse_lift(float(frame) / STRIDES)
+				shift = Vector2(1.7 * w, mount_lift)
+				pitch = (5.3 if action == &"charge" else 1.5) + 2.2 * w
+				nod = -1.3 * w
 				cloth = 2.2 + 3.7*sin(phase - 0.7)
 			else:
-				shift = Vector2(1.7*w, 4 - 3.6*cos(2*phase))
-				pitch = 1.2 + 1.7*w
+				shift = Vector2(2.8*w, 2.0 - 3.2*cos(2*phase))
+				pitch = 1.2 + 1.9*w
 				nod = -0.7*w
 				cloth = -2.0*sin(phase-0.6)
 		&"hit":
@@ -112,9 +141,11 @@ static func _upper_pose(rig: Rig, action: StringName, frame: int) -> Dictionary:
 	var torso := _pivot(waist, pitch, shift)
 	var head := torso * _pivot(Vector2(204,140) if rig.cavalry else Vector2(192,162), nod)
 	var trim := torso * _pivot(Vector2(159,148) if rig.cavalry else Vector2(157,24), cloth)
-	var horse := _pivot(Vector2(267,271), -0.70*pitch, Vector2(0, shift.y*0.35))
+	var horse := _pivot(Vector2(267,271), -0.44*pitch, Vector2(0, mount_lift))
 	return {"torso": torso, "head": head, "trim": trim, "horse": horse,
-			"tail": _pivot(Vector2(143,260), cloth * 1.8), "weapon": weapon_pose(rig, action, frame)}
+			"mount_lift": Vector2(0, mount_lift),
+			"tail": _pivot(Vector2(143,260), cloth * 1.8, Vector2(0, mount_lift)),
+			"weapon": weapon_pose(rig, action, frame, aim_offset)}
 
 
 static func _upper_vertex(rig: Rig, p: Vector2, b: Dictionary) -> Vector2:
@@ -128,7 +159,7 @@ static func _upper_vertex(rig: Rig, p: Vector2, b: Dictionary) -> Vector2:
 		var tail: Transform2D = b.tail
 		var rider := 1.0 - smoothstep(210.0, 267.0, p.y)
 		rider *= 1.0 - smoothstep(252.0, 283.0, p.x) * smoothstep(140.0,175.0,p.y)
-		v = p.lerp(torso * p, rider)
+		v = (p + Vector2(b.mount_lift)).lerp(torso * p, rider)
 		v = v.lerp(head * p, 1.0-smoothstep(129.0,154.0,p.y))
 		v = v.lerp(trim * p, (1.0-smoothstep(90,152,p.x))*(1.0-smoothstep(210,238,p.y)))
 		v = v.lerp(horse * p, smoothstep(262.0,322.0,p.x)*(1.0-smoothstep(253.0,305.0,p.y)))
@@ -144,52 +175,94 @@ static func _upper_vertex(rig: Rig, p: Vector2, b: Dictionary) -> Vector2:
 	return v.lerp(grip*p, maxf(front,rear))
 
 
-## The four gallop beats retain separate rear-leg and leading-foreleg timing.
-## The infantry has a longer support interval and a narrower lifted step.
+static func support_length(rig: Rig, index: int) -> float:
+	return RUN_SUPPORT[index] if rig.cavalry else 0.55
+
+
+## Far hind, near hind, far fore, near fore. During each support interval
+## the sole cancels actual world displacement. Compressed runs have a free,
+## tucking hoof stroke; infantry supports one side through the crossing.
 static func sole_offset(rig: Rig, index: int, gait: float) -> Vector2:
-	var cycle := fposmod(gait + rig.stride_offsets[index],1.0)
-	var stance := 0.42 if rig.cavalry else 0.54
-	var span := 27.0 if rig.cavalry else 26.0
-	var x: float
-	var lift := 0.0
-	if cycle < stance:
-		x = lerpf(span,-span,cycle / stance)
+	var local := fposmod(gait + rig.stride_offsets[index], 1.0)
+	var support := support_length(rig, index)
+	var travel := rig.travel_per_cycle
+	var span := travel * support * 0.5
+	var position := rig.sole_tracks[index]
+	if local < support:
+		position.x += span - travel * local
 	else:
-		var swing := (cycle-stance)/(1.0-stance)
-		x = lerpf(-span,span,smoothstep(0,1,swing))
-		lift = sin(PI*swing) * (-21.0 if rig.cavalry else -14.0)
-	if rig.cavalry:
-		# The original drawing has two tucked inside hooves; they extend on stance.
-		x += [12.0, 3.0, -7.0, -4.0][index]
-		lift += [0.0, 4.0, 0.0, 6.0][index]
-	else:
-		x += 22.0 if index == 0 else -22.0
-	return Vector2(x,lift)
+		var swing := (local - support) / (1.0 - support)
+		# A small ease past the endpoints carries the same speed through first
+		# contact and toe-off. During the airborne phase the knee takes over.
+		position.x += lerpf(-span, span, smoothstep(0.0, 1.0, swing))
+		position.x -= (8.0 if rig.cavalry else 5.0) * sin(TAU * swing)
+		position.y -= (RUN_LIFT[index] if rig.cavalry else 19.0) * sin(PI * swing)
+	return position - rig.legs[index][3]
 
 
-## Two articulated offsets and a rigid hoof keep short, stylised limbs stable
-## in this view. Extreme IK compression would turn the short boots inside out.
+static func _segment(rest_a: Vector2, rest_b: Vector2, placed_a: Vector2, placed_b: Vector2) -> Transform2D:
+	var source := rest_b - rest_a
+	var target := placed_b - placed_a
+	var align := Transform2D(source.angle_to(target), Vector2.ZERO)
+	# A little longitudinal extension covers the subpixel joint spacing
+	# difference between the foreshortened source pose and the contact pose.
+	var along := target.normalized()
+	var stretch := target.length() / source.length()
+	align.x += along * (align.x.dot(along) * (stretch - 1.0))
+	align.y += along * (align.y.dot(along) * (stretch - 1.0))
+	align.origin = placed_a - align.basis_xform(rest_a)
+	return align
+
+
+## Solve the knee in the original bend direction. The painted foot is a
+## separate rigid joint with its own toe-off rotation and ground contact.
 static func _leg_transforms(rig: Rig, idx: int, action: StringName, frame: int) -> Array[Transform2D]:
 	var marks: PackedVector2Array = rig.legs[idx]
 	var off := Vector2.ZERO
-	if action in [&"walk", &"charge"]:
-		off = sole_offset(rig, idx, float(frame)/STRIDES)
+	var hip := marks[0]
+	var toe_angle := 0.0
+	if action in [&"walk", &"charge", &"ride_attack"]:
+		var phase := float(frame) / STRIDES
+		off = sole_offset(rig, idx, phase)
+		var local := fposmod(phase + rig.stride_offsets[idx], 1.0)
+		var support := support_length(rig, idx)
+		if rig.cavalry:
+			if action != &"ride_attack":
+				hip.y += _horse_lift(phase)
+			# The original tucked far forehoof has a different unweighted angle.
+			toe_angle = [-15.0, -13.0, 13.0, 33.0][idx]
+		if local > support:
+			var swing := (local - support) / (1.0 - support)
+			toe_angle += (-28.0 if rig.cavalry else -14.0) * sin(TAU * swing)
 	elif action == &"attack" and not rig.cavalry:
-		var k := _key(rig,frame)
-		off = Vector2(-0.08*k.x, -absf(k.x)*0.08) if idx == 0 else Vector2.ZERO
-	var lift := minf(0, off.y)
-	var hinge := Vector2(off.x*0.35-lift*0.16, off.y*0.37)
-	var toe := _pivot(marks[2], clampf(lift*0.21,-6.5,2.0), off)
-	return [Transform2D.IDENTITY, Transform2D(0.0, hinge), toe]
+		var k := _key(rig, frame)
+		# The rear foot bears the drawback. Through contact the forward foot
+		# remains planted while its upper leg bears the advancing shoulder.
+		hip += Vector2(k.x * (0.16 if idx == 0 else 0.38), k.y * 0.36)
+	else:
+		return [Transform2D.IDENTITY, Transform2D.IDENTITY, Transform2D.IDENTITY]
+	var foot := _pivot(marks[3], toe_angle, off)
+	var ankle := foot * marks[2]
+	var axis := hip.direction_to(ankle)
+	var gap := maxf(hip.distance_to(ankle), 0.001)
+	var upper := marks[0].distance_to(marks[1])
+	var lower := marks[1].distance_to(marks[2])
+	var reachable_gap := clampf(gap, absf(upper - lower) + 0.1, (upper + lower) * 0.999)
+	var knee_along := (upper * upper - lower * lower + reachable_gap * reachable_gap) / (2.0 * reachable_gap)
+	var knee_across := sqrt(maxf(0.0, upper * upper - knee_along * knee_along))
+	var bend_sign := signf((marks[2] - marks[0]).cross(marks[1] - marks[0]))
+	if rig.cavalry:
+		bend_sign = -1.0
+	var normal := Vector2(-axis.y, axis.x)
+	var knee := hip + axis * (knee_along * gap / reachable_gap) + normal * knee_across * bend_sign
+	return [_segment(marks[0], marks[1], hip, knee), _segment(marks[1], marks[2], knee, ankle), foot]
 
 
 static func _leg_vertex(p: Vector2, marks: PackedVector2Array, bones: Array[Transform2D], mounted: bool) -> Vector2:
-	var edge := (maxf(290.0,marks[0].y - 4.0) if mounted else 288.0)
-	# Keep the socket and the underlap welded to the unchanged trunk. Ramp up
-	# displacement through the lower thigh and around the hock, not the sole.
-	var hinge_end := edge + (marks[2].y-edge)*0.54
-	var v := p.lerp(bones[1]*p, smoothstep(edge+3, hinge_end,p.y))
-	return v.lerp(bones[2]*p, smoothstep(hinge_end-2, marks[2].y+4,p.y))
+	var hip_blend := smoothstep(marks[0].y - 2, marks[0].y + (24.0 if mounted else 16.0), p.y)
+	var upper := (p + (bones[0] * marks[0] - marks[0])).lerp(bones[0] * p, hip_blend)
+	var lower := upper.lerp(bones[1] * p, smoothstep(marks[1].y - 8, marks[1].y + 8, p.y))
+	return lower.lerp(bones[2] * p, smoothstep(marks[2].y - 7, marks[2].y + 3, p.y))
 
 
 static func _topo(rig: Rig, legs_only: bool) -> Dictionary:
@@ -231,15 +304,17 @@ static func _topo(rig: Rig, legs_only: bool) -> Dictionary:
 	return _topology[key]
 
 
-static func mesh(rig: Rig, action: StringName, frame: int, legs_only: bool) -> ArrayMesh:
-	var key := "%s:%s:%s:%d" % [rig.cavalry, legs_only, action, frame]
+static func mesh(rig: Rig, action: StringName, frame: int, legs_only: bool, aim_offset := 0.0) -> ArrayMesh:
+	if action == &"attack" and (frame <= 3 or frame >= RECOVER):
+		aim_offset = 0.0
+	var key := "%s:%s:%s:%d:%d" % [rig.cavalry, legs_only, action, frame, int(aim_offset)]
 	if _meshes.has(key): return _meshes[key]
 	var buffers := _topo(rig,legs_only)
 	var points: PackedVector2Array = buffers.rest
 	var layers: PackedInt32Array = buffers.layers
 	var vertices := PackedVector2Array()
 	var poses: Array = []
-	var b := _upper_pose(rig,action,frame)
+	var b := _upper_pose(rig,action,frame,aim_offset)
 	if legs_only:
 		for k in rig.legs.size(): poses.append(_leg_transforms(rig,k,action,frame))
 	for i in points.size():
@@ -260,7 +335,7 @@ static func mesh(rig: Rig, action: StringName, frame: int, legs_only: bool) -> A
 
 
 static func paint(rig: Rig, canvas: CanvasItem, profile: Resource, side: int, action: StringName,
-		elapsed: float, p: float, hit: float, end: float, stride: float, tint: Color) -> bool:
+		elapsed: float, p: float, hit: float, end: float, stride: float, tint: Color, aim_offset := 0.0) -> bool:
 	var atlas := rig.blue_atlas if side == 0 else rig.red_atlas
 	if atlas == null or not profile.standee_for(side): return false
 	if action not in [&"walk",&"charge",&"attack",&"hit",&"idle",&"die"]: return false
@@ -271,13 +346,13 @@ static func paint(rig: Rig, canvas: CanvasItem, profile: Resource, side: int, ac
 	var legs_action := action
 	var legs_frame := frame
 	if rig.cavalry and action == &"attack":
-		legs_action = &"walk"
+		legs_action = &"ride_attack"
 		legs_frame = sample_frame(&"walk",stride,0,hit,end)
 	elif action in [&"die",&"hit",&"idle"]:
 		legs_action = &"idle"
 		legs_frame = 0
 	canvas.draw_mesh(mesh(rig,legs_action,legs_frame,true),atlas,reg,tint)
-	canvas.draw_mesh(mesh(rig,action,frame,false),atlas,reg,tint)
+	canvas.draw_mesh(mesh(rig,action,frame,false,aim_offset),atlas,reg,tint)
 	return true
 
 

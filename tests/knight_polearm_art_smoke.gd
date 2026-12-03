@@ -56,5 +56,34 @@ func _run() -> void:
 		_check(orders.min() + 18 < orders.max() and rig.legs.size() == (4 if rig.cavalry else 2), "%s legs separately support and swing" % id)
 		var a := Shared.mesh(rig,&"walk",3,true)
 		_check(a==Shared.mesh(rig,&"walk",3,true) and a!=Shared.mesh(rig,&"walk",19,true), "%s reuses poses across actors and teams" % id)
+		_check_support(rig, id)
+		if rig.cavalry:
+			var high := skin.weapon_point_aimed(profile, hit, hit, 0.48, Vector2(65, -42)) as Vector2
+			var low := skin.weapon_point_aimed(profile, hit, hit, 0.48, Vector2(65, -9)) as Vector2
+			_check(low.y > high.y + 3, "lance thrust uses its actual target height while keeping the seated hand")
 	_check(Profiles.profile_for(&"light_cavalry").active_motion().has_method(&"draw_charged_impact") and not Profiles.profile_for(&"spearman").active_motion().has_method(&"draw_charged_impact"), "only actual mounted charge has the longer brass double accent")
 	_finish()
+
+
+func _check_support(rig: Config, id: StringName) -> void:
+	var order := [1, 0, 3, 2] if rig.cavalry else [0, 1]
+	var last_contact := -1.0
+	var correct_order := true
+	for i: int in order:
+		var touchdown := fposmod(-rig.stride_offsets[i], 1.0)
+		correct_order = correct_order and touchdown > last_contact
+		last_contact = touchdown
+		var fraction := Shared.support_length(rig, i)
+		var early := Shared.sole_offset(rig, i, touchdown + fraction * 0.20)
+		var late := Shared.sole_offset(rig, i, touchdown + fraction * 0.80)
+		_check(is_equal_approx(early.y,late.y)
+				and absf((early.x - late.x) - fraction * 0.6 * rig.travel_per_cycle) < 0.0001,
+				"%s foot %d stays at the same ground contact during body advance" % [id, i])
+		var airborne := Shared.sole_offset(rig, i, touchdown + fraction + (1.0 - fraction) * 0.5)
+		_check(airborne.y < early.y - 14, "%s foot %d lifts distinctly on its return" % [id, i])
+		var endpoint := Vector2.ZERO
+		var maps := Shared._leg_transforms(rig, i, &"walk", 11)
+		endpoint = maps[2] * rig.legs[i][3]
+		_check(endpoint.is_equal_approx(rig.legs[i][3] + Shared.sole_offset(rig, i, 11.0 / Shared.STRIDES)),
+				"%s foot %d retains its mapped rigid shoe and sole contact" % [id, i])
+	_check(correct_order, "%s alternates the planned contacts in order" % id)

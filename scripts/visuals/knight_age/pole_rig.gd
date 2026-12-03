@@ -11,4 +11,7 @@ extends Resource
 @export var strike_light: Texture2D
 ## Each entry is hip/knee/ankle/sole in the unchanged source painting.
 @export var legs: Array[PackedVector2Array]
+## One full gait cycle in this atlas' source pixels, including battle zoom.
+@export var travel_per_cycle := 0.0
+@export var sole_tracks: PackedVector2Array
 @export var stride_offsets: PackedFloat32Array
