@@ -67,13 +67,11 @@ func _piercing(model: BattleModel, side: int) -> void:
 	if not figures._effects.is_empty():
 		var fx: Figures.VisualEffect = figures._effects[0]
 		var profile := Animator.profile_for(hero.stats.id)
-		var timing := hero.stats.attack_timing
-		var origin := figures._unit_attachment(hero) * Animator.weapon_point(profile, 0.0, timing.hit_ratio,
-				timing.hit_ratio, timing.follow_through_end_ratio)
+		var origin: Vector2 = figures._unit_attachment(hero) * profile.active_motion().piercing_point(profile)
 		_check(fx.skill_key == &"piercing" and fx.motion != null and fx.motion == profile.active_motion()
 				and fx.motion.has_method(&"draw_skill_effect"), "emitted piercing shot selects the marksman's dedicated painted effect")
 		_check(fx.start.is_equal_approx(origin) and fx.end.is_equal_approx(figures.visual_hit_point(enemies.back())),
-				"piercing effect spans current weapon point to last genuine contact")
+				"piercing effect connects the dedicated bow shelf to the final genuine contact")
 		var frozen := fx.age
 		model.paused = true
 		figures.advance_visuals(0.12)

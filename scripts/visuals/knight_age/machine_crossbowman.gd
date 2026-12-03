@@ -77,7 +77,12 @@ static func _register() -> void:
 			var weapon := smoothstep(123,158,v.x)*smoothstep(193,233,v.y) + smoothstep(248,277,v.x)
 			weapon = minf(1,weapon) * (1.0-smoothstep(297,319,v.y)) if v.x < 310 else 1.0
 			var head := (1.0-smoothstep(162,213,v.y))*(1.0-smoothstep(260,285,v.x))
-			var legs := smoothstep(331, 412, v.y)
+			# The shield-shaped tabard hangs from the belt. Its emblazoned
+			# point overlaps both thighs and must not follow alternating boots.
+			var tabard_width := lerpf(66.0, 12.0, smoothstep(372.0, 430.0, v.y))
+			var tabard := 1.0 - smoothstep(tabard_width - 7.0, tabard_width + 10.0, absf(v.x - 178.0))
+			tabard *= smoothstep(315.0, 342.0, v.y) * (1.0 - smoothstep(424.0, 443.0, v.y))
+			var legs := smoothstep(331.0, 412.0, v.y) * (1.0 - tabard)
 			var far := smoothstep(126,192,v.x)
 			_rest.append(v)
 			_uv.append(uv)
