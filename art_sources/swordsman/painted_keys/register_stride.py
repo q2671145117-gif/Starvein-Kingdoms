@@ -161,7 +161,10 @@ def register_arms(base, frame, key, layers, team_cloth):
     # smaller independent swing so the wrist follows the upper arm's weight.
     shoulder_home = np.array([95., 122.])
     elbow = (84., 136.)
-    upper = math.radians(-6 + 9.2 * math.cos(arm_phase))
+    # Reach just past the belt pouch at the forward extreme. The squared
+    # envelope keeps the trailing pose fixed and eases through both reversals.
+    forward_swing = (1 - math.cos(arm_phase)) * 0.5
+    upper = math.radians(-6 + 9.2 * math.cos(arm_phase) - 29 * forward_swing**2)
     lower = math.radians(-15 + 7.7 * math.cos(arm_phase - .11))
     pivot_weight = 1 - smoothstep(121, 151, AY)
     # Follow the painted attachment only in the upper sleeve. A change of
