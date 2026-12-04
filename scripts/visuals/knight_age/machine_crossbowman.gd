@@ -6,6 +6,7 @@ const STEEL := preload("res://assets/art/vfx/knight_contact/steel.png")
 ## from the dwarf's actual painting. Only cloth/limbs flex. The rail never bends.
 const Art := preload("res://resources/visuals/knight_age/machine_crossbowman.tres")
 const C := preload("res://scripts/visuals/knight_age/machine_canvas.gd")
+const RegisteredSheet := preload("res://scripts/visuals/registered_pose_sheet.gd")
 const LAUNCH := 0.68
 const CONTACT := 18
 const END := 38
@@ -128,6 +129,10 @@ static func _mesh(state: Vector2i) -> ArrayMesh:
 
 
 static func shot_origin(profile: Resource) -> Vector2:
+	var sheet := profile.painted_actions.get(&"attack") as RegisteredSheet
+	if sheet:
+		# Last visible point of the loaded quarrel, immediately before the recoil key.
+		return sheet.release_point(1)
 	var release := _state(&"attack",0.0,LAUNCH,1.0,2.0)
 	return C.fit(profile,Art.source_size)*(_stock(_pose(release))*Art.joints[&"nose"])
 

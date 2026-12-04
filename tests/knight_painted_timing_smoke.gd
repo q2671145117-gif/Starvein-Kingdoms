@@ -3,6 +3,7 @@ extends "res://tests/smoke.gd"
 ## attack_impact at 60 Hz. Both teams and both outcomes use unmodified attack data.
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Figures := preload("res://scripts/combat/battle_figures.gd")
+const Crossbow := preload("res://scripts/visuals/knight_age/machine_crossbowman.gd")
 const U := BattleModel.Unit
 const K := BattleModel.Stats.Kind
 const DT := 1.0 / 60.0
@@ -69,11 +70,23 @@ func _measure(kind: int, side: int, remove_target: bool) -> void:
 	var contact_frame := Animator.frame_for(profile, &"attack", 0.0, timing.hit_ratio,
 			timing.hit_ratio, timing.follow_through_end_ratio)
 	actor.begin_attack(target, -1, cycle)
-	_advance(battle, figures, release_step - 1)
+	if kind == K.CROSSBOWMAN:
+		var departure_step := ceili(cycle * timing.hit_ratio * Crossbow.LAUNCH / DT - 1e-8)
+		_advance(battle, figures, departure_step - 1)
+		_check(_painted_frame(actor) == 1 and impacts.is_empty() and target.hp == target.stats.max_hp,
+				label + ": loaded bolt on the last physics step before separation")
+		_advance(battle, figures, 1)
+		_check(_painted_frame(actor) == 2 and impacts.is_empty() and real_hits.is_empty()
+				and target.hp == target.stats.max_hp,
+				label + ": bolt departs at 68% of windup while the target still has full HP")
+		_advance(battle, figures, release_step - 1 - departure_step)
+	else:
+		_advance(battle, figures, release_step - 1)
 	var before := _painted_frame(actor)
+	var correct_exposure := before == contact_frame if kind == K.CROSSBOWMAN else before < contact_frame
 	_check(target.hp == target.stats.max_hp and impacts.is_empty() and real_hits.is_empty()
-			and actor.attack_phase == U.AttackPhase.WINDUP and before < contact_frame,
-			label + ": penultimate physics step shows windup and retains full HP")
+			and actor.attack_phase == U.AttackPhase.WINDUP and correct_exposure,
+			label + ": penultimate physics step retains the expected exposure and full HP")
 	var progress := actor.attack_progress()
 	var clock := figures._clock
 	battle.paused = true
@@ -90,7 +103,7 @@ func _measure(kind: int, side: int, remove_target: bool) -> void:
 	_check(impacts == [not remove_target] and real_hits.size() == expected_hits and target.hp == expected_hp
 			and _painted_frame(actor) >= contact_frame and Animator.action_for(actor) == &"attack"
 			and actor.attack_facing == facing,
-			label + ": visual release and actual hit or miss share physics step %d" % release_step)
+			label + ": contact painting and actual hit or miss on physics step %d" % release_step)
 	_advance(battle, figures, 1)
 	_check(impacts.size() == 1 and real_hits.size() == expected_hits and target.hp == expected_hp,
 			label + ": follow-through cannot deal a second hit")

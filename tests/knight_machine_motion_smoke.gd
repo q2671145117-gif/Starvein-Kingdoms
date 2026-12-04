@@ -44,7 +44,10 @@ func _run() -> void:
 		var arm := Sling._thrower(angle)
 		_check((arm*axle).is_equal_approx(axle) and is_equal_approx((arm*stone).distance_to(axle),stone.distance_to(axle)), "original stone cup and steel axle share a solid lever at %d degrees" % angle)
 	_check(Sling.shot_origin(CartProfile).is_equal_approx(Sling.staff_anchor(CartProfile,&"attack",0,0.34*Sling.LAUNCH,0.34,0.68)),"stone leaves the lifted painted cup at its fixed sling launch instant")
-	_check(Bow.shot_origin(BowProfile).is_equal_approx(Bow.staff_anchor(BowProfile,&"attack",0,0.24*Bow.LAUNCH,0.24,0.62)), "bolt leaves the fired rail socket")
+	var firing = BowProfile.painted_actions[&"attack"]
+	_check(Bow.shot_origin(BowProfile).is_equal_approx(firing.release_point(1))
+			and not Bow.shot_origin(BowProfile).is_equal_approx(firing.release_point(0)),
+			"the departing bolt originates at the painted sighted arrow tip")
 	var wheel_scale := Sling.C.fit(CartProfile, Sling.Art.source_size).x.length() * Sling.ViewScale.wide_unit_scale
 	var travelled := TAU * Sling.WHEEL_RADII.x * wheel_scale
 	var angle := Sling.wheel_angles(CartProfile, travelled)

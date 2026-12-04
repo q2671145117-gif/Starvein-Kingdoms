@@ -3,6 +3,7 @@ extends "res://tests/smoke.gd"
 const Animator := preload("res://scripts/visuals/unit_animation.gd")
 const Sheet := preload("res://scripts/visuals/registered_pose_sheet.gd")
 const Timing := preload("res://scripts/combat/attack_timing.gd")
+const Crossbow := preload("res://scripts/visuals/knight_age/machine_crossbowman.gd")
 const PILOTS := [&"swordsman", &"mage", &"wyvern"]
 
 
@@ -46,8 +47,21 @@ func _run() -> void:
 				var stats := load("res://resources/units/%s.tres" % id) as BattleModel.Stats
 				var hit := stats.attack_timing.hit_ratio
 				var end := stats.attack_timing.follow_through_end_ratio
-				_check(Animator.frame_for(profile, action, 0, hit - 0.001, hit, end) < sheet.contact_frame,
-						name_ + " stays in preparation before contact")
+				if id == &"crossbowman":
+					var departure := hit * Crossbow.LAUNCH
+					_check(Animator.frame_for(profile, action, 0, departure - 0.001, hit, end) == 1,
+							"the bolt remains on the sighted rail until its departure")
+					_check(Animator.frame_for(profile, action, 0, departure, hit, end) == 2
+							and Crossbow.shot_origin(profile).is_equal_approx(sheet.release_point(1)),
+							"at 68 percent of windup the bolt leaves the last painted arrow tip")
+					_check(Animator.frame_for(profile, action, 0, hit - 0.001, hit, end) == sheet.contact_frame,
+							"the empty rail remains in recoil while the quarrel travels to impact")
+					_check(Animator.frame_for(profile, action, 0, lerpf(hit, end, 0.5), hit, end) == 3
+							and Animator.frame_for(profile, action, 0, end, hit, end) == 4,
+							"recovery recocks the string before returning to loaded carry")
+				else:
+					_check(Animator.frame_for(profile, action, 0, hit - 0.001, hit, end) < sheet.contact_frame,
+							name_ + " stays in preparation before contact")
 				_check(Animator.frame_for(profile, action, 0, hit - Timing.BOUNDARY_EPSILON * 0.5, hit, end) == sheet.contact_frame,
 						name_ + " releases on the same floating-point boundary as the model")
 				if sheet.release_uvs.size() > 0:

@@ -13,6 +13,9 @@
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/painted/hit_red.png" id="Tex_hit_red"]
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/painted/die.png" id="Tex_die"]
 [ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/painted/die_red.png" id="Tex_die_red"]
+[ext_resource type="Script" path="res://scripts/visuals/knight_age/crossbow_attack_sheet.gd" id="AttackSheet"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/painted/attack.png" id="Tex_attack"]
+[ext_resource type="Texture2D" path="res://assets/art/units/crossbowman/painted/attack_red.png" id="Tex_attack_red"]
 
 [sub_resource type="Resource" id="Sheet_walk"]
 script = ExtResource("RegisteredSheet")
@@ -54,9 +57,20 @@ foot_uv = Vector2(0.378125, 0.9344262295081968)
 display_height = 67.5692
 duration = 0.63
 
+[sub_resource type="Resource" id="Sheet_attack"]
+script = ExtResource("AttackSheet")
+texture = ExtResource("Tex_attack")
+red_texture = ExtResource("Tex_attack_red")
+columns = 3
+frame_count = 5
+contact_frame = 2
+foot_uv = Vector2(0.378125, 0.9344262295081968)
+display_height = 67.5692
+release_uvs = PackedVector2Array(0.74406250, 0.52131148, 0.77437500, 0.48893443, 0.65781250, 0.48155738, 0.69906250, 0.64344262, 0.73375000, 0.50983607)
+
 [resource]
 script = ExtResource("Visual")
-painted_actions = {&"walk": SubResource("Sheet_walk"), &"charge": SubResource("Sheet_walk"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die")}
+painted_actions = {&"walk": SubResource("Sheet_walk"), &"charge": SubResource("Sheet_walk"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die"), &"attack": SubResource("Sheet_attack")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 43.0
 unit_id = &"crossbowman"
