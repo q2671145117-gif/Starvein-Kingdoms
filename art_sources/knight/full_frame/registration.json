@@ -1,0 +1,214 @@
+{
+  "cell": [
+    252,
+    258
+  ],
+  "anchor": [
+    116,
+    238
+  ],
+  "sources": {
+    "near": "exec-5426da0a-8833-4048-8e2d-e8cd4c6f81c2.png",
+    "far": "exec-d4775980-70e0-4078-aaab-51fbb6478653.png",
+    "passing": "exec-b4dba318-59cb-49ff-8785-3a1c924bf76f.png",
+    "old": "HEAD assets/art/units/knight/walk/painted_walk.png"
+  },
+  "sha256": {
+    "blue": "ed7866dfdb81f8185cf87483e639ca291f5971587544779fb0f264bb18c90154",
+    "red": "91c5b3dc5171aca8f7123c218daf3e8feabcf0ef64d791d268090a02a25c3f23"
+  },
+  "poses": [
+    {
+      "index": 0,
+      "source": "near-00",
+      "support": "near heel, far toe",
+      "scale": 0.632,
+      "offset": [
+        28,
+        28
+      ],
+      "bounds": [
+        29,
+        29,
+        207,
+        242
+      ]
+    },
+    {
+      "index": 1,
+      "source": "near-06",
+      "support": "near sole loaded, far rear toe raising",
+      "scale": 0.632,
+      "offset": [
+        30,
+        29
+      ],
+      "bounds": [
+        31,
+        30,
+        210,
+        242
+      ]
+    },
+    {
+      "index": 2,
+      "source": "near-01",
+      "support": "near sole under torso, far rear lift",
+      "scale": 0.632,
+      "offset": [
+        29,
+        31
+      ],
+      "bounds": [
+        30,
+        32,
+        208,
+        242
+      ]
+    },
+    {
+      "index": 3,
+      "source": "near-02",
+      "support": "near planted, far knee comes under shield",
+      "scale": 0.632,
+      "offset": [
+        29,
+        31
+      ],
+      "bounds": [
+        30,
+        32,
+        207,
+        242
+      ]
+    },
+    {
+      "index": 4,
+      "source": "old-02",
+      "support": "near support, far boot passing",
+      "scale": 0.986,
+      "offset": [
+        1,
+        4
+      ],
+      "bounds": [
+        22,
+        32,
+        211,
+        243
+      ]
+    },
+    {
+      "index": 5,
+      "source": "old-03",
+      "support": "near toe, far boot reaching",
+      "scale": 0.98,
+      "offset": [
+        -1,
+        5
+      ],
+      "bounds": [
+        13,
+        34,
+        214,
+        242
+      ]
+    },
+    {
+      "index": 6,
+      "source": "far-00",
+      "support": "far heel, near trailing toe",
+      "scale": 0.478,
+      "offset": [
+        19,
+        35
+      ],
+      "bounds": [
+        19,
+        35,
+        211,
+        241
+      ]
+    },
+    {
+      "index": 7,
+      "source": "far-01",
+      "support": "far sole loaded, near heel lifting",
+      "scale": 0.478,
+      "offset": [
+        19,
+        34
+      ],
+      "bounds": [
+        19,
+        34,
+        210,
+        241
+      ]
+    },
+    {
+      "index": 8,
+      "source": "far-02",
+      "support": "far planted, near rear lift",
+      "scale": 0.478,
+      "offset": [
+        19,
+        33
+      ],
+      "bounds": [
+        19,
+        33,
+        211,
+        241
+      ]
+    },
+    {
+      "index": 9,
+      "source": "far-03",
+      "support": "far flat, near knee swinging at the side",
+      "scale": 0.478,
+      "offset": [
+        20,
+        33
+      ],
+      "bounds": [
+        20,
+        33,
+        211,
+        241
+      ]
+    },
+    {
+      "index": 10,
+      "source": "passing-00",
+      "support": "far support under hip, near knee passing",
+      "scale": 0.16,
+      "offset": [
+        18,
+        35
+      ],
+      "bounds": [
+        18,
+        35,
+        210,
+        242
+      ]
+    },
+    {
+      "index": 11,
+      "source": "near-04",
+      "support": "far push-off, near boot approaching contact",
+      "scale": 0.632,
+      "offset": [
+        29,
+        30
+      ],
+      "bounds": [
+        30,
+        31,
+        208,
+        242
+      ]
+    }
+  ]
+}

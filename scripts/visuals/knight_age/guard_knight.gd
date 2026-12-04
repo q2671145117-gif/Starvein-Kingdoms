@@ -9,17 +9,12 @@ const WALK_ATLASES: Array[Texture2D] = [
 	preload("res://assets/art/units/knight/walk/painted_walk.png"),
 	preload("res://assets/art/units/knight/walk/painted_walk_red.png"),
 ]
-# Normalized travel within one cycle. Heel contact is brief, while the plates
-# carrying the weight and the two passing poses stay readable at match scale.
-const WALK_EXPOSURE_ENDS := [0.105, 0.24, 0.365, 0.50, 0.605, 0.74, 0.865, 1.0]
+# Every complete drawing gets the same portion of a distance-driven cycle.
+const WALK_FRAMES := 12
 
 
 static func walk_frame(travel_phase: float) -> int:
-	var phase := fposmod(travel_phase, 1.0)
-	for frame in WALK_EXPOSURE_ENDS.size():
-		if phase < WALK_EXPOSURE_ENDS[frame]:
-			return frame
-	return WALK_EXPOSURE_ENDS.size() - 1
+	return floori(fposmod(travel_phase, 1.0) * WALK_FRAMES)
 
 
 static func frame_for(action: StringName, elapsed: float, progress: float, hit: float, finish: float, _stride := 0.0) -> int:

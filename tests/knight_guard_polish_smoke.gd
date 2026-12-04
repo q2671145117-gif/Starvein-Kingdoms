@@ -95,11 +95,10 @@ func _painted_walk(painter: Script) -> void:
 	var blue: Image = painter.WALK_ATLASES[0].get_image()
 	var red: Image = painter.WALK_ATLASES[1].get_image()
 	var size := Vector2i(painter.WALK_CELL)
-	_check(blue.get_size() == Vector2i(size.x * 8, size.y) and red.get_size() == blue.get_size(),
-			"both painted walks have eight identically registered full-body exposures")
+	_check(blue.get_size() == Vector2i(size.x * painter.WALK_FRAMES, size.y) and red.get_size() == blue.get_size(),
+			"both painted walks have identically registered full-body exposures")
 	var poses: Dictionary = {}
-	var start := 0.0
-	for frame in 8:
+	for frame in painter.WALK_FRAMES:
 		var region := Rect2i(frame * size.x, 0, size.x, size.y)
 		var drawing := blue.get_region(region)
 		var variant := red.get_region(region)
@@ -112,13 +111,12 @@ func _painted_walk(painter: Script) -> void:
 				same_alpha = same_alpha and alpha == variant.get_pixel(x, y).a8
 				if alpha >= 150:
 					bottom = y
-		var phase: float = (start + painter.WALK_EXPOSURE_ENDS[frame]) * 0.5
+		var phase: float = (frame + 0.5) / painter.WALK_FRAMES
 		_check(absf(bottom - painter.WALK_ANCHOR.y) <= 1.0 and same_alpha,
 				"painted pose %d keeps sole registration and mirrored-team ground contacts" % frame)
 		_check(painter.frame_for(&"walk", phase, 0, 0.3, 0.7) == frame
 				and painter.walk_frame(phase + 3.0) == frame, "travel selects and loops painted pose %d" % frame)
-		start = painter.WALK_EXPOSURE_ENDS[frame]
-	_check(poses.size() == 8, "every finished shield walk exposure is a distinct full drawing")
+	_check(poses.size() == painter.WALK_FRAMES, "every finished shield walk exposure is a distinct full drawing")
 
 
 func _captain_walk(_rig: Guard.Rig, profile: Actor.Profile, _stats: Resource) -> void:
