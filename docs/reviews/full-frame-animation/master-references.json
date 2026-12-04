@@ -1,0 +1,314 @@
+{
+  "base": "1bff92d80c4423a2cbe39b6c167a3922d725ebdb",
+  "kind": "field-actor-master-reference",
+  "masters": {
+    "swordsman": {
+      "name": "剑士",
+      "reference": "assets/art/units/swordsman/formal.png",
+      "sha256": "594cf2acf7ea7e6e20fed590672c3beeaaf53a611058c389823cae81213ac069",
+      "rgba_size": [
+        520,
+        496
+      ],
+      "identity": "棕色短发、蓝披巾、银甲和蓝宝剑格",
+      "rigid_landmarks": "持剑手四点共轴，另一手随肩运动"
+    },
+    "knight": {
+      "name": "盾骑士",
+      "reference": "assets/art/units/knight/formal.png",
+      "sha256": "f515e681ffc5b8083619606071ad56637c51be5a49a35a8eea399fd072db9a51",
+      "rgba_size": [
+        520,
+        499
+      ],
+      "identity": "短棕发胡须、厚银金边甲、大蓝百合盾",
+      "rigid_landmarks": "盾覆盖非持剑前臂；另一手和长剑刚性共轴"
+    },
+    "archer": {
+      "name": "弓箭手",
+      "reference": "assets/art/units/archer/formal.png",
+      "sha256": "5e2e56b092ece0db9e3539ab215840c91cbc401223f6bf6693032d38ae2019d7",
+      "rgba_size": [
+        520,
+        483
+      ],
+      "identity": "金色马尾、绿衣与蓝巾、朴素木弓与背箭",
+      "rigid_landmarks": "前手抓弓把、后手扣同一弦和箭尾，释放后空手回收"
+    },
+    "spearman": {
+      "name": "长枪兵",
+      "reference": "assets/art/units/spearman/formal.png",
+      "sha256": "52f79576ae3f7cb328d2b681539294b8b7f4a0129814c3a2eb2311279b1b020a",
+      "rgba_size": [
+        520,
+        363
+      ],
+      "identity": "蓝缨封帽、灰银盔与长木枪",
+      "rigid_landmarks": "枪尖—双手—尾鐏同轴，两手间距可量测"
+    },
+    "light_cavalry": {
+      "name": "轻骑兵",
+      "reference": "assets/art/units/light_cavalry/formal.png",
+      "sha256": "d9f6c1ec076564e1d9063be400116480b937e70ee60e08b4f62bf06b24d8652f",
+      "rgba_size": [
+        520,
+        398
+      ],
+      "identity": "棕鬃战马、蓝鞍甲、棕发骑手和旗枪",
+      "rigid_landmarks": "鞍/骑手盆骨、四蹄、枪尾/手/枪尖逐格定位"
+    },
+    "crossbowman": {
+      "name": "重弩手",
+      "reference": "assets/art/units/crossbowman/formal.png",
+      "sha256": "f0a8a92693a91fe6b6eef5a8a8fd723017c66fa161fc1a2f2d7e87159f50d757",
+      "rgba_size": [
+        520,
+        471
+      ],
+      "identity": "棕红胡须、灰护肩、重型木托金属弩",
+      "rigid_landmarks": "前手托弩下部、后手在扳机，弩臂/弦槽/枪托是一件刚体"
+    },
+    "catapult": {
+      "name": "投石车",
+      "reference": "assets/art/units/catapult/formal.png",
+      "sha256": "d80af782861324c55a6ccb0244d1464fb9b258ed0e9afb76ed5d446855891955",
+      "rgba_size": [
+        520,
+        416
+      ],
+      "identity": "木质三角机架、灰铁包角、蓝金小旗和带石投杯",
+      "rigid_landmarks": "两轮轴、主转轴、绞绳、杯心、石离杯帧"
+    },
+    "captain": {
+      "name": "皇家骑士长",
+      "reference": "assets/art/units/captain/formal.png",
+      "sha256": "f3fabcec5012bcd32c901fbb75654c253a69ccf471e659a409e4e7a41cf1f861",
+      "rgba_size": [
+        520,
+        477
+      ],
+      "identity": "银白发、白金肩甲、蓝白披风、蓝盾与长剑",
+      "rigid_landmarks": "盾腕和剑腕固定；原剑轴与腕部同线"
+    },
+    "sharpshooter": {
+      "name": "神射手",
+      "reference": "assets/art/units/sharpshooter/formal.png",
+      "sha256": "be630615316953add1dff565fa1e0000d49f10f020347faba9ddde46c86383c5",
+      "rgba_size": [
+        520,
+        466
+      ],
+      "identity": "银白高马尾、金蓝镶边长弓、羽翼造型弓角",
+      "rigid_landmarks": "弓把、弦扣、箭尾、放箭口独立定位"
+    },
+    "magic_swordsman": {
+      "name": "魔剑士",
+      "reference": "assets/art/units/magic_swordsman/formal.png",
+      "sha256": "58b07cfba166609b720f0f70e52681e0d0e0cb056066936856a890510617642a",
+      "rgba_size": [
+        520,
+        440
+      ],
+      "identity": "黑紫短发、紫银甲、蓝披风、紫色符纹刃",
+      "rigid_landmarks": "符纹直刃轮廓、剑尖/脊/格/握心锁定"
+    },
+    "golem": {
+      "name": "岩石巨怪",
+      "reference": "assets/art/units/golem/formal.png",
+      "sha256": "f81c27e03bc95ee979cda98e42cd1af65da04f79e7632f5d3412b332c2dc783c",
+      "rgba_size": [
+        520,
+        422
+      ],
+      "identity": "灰褐岩块、肩生青苔和蓝晶、胸口菱形核心",
+      "rigid_landmarks": "拳面、前臂、支撑脚、肩晶保持石块连贯"
+    },
+    "mage": {
+      "name": "魔法师",
+      "reference": "assets/art/units/mage/formal.png",
+      "sha256": "151cb93da619c92232c2c59581e00c10d343de0e92268167186393710b275cce",
+      "rgba_size": [
+        429,
+        520
+      ],
+      "identity": "紫帽长发、蓝紫袍、金色月牙星杖",
+      "rigid_landmarks": "手沿杖柄，月牙开口、星珠、放射点固定"
+    },
+    "frost_mage": {
+      "name": "冰霜术士",
+      "reference": "assets/art/units/frost_mage/formal.png",
+      "sha256": "5e231eb17b792f528682d121f0343e808c37ee7be490553b6511982bbfdab3b9",
+      "rgba_size": [
+        414,
+        520
+      ],
+      "identity": "冰蓝发、雪花发饰、白蓝长袍、六瓣冰杖",
+      "rigid_landmarks": "杖顶晶花/手/杖尾、脚底及背发"
+    },
+    "griffin": {
+      "name": "狮鹫",
+      "reference": "assets/art/units/griffin/formal.png",
+      "sha256": "ed82de430963b4e30ccabf07a65b8aaeec88bbcb1dc1470dfef5d12669607451",
+      "rgba_size": [
+        520,
+        396
+      ],
+      "identity": "白鹰首黄喙、棕金羽翼、狮躯四肢和蓝胸甲",
+      "rigid_landmarks": "两翼根、鹰爪、狮尾根及身体投影"
+    },
+    "priest": {
+      "name": "精灵祭司",
+      "reference": "assets/art/units/priest/formal.png",
+      "sha256": "1b19761c7a56f54743577fd5a644af3bf789113b42b405f7d827444e6e7d8ff5",
+      "rgba_size": [
+        461,
+        520
+      ],
+      "identity": "金棕编发、花饰、象牙绿衣、叶芽花杖",
+      "rigid_landmarks": "两手持同一柄枝杖、花芽与受益者分别定位"
+    },
+    "fire_spirit": {
+      "name": "火焰精灵",
+      "reference": "assets/art/units/fire_spirit/formal.png",
+      "sha256": "abe493df5d7a7aefd26f43bdcafaa2fabf0ac2d5ffa1d89bbe8d1702ae99d604",
+      "rgba_size": [
+        520,
+        505
+      ],
+      "identity": "小型金红喷火龙、幼龙翼、火舌长尾",
+      "rigid_landmarks": "双翼根、口/下颌、尾根，地判定保留"
+    },
+    "archmage": {
+      "name": "大魔导师",
+      "reference": "assets/art/units/archmage/formal.png",
+      "sha256": "7c41b3c745eda805a09de4ad233413602eddd6c67a1c20f76c25e1e265389597",
+      "rgba_size": [
+        413,
+        520
+      ],
+      "identity": "银发深紫长袍、金冠、大型紫金星仪杖",
+      "rigid_landmarks": "握杖掌及杖端同轴；环芯与杖身关系"
+    },
+    "elf_queen": {
+      "name": "精灵女王",
+      "reference": "assets/art/units/elf_queen/formal.png",
+      "sha256": "d5ea81baa7a309a2a272e005c2f55f488ed2890bbfbdd4c0fbb918682a8178b8",
+      "rgba_size": [
+        514,
+        520
+      ],
+      "identity": "金发叶冠、宽袖白金长裙、双手施术",
+      "rigid_landmarks": "空手掌、指向、发冠、两侧袖摆；禁止新增法杖"
+    },
+    "templar": {
+      "name": "圣谕骑士",
+      "reference": "assets/art/units/templar/formal.png",
+      "sha256": "791eabed35a232850edda4544cea607d56a619cdcf8f0b52b36389168691e90b",
+      "rgba_size": [
+        470,
+        520
+      ],
+      "identity": "白兜帽与封闭骑士盔、红十字袍、银甲与下垂剑",
+      "rigid_landmarks": "剑柄须由甲手稳定握持；十字纹始终完整"
+    },
+    "frost_giant": {
+      "name": "永冻泰坦",
+      "reference": "assets/art/units/frost_giant/formal.png",
+      "sha256": "aee7dca42f069c913103124c274370a798e0b19906860d845a4eb1591e416b5a",
+      "rgba_size": [
+        520,
+        488
+      ],
+      "identity": "厚蓝冰岩、背肩冰峰、冰冠与菱形胸晶",
+      "rigid_landmarks": "双拳、冰肩、胸核心、足跟稳定"
+    },
+    "wyvern": {
+      "name": "苍穹翼龙",
+      "reference": "assets/art/units/wyvern/formal.png",
+      "sha256": "e5e77af1aefa7756f3f1346bb1958b952b7eed74fd362eec5a900fbeacddf6a6",
+      "rgba_size": [
+        520,
+        297
+      ],
+      "identity": "浅冰蓝翼膜、细长龙尾、银色尖角翼龙",
+      "rigid_landmarks": "翼根/翼腕、口端、尾节和飞行投影"
+    },
+    "sky_warrior": {
+      "name": "神谕天卫",
+      "reference": "assets/art/units/sky_warrior/formal.png",
+      "sha256": "d33600ff11547fa9d823e5406d193be5c71b598e6d61c39830e19f42e64e707e",
+      "rgba_size": [
+        480,
+        520
+      ],
+      "identity": "白金羽翼铠、封闭金盔、白金长柄枪、蓝白战裙",
+      "rigid_landmarks": "双足属地面，握枪手、枪尖、职业翼根"
+    },
+    "thunder_giant": {
+      "name": "雷霆泰坦",
+      "reference": "assets/art/units/thunder_giant/formal.png",
+      "sha256": "0dadf2e8e9274d3ed427ab47fde27932451308404e64a9126dbb8d0c77d57856",
+      "rgba_size": [
+        428,
+        520
+      ],
+      "identity": "黑曜岩铠、蓝白裂隙、胸口星状雷核和角冠",
+      "rigid_landmarks": "重拳/肩/胸核、电击链目标点分离"
+    },
+    "phoenix": {
+      "name": "曜日神凰",
+      "reference": "assets/art/units/phoenix/formal.png",
+      "sha256": "bd5a9d37c2d7fb0c4111a59b66a212c6c7884a0e2b7bac3a4156c21dc7cef3a6",
+      "rgba_size": [
+        520,
+        356
+      ],
+      "identity": "东方凤首与长冠、金红白翼、五色长尾、太阳神轮",
+      "rigid_landmarks": "喙尖、双翼根、尾羽基点，身后日轮独立"
+    },
+    "star_cannon": {
+      "name": "天穹裁决者",
+      "reference": "assets/art/units/star_cannon/formal.png",
+      "sha256": "207068073154897d9ca669e401e966633b28e56f15d005d2a5ba96dc3d401080",
+      "rgba_size": [
+        520,
+        348
+      ],
+      "identity": "悬浮星辰核心、多重金环、两侧羽形护装、星锥炮口",
+      "rigid_landmarks": "核/同轴环心/炮口/底部悬浮参考点"
+    },
+    "dragon_king": {
+      "name": "太古龙神",
+      "reference": "assets/art/units/dragon_king/formal.png",
+      "sha256": "f53469c35416bfc891a55076e80bbcdbde02a5ea0a090ef7a1bbf2b4b261a665",
+      "rgba_size": [
+        520,
+        349
+      ],
+      "identity": "金白神冠、星蓝巨翼、金甲龙鳞、颈冠及神环",
+      "rigid_landmarks": "龙颈/口/翼根/四肢/尾节；龙环独立"
+    },
+    "star_queen": {
+      "name": "永恒星神",
+      "reference": "assets/art/units/star_queen/formal.png",
+      "sha256": "75e2e4d3e8ee5a58952a9a9945d5fc014d5dbf6c86724f7a9e123708cb03ef19",
+      "rgba_size": [
+        520,
+        401
+      ],
+      "identity": "银白长发、紫星神袍、冠冕、双掌、身周星体和重叠环轨",
+      "rigid_landmarks": "双掌位置、人物中心、环心及各天体分层"
+    },
+    "wuji_sword_immortal": {
+      "name": "无极剑仙",
+      "reference": "assets/art/units/wuji_sword_immortal/formal.png",
+      "sha256": "8b14c3851f724189c061cbe92db1f9d92d64d399c110c85a0dd3f540a9370561",
+      "rgba_size": [
+        418,
+        520
+      ],
+      "identity": "青衣长发、东方衣带、身后悬剑与脚下法阵",
+      "rigid_landmarks": "剑指/掌心、独立飞剑轨迹、角色悬浮点、背剑槽"
+    }
+  }
+}

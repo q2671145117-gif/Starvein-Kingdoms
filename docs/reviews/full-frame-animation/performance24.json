@@ -1,0 +1,92 @@
+{
+  "baseline": {
+    "window": [
+      1920,
+      1080
+    ],
+    "units_at_start": 24,
+    "units_at_end": 12,
+    "warmup_frames": 45,
+    "measured_frames": 600,
+    "mean_ms": 73.754,
+    "p50_ms": 70.963,
+    "p95_ms": 99.088,
+    "mean_draw_calls": 386.252,
+    "end_texture_mib": 519.206,
+    "ordinary_attack_signals": 98,
+    "skill_signals": {
+      "piercing": 2,
+      "royal_judgment": 2
+    },
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "renderer": "gl_compatibility",
+    "process_cpu_seconds": [
+      [
+        "godot godot/--path/Starvein-Kingdoms",
+        145.07
+      ],
+      [
+        "python python/bench.py/performance-baseline",
+        4.63
+      ],
+      [
+        "Xorg Xorg/:957/-nolisten",
+        1.18
+      ]
+    ],
+    "process_sampling": "Processes lasting across 1-second samples; entries 0.9 CPU seconds or more.",
+    "raw_profile_sha256": "3e0c3d057f954e088cba4fe6bedc3d4b736b4e2ae89e97c7d6fb6bc0a20a4cde"
+  },
+  "candidate": {
+    "window": [
+      1920,
+      1080
+    ],
+    "units_at_start": 24,
+    "units_at_end": 12,
+    "warmup_frames": 45,
+    "measured_frames": 600,
+    "mean_ms": 71.185,
+    "p50_ms": 68.775,
+    "p95_ms": 92.094,
+    "mean_draw_calls": 379.535,
+    "end_texture_mib": 536.621,
+    "ordinary_attack_signals": 98,
+    "skill_signals": {
+      "piercing": 2,
+      "royal_judgment": 2
+    },
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "renderer": "gl_compatibility",
+    "process_cpu_seconds": [
+      [
+        "godot godot/--path/Starvein-Kingdoms",
+        141.64
+      ],
+      [
+        "godot godot/--headless/--audio-driver",
+        5.47
+      ],
+      [
+        "python python/bench.py/performance-candidate",
+        5.14
+      ],
+      [
+        "Xorg Xorg/:957/-nolisten",
+        1.03
+      ]
+    ],
+    "process_sampling": "Processes lasting across 1-second samples; entries 0.9 CPU seconds or more.",
+    "raw_profile_sha256": "4b0867bb70c9d12fde3a932fc8216cc0fa56105d5c11ac10d5030bb4e1fca653"
+  },
+  "platform": "Linux Godot 4.7.2, 1920x1080 OpenGL Compatibility / llvmpipe, 4 software raster threads; fixed 60 Hz simulation advanced once per rendered frame. No texture readback during timing. VSync unsupported by virtual X display.",
+  "case": "Same stock 30 population limit and identical fixed-seed roster: both knight-age heroes and 10 other actors for each side. Both runs used the original docs/reviews/knight-animation-polish-v2/capture.gd.",
+  "baseline_sha": "1bff92d80c4423a2cbe39b6c167a3922d725ebdb",
+  "candidate_blue_atlas_sha256": {
+    "archer/field_poses/attack": "970f46e5c5a09a40891e2beb42116500525246c2f660464f7cdc91c4979376fa",
+    "crossbowman/painted/attack": "93b729ac1dcae7f06972e534cbc8545c0b0390d5c9779dc7e1a547030a781941",
+    "spearman/painted/attack": "729b0b52c5582f14e70663d4ee65b295612f674a89d8d6e729ccad5b5cd3ef99",
+    "knight/walk/painted_walk": "ed7866dfdb81f8185cf87483e639ca291f5971587544779fb0f264bb18c90154"
+  },
+  "candidate_runtime_sha": "0886615313c89acfb20c1e1360e61e54e05269c2"
+}

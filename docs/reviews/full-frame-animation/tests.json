@@ -1,0 +1,89 @@
+{
+  "baseline": "1bff92d80c4423a2cbe39b6c167a3922d725ebdb",
+  "runtime": "0886615313c89acfb20c1e1360e61e54e05269c2",
+  "suites": [
+    {
+      "suite": "attack_timing_smoke",
+      "passed": 136,
+      "failed": 0,
+      "assertions": 136,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "formation_contact_smoke",
+      "passed": 16,
+      "failed": 1,
+      "assertions": 17,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "knight_bows_art_smoke",
+      "passed": 121,
+      "failed": 0,
+      "assertions": 121,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "knight_guard_polish_smoke",
+      "passed": 73,
+      "failed": 0,
+      "assertions": 73,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "knight_machine_motion_smoke",
+      "passed": 53,
+      "failed": 0,
+      "assertions": 53,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "knight_painted_timing_smoke",
+      "passed": 168,
+      "failed": 0,
+      "assertions": 168,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "knight_polearm_art_smoke",
+      "passed": 66,
+      "failed": 0,
+      "assertions": 66,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "preschool_touch_smoke",
+      "passed": 152,
+      "failed": 0,
+      "assertions": 152,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "registered_pose_sheet_smoke",
+      "passed": 1024,
+      "failed": 0,
+      "assertions": 1024,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "swordsman_painted_motion_smoke",
+      "passed": 47,
+      "failed": 0,
+      "assertions": 47,
+      "engine_or_script_error": false
+    },
+    {
+      "suite": "wyvern_flight_pilot_smoke",
+      "passed": 19,
+      "failed": 0,
+      "assertions": 19,
+      "engine_or_script_error": false
+    }
+  ],
+  "totals": {
+    "passed": 1875,
+    "failed": 1,
+    "assertions": 1876
+  },
+  "baseline_failure": "formation_contact_smoke: actual post-settlement healing exceeds the rejected opening"
+}
