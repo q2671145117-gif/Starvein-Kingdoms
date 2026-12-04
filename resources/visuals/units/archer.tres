@@ -14,6 +14,20 @@
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/field_poses/die.png" id="die"]
 [ext_resource type="Texture2D" path="res://assets/art/units/archer/field_poses/die_red.png" id="die_red"]
 
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/field_poses/attack.png" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/art/units/archer/field_poses/attack_red.png" id="attack_red"]
+
+[sub_resource type="Resource" id="Sheet_attack"]
+script = ExtResource("Sheet")
+texture = ExtResource("attack")
+red_texture = ExtResource("attack_red")
+columns = 4
+frame_count = 8
+foot_uv = Vector2(0.5, 0.9351852)
+display_height = 62.0
+contact_frame = 5
+release_uvs = PackedVector2Array(0.71485, 0.52361, 0.71485, 0.52361, 0.93078, 0.5215, 0.89222, 0.51308, 0.87873, 0.51308, 0.87873, 0.51308, 0.7322, 0.52361, 0.73413, 0.52572)
+
 [sub_resource type="Resource" id="Sheet_walk"]
 script = ExtResource("Sheet")
 texture = ExtResource("walk")
@@ -57,7 +71,7 @@ duration = 0.63
 
 [resource]
 script = ExtResource("Visual")
-painted_actions = {&"walk": SubResource("Sheet_walk"), &"charge": SubResource("Sheet_walk"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die")}
+painted_actions = {&"attack": SubResource("Sheet_attack"), &"walk": SubResource("Sheet_walk"), &"charge": SubResource("Sheet_walk"), &"idle": SubResource("Sheet_idle"), &"hit": SubResource("Sheet_hit"), &"die": SubResource("Sheet_die")}
 pilot_motion = ExtResource("Motion")
 gait_cycle_distance = 43.0
 unit_id = &"archer"

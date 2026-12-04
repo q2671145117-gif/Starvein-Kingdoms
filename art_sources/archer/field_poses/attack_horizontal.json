@@ -1,0 +1,122 @@
+{
+  "unit": "archer",
+  "scope": "horizontal attack",
+  "sheet_source": "attack_horizontal.png",
+  "source_sha256": "cb5cddee242c3ae99e6356b7b64cd98d2aebab2f20bedca1d45ba05a02305ff7",
+  "frames": [
+    "Take arrow",
+    "Approach rest",
+    "Nock and tension",
+    "Draw",
+    "Full draw",
+    "Release",
+    "Settle",
+    "Ready"
+  ],
+  "cell": [
+    236,
+    216
+  ],
+  "columns": 4,
+  "contact_frame_zero_based": 5,
+  "former_display_height": 62,
+  "ground_y": 202,
+  "drawn_arrow_length_source_pixels": 238,
+  "source_scale": 0.455,
+  "release_uvs": [
+    [
+      0.71485,
+      0.52361
+    ],
+    [
+      0.71485,
+      0.52361
+    ],
+    [
+      0.93078,
+      0.5215
+    ],
+    [
+      0.89222,
+      0.51308
+    ],
+    [
+      0.87873,
+      0.51308
+    ],
+    [
+      0.87873,
+      0.51308
+    ],
+    [
+      0.7322,
+      0.52361
+    ],
+    [
+      0.73413,
+      0.52572
+    ]
+  ],
+  "alpha_bounding_boxes": [
+    [
+      23,
+      16,
+      185,
+      205
+    ],
+    [
+      23,
+      16,
+      186,
+      205
+    ],
+    [
+      23,
+      16,
+      221,
+      205
+    ],
+    [
+      23,
+      16,
+      212,
+      205
+    ],
+    [
+      22,
+      17,
+      209,
+      205
+    ],
+    [
+      23,
+      17,
+      188,
+      205
+    ],
+    [
+      23,
+      17,
+      186,
+      205
+    ],
+    [
+      23,
+      17,
+      187,
+      205
+    ]
+  ],
+  "sha256": {
+    "attack.png": "970f46e5c5a09a40891e2beb42116500525246c2f660464f7cdc91c4979376fa",
+    "attack_red.png": "cbdc2c5c84fc5a909d9e2d9d0239136f5075f4dc9a3dc175d20a07a645d6a52b"
+  },
+  "source_method": "Native Codex image generation with the existing archer formal identity, followed by a native alpha-matte cleanup edit. Eight individually painted whole-body poses.",
+  "identity_reference": {
+    "file": "assets/art/units/archer/formal.png",
+    "sha256": "5e2e56b092ece0db9e3539ab215840c91cbc401223f6bf6693032d38ae2019d7"
+  },
+  "source_project_revision": "1bff92d80c4423a2cbe39b6c167a3922d725ebdb",
+  "local_finish": "Isolate alpha-connected subjects; register uniformly using the same scale as the idle set. Reuse the shipped arrow shaft and tip in frames 3\u20135; restore missing upper limb-to-nock cord in frame 3 using the original string texture. Faction color sampling follows the original formal red/blue pair. Frame 6 is the first empty-bow exposure. The full-draw arrow tip is reused on the first empty-bow exposure, so the separate moving arrow starts at the last painted tip. The existing non-attack poses and projectile are kept.",
+  "review_limit": "The shot is horizontal. Upward and downward studies were not connected. The quiet lower-body and recovery movement still need human art review."
+}

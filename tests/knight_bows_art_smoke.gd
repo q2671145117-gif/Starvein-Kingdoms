@@ -18,8 +18,21 @@ func _run() -> void:
 		_check(motion!=null and motion.has_method(&"weapon_point") and motion.has_method(&"draw_impact"),id+" skin and real-contact adapters")
 		_check(motion.has_method(&"draw_skill_effect")==rig.hero,id+" only the royal bow supplies piercing")
 		_check(profile.gait_cycle_distance>35 and profile.gait_cycle_distance<55,id+" actual step distance configured")
-		_check(Animator.frame_for(profile,&"attack",0,before,timing.hit_ratio,timing.follow_through_end_ratio)<Skinner.CONTACT,id+" no early release pose")
-		_check(Animator.frame_for(profile,&"attack",0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio)==Skinner.CONTACT,id+" release frame matches timing")
+		var contact := Skinner.CONTACT
+		if rig == Scout:
+			var shot = profile.painted_actions[&"attack"]
+			contact = shot.contact_frame
+			_check(contact == 5 and shot.frame_count == 8, "field archer has five preparation and three release/recovery drawings")
+			_check(shot.release_point(contact).is_equal_approx(shot.release_point(contact - 1)), "last loaded arrow tip is the first projectile origin")
+			var tile := Vector2i(shot.cell_size())
+			var tip := Vector2i((shot.release_uvs[contact] * shot.cell_size()).round()) - Vector2i(4, 0)
+			for atlas in [shot.texture, shot.red_texture]:
+				var ink: Image = atlas.get_image()
+				var loaded := ink.get_pixelv(tip + Vector2i(0, tile.y))
+				var released := ink.get_pixelv(tip + tile)
+				_check(loaded.a > 0.8 and released.a < 0.05, "faction painting shows a loaded metal tip then an empty bow on contact")
+		_check(Animator.frame_for(profile,&"attack",0,before,timing.hit_ratio,timing.follow_through_end_ratio)<contact,id+" no early release pose")
+		_check(Animator.frame_for(profile,&"attack",0,timing.hit_ratio,timing.hit_ratio,timing.follow_through_end_ratio)==contact,id+" release frame matches timing")
 		var open := Skinner.posture(rig,Vector2i(2,Skinner.CONTACT))
 		var taut := Skinner.posture(rig,Vector2i(2,Skinner.CONTACT-1))
 		var ready := Skinner.posture(rig,Vector2i(0,0))
