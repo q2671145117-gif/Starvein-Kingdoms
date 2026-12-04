@@ -29,12 +29,12 @@ display_height = 74.2062
 script = ExtResource("RegisteredSheet")
 texture = ExtResource("Tex_attack")
 red_texture = ExtResource("Tex_attack_red")
-columns = 4
-frame_count = 4
+columns = 3
+frame_count = 7
 foot_uv = Vector2(0.3940677966101695, 0.9344262295081968)
 display_height = 74.2062
-contact_frame = 2
-release_uvs = PackedVector2Array(0.7246779328486826, 0.8646220847973622, 0.7081212341987725, 0.8688182231724872, 0.9088207335447156, 0.6106898764652758, 0.7611805786436439, 0.5370965614282696)
+contact_frame = 4
+release_uvs = PackedVector2Array(0.72881356, 0.37704918, 0.73728814, 0.41393443, 0.74152542, 0.49180328, 0.78601695, 0.51229508, 0.86016949, 0.57377049, 0.77966102, 0.48770492, 0.76059322, 0.40163934)
 
 [sub_resource type="Resource" id="Sheet_idle"]
 script = ExtResource("RegisteredSheet")

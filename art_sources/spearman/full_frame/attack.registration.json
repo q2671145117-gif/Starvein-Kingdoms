@@ -1,0 +1,150 @@
+{
+  "cell_size": [
+    472,
+    244
+  ],
+  "ground": 228,
+  "art_scale": 0.78,
+  "contact_index": 4,
+  "release_uvs": [
+    [
+      0.7288135593220338,
+      0.3770491803278688
+    ],
+    [
+      0.7372881355932204,
+      0.4139344262295082
+    ],
+    [
+      0.7415254237288136,
+      0.4918032786885246
+    ],
+    [
+      0.7860169491525424,
+      0.5122950819672131
+    ],
+    [
+      0.8601694915254238,
+      0.5737704918032787
+    ],
+    [
+      0.7796610169491526,
+      0.48770491803278687
+    ],
+    [
+      0.760593220338983,
+      0.4016393442622951
+    ]
+  ],
+  "poses": [
+    {
+      "pose": 0,
+      "whole_frame_origin": [
+        59,
+        17
+      ],
+      "source_sole": 270,
+      "spearhead": [
+        344,
+        92
+      ],
+      "alpha_near_tip": 255
+    },
+    {
+      "pose": 1,
+      "whole_frame_origin": [
+        63,
+        17
+      ],
+      "source_sole": 270,
+      "spearhead": [
+        348,
+        101
+      ],
+      "alpha_near_tip": 255
+    },
+    {
+      "pose": 2,
+      "whole_frame_origin": [
+        61,
+        17
+      ],
+      "source_sole": 271,
+      "spearhead": [
+        350,
+        120
+      ],
+      "alpha_near_tip": 248
+    },
+    {
+      "pose": 3,
+      "whole_frame_origin": [
+        65,
+        16
+      ],
+      "source_sole": 272,
+      "spearhead": [
+        371,
+        125
+      ],
+      "alpha_near_tip": 243
+    },
+    {
+      "pose": 5,
+      "whole_frame_origin": [
+        97,
+        17
+      ],
+      "source_sole": 271,
+      "spearhead": [
+        406,
+        140
+      ],
+      "alpha_near_tip": 254
+    },
+    {
+      "pose": 6,
+      "whole_frame_origin": [
+        76,
+        16
+      ],
+      "source_sole": 272,
+      "spearhead": [
+        368,
+        119
+      ],
+      "alpha_near_tip": 248
+    },
+    {
+      "pose": 7,
+      "whole_frame_origin": [
+        53,
+        15
+      ],
+      "source_sole": 273,
+      "spearhead": [
+        359,
+        98
+      ],
+      "alpha_near_tip": 246
+    }
+  ],
+  "source": {
+    "method": "Codex built-in ImageGen",
+    "file": "attack-poses.webp",
+    "sha256": "af1be5344c5d490b57fc6d5c4755cb58fa21d5b82d4cd3a99efa05aa889f337c",
+    "original_size": [
+      1774,
+      887
+    ],
+    "raw_sheet_sha256": "f7d75d7b65d96647f74bcf612c3f9db469e2f36fedda4303f2febabe2f91697b",
+    "master": "assets/art/units/spearman/formal.png",
+    "master_sha256": "52f79576ae3f7cb328d2b681539294b8b7f4a0129814c3a2eb2311279b1b020a"
+  },
+  "selection": {
+    "rejected_source_frames": [
+      4
+    ],
+    "reason": "Shaft and butt cap missing behind the hands"
+  }
+}
